@@ -1,0 +1,2 @@
+MCP All-in-One Multi-Client v1.4.1 (Windows Aggregator startup hotfix)
+Original v1.4 features preserved; fixed Windows MCP Local child startup by launching Node directly, bypassing cmd.exe quoting.

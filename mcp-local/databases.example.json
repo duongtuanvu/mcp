@@ -1,0 +1,5 @@
+{
+  "eco3": "postgresql://mcp_reader:CHANGE_ME@127.0.0.1:5432/eco3",
+  "excel_agent": "postgresql://mcp_reader:CHANGE_ME@127.0.0.1:5433/excel_agent",
+  "reporting": "postgresql://mcp_reader:CHANGE_ME@192.168.1.20:5432/reporting"
+}

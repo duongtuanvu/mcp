@@ -1,0 +1,33 @@
+{
+  "name": "local-source-multi-db-git-mcp",
+  "version": "2.4.0",
+  "private": true,
+  "type": "module",
+  "description": "MCP: local source, multiple PostgreSQL, Git inspection and testcase DML for all configured PostgreSQL connections, global Windows file/folder management, Git, and preview-first CMD/PowerShell execution",
+  "scripts": {
+    "dev": "tsx src/index.ts",
+    "start": "tsx src/index.ts",
+    "typecheck": "tsc --noEmit",
+    "test": "node --import tsx --test test/*.test.ts",
+    "db:add": "node scripts/db-cli.mjs add",
+    "db:list": "node scripts/db-cli.mjs list",
+    "db:test": "node scripts/db-cli.mjs test",
+    "db:remove": "node scripts/db-cli.mjs remove"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/node": "^2.0.0",
+    "@modelcontextprotocol/server": "^2.0.0",
+    "dotenv": "^16.4.7",
+    "pg": "^8.13.3",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/node": "^24.0.0",
+    "@types/pg": "^8.11.11",
+    "tsx": "^4.20.0",
+    "typescript": "^5.9.0"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}
