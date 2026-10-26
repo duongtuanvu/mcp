@@ -7,6 +7,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import {ROOT,BIN,PROFILES,KEYFILE,SETTINGS,requireInstalled,runProcess} from './shared.mjs';
 import {PORT} from '../mcp-gateway/common.mjs';
 import {readHttps,tokenPath,HTTPS_PID,ensureHttpsBinary} from './https.mjs';
+import {inspectWindowsTunnelService,selectHttpsRuntime,ensureWindowsTunnelService} from './windows-tunnel-service.mjs';
 
 const CMD=process.argv[2];
 const PIDFILE=path.join(ROOT,'tunnel-client','tunnel.pid.json');
@@ -82,8 +83,29 @@ async function getHttpsProcess(){
 async function startHttps(){
   const cfg=await readHttps();
   if(!cfg.active){console.log('[HTTPS] Not configured; local Gateway stays available.');return;}
-  if(await getHttpsProcess()){console.log('[HTTPS] Existing tunnel running; no duplicate.');return;}
   const provider=cfg.active;
+  // Isolated PC1 test uses its own cloudflared child even when production has a service.
+  const sideBySideTest=ROOT.toLowerCase()==='d:\\mcp-all-in-one-v2'
+    && process.env.MCP_V2_PC1_TUNNEL_TEST==='1'
+    && process.env.MCP_GATEWAY_TEST_MODE==='1'
+    && process.env.MCP_GATEWAY_PORT==='31877';
+  const hybridCore=process.env.MCP_V2_HYBRID_CORE==='1';
+  const service=inspectWindowsTunnelService(provider);
+  if((sideBySideTest||hybridCore)&&cfg.providers?.[provider]?.mode!=='managed')
+    throw Error('Isolated V2 requires managed cloudflared mode; refusing to change Windows service');
+  // Never adopt an unrelated pre-existing Cloudflared Windows Service.
+  const mode=(sideBySideTest||hybridCore)?'managed':selectHttpsRuntime(cfg.providers?.[provider]?.mode,service);
+  if(mode==='service'){
+    // Windows Service is authoritative. Stop only a stale MCP-managed child.
+    if(await getHttpsProcess()){
+      console.log('[HTTPS] Windows Service detected; stopping older MCP-managed process to avoid duplicate connectors.');
+      await stopHttps();
+    }
+    const started=await ensureWindowsTunnelService(provider);
+    console.log(`[HTTPS] Windows Service ${started.name}: ${started.state}; MCP will not launch another ${provider} process.`);
+    return;
+  }
+  if(await getHttpsProcess()){console.log('[HTTPS] Existing MCP-managed tunnel running; no duplicate.');return;}
   const executable=await ensureHttpsBinary(provider);
   const secret=(await fsp.readFile(tokenPath(provider),'utf8')).trim();
   const host=cfg.providers?.[provider]?.hostname;
@@ -106,7 +128,10 @@ async function startHttps(){
 }
 async function stopHttps(){
   const info=await getHttpsProcess();
-  if(!info){console.log('[HTTPS] Not running.');return;}
+  if(!info){
+    console.log('[HTTPS] No MCP-managed tunnel process to stop. Windows Services are left unchanged.');
+    return;
+  }
   if(process.platform==='win32'){
     const res=spawnSync('taskkill',['/PID',String(info.pid),'/T','/F'],{encoding:'utf8',windowsHide:true});
     if(res.status!==0 && isAlive(info.pid))throw new Error('Cannot stop HTTPS tunnel: '+(res.stderr||res.stdout));
@@ -116,7 +141,7 @@ async function stopHttps(){
     if(isAlive(info.pid))try{process.kill(-info.pid,'SIGKILL');}catch(e){if(e.code!=='ESRCH')throw e;}
   }
   await fsp.rm(HTTPS_PID,{force:true});
-  console.log('[PASS] HTTPS tunnel stopped.');
+  console.log('[PASS] MCP-managed HTTPS tunnel stopped. Windows Services are left unchanged.');
 }
 async function stopGateway(){cli(['stop']);}
 async function main(){
@@ -133,7 +158,15 @@ async function main(){
   }else if(CMD==='status'){
     try{cli(['doctor']);}catch{console.log('[GATEWAY] Not ready.');}
     const t=await getRunningTunnel();console.log(t?`[OPENAI] Running (PID ${t.pid})`:'[OPENAI] Not running.');
-    const h=await getHttpsProcess();console.log(h?`[HTTPS] Running ${h.provider} (PID ${h.pid})`:'[HTTPS] Not running.');
+    const h=await getHttpsProcess();
+    console.log(h?`[HTTPS] MCP-managed ${h.provider} running (PID ${h.pid})`:'[HTTPS] No MCP-managed tunnel process.');
+    const cfg=await readHttps();
+    if(cfg.active){
+      const service=inspectWindowsTunnelService(cfg.active);
+      const mode=selectHttpsRuntime(cfg.providers?.[cfg.active]?.mode,service);
+      console.log(`[HTTPS] Provider ${cfg.active}, mode ${mode}, hostname ${cfg.providers?.[cfg.active]?.hostname||'not configured'}`);
+      if(service.installed)console.log(`[HTTPS] Windows Service ${service.name}: ${service.state}`);
+    }
   }else if(CMD==='stop-openai')await stopTunnel();
   else if(CMD==='stop-https')await stopHttps();
   else throw new Error('Usage: service.mjs start|stop|status|stop-openai|stop-https');

@@ -162,8 +162,13 @@ async function main() {
   runProcess(process.execPath,[path.join(ROOT,'mcp-gateway','cli.mjs'),'init']);
   // Protect the gateway authentication token on Windows NTFS too.
   await protectKeyWindows(path.join(ROOT,'mcp-gateway','secrets','gateway-token'));
-  console.log('[CHECK] Gateway multi-client integration tests');
-  runProcess(process.execPath,['--test',path.join(ROOT,'mcp-gateway','test','gateway.test.mjs')]);
+  const gatewayTest=path.join(ROOT,'mcp-gateway','test','gateway.test.mjs');
+  if(fs.existsSync(gatewayTest)){
+    console.log('[CHECK] Gateway multi-client integration tests');
+    runProcess(process.execPath,['--test',gatewayTest]);
+  }else{
+    console.log('[PACKAGE] Gateway source-only test suite omitted from clean ZIP; runtime smoke test will still run.');
+  }
   // Automatically retain an existing OpenAI setup; otherwise request only the
   // runtime API key and Tunnel ID. A blank key means 'no OpenAI'.
   let existing={};
@@ -204,8 +209,10 @@ async function main() {
   console.log('[CHECK] Real MCP aggregator + child MCP tools (no tunnel needed)');
   runProcess(process.execPath,[path.join(ROOT,'mcp-aggregator','smoke.mjs')]);
   await setupDatabase();
-  console.log('[CLIENTS] Auto-registering installed Claude, Cursor and Codex; preserving other MCP entries.');
-  if(process.env.MCP_INSTALLER_TEST_MODE!=='1'){
+  if(process.env.MCP_V2_PARALLEL_TEST==='1'){
+    console.log('[CLIENTS] Parallel test: skip all Claude/Cursor/Codex configuration changes.');
+  }else if(process.env.MCP_INSTALLER_TEST_MODE!=='1'){
+    console.log('[CLIENTS] Auto-registering installed Claude, Cursor and Codex; preserving other MCP entries.');
     for(const name of CLIENTS){
       try{const x=detectClient(name);if(x.detected){const res=await installAiClient(name);console.log(`[CLIENTS] ${name}: ${res.status}`);}}
       catch(error){console.warn(`[CLIENTS] ${name}: ${error.message}; use mcp clients:install ${name} after setup`);}
@@ -227,7 +234,7 @@ async function main() {
   console.log('  Git writes: disabled by default in mcp-local/.env');
   console.log(`  Start: ${process.platform==='win32'?'start.cmd':'./start.sh'}`);
   console.log(`  Doctor: ${process.platform==='win32'?'doctor.cmd':'./doctor.sh'}`);
-  console.log('  Shared MCP HTTP: http://127.0.0.1:31876/mcp (bearer authentication)');
+  console.log('  V2 Gateway: setup-v2.cmd selects the port (default 8386, auto fallback); port saved in mcp-gateway/gateway-port.json.');
   console.log('  Stop: '+(process.platform==='win32'?'stop.cmd':'./stop.sh'));
   console.log('  PostgreSQL commands: cd mcp-local && npm run db:add alias URL | db:test alias | db:remove alias');
   console.log('  Management: mcp.cmd (Windows) / ./mcp.sh (Linux) config:show | clients:list | https:status');

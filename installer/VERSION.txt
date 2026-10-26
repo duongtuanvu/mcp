@@ -1,2 +1,2 @@
-MCP All-in-One Multi-Client v1.4.1 (Windows Aggregator startup hotfix)
-Original v1.4 features preserved; fixed Windows MCP Local child startup by launching Node directly, bypassing cmd.exe quoting.
+LinSuMi V2 Portable | 2026-10-23
+Base: MCP All-in-One Multi-Client v1.4.1. V2 adds Hybrid Windows Core/GUI Agent, per-device Cloudflare provisioning, consented personal Chrome CDP reuse, and native Chrome permission/infobar handling.

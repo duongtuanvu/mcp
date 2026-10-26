@@ -16,14 +16,71 @@ export async function promptText(label,{defaultValue=''}={}){
   const rl=createInterface({input:stdin,output:stdout});
   try{return (await rl.question(`${label}${defaultValue?` [${defaultValue}]`:''}: `)).trim()||defaultValue;}finally{rl.close();}
 }
-export async function promptSecret(label){
-  if(!stdin.isTTY||typeof stdin.setRawMode!=='function')throw new Error('Interactive terminal required to enter a secret.');
+/**
+ * Masked interactive secret prompt with a visible character counter.
+ * Never prints the actual secret. Optional I/O streams allow deterministic tests.
+ */
+export async function promptSecret(label,{input=stdin,output=stdout}={}){
+  if(!input.isTTY||typeof input.setRawMode!=='function')throw new Error('Interactive terminal required to enter a secret.');
   return new Promise((resolve,reject)=>{
-    let value='';stdout.write(label+': ');
-    stdin.setRawMode(true);stdin.resume();stdin.setEncoding('utf8');
-    function finish(err){stdin.off('data',onData);stdin.setRawMode(false);stdin.pause();stdout.write('\n');if(err)reject(err);else resolve(value);}
-    function onData(chunk){for(const char of chunk){if(char==='\r'||char==='\n')return finish();if(char==='\u0003')return finish(new Error('Cancelled'));if(char==='\u007f'||char==='\b')value=value.slice(0,-1);else if(char.charCodeAt(0)>=32)value+=char;}}
-    stdin.on('data',onData);
+    let value='',finished=false,lastWidth=0;
+    const wasRaw=Boolean(input.isRaw);
+    const charCount=()=>Array.from(value).length;
+    function render(){
+      const count=charCount();
+      // Keep the prompt on one console line even for very long pasted tokens.
+      const line=label+': '+'*'.repeat(Math.min(count,12))+(count>12?'...':'')+' ['+count+' ký tự]';
+      output.write('\r'+line+' '.repeat(Math.max(0,lastWidth-line.length)));
+      if(lastWidth>line.length)output.write('\r'+line);
+      lastWidth=line.length;
+    }
+    function cleanup(){
+      input.off('data',onData);
+      input.off('end',onEnd);
+      input.off('error',onError);
+      try{input.setRawMode(wasRaw);}catch{}
+      input.pause();
+    }
+    function finish(error){
+      if(finished)return;
+      finished=true;
+      cleanup();
+      output.write('\n');
+      if(error)reject(error);
+      else{
+        output.write('[INFO] Đã nhận '+charCount()+' ký tự (nội dung được ẩn).\n');
+        resolve(value);
+      }
+    }
+    function onEnd(){finish(new Error('Terminal input closed'));}
+    function onError(error){finish(error);}
+    function onData(chunk){
+      // Terminal paste may arrive as one large chunk. Redraw only once per chunk.
+      const text=String(chunk).replace(/\u001b\[[0-9;]*[A-Za-z~]/g,'');
+      let changed=false;
+      for(const char of text){
+        if(char==='\r'||char==='\n'){finish();return;}
+        if(char==='\u0003'){finish(new Error('Cancelled'));return;}
+        if(char==='\u007f'||char==='\b'){
+          value=Array.from(value).slice(0,-1).join('');
+          changed=true;
+        }else if(char==='\u0015'){
+          value='';changed=true;
+        }else if(char.codePointAt(0)>=32){
+          value+=char;changed=true;
+        }
+      }
+      if(changed&&!finished)render();
+    }
+    try{
+      input.setRawMode(true);
+      input.setEncoding('utf8');
+      input.resume();
+      input.on('data',onData);
+      input.once('end',onEnd);
+      input.once('error',onError);
+      render();
+    }catch(error){finish(error);}
   });
 }
 export async function configureOpenAI(key,id){

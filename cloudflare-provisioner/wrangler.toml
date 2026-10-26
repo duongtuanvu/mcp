@@ -1,0 +1,22 @@
+name = "mcp-device-provisioner"
+account_id = "cdadc931cb2764297764e70159c2710c"
+main = "src/worker.mjs"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[vars]
+DOMAIN = "linhsumi.io.vn"
+CF_ACCOUNT_ID = "cdadc931cb2764297764e70159c2710c"
+CF_ZONE_ID = "656ac7dceb42bcfc1d3b065b06689a87"
+
+# Dedicated provisioning control plane; MCP requests never pass through this Worker.
+[[routes]]
+pattern = "setup.linhsumi.io.vn"
+custom_domain = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "mcp-device-provisioning"
+database_id = "f1b25b19-68cc-4bcc-92dd-e3ed9338c928"
+# Worker Secrets (never commit): CF_API_TOKEN, PROVISION_ADMIN_KEY
+# Account ID and Zone ID above are non-secret Cloudflare resource identifiers.

@@ -8,6 +8,7 @@ import {spawnSync} from 'node:child_process';
 import {createHash} from 'node:crypto';
 import {ROOT,atomicWrite,extractBinaryFromZip,runProcess,protectKeyWindows} from './shared.mjs';
 import {promptText,promptSecret} from './config.mjs';
+import {inspectWindowsTunnelService,selectHttpsRuntime} from './windows-tunnel-service.mjs';
 export const HTTPS_DIR=path.join(ROOT,'https-tunnel');
 export const HTTPS_SETTINGS=path.join(HTTPS_DIR,'settings.json');
 const TOKENS=path.join(HTTPS_DIR,'secrets');
@@ -30,12 +31,26 @@ export async function saveHttps(provider,hostname,secret,{binary}={}){
   const current=await readHttps();
   const previous=current.providers?.[provider]||{};
   current.providers??={};
-  current.providers[provider]={hostname,binary:binary||previous.binary||null};
+  current.providers[provider]={hostname,mode:'managed',binary:binary||previous.binary||null};
   current.active=provider;
   await atomicWrite(tokenPath(provider),secret.trim()+'\n');
   await protectKeyWindows(tokenPath(provider));
   await atomicWrite(HTTPS_SETTINGS,JSON.stringify(current,null,2)+'\n');
   return {provider,hostname};
+}
+export async function saveHttpsService(provider,hostname){
+  if(!ALLOWED.has(provider))throw new Error('Use cloudflare or ngrok');
+  hostname=validHostname(hostname);
+  const service=inspectWindowsTunnelService(provider);
+  if(!service.installed)throw new Error('Windows Service '+service.name+' is not installed');
+  const current=await readHttps();
+  const previous=current.providers?.[provider]||{};
+  current.providers??={};
+  current.providers[provider]={hostname,mode:'service',serviceName:service.name,binary:previous.binary||null};
+  current.active=provider;
+  // Service installation already owns its token/config. Do not copy it into MCP.
+  await atomicWrite(HTTPS_SETTINGS,JSON.stringify(current,null,2)+'\n');
+  return {provider,hostname,serviceName:service.name,state:service.state};
 }
 function findOnPath(name){
   const command=process.platform==='win32'?'where':'which';
@@ -103,13 +118,27 @@ export async function ensureHttpsBinary(provider){
 }
 export async function runHttpsCli(command){
   if(command==='status'){
-    const config=await readHttps();console.log(JSON.stringify({active:config.active,providers:Object.fromEntries(Object.entries(config.providers||{}).map(([k,v])=>[k,{hostname:v.hostname,url:`https://${v.hostname}/mcp`,token:'stored (hidden)'}]))},null,2));return;
+    const config=await readHttps();
+    const providers={};
+    for(const [provider,entry] of Object.entries(config.providers||{})){
+      const service=inspectWindowsTunnelService(provider);
+      let runtime;
+      try{runtime=selectHttpsRuntime(entry.mode,service);}catch{runtime='service (missing)';}
+      providers[provider]={hostname:entry.hostname,url:`https://${entry.hostname}/mcp`,
+        configuredMode:entry.mode||'managed',effectiveMode:runtime,
+        service:{name:service.name,installed:service.installed,state:service.state},
+        token:runtime==='service'?'managed by Windows Service':'stored separately if managed mode'};
+    }
+    console.log(JSON.stringify({active:config.active,providers},null,2));
+    return;
   }
   if(command==='disable'){
     // Stop just the HTTPS process before disabling; OpenAI and Gateway remain running.
     runProcess(process.execPath,[path.join(ROOT,'installer','service.mjs'),'stop-https']);
     const config=await readHttps();config.active=null;await atomicWrite(HTTPS_SETTINGS,JSON.stringify(config,null,2)+'\n');
-    console.log('[PASS] HTTPS tunnel disabled; configuration retained.');return;
+    console.log('[PASS] MCP-managed HTTPS disabled; configuration retained.');
+    console.log('[INFO] Externally installed Windows Services are NOT stopped by this command. Disable them separately if needed.');
+    return;
   }
   if(!['setup','switch'].includes(command))throw new Error('Usage: https:setup | https:status | https:switch | https:disable');
   const config=await readHttps();
@@ -118,10 +147,18 @@ export async function runHttpsCli(command){
   const previous=config.providers?.[provider];
   if(command==='switch'&&previous){config.active=provider;await atomicWrite(HTTPS_SETTINGS,JSON.stringify(config,null,2)+'\n');console.log('[PASS] Switched to '+provider+'; restart services.');return;}
   const host=validHostname(await promptText('Public hostname (DNS already configured on provider)',{defaultValue:previous?.hostname||''}));
-  const secret=await promptSecret(provider==='cloudflare'?'Cloudflare tunnel token':'ngrok authtoken');
-  const binary=await ensureHttpsBinary(provider);
-  await saveHttps(provider,host,secret,{binary});
-  console.log(`[PASS] HTTPS ${provider} configured: https://${host}/mcp`);
-  console.log('[IMPORTANT] The public hostname must route to http://127.0.0.1:31876. Bearer authentication is mandatory.');
-  console.log('[IMPORTANT] Restart using stop/start to apply the new HTTPS provider.');
+  const service=inspectWindowsTunnelService(provider);
+  if(service.installed){
+    await saveHttpsService(provider,host);
+    console.log(`[PASS] HTTPS ${provider} uses Windows Service ${service.name} (${service.state}) -> https://${host}/mcp`);
+    console.log('[INFO] No tunnel token input is needed: Windows Service already has its own credentials.');
+    console.log('[IMPORTANT] Verify the service is configured for the intended Tunnel and hostname in the provider dashboard.');
+  }else{
+    const secret=await promptSecret(provider==='cloudflare'?'Cloudflare tunnel token':'ngrok authtoken');
+    const binary=await ensureHttpsBinary(provider);
+    await saveHttps(provider,host,secret,{binary});
+    console.log(`[PASS] HTTPS ${provider} configured in MCP-managed mode: https://${host}/mcp`);
+  }
+  console.log('[IMPORTANT] Route the public hostname to http://127.0.0.1:31876. MCP Gateway Bearer authentication remains mandatory.');
+  console.log('[IMPORTANT] Use start.cmd to apply configuration; externally installed Windows Services remain independently managed.');
 }

@@ -1,392 +1,151 @@
-# MCP All-in-One Multi-Client v1.4.1 — Hướng dẫn Windows & Linux
+# MCP All-in-One V2 — README: One-Click Setup và Hybrid Windows
 
-> **Phiên bản:** All-in-One v1.4.1 (Windows Aggregator startup hotfix), dựa trên MCP Local v2.4 và Multi-Client Gateway v1.3.  
-> **Mục tiêu:** cài một lần; dùng chung các MCP tools với ChatGPT (OpenAI Tunnel tùy chọn), Claude Desktop, Cursor, Codex và các MCP Client hỗ trợ stdio / Streamable HTTP.  
-> **Trạng thái kiểm thử:** Windows Aggregator hotfix đã được kiểm tra với MCP Local + CursorTouch trên một máy Windows thực tế, trước khi đóng gói. Bản ZIP v1.4.1 cần được kiểm tra lại sau khi cài; **chưa xác minh E2E với OpenAI Tunnel, Cloudflare/ngrok thật**. Xem mục Kiểm thử trước khi dùng rộng rãi.
+> Cập nhật: 22/10/2026. Setup **không cần activation code, không Admin approve từng máy**. Có một bước triển khai Worker/D1 bởi chủ tài khoản Cloudflare trước khi phát hành bộ cài mới.
 
-> **V1.4.1 hotfix:** Aggregator khởi động MCP Local trực tiếp qua `process.execPath --import tsx src/index.ts` với `cwd=mcp-local`, thay cho `cmd.exe /c run-mcp.cmd` gây lỗi escape dấu nháy trên Windows. Giữ nguyên dữ liệu, cấu hình, và cách sử dụng MCP Gateway; không tự đổi Tunnel ID / API key. Xem `RELEASE-NOTES-v1.4.1.md`.
+## 1. Kiến trúc
 
-## 1. Tổng quan & cách hoạt động
+Sơ đồ tổng thể, trạng thái pre-login/post-login và luồng thiết bị được lưu tại [ARCHITECTURE-V2.md](./ARCHITECTURE-V2.md).
 
-```text
-AI Client (ChatGPT | Claude | Cursor | Codex | khác)
-         |                |              |
-   OpenAI Tunnel      local stdio     remote HTTPS
-         |                |         Cloudflare/ngrok
-         +----------------+--------------+
-                          |
-                 MCP Gateway (127.0.0.1:31876/mcp)
-                          |
-                   MCP Aggregator
-                    /           \
-         MCP Local v2.4        CursorTouch (Windows)
-    File/Folder/PostgreSQL/    Mouse/Keyboard/UI/
-        Git/Terminal             Screenshots
-```
-
-- **Gateway** là một tiến trình dùng chung; các AI Client có session riêng, Desktop được khóa theo phiên để tránh nhiều AI cùng click.
-- **OpenAI Tunnel** là tùy chọn, không phải gateway bắt buộc. Không có OpenAI vẫn chạy được Gateway, stdio và HTTPS.
-- **CursorTouch** chỉ có trên Windows, cần một phiên desktop Windows đang mở khóa/đăng nhập.
-- **Linux** hỗ trợ Local MCP, gateway, PostgreSQL, Git, file và terminal Bash/Sh; không tự cài CursorTouch Windows.
-- **Thao tác nguy hiểm**: MCP Local v2.4 vẫn dùng các bước preview/xác nhận cho thao tác ghi. Bộ v1.4 **không** tự đổi sang chính sách v2.5.
-- **Đặc quyền**: File/Folder và Terminal có quyền của tài khoản Windows/Linux chạy tiến trình. Quyền này có thể vượt giới hạn của các tool riêng.
-
-## 2. Cấu trúc sau khi giải nén
-
-```text
-mcp/
-  setup.cmd / setup.sh              # Cài ban đầu
-  start.cmd / start.sh              # Bắt đầu Gateway + các tunnel đã cấu hình
-  stop.cmd / stop.sh                # Dừng cả Gateway + tunnel
-  status.cmd / status.sh            # Trạng thái
-  doctor.cmd / doctor.sh            # Kiểm tra OpenAI Tunnel (nếu có)
-  check-mcp.cmd / check-mcp.sh      # Kiểm tra Aggregator / tool list
-  mcp.cmd / mcp.sh                  # Quản lý clients, OpenAI, HTTPS
-  client-stdio.cmd / client-stdio.sh
-  mcp-local/                        # MCP Local v2.4
-    .env                            # GIT_WRITE_ENABLED=false
-    databases.json                  # Alias -> PostgreSQL URL
-  mcp-gateway/                      # MCP Streamable HTTP / shared sessions
-  mcp-aggregator/                   # Phân luồng tool calls
-  desktop-mcp/                      # CursorTouch (Windows)
-  tunnel-client/                    # OpenAI Tunnel binary, profile, secrets
-  https-tunnel/                     # Cloudflare/ngrok binary, settings, secrets
-  installer/
-  logs/
-  runtime/
-```
-
-## 3. Chuẩn bị
-
-**Windows:** Windows 10/11, PowerShell/CMD, mạng để cài dependencies. **Linux:** distro x64/arm64 có Bash, công cụ hệ thống. Bộ bootstrap cố gắng dùng/cài **Node.js 20+** nếu chưa có. Khi cài Desktop Windows, installer cài thêm uv, Python 3.13 và `windows-mcp` từ PyPI. Không cần cài Python thủ công nếu bước tự động thành công.
-
-Để chuyển sang PC khác, tạo ZIP từ **mã nguồn sạch**, không nén nguyên thư mục MCP đang chạy. Gói cài không cần `runtime/`, `node_modules/`, `.uv-tools/`, `desktop-mcp/settings.json`, profile browser, database URLs, token hoặc API key của máy cũ. `setup.cmd` cài lại các dependency, gồm `playwright-core` cho remote browser và CursorTouch 0.8.5 cùng lớp vá focus cửa sổ/Excel, rồi ghi đường dẫn Python overlay theo vị trí mới. Remote browser cần Chrome hoặc Microsoft Edge trên PC đích; nếu không có Chrome, nó thử Edge. Cấu hình OpenAI Tunnel và kết nối database phải nhập lại trên PC mới.
-
-**Quyền truy cập:** dùng Windows user không phải Administrator nếu không thật sự cần; chú ý quyền đọc/ghi PostgreSQL, file, terminal, desktop.
-
-**Sao lưu:** trước khi nâng cấp từ v1.3 hoặc MCP cũ, sao lưu toàn bộ thư mục MCP và lưu `databases.json`, OpenAI key, `https-tunnel` token ở nơi bảo mật. Không giải nén đè trực tiếp vào bản đang hoạt động khi chưa test.
-
-## 4. Cài đặt lần đầu
-
-### Windows
-
-1. Giải nén file ZIP tại `D:\mcp` (bên trong có `setup.cmd`), không dùng đường dẫn có ký tự đặc biệt khó xử lý nếu không cần.
-2. Mở CMD/PowerShell tại `D:\mcp`.
-3. Chạy:
-
-```cmd
-cd /d D:\mcp
-setup.cmd
-```
-
-### Linux
-
-```bash
-unzip mcp-all-in-one-multiclient-v1.4.zip
-cd mcp
-bash setup.sh
-```
-
-### Setup hỏi gì?
-
-- **OpenAI Runtime API key:** nhập ẩn nếu muốn ChatGPT qua OpenAI Tunnel, hoặc Enter để bỏ qua.
-- **Tunnel ID:** chỉ hỏi khi bạn cung cấp OpenAI API key. Profile được đặt tự động là `local-source-db`.
-- **PostgreSQL URL / alias:** nhập khi muốn thêm database; Enter để bỏ qua/kết thúc.
-- **HTTPS:** mặc định không bật. Nếu chọn cấu hình, nhập provider `cloudflare`/`ngrok`, public hostname và token của nhà cung cấp. Các thông số nội bộ không cần nhập.
-- **Claude/Cursor/Codex:** installer tự phát hiện cấu hình/ứng dụng sẵn có và chỉ thêm MCP `local-all-in-one`; trước khi sửa file cũ có tạo `.mcp-backup-<timestamp>`. Nếu file lỗi hoặc không thể merge thì báo, không ghi đè tùy ý.
-- **Windows Desktop:** tự cài CursorTouch và phụ thuộc cần thiết trên Windows; Linux bỏ qua.
-
-Kết quả chỉ được coi là thành công nếu `setup.cmd`/`setup.sh` kết thúc bình thường và không có `[ERROR]`.
-
-## 5. Start / Stop / Status — **một lệnh**
-
-| Windows (`D:\mcp`) | Linux (`mcp/`) | Chức năng |
+| Thành phần | Trạng thái | Nhiệm vụ |
 |---|---|---|
-| `start.cmd` | `./start.sh` | Gateway + OpenAI Tunnel (nếu có) + HTTPS (nếu có) |
-| `stop.cmd` | `./stop.sh` | Dừng các tiến trình do installer quản lý |
-| `status.cmd` | `./status.sh` | Trạng thái Gateway/OpenAI/HTTPS |
-| `check-mcp.cmd` | `./check-mcp.sh` | Smoke test: MCP local/desktop tools |
-| `doctor.cmd` | `./doctor.sh` | Doctor profile OpenAI (nếu có) |
+| MCP Gateway + Core Aggregator | Windows Service `MCPAllInOneV2Core`, Session 0 / LocalService | File, Terminal, Git, Database; chạy trước login |
+| Cloudflare Tunnel riêng của từng máy | Process chạy nền theo Core Service | Public HTTPS trỏ tới Gateway localhost |
+| Desktop / Browser Agent | Interactive Windows user session | Screenshot, Click, Type và Browser GUI, chỉ sau login |
+| GUI Bridge | HTTP 127.0.0.1 + bearer token/ACL | Chuyển Desktop/Browser calls từ Gateway sang GUI Agent |
+| Provisioning Worker + D1 | Cloudflare, chỉ phục vụ đăng ký | Tạo và khôi phục per-device Tunnel/DNS |
+| Dashboard | localhost:8888 (bản cài thường); localhost:18888 (test song song) | Control Center hiển thị MCP URL, OAuth passphrase, trạng thái và tab hướng dẫn ChatGPT/Claude/Cursor |
 
-Ví dụ:
+PC1 MCP gốc tại `D:\mcp`, port `31876`, domain `mcp.linhsumi.io.vn` **không bị sửa**. PC1 V2 test tại port `31877` là môi trường riêng.
 
-```cmd
-cd /d D:\mcp
-start.cmd
-status.cmd
-stop.cmd
+## 2. Quy trình đăng ký hoàn toàn tự động
+
+Người dùng chỉ double-click **`setup.cmd`**. Chương trình tự tải dependencies, chọn Gateway port, tạo **Device ID và ECDSA P-256 Private/Public Key**. Private Key chỉ lưu trong `extensions/secrets/device.json` (ACL Windows), không gửi lên Cloudflare.
+
+1. Setup gọi `POST /api/challenge` với Device ID + Public Key. Worker phát challenge ngẫu nhiên, hết hạn sau 180 giây.
+2. PC ký chuỗi challenge + Device ID + Gateway Port bằng Private Key.
+3. Setup gửi `POST /api/register` kèm Public Key, chữ ký, challenge, Device ID và port.
+4. Worker xác minh chữ ký và đánh dấu challenge **đã sử dụng** (không replay được).
+5. D1 ràng buộc duy nhất **Device ID → Public Key → Tunnel ID → Gateway Port**. Nếu là lần đầu, Worker dùng `CF_API_TOKEN` của Worker để tạo Cloudflare Tunnel, ingress và CNAME DNS.
+6. Nếu Device ID đã đăng ký và Public Key khớp, Worker **trả về đúng Tunnel cũ**, không tạo Tunnel mới. Nếu cài đặt đã hoàn thành trên PC, Setup bỏ qua API.
+7. Setup lưu Tunnel Token và OAuth riêng, cài Windows Service (Windows có thể yêu cầu UAC) và shortcut GUI Agent tự chạy ẩn sau login.
+
+**Không còn file `activation-code.txt` trong quy trình cài.** `PROVISION_ADMIN_KEY` chỉ bảo vệ API quản trị/activation cũ, không đặt trong Setup. `CF_API_TOKEN` không được gửi xuống PC.
+
+### Tính idempotent và giới hạn quan trọng
+
+- Chạy lại `setup.cmd` 2, 10 hay 100 lần **trong cùng thư mục**, vẫn dùng lại `extensions/secrets/device.json` và `gateway-port.json`, vì vậy chỉ có một Tunnel/CNAME.
+- Khi lỗi mạng giữa chừng, không xóa identity; chạy lại Setup để retry cùng Device ID. Worker tìm lại Tunnel đã tạo theo tên cố định nếu D1 chưa kịp lưu.
+- Nếu **xóa toàn bộ thư mục, format PC hoặc giải nén sang thư mục mới** mà không khôi phục Private Key cũ, Worker không thể biết đó là cùng máy vật lý. Hiện chưa có machine-wide identity/TPM enrollment.
+- Public API cho phép **bất kỳ PC nào** đăng ký, kể cả người lạ có biết URL; chữ ký chống giả mạo danh tính đã có, không giới hạn đối tượng mới được phép đăng ký. Có quota: **50 device mới tổng**, **3 device mới mỗi IP/ngày**, **30 challenge/IP/giờ** (500 đối với danh tính đã tồn tại). Khi vượt quota sẽ trả HTTP 429.
+
+## 3. Cloudflare — triển khai lần đầu bởi quản trị viên
+
+**Bắt buộc cập nhật D1 và Worker trước khi sử dụng ZIP mới.** Worker cũ chỉ hiểu activation code, không có các API mới. Migration mới bảo toàn dữ liệu của bảng `activation_codes` và Tunnel đã cấp.
+
+1. Trên máy quản trị Cloudflare đã đăng nhập Wrangler, backup cấu hình và D1.
+2. Chạy migration additive tạo `device_registrations` và `registration_challenges`, **trước khi deploy Worker**.
+3. Deploy `cloudflare-provisioner/src/worker.mjs` phiên bản mới.
+4. Xác nhận secret `CF_API_TOKEN` chỉ có Account → Tunnel → Edit và Zone → DNS → Edit; cùng cấu hình `CF_ACCOUNT_ID`, `CF_ZONE_ID`, `DOMAIN`, D1 binding `DB`.
+5. Worker vẫn giữ API cũ `/admin/activation` và `/api/provision` để tương thích thiết bị legacy; Setup mới không gọi API này.
+
+```powershell
+cd D:\mcp-all-in-one-v2\cloudflare-provisioner
+npx wrangler d1 execute mcp-device-provisioning --remote --file=./migration-auto-register.sql
+npx wrangler deploy
 ```
 
-**Lưu ý:** Lệnh start không chứng minh kết nối Internet/auth đã hoạt động. Phải kiểm tra thêm tool qua ứng dụng AI và xem `logs/`.
+Chi tiết triển khai trong `cloudflare-provisioner/README-DEPLOY.md` (chỉ nằm ở source quản trị, **không** đóng gói vào ZIP user). **Không để CF_API_TOKEN hay PROVISION_ADMIN_KEY trong ZIP.**
 
-## 6. Quản lý OpenAI Tunnel sau khi cài
+## 4. Chuẩn bị PC mới
 
-**Windows** chạy ở `D:\mcp`:
+- Windows 10/11 x64, kết nối Internet và quyền xác nhận UAC cài service.
+- Giải nén ZIP vào **thư mục cố định** như `C:\MCP-All-in-One-V2`; không dùng folder production `D:\mcp`, không chạy từ Downloads/Temp.
+- **Không cần cài Node trước:** `installer/bootstrap-windows.ps1` có thể tải Node.js portable 20+ với SHA-256 từ nodejs.org. Setup sẽ tải npm dependencies, uv/Python Windows-MCP, cloudflared và WinSW; vì vậy **ZIP clean không chạy offline**.
+- WinSW dựa trên .NET Framework tương thích, Windows Service chạy dưới `LocalService`. File/Terminal trước login chỉ truy cập những nơi LocalService được cấp quyền.
+- Gateway mặc định `127.0.0.1:8386`; nếu bận khi cài mới, tự chọn tiếp đến `49151`. Sau khi provision, port cố định ở `mcp-gateway/gateway-port.json`.
+- Dashboard chỉ bind `localhost:8888`, tuyệt đối không forward qua Cloudflare Tunnel.
 
-```cmd
-mcp.cmd config:show
-mcp.cmd config:key
-mcp.cmd config:tunnel
-mcp.cmd config:openai
-mcp.cmd config:remove-openai
-```
+## 5. Cài đặt một click
 
-**Linux** thay `mcp.cmd` bằng `./mcp.sh`.
+1. Giải nén `MCP-All-in-One-V2-Portable.zip`.
+2. Double-click **`setup.cmd`**.
+3. Setup tự tiến hành toàn bộ từ tải dependencies, đăng ký Worker, DNS, Tunnel, OAuth đến Windows Service/GUI Agent.
+4. Chấp thuận hộp thoại **UAC** nếu Windows hiển thị. Console chỉ xuất hiện trong **lần Setup** để báo tiến độ/lỗi; Node và cloudflared sau cài **chạy ẩn**.
+5. Dashboard mở tại `http://localhost:8888`, cung cấp MCP URL `https://pc-DEVICEID.linhsumi.io.vn/mcp` và OAuth passphrase.
+6. Chạy lại `setup.cmd` tại **chính folder này** nếu muốn repair/retry. Không xóa identity, không lấy Device Key từ PC khác.
 
-| Command | Tác dụng |
-|---|---|
-| `config:show` | Xem profile, Tunnel ID, trạng thái key (không in key) |
-| `config:key` | Nhập ẩn API key OpenAI mới, giữ Tunnel ID hiện tại |
-| `config:tunnel` | Thay Tunnel ID, giữ API key hiện tại |
-| `config:openai` | Nhập lại cả key & Tunnel ID |
-| `config:remove-openai` | Dừng tunnel và gỡ cấu hình OpenAI; không tắt Gateway, không xóa PostgreSQL |
+## 6. Trạng thái Windows
 
-Profile mặc định `local-source-db` sẽ tự tạo/cập nhật qua chính lệnh `tunnel-client init`; không cần tự viết YAML. Sau thay đổi, chạy `stop.cmd`, `start.cmd` để tiến trình OpenAI dùng thông tin mới (nếu Gateway đang có client khác hoạt động, việc stop sẽ ngắt tạm các kết nối đó — nên sắp xếp lúc rảnh).
-
-**Giới hạn:** Lệnh `config:key` hoặc `config:openai` yêu cầu tunnel-client đã được cài lúc setup. Nếu trước đây bỏ qua OpenAI hoàn toàn và chưa có binary, hãy chạy lại setup (hoặc cài binary trước).
-
-## 7. PostgreSQL — thêm, test, gỡ kết nối
-
-Chạy trong thư mục `mcp-local`:
-
-```cmd
-cd /d D:\mcp\mcp-local
-npm run db:add vudt "postgresql://dbuser:password@127.0.0.1:5432/vudt"
-npm run db:test vudt
-npm run db:list
-npm run db:remove vudt
-```
-
-Linux:
-
-```bash
-cd mcp/mcp-local
-npm run db:add vudt 'postgresql://dbuser:password@127.0.0.1:5432/vudt'
-npm run db:test vudt
-npm run db:list
-npm run db:remove vudt
-```
-
-- `db:add` tạo hoặc thay URL của alias, **không tạo PostgreSQL database thực**.
-- `db:test` đăng nhập và chạy truy vấn thử; thất bại có thể do firewall, password, database chưa tồn tại.
-- `db:remove` **chỉ xóa alias cấu hình**, không DROP database thật.
-- URL nằm trong `mcp-local/databases.json`; bảo vệ file vì có thể chứa password.
-- Nhập URL có mật khẩu trực tiếp trong CLI có thể bị lưu vào shell history/process command line. Khi nhạy cảm, dùng wizard setup nhập ẩn.
-
-## 8. Kết nối AI Client qua stdio
-
-MCP stdio phù hợp khi ứng dụng AI chạy trên **cùng máy**. Installer tìm các client đã cài và tự thêm một entry `local-all-in-one`; không xóa các MCP khác.
-
-### Quản lý client sau khi cài
-
-```cmd
-mcp.cmd clients:list
-mcp.cmd clients:install
-mcp.cmd clients:install cursor
-mcp.cmd clients:install claude
-mcp.cmd clients:install codex
-mcp.cmd clients:remove cursor
-```
-
-Trên Linux dùng `./mcp.sh ...`. `clients:install` không có tham số chỉ cấu hình client được phát hiện. Lệnh `clients:remove` gỡ đúng entry `local-all-in-one` của ứng dụng được chỉ định, **không uninstall AI Client**.
-
-### Cursor — `mcp.json`
-
-Windows: `%USERPROFILE%\.cursor\mcp.json`; Linux: `~/.cursor/mcp.json`.
-
-```json
-{
-  "mcpServers": {
-    "local-all-in-one": {
-      "command": "cmd",
-      "args": ["/d", "/c", "D:\\mcp\\client-stdio.cmd", "--client=cursor"]
-    }
-  }
-}
-```
-
-### Claude Desktop — `claude_desktop_config.json`
-
-Windows: `%APPDATA%\Claude\claude_desktop_config.json`; Linux: thông thường `~/.config/Claude/claude_desktop_config.json` (phụ thuộc bản phân phối ứng dụng).
-
-```json
-{
-  "mcpServers": {
-    "local-all-in-one": {
-      "command": "cmd",
-      "args": ["/d", "/c", "D:\\mcp\\client-stdio.cmd", "--client=claude"]
-    }
-  }
-}
-```
-
-### Codex CLI — `config.toml`
-
-Windows: `%USERPROFILE%\.codex\config.toml`; Linux: `~/.codex/config.toml`.
-
-```toml
-[mcp_servers.local_all_in_one]
-command = "cmd"
-args = ["/d", "/c", "D:\\mcp\\client-stdio.cmd", "--client=codex"]
-```
-
-Ở Linux, dùng `command="bash"`, `args=["/path/to/mcp/client-stdio.sh", "--client=..."]`. Installer tự tạo các đường dẫn tương ứng. Sau khi sửa config, **đóng và mở lại ứng dụng AI**.
-
-**Quan trọng:** Sử dụng stdio local không cần nhập Bearer token vào file cấu hình AI Client; bridge dùng token Gateway lưu riêng tại máy.
-
-## 9. HTTP local — URL & token
-
-Gateway mặc định chỉ nghe:
-
-```text
-http://127.0.0.1:31876/mcp
-```
-
-Cách kết nối HTTP (cho AI Client hỗ trợ Streamable HTTP):
-
-1. Chạy `start.cmd` / `./start.sh`.
-2. Tạo Bearer token **riêng cho từng AI Client**:
-
-```cmd
-cd /d D:\mcp
-node mcp-gateway\cli.mjs add-client cursor-http
-```
-
-3. Lưu token trả về vào nơi an toàn. Token chỉ in một lần; nếu mất, tạo lại để thay thế.
-4. Ví dụ Cursor (thay `YOUR_BEARER_TOKEN`):
-
-```json
-{
-  "mcpServers": {
-    "local-https": {
-      "url": "http://127.0.0.1:31876/mcp",
-      "headers": {"Authorization": "Bearer YOUR_BEARER_TOKEN"}
-    }
-  }
-}
-```
-
-**Không cần dùng cả stdio và HTTP trong cùng một ứng dụng** nếu cả hai cùng trỏ tới đúng Gateway — sẽ hiển thị tools trùng.
-
-## 10. HTTPS từ bên ngoài — Cloudflare Tunnel hoặc ngrok
-
-HTTPS dùng **cùng Gateway** và giữ Gateway bind `127.0.0.1`; tunnel chuyển tiếp tới `http://127.0.0.1:31876`, đường dẫn `/mcp`.
-
-```cmd
-cd /d D:\mcp
-mcp.cmd https:setup
-mcp.cmd https:status
-mcp.cmd https:switch
-mcp.cmd https:disable
-```
-
-Linux: `./mcp.sh https:setup`, tương tự các lệnh khác.
-
-| Command | Công dụng |
-|---|---|
-| `https:setup` | Chọn Cloudflare/ngrok, nhập hostname và token; cài CLI của nhà cung cấp nếu cần |
-| `https:status` | In provider đang bật, HTTPS URL; **không** in token, không kiểm tra kết nối Internet thực |
-| `https:switch` | Chuyển qua provider đã cấu hình, giữ nguyên các cấu hình khác; nếu chưa có thì hỏi thiết lập mới |
-| `https:disable` | Dừng HTTPS tunnel, giữ Gateway và OpenAI Tunnel |
-
-### Cloudflare (khuyến nghị sử dụng dài hạn)
-
-1. Đăng nhập [Cloudflare Dashboard](https://one.dash.cloudflare.com/). Domain cần được quản lý/cấp quyền tại Cloudflare.
-2. Vào **Networking → Tunnels**, tạo **remotely-managed tunnel** hoặc dùng tunnel đã có.
-3. Tạo **Published application** hostname, ví dụ `mcp.example.com`, **Service URL** là `http://127.0.0.1:31876` (không thêm `/mcp` vào Service URL).
-4. Tại tunnel chọn **Add a replica**, copy **tunnel token** (chuỗi thường bắt đầu `eyJ...`).
-5. Chạy `mcp.cmd https:setup` → chọn `cloudflare` → nhập `mcp.example.com` → dán tunnel token (nhập ẩn).
-6. Chạy `start.cmd` và xác nhận log của cloudflared trong `logs/cloudflare-tunnel.log`.
-7. Từ AI Client có hỗ trợ remote HTTP, dùng URL `https://mcp.example.com/mcp` và Bearer token được tạo bằng `node mcp-gateway/cli.mjs add-client ...`.
-
-**Chú ý:** Tunnel token **không** tự tạo hostname/route trong Cloudflare Dashboard; installer không yêu cầu Cloudflare API token có quyền quản lý DNS, nên bước 3 phải hoàn thành trước. Kết nối không mở port router.
-
-### ngrok (phù hợp thử nghiệm)
-
-1. Đăng ký/đăng nhập [ngrok Dashboard](https://dashboard.ngrok.com/), lấy **Authtoken**.
-2. Lấy hostname HTTPS đã được cấp/đặt trước, ví dụ `example.ngrok.app` (nếu tài khoản không có domain cố định, hãy cấu hình hostname trong ngrok trước hoặc dùng Cloudflare).
-3. Chạy `mcp.cmd https:setup` → `ngrok` → nhập hostname, rồi authtoken (nhập ẩn).
-4. `start.cmd` sẽ chạy ngrok tới cổng local `31876` với hostname đã nhập.
-5. AI Client dùng `https://example.ngrok.app/mcp` kèm `Authorization: Bearer ...`.
-
-**Lưu ý:** Bản này dùng **hostname ổn định** để kiểm tra `Host`. URL ngẫu nhiên của ngrok/Cloudflare Quick Tunnel **không được tự hỗ trợ** nếu chưa cấu hình hostname. Không tắt kiểm tra `Host` chỉ để khắc phục lỗi 403.
-
-### Tại sao phải có cả HTTPS tunnel token và MCP Bearer token?
-
-- Cloudflare/ngrok token: cho phép daemon tạo đường hầm từ máy bạn tới nhà cung cấp, **không phải credential cho AI Client**.
-- MCP Bearer token: xác thực **từng AI Client** tại Gateway. Cần giữ kín; mỗi client nên dùng token riêng.
-- Tuỳ chọn Cloudflare Access/ngrok Traffic Policy là lớp bảo vệ bổ sung, phải kiểm tra xem AI Client có thể gửi đủ header xác thực hay không.
-- `Host` khác hostname đã cấu hình sẽ bị trả **403**. `Origin` từ trình duyệt không được cấp quyền cũng bị từ chối.
-
-## 11. Quyền, file secret và audit
-
-- `mcp-local/.env` chỉ có `GIT_WRITE_ENABLED=false`. **Không ngăn một lệnh terminal thực thi `git commit`, `git push` hay xóa file**; đó là quyền của OS.
-- `mcp-local/databases.json`: chứa PostgreSQL URLs, có thể chứa password.
-- `tunnel-client/secrets/runtime-api-key`: OpenAI Runtime API key.
-- `https-tunnel/secrets/cloudflare.token` hoặc `ngrok.token`: token HTTPS tunnel.
-- `mcp-gateway/secrets/`: Gateway Bearer token và hash các client tokens.
-- `logs/gateway-audit.jsonl`: audit tool name, session, client, status, không ghi full SQL hoặc nội dung lệnh.
-- Không đưa các file cấu hình này lên Git hay gửi kèm báo lỗi; không chia sẻ URL/token công khai.
-- Lệnh xóa file/folder **của tool chuyên dụng** có yêu cầu xác nhận theo chức năng có sẵn, nhưng CMD/PowerShell có thể xóa trực tiếp.
-
-## 12. Lệnh tổng hợp (cheat sheet)
-
-| Mục tiêu | Windows | Linux |
+| Windows | Gateway/Tunnel/Core | Desktop/Browser GUI |
 |---|---|---|
-| Cài lần đầu | `setup.cmd` | `bash setup.sh` |
-| Chạy toàn hệ thống | `start.cmd` | `./start.sh` |
-| Dừng toàn hệ thống | `stop.cmd` | `./stop.sh` |
-| Xem trạng thái | `status.cmd` | `./status.sh` |
-| Test MCP tools | `check-mcp.cmd` | `./check-mcp.sh` |
-| Đổi OpenAI key | `mcp.cmd config:key` | `./mcp.sh config:key` |
-| Đổi Tunnel ID | `mcp.cmd config:tunnel` | `./mcp.sh config:tunnel` |
-| Cấu hình lại OpenAI | `mcp.cmd config:openai` | `./mcp.sh config:openai` |
-| Xem OpenAI config | `mcp.cmd config:show` | `./mcp.sh config:show` |
-| Bỏ OpenAI | `mcp.cmd config:remove-openai` | `./mcp.sh config:remove-openai` |
-| Tìm AI Client | `mcp.cmd clients:list` | `./mcp.sh clients:list` |
-| Auto-cấu hình AI Client | `mcp.cmd clients:install` | `./mcp.sh clients:install` |
-| Cấu hình riêng Cursor | `mcp.cmd clients:install cursor` | `./mcp.sh clients:install cursor` |
-| Gỡ entry Cursor | `mcp.cmd clients:remove cursor` | `./mcp.sh clients:remove cursor` |
-| Cài HTTPS | `mcp.cmd https:setup` | `./mcp.sh https:setup` |
-| Đổi HTTPS provider | `mcp.cmd https:switch` | `./mcp.sh https:switch` |
-| Xem HTTPS config | `mcp.cmd https:status` | `./mcp.sh https:status` |
-| Tắt HTTPS | `mcp.cmd https:disable` | `./mcp.sh https:disable` |
-| Thêm DB | `cd mcp-local && npm run db:add alias URL` | tương tự |
-| Test DB | `cd mcp-local && npm run db:test alias` | tương tự |
-| Xóa DB alias | `cd mcp-local && npm run db:remove alias` | tương tự |
-| Xem DB alias | `cd mcp-local && npm run db:list` | tương tự |
-| Thêm MCP Bearer token | `node mcp-gateway/cli.mjs add-client <name>` | tương tự |
+| Boot chưa login | Service tự chạy (thiết kế, cần test trên PC2) | Không |
+| Đã login | Hoạt động | GUI Agent tự chạy ẩn |
+| Lock screen | Hoạt động | Có thể bị Windows hạn chế |
+| Logoff | Hoạt động | GUI Agent offline |
+| Internet gián đoạn | Core local có thể chạy, remote mất kết nối | Tùy user session |
 
-## 13. Troubleshooting và kiểm thử E2E
+LocalService không mặc nhiên đọc được thư mục user, mapped drives, SSH key, OneDrive hoặc credential helper. **Không đổi service sang LocalSystem** để xử lý thiếu quyền; chỉ cấp NTFS/credential tối thiểu.
 
-1. `setup` dừng ở `npm install`: kiểm tra Node.js >=20, DNS, proxy và registry npm; chạy `cd mcp-local && npm install && npm run typecheck && npm test` để xem lỗi thật.
-2. `check-mcp` thiếu Desktop tools: chỉ có trên Windows, kiểm tra `desktop-mcp/settings.json`, uv/python/window session; xem log stderr của aggregator.
-3. Gateway không chạy: `status.cmd` và `logs/gateway-process.log`; kiểm tra cổng 31876 đang bị chương trình khác giữ.
-4. ChatGPT chỉ thấy tool cũ: xác minh `tunnel-client` profile đang chạy `run-aggregate.cmd` / `run-aggregate.sh`; làm mới tool/actions của connector ChatGPT.
-5. Claude/Cursor/Codex không thấy MCP: chạy `clients:list`, `clients:install <name>`, khởi động lại app; xem file JSON/TOML (phải giữ cú pháp đúng). AI Client phải hỗ trợ loại transport đã cấu hình.
-6. HTTPS 403 Invalid Host: đối chiếu hostname và `mcp.cmd https:status`; kiểm tra Cloudflare/ngrok đang chuyển request về đúng upstream; không mở wildcard host.
-7. HTTPS 401: thiếu hoặc sai `Authorization: Bearer <MCP_CLIENT_TOKEN>`; **không** dùng Cloudflare/ngrok tunnel token ở header này.
-8. HTTPS 502: tunnel không tới được Gateway local; kiểm tra `start` và origin `http://127.0.0.1:31876`.
-9. OpenAI tunnel không hoạt động: `doctor.cmd`; xem `logs/openai-tunnel.log`, quyền API key và Tunnel ID, profile đã tự tạo.
-10. PostgreSQL không kết nối: chạy `db:test alias`; phân biệt mật khẩu DB, Docker port, pg_hba.conf, quyền SQL.
+## 7. Kiểm tra sau cài
 
-### Checklist E2E tối thiểu trên Windows
+```powershell
+sc.exe query MCPAllInOneV2Core
+sc.exe qc MCPAllInOneV2Core
+Get-Content .\mcp-gateway\gateway-port.json
+Invoke-RestMethod http://127.0.0.1:8386/health
+Get-Content .\logs\gateway-process.log -Tail 40
+Get-Content .\logs\cloudflare-tunnel.log -Tail 40
+```
 
-- [ ] `setup.cmd` cài xong, `npm run typecheck` và `npm test` đạt.
-- [ ] `check-mcp.cmd` thấy Local + CursorTouch tools.
-- [ ] `start.cmd` và `status.cmd` thấy Gateway và các tunnel được cấu hình.
-- [ ] Claude/Cursor/Codex (ít nhất một client) gọi được `gateway_status` và `git_status`.
-- [ ] Nếu cấu hình OpenAI, ChatGPT connector thấy tools mới và gọi được tool.
-- [ ] Nếu cấu hình HTTPS, dùng **máy/mạng khác** truy cập MCP qua AI Client với Bearer token, gọi tool đọc, kiểm tra response/403/401.
-- [ ] Hai AI Client đồng thời: thử `gateway_status` và kiểm tra khóa Desktop.
-- [ ] `stop.cmd` dừng các tiến trình, `status.cmd` cho biết ngừng chạy.
+Đọc hostname trong `extensions/provision/device-info.json` rồi thử HTTPS `/health` và gọi MCP `tools/list`/Core File tool có xác thực. HTTP 200 health **chưa đủ** để chứng minh AI client hoạt động.
 
-**Quan trọng:** Các test tự động chủ yếu xác nhận parser, luồng CLI và giao thức giả lập. Chỉ khi checklist trên đạt với CursorTouch, OpenAI và HTTPS thật trên máy Windows mới được tuyên bố **E2E PASS**.
+Checklist PC2: cài mới one-click → Setup lần hai vẫn một Tunnel → reboot **chưa login** và thử Core tool từ máy khác → login kiểm tra Desktop/Browser tools xuất hiện → logout Core còn chạy → kiểm tra Cloudflare reconnect/không tạo duplicate → xác minh MCP gốc không ảnh hưởng.
 
-## 14. Nguồn tài liệu chính thức
+## 8. Khắc phục lỗi
 
-- Cloudflare Tunnel: https://developers.cloudflare.com/tunnel/get-started/
-- Cloudflare tunnel token: https://developers.cloudflare.com/tunnel/reference/tunnel-tokens/
-- ngrok: https://ngrok.com/download/
-- MCP protocol: https://modelcontextprotocol.io/
-- CursorTouch: https://github.com/CursorTouch/Windows-MCP
+| Vấn đề | Cách xử lý |
+|---|---|
+| 404 khi gọi `/api/challenge` | Cloudflare Worker mới chưa deploy; cần migrate D1 và deploy |
+| HTTP 429 | Chạm quota global/IP hoặc rate limit challenge; kiểm tra D1/Worker |
+| 403 challenge_expired_or_used | Challenge đã dùng/hết hạn; chạy lại Setup cùng identity |
+| 403 device_identity_mismatch | Cùng Device ID nhưng khác Public Key; khôi phục Private Key đúng |
+| 409 registered_port_mismatch | Port đã gắn Tunnel; không thay port âm thầm |
+| Network error/502 lúc provisioning | Chạy lại Setup ở thư mục cũ; Worker cố khôi phục Tunnel |
+| Cài ở folder mới tự tạo thiết bị khác | Identity không được copy sang; khôi phục backup đúng máy |
+| Windows Service không chạy | UAC, .NET, WinSW, LocalService ACL, Event Viewer |
+| Core chạy nhưng File/Git lỗi access denied | Quyền tài khoản LocalService; cấp quyền NTFS tối thiểu |
+| Desktop/Browser tools không có | Login Windows, kiểm tra GUI Agent, reconnect AI client |
+| Tunnel 502/1033 | Kiểm tra Cloudflared log, Gateway port, CNAME và ingress |
+| /mcp trả 401 | OAuth hoặc Bearer token không khớp hostname |
+| Dashboard 8888 bận | Xử lý conflict loopback, không expose Dashboard |
+
+**Không chia sẻ bí mật:** `extensions/secrets/device.json` chứa Private Key, `https-tunnel/secrets` chứa Tunnel Token, `runtime/gui-agent/gui-agent.json` chứa GUI bearer, `mcp-local/.env` có thể có DB credentials. Không đưa chúng vào bản ZIP, chat hoặc Git.
+
+## 9. Update, gỡ cài và build clean ZIP
+
+Không giải nén bản cập nhật **đè trực tiếp** lên folder đang chạy mà không backup identity/Tunnel/OAuth/port. Muốn gỡ V2, stop/uninstall **đúng service `MCPAllInOneV2Core`** rồi xóa shortcut. **Cloudflare DNS/Tunnel/D1 chưa tự thu hồi**; admin phải xác định chính xác thiết bị trước khi xóa.
+
+Build source ZIP:
+
+```powershell
+cd D:\mcp-all-in-one-v2
+powershell -NoProfile -ExecutionPolicy Bypass -File .\packaging\build-v2.ps1
+```
+
+Output: `packaging/dist/MCP-All-in-One-V2-Portable.zip`. Bộ đóng gói loại bỏ `runtime`, `logs`, `node_modules`, `secrets`, `.env`, `gateway-port.json`, browser profiles, binaries và Cloudflare Worker admin sources. Stage manifest kèm hash từng entry ở máy build.
+
+## 10. Kết quả test và giới hạn
+
+Đã kiểm thử: 100 lần register cùng identity vẫn một Tunnel; chống replay challenge; chống key substitution; retry khi lỗi; quota, concurrent registration; Setup chạy lại giữ key và Tunnel; legacy completed identity không thay đổi; Hybrid Gateway Core/GUI đã test riêng trên PC1.
+
+### Live E2E — 22/10/2026
+
+- PASS với Cloudflare thật: POST /api/challenge → ECDSA signature → POST /api/register → Worker cấp Tunnel/CNAME/ingress. Đăng ký 4 lần cùng danh tính chỉ dùng **một Tunnel**, D1 có 1 device row, 1 distinct tunnel, phase=ready.
+- PASS Cloudflare Tunnel thật: cloudflared sử dụng token từ Worker kết nối, HTTPS GET /health, MCP JSON-RPC initialize và tools/list xuyên Tunnel tới origin mock tại localhost:8386. Sau thử nghiệm, origin và cloudflared test đã dừng, cổng 8386 trống.
+- PASS code activation **được giải nén từ chính ZIP phát hành**: tạo HTTPS settings, lưu Cloudflare Tunnel Token, device-info, OAuth config và passphrase. Chạy lại không cấp thêm Tunnel. Vì chạy test trên PC1 đang có service thật, chỉ bản copy thử nghiệm được stub bước kiểm tra Cloudflared Windows Service; cần PC2 để kiểm thử thực tế bước cài service/UAC/reboot.
+- FIX LIVE: trước đó Worker buộc IP ở request xin challenge và request đăng ký phải giống nhau, dẫn đến 403 challenge_expired_or_used; đã bỏ điều kiện IP ở bước consume challenge **nhưng vẫn giữ hạn mức cấp challenge theo IP**, chạy regression và deploy lại Worker thành công.
+- Tài nguyên test còn trên Cloudflare để có thể retry không phát sinh thiết bị mới: Device ID `604d7611-f0f8-4f37-9ecb-6bb8f8b0cce2`; Tunnel ID `e0a5c3e1-d049-47bf-b93b-331257956643`; hostname `pc-604d7611f0f84f379ecb6bb8f8b0cce2.linhsumi.io.vn`. Credentials test chỉ nằm trong runtime/live-register-smoke.json của PC1, không nằm trong ZIP; chiếm 1/50 suất đăng ký. Khi không dùng nữa, cần xóa Tunnel + DNS + D1 bằng tài khoản quản trị Cloudflare.
+- Chưa nghiệm thu: **double-click setup.cmd trên PC2 thật**, Windows Service LocalService pre-login qua reboot, GUI Agent Desktop/Browser và OAuth trên ChatGPT/Claude. DNSSEC/web client nằm ngoài phạm vi kiểm thử này.
+
+
+**Chưa nghiệm thu:** Worker/D1 mới đã được triển khai thật trên Cloudflare, ZIP cài mới trên PC2, Service chạy pre-login qua reboot, GUI Browser đầy đủ qua Hybrid. Chỉ đánh dấu production-ready khi toàn bộ E2E checklist mục 7 PASS.

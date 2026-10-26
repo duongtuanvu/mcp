@@ -11,6 +11,8 @@ import { performance } from 'node:perf_hooks';
 import { createInterface } from 'node:readline';
 import { ROOT, DIR, HOST, PORT, identify, ensureToken } from './common.mjs';
 import { readHttps } from '../installer/https.mjs';
+import { createOAuth,verifyOAuthAccessToken } from './oauth.mjs';
+import {GuiBridge,isGuiTool} from './gui-bridge.mjs';
 
 const log=(s)=>console.error('[gateway]',s);
 const errorPacket=(id,code,message)=>({jsonrpc:'2.0',id,error:{code,message}});
@@ -86,6 +88,7 @@ class Mutex {
   run(fn){const result=this.queue.then(fn,fn);this.queue=result.then(()=>{},()=>{});return result;}
 }
 const desktopMutex=new Mutex(),mutationMutex=new Mutex();
+const guiBridge=process.env.MCP_V2_HYBRID_CORE==='1'?new GuiBridge():null;
 const sessions=new Map();
 // Sessions represent transient MCP connections; tunnel reconnects can create thousands.
 const SESSION_IDLE_MS = gatewayTimeout('MCP_GATEWAY_SESSION_IDLE_MS', 15*60*1000);
@@ -136,11 +139,12 @@ async function forward(agg,method,params){
 }
 async function dispatch(agg,session,message){
   const {id,method,params={}}=message;
-  if(method==='initialize'){await agg.ensureReady();return resultPacket(id,{...agg.init,serverInfo:{name:'mcp-all-in-one-multi-client',version:'1.4.0'},instructions:'This shared MCP exposes local filesystem, database and terminal access. Desktop tools are mutually exclusive; use gateway_desktop_acquire/release for multi-step workflows. Call remote__Finish after the last desktop or browser operation to hide the PC overlay. Handle destructive operations carefully.'});}
+  if(method==='initialize'){await agg.ensureReady();return resultPacket(id,{...agg.init,serverInfo:{name:'mcp-all-in-one-multi-client',version:'1.4.0'},instructions:'This shared MCP exposes local filesystem, database and terminal access. Desktop tools are mutually exclusive; use gateway_desktop_acquire/release for multi-step workflows. Call remote__Finish after the last desktop or browser operation to hide the PC overlay. Handle destructive operations carefully. For browser__Open, CDP_ATTACH_PENDING is NOT success: no target tab was opened. The GUI Agent attempts the real Chrome consent only if it verifies the native dialog and foreground. If consent was not clicked, use desktop__Observe then desktop__Act ONLY after seeing the actual Chrome permission prompt; never claim tabs opened while CDP_ATTACH_PENDING persists, and never approve unrelated dialogs.'});}
   if(method==='ping')return resultPacket(id,{});
   if(method==='tools/list'){
     const list=await forward(agg,'tools/list',params);
-    return resultPacket(id,{...list,tools:[...list.tools,...virtualTools]});
+    const guiTools=guiBridge?await guiBridge.tools():[];
+    return resultPacket(id,{...list,tools:[...list.tools,...guiTools,...virtualTools]});
   }
   if(method==='tools/call'){
     const startedAt=performance.now();
@@ -151,8 +155,9 @@ async function dispatch(agg,session,message){
       else if(name==='gateway_desktop_acquire')result=wrapObject(acquire(session));
       else if(name==='gateway_desktop_release')result=wrapObject(release(session));
       else if(typeof name==='string'&&name.startsWith('desktop__')) {
-        result=await desktopMutex.run(async()=>{acquire(session);return forward(agg,'tools/call',params);});
-      } else if(isMutating(name)) result=await mutationMutex.run(()=>forward(agg,'tools/call',params));
+        result=await desktopMutex.run(async()=>{acquire(session);return guiBridge?guiBridge.call(name,params.arguments):forward(agg,'tools/call',params);});
+      } else if(guiBridge&&isGuiTool(name))result=await guiBridge.call(name,params.arguments);
+       else if(isMutating(name)) result=await mutationMutex.run(()=>forward(agg,'tools/call',params));
       else result=await forward(agg,'tools/call',params);
       logAudit(session,name,result?.isError!==true,Math.round(performance.now()-startedAt));
       return resultPacket(id,result);
@@ -168,24 +173,91 @@ async function main(){
   await fsp.mkdir(path.join(ROOT,'logs'),{recursive:true});
   await ensureToken();
   await agg.ensureReady();
+  const remote=await readHttps();
+  const configuredPublicHost=remote.active?remote.providers?.[remote.active]?.hostname:null;
+  const publicHost=(process.env.MCP_GATEWAY_TEST_MODE==='1'&&process.env.MCP_GATEWAY_PUBLIC_HOST)||configuredPublicHost;
+  const oauth=createOAuth({hostname:publicHost});
   server=http.createServer(async(req,res)=>{
     const pathname=new URL(req.url||'/',`http://${HOST}`).pathname;
     const origin=req.headers.origin;
     // Protect against DNS rebinding and cross-origin browser access.
     const hostHeader=(req.headers.host||'').toLowerCase();
     const originHost=hostHeader.replace(/:\d+$/,'');
-    const remote=await readHttps();
-    const publicHost=remote.active?remote.providers?.[remote.active]?.hostname:null;
     const localAllowed=(originHost==='127.0.0.1'||originHost==='localhost') && (hostHeader.includes(':')||hostHeader==='localhost');
     if(!localAllowed && !(publicHost && originHost===publicHost && !hostHeader.includes(':')))return httpErr(res,403,'Invalid Host');
-    if(origin && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin))return httpErr(res,403,'Cross-origin access denied');
+    // Browser-based OAuth clients require CORS on discovery, DCR and token exchange.
+    // These are public OAuth endpoints with no cookie/session authentication.
+    // RFC 9700 prohibits CORS on the authorization UI: allow navigation only.
+    const oauthMetadata=pathname==='/.well-known/oauth-protected-resource'
+      || pathname==='/.well-known/oauth-protected-resource/mcp'
+      || pathname==='/.well-known/oauth-authorization-server';
+    const oauthPublicApi=oauth.enabled && (oauthMetadata || pathname==='/oauth/register' || pathname==='/oauth/token');
+    if(oauthPublicApi){
+      const methods=oauthMetadata?'GET, OPTIONS':'POST, OPTIONS';
+      res.setHeader('Access-Control-Allow-Origin','*');
+      res.setHeader('Access-Control-Allow-Methods',methods);
+      res.setHeader('Access-Control-Allow-Headers','Content-Type, Accept');
+      res.setHeader('Access-Control-Max-Age','600');
+      if(req.method==='OPTIONS'){
+        res.writeHead(204,{'Cache-Control':'no-store'});
+        res.end();
+        return;
+      }
+    }
+    // Authenticated browser-based MCP clients may originate from any HTTPS website.
+    // Keep strict public Host validation, never use cookies, and require OAuth-issued Bearer
+    // credentials for such cross-origin MCP calls. Legacy static Bearers remain restricted.
+    let validRemoteOrigin=false;
+    if(origin && typeof origin==='string'){
+      try{
+        const url=new URL(origin);
+        validRemoteOrigin=url.protocol==='https:' && url.origin===origin && !url.username && !url.password;
+      }catch{}
+    }
+    const mcpBrowser=Boolean(oauth.enabled && pathname==='/mcp' && publicHost
+      && originHost===publicHost && !hostHeader.includes(':') && validRemoteOrigin);
+    if(mcpBrowser){
+      res.setHeader('Access-Control-Allow-Origin','*');
+      res.setHeader('Access-Control-Allow-Methods','POST, DELETE, OPTIONS');
+      res.setHeader('Access-Control-Allow-Headers',
+        'Authorization, Content-Type, Accept, Mcp-Session-Id, MCP-Protocol-Version, Last-Event-ID, Mcp-Method, Mcp-Name');
+      res.setHeader('Access-Control-Expose-Headers','Mcp-Session-Id, WWW-Authenticate');
+      res.setHeader('Access-Control-Max-Age','600');
+      if(req.method==='OPTIONS'){
+        res.writeHead(204,{'Cache-Control':'no-store'});
+        res.end();return;
+      }
+    }
+    const oauthNavigation=oauth.enabled && pathname==='/oauth/authorize' && req.method==='GET';
+    const oauthSameOrigin=oauth.enabled && pathname.startsWith('/oauth/') && origin===oauth.issuer;
+    // Some browsers send the literal Origin "null" when submitting the consent form.
+    // Permit ONLY this public-host authorization POST; oauth.handle still verifies
+    // the unguessable expiring request_id, explicit approval and admin passphrase.
+    // Do not permit opaque origins for /mcp, token, registration, or admin operations.
+    const oauthOpaqueOriginApproval=oauth.enabled && pathname==='/oauth/authorize'
+      && req.method==='POST' && origin==='null' && publicHost && hostHeader===publicHost;
+    if(origin && !/^https?:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/i.test(origin)
+      && !oauthSameOrigin && !oauthNavigation && !oauthPublicApi && !mcpBrowser
+      && !oauthOpaqueOriginApproval){
+      // Only log method/path/Origin; never secrets or full URLs with OAuth codes.
+      log('[ORIGIN_DENIED] method='+req.method+' path='+pathname
+        +' origin='+String(origin).slice(0,160)+' host='+hostHeader);
+      return httpErr(res,403,'Cross-origin access denied');
+    }
+    try{
+      if(await oauth.handle(req,res,new URL(req.url||'/',`http://${HOST}`)))return;
+    }catch(error){log('OAuth request failed: '+error.message);return httpErr(res,500,'OAuth request error');}
     if(pathname==='/health' && req.method==='GET'){
       res.writeHead(200,{'Content-Type':'application/json'});res.end(JSON.stringify({ready:agg.ready,version:'1.4.0'}));return;
     }
     if(pathname!=='/mcp' && pathname!=='/admin/shutdown')return httpErr(res,404,'Not found');
     let identity;
     try{identity=await identify(req.headers.authorization);}catch{return httpErr(res,500,'Auth configuration error');}
-    if(!identity)return httpErr(res,401,'Bearer token required',{'WWW-Authenticate':'Bearer'});
+    const oauthIdentity=verifyOAuthAccessToken(req.headers.authorization,oauth.issuer,oauth.resource);
+    if(!identity)identity=oauthIdentity;
+    if(!identity)return httpErr(res,401,'Bearer token required',{'WWW-Authenticate':oauth.challenge()});
+    // Cross-origin browser callers cannot use the static admin/legacy Bearer credentials.
+    if(mcpBrowser && !oauthIdentity)return httpErr(res,403,'OAuth token required for cross-origin MCP');
     if(pathname==='/admin/shutdown'){
       if(req.method!=='POST' || identity!=='local')return httpErr(res,403,'Local owner only');
       res.writeHead(200);res.end('Stopping gateway');setImmediate(quit);return;

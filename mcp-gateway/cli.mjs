@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { ensureToken, addClient, ROOT, PORT } from './common.mjs';
+import {setupOauth,oauthStatus} from './oauth.mjs';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
@@ -15,6 +16,14 @@ if(command==='init'){
   const secret=await addClient(process.argv[3]);
   console.log(`Client: ${process.argv[3]}\nBearer token (SAVE THIS SECRET): ${secret}`);
   console.log('Restart gateway to ensure configuration changes are picked up if needed.');
+}else if(command==='oauth:setup'||command==='oauth:rotate'){
+  const passphrase=setupOauth({rotate:command==='oauth:rotate'});
+  console.log('[PASS] OAuth authorization server configured (DCR, PKCE S256, refresh rotation).');
+  console.log('[IMPORTANT] Save this admin passphrase in your password manager. It is shown only once.');
+  console.log('OAUTH ADMIN PASSPHRASE: '+passphrase);
+  console.log('[IMPORTANT] Restart Gateway when convenient; until restart the existing auth stays unchanged.');
+}else if(command==='oauth:status'){
+  console.log(JSON.stringify(oauthStatus(),null,2));
 }else if(command==='start'){
   await ensureToken();
   async function alive(){try{const r=await fetch(`http://127.0.0.1:${PORT}/health`);return r.ok&&(await r.json()).ready;}catch{return false;}}
@@ -39,5 +48,5 @@ if(command==='init'){
   if(!res.ok||!(await res.json()).ready)throw new Error('Gateway not ready');
   console.log('[PASS] Shared MCP Gateway is running');
 }else{
-  console.log('Usage: node mcp-gateway/cli.mjs init | start | add-client <name> | doctor | stop');process.exitCode=1;
+  console.log('Usage: node mcp-gateway/cli.mjs init | start | add-client <name> | doctor | stop | oauth:setup | oauth:status | oauth:rotate');process.exitCode=1;
 }

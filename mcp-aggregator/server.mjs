@@ -10,18 +10,49 @@ import { performance } from 'node:perf_hooks';
 import { randomUUID } from 'node:crypto';
 import { localNodeLaunch } from './local-launch.mjs';
 import { RemoteBrowser } from './browser.mjs';
+import { checkPersonalCdpReady } from './cdp-consent-flow.mjs';
+import { approveChromeConsentIfVisible, approveChromeConsentNative,
+  dismissChromeAutomationInfobarNative } from './cdp-consent-approval.mjs';
+import { discoverPersonalBrowser } from './browser-preferences.mjs';
 import { RemoteOverlay } from './overlay.mjs';
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const CONFIG=path.join(ROOT,'desktop-mcp','settings.json');
 const VERSION='1.1.0';
-const browserEnabled=process.platform==='win32'&&
+const HYBRID_CORE=process.env.MCP_V2_HYBRID_CORE==='1';
+const HYBRID_GUI=process.env.MCP_V2_HYBRID_GUI==='1';
+if(HYBRID_CORE&&HYBRID_GUI)throw Error('Core and GUI runtime modes are mutually exclusive');
+const browserEnabled=!HYBRID_CORE&&process.platform==='win32'&&
   (process.env.MCP_AGGREGATOR_TEST_MODE!=='1'||process.env.MCP_AGGREGATOR_TEST_BROWSER==='1');
-const browser=browserEnabled?new RemoteBrowser({root:ROOT,channel:process.env.MCP_BROWSER_CHANNEL||'chrome'}):null;
-const overlayEnabled=process.platform==='win32'&&
+const browserModeDefault=process.env.MCP_BROWSER_MODE==='isolated'?'isolated':'personal';
+const browsers=browserEnabled?{
+  personal:new RemoteBrowser({root:ROOT,channel:'chrome',mode:'personal'}),
+  isolated:new RemoteBrowser({root:ROOT,channel:process.env.MCP_BROWSER_CHANNEL||'chrome',mode:'isolated'}),
+}:null;
+let browserMode=browserModeDefault;
+let browser=browsers?.[browserMode]||null;
+const personalCache=new Map();
+let personalTaskActive=false;
+let personalTaskLastAt=0;
+function syncPersonalBrowser(){
+  const choice=discoverPersonalBrowser();
+  const key=JSON.stringify([choice.channel,choice.personalUserDataDir,choice.personalProfile]);
+  let selected=personalCache.get(key);
+  if(!selected){
+    selected=new RemoteBrowser({root:ROOT,mode:'personal',...choice});
+    personalCache.set(key,selected);
+  }
+  browsers.personal=selected;
+  if(browserMode==='personal')browser=selected;
+  return choice;
+}
+const overlayEnabled=!HYBRID_CORE&&process.platform==='win32'&&
   (process.env.MCP_AGGREGATOR_TEST_MODE!=='1'||process.env.MCP_AGGREGATOR_TEST_OVERLAY==='1');
 function browserResult(value){
   return {content:[{type:'text',text:JSON.stringify(value)}],structuredContent:value,isError:false};
+}
+function browserPendingResult(value){
+  return {content:[{type:'text',text:JSON.stringify(value)}],structuredContent:value,isError:true};
 }
 async function browserResultWithScreenshot(value,includeScreenshot){
   if(!includeScreenshot||!value.tabId)return browserResult(value);
@@ -31,6 +62,26 @@ async function browserResultWithScreenshot(value,includeScreenshot){
       {type:'image',data:capture.buffer.toString('base64'),mimeType:'image/png'}],
       structuredContent:{...value,screenshotIncluded:true},isError:false};
   }catch(error){return browserResult({...value,screenshotError:error.message});}
+}
+// Dismiss the Chrome automation infobar once per approved CDP connection,
+// without ever invoking "Turn off in settings" or closing browser tabs.
+const infobarCheckedConnections=new WeakSet();
+async function browserOpenWithInfobarCleanup(url,tabId,includeScreenshot){
+  const opened=await browser.open(url,tabId);
+  const connection=browser?.mode==='personal'&&browser?.channel==='chrome'
+    ?browser.personalConnection:null;
+  if(connection&&!infobarCheckedConnections.has(connection)){
+    infobarCheckedConnections.add(connection);
+    const infobar=await dismissChromeAutomationInfobarNative({
+      executable:children.desktop?.command,
+      script:path.join(ROOT,'desktop-mcp','cdp_automation_infobar.py'),
+      channel:browser.channel
+    });
+    log('[Chrome automation infobar]',infobar.status);
+    return browserResultWithScreenshot(
+      {...opened,chromeAutomationInfobar:infobar.status},includeScreenshot);
+  }
+  return browserResultWithScreenshot(opened,includeScreenshot);
 }
 const TRACE_SESSION=randomUUID();
 let desktopTimingFile=process.env.MCP_AGGREGATOR_TEST_MODE==='1'?process.env.MCP_DESKTOP_TRACE_FILE||null:null;
@@ -196,11 +247,11 @@ function childConfigs(){
   // On Windows, spawning `cmd.exe /c` for a quoted run-mcp.cmd path breaks because
   // argument escaping inserts literal backslash-quotes. Direct Node avoids that bug.
   const localLaunch=localNodeLaunch(ROOT);
-  const local=new ChildMcp('local',localLaunch.command,localLaunch.args,localLaunch.cwd);
+  const local=HYBRID_GUI?null:new ChildMcp('local',localLaunch.command,localLaunch.args,localLaunch.cwd);
   const data=fs.existsSync(CONFIG)?JSON.parse(fs.readFileSync(CONFIG,'utf8')):{enabled:false};
   if(data.traceTimings===true)desktopTimingFile=path.join(ROOT,'logs','desktop-timing.jsonl');
   let desktop=null;
-  if(process.platform==='win32' && data.enabled){
+  if(!HYBRID_CORE && process.platform==='win32' && data.enabled){
     const executable=data.executable;
     if(typeof executable!=='string' || !path.isAbsolute(executable)||!fs.existsSync(executable))throw new Error('Desktop MCP executable not found: rerun setup.cmd');
     const args=data.launchArgs??['serve'];
@@ -249,7 +300,7 @@ function stopRemote(reason='Current CursorTouch control cancelled'){
   finishRemoteSession();
   children?.desktop?.suspend();
   children?.desktop?.resume();
-  if(browser)browserShutdown=browser.shutdown().catch(error=>log(`Browser stop: ${error.message}`));
+  if(browsers)browserShutdown=Promise.all(Object.values(browsers).map(b=>b.shutdown().catch(error=>log(`Browser stop: ${error.message}`))));
   log(reason);
 }
 function ensureCurrentControl(epoch){
@@ -350,6 +401,7 @@ function requireToolSuccess(result,name){
   return result;
 }
 let children,ready=false,initializing=null,clientProtocol='2025-03-26',toolMap=new Map(),publicTools=null;
+let desktopClickSupportsForegroundGuards=false;
 async function setup(request){
   if(ready||initializing)throw new Error('Already initialized');
   initializing=(async()=>{
@@ -363,7 +415,7 @@ async function setup(request){
       });
     }
     try{
-      await children.local.start(request);
+      if(children.local)await children.local.start(request);
       if(children.desktop)await children.desktop.start(request);
     }catch(err){children.local?.close();children.desktop?.close();throw err;}
     ready=true;
@@ -378,6 +430,11 @@ async function toolsList(){
     if(!child)continue;
     for(const tool of await child.tools()){
       if(typeof tool.name!=='string'||!tool.name)throw new Error(`${type} returned invalid tool name`);
+      if(type==='desktop'&&tool.name==='Click'){
+        const properties=tool.inputSchema?.properties||{};
+        desktopClickSupportsForegroundGuards=
+          Object.hasOwn(properties,'expected_pid')&&Object.hasOwn(properties,'expected_hwnd');
+      }
       if(type==='desktop'&&desktopActionNames.has(tool.name)){
         desktopActionDocs.push(`${tool.name}: ${tool.description||''} Arguments: ${JSON.stringify(tool.inputSchema||{type:'object'})}`);
       }
@@ -398,11 +455,12 @@ async function toolsList(){
     out.push({name:'desktop__Act',description:`Perform one App, Click, Type, Shortcut, Move or Scroll only if a fresh desktop observation still matches the foreground PID/HWND. Return pre-action and post-action evidence plus a new observation ID and screenshot by default. A dialog may legitimately change HWND after an action. Never retries an uncertain action. Pass the chosen action's arguments inside arguments.\n${desktopActionDocs.join('\n')}`,inputSchema:{type:'object',properties:{observationId:{type:'string'},tool:{type:'string',enum:['App','Click','Type','Shortcut','Move','Scroll']},arguments:{type:'object'},includeScreenshot:{type:'boolean'}},required:['observationId','tool','arguments'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:false}});
   }
   if(browser){
-    out.push({name:'browser__Tabs',description:'List tabs in the dedicated remote Chrome profile; does not open Chrome.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
-    out.push({name:'browser__Open',description:'Open an HTTP(S) URL in the dedicated visible Chrome profile and return a tab ID, accessibility snapshot and one-use observation ID. Pass tabId to navigate an existing tab. Set includeScreenshot=true to include the viewport.',inputSchema:{type:'object',properties:{url:{type:'string'},tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['url'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:true}});
-    out.push({name:'browser__Focus',description:'Focus an exact remote browser tab by tabId and return a fresh accessibility snapshot and observation ID. Set includeScreenshot=true to include the viewport.',inputSchema:{type:'object',properties:{tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['tabId'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
-    out.push({name:'browser__Observe',description:'Read the current tab URL, title and accessibility snapshot; return a one-use observation ID. Set includeScreenshot=true to include the visible viewport in this response. Omit tabId for the last focused tab.',inputSchema:{type:'object',properties:{tabId:{type:'string'},includeScreenshot:{type:'boolean'}},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
-    out.push({name:'browser__Act',description:'Use a one-use observation ID to click, fill or press an exact role and accessible name, or close the observed tab. Reject changed tabs and navigation; Playwright checks visibility and actionability. Set includeScreenshot=true for post-action visual verification. Never retries uncertain actions.',inputSchema:{type:'object',properties:{observationId:{type:'string'},action:{type:'string',enum:['click','fill','press','close']},role:{type:'string'},name:{type:'string'},value:{type:'string'},includeScreenshot:{type:'boolean'}},required:['observationId','action'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:true}});
+    out.push({name:'browser__Profile',description:'Get or select the browser backend. Personal follows the Windows HTTPS default browser (Chrome/Edge) and its largest retained-data profile via consented CDP; isolated uses the original separate Playwright profile. Mode changes are explicit, never automatic. Call this when the user asks for isolated/private automation.',inputSchema:{type:'object',properties:{mode:{type:'string',enum:['personal','isolated']}},additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
+    out.push({name:'browser__Tabs',description:'Use Browser tools for websites (not Desktop screenshot control). List exact tabs in the selected browser; by default attach to the Windows HTTPS default personal browser (Chrome/Edge). If Chrome is closed, open it normally; requires Chrome 144+ Remote Debugging enabled and user consent. If CDP_ATTACH_PENDING is returned, inspect the desktop for Chrome consent as described in that response before retrying. Never silently fall back to isolated.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
+    out.push({name:'browser__Open',description:'Preferred tool for opening websites. Automatically selects the Windows HTTPS default (Chrome/Edge) and its largest retained-data personal profile with existing logins via consented CDP; if closed, starts that browser. Call browser__Profile with mode isolated only if the user requests separate browser. Return a tab ID, accessibility snapshot and one-use observation ID. Pass tabId to navigate an existing tab. Set includeScreenshot=true to include the viewport. CDP_ATTACH_PENDING means no target tab was opened: the GUI Agent first checks a genuine native Chrome debugging dialog, and if safe invokes its exact Allow button once; if consent remains pending, inspect via desktop__Observe and use desktop__Act only after verifying Chrome identity, then retry browser__Open.',inputSchema:{type:'object',properties:{url:{type:'string'},tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['url'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:true}});
+    out.push({name:'browser__Focus',description:'Focus an exact personal/isolated browser tab by tabId and return a fresh accessibility snapshot and observation ID. Set includeScreenshot=true to include the viewport.',inputSchema:{type:'object',properties:{tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['tabId'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
+    out.push({name:'browser__Observe',description:'Preferred for reading websites: read the current browser tab URL, title and accessibility snapshot; return a one-use observation ID. Set includeScreenshot=true to include the visible viewport in this response. Omit tabId for the last focused tab.',inputSchema:{type:'object',properties:{tabId:{type:'string'},includeScreenshot:{type:'boolean'}},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
+    out.push({name:'browser__Act',description:'Preferred for website interactions: use a one-use observation ID to click, fill or press an exact role and accessible name, or close the observed tab. Reject changed tabs and navigation; Playwright checks visibility and actionability. Set includeScreenshot=true for post-action visual verification. Never retries uncertain actions.',inputSchema:{type:'object',properties:{observationId:{type:'string'},action:{type:'string',enum:['click','fill','press','close']},role:{type:'string'},name:{type:'string'},value:{type:'string'},includeScreenshot:{type:'boolean'}},required:['observationId','action'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:true}});
   }
   if(children.desktop||browser){
     out.push({name:'remote__Status',description:'Read whether CursorTouch currently has an active desktop or browser control overlay.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
@@ -420,7 +478,7 @@ async function processRequest(message){
       case 'initialize':
         await setup(message.params||{});
         clientProtocol=message.params?.protocolVersion||clientProtocol;
-        result={protocolVersion:clientProtocol,capabilities:{tools:{listChanged:true}},serverInfo:{name:'mcp-all-in-one',version:VERSION},instructions:'Combined local source/DB/Git/terminal tools plus CursorTouch desktop tools prefixed desktop__. Desktop available only on Windows interactive user sessions. Follow each tool description and host approval requirements. Call remote__Finish after the last desktop or browser operation in a workflow so the PC overlay closes promptly.'};
+        result={protocolVersion:clientProtocol,capabilities:{tools:{listChanged:true}},serverInfo:{name:'mcp-all-in-one',version:VERSION},instructions:'Combined local source/DB/Git/terminal tools plus Windows Desktop and Browser tools. For website browsing, reading, clicking and forms ALWAYS prefer browser__Tabs/browser__Open/browser__Observe/browser__Act over desktop tools. Personal uses the Windows HTTPS default (Chrome/Edge) and largest retained-data profile; detect it each new browser workflow and never switch mid-workflow. Consented remote debugging must be enabled; no auto fallback to another profile. Use browser__Profile to select isolated mode only on request. For desktop apps use desktop__ tools. When browser__Open or browser__Tabs returns CDP_ATTACH_PENDING, the GUI Agent is waiting for the CDP handshake. Call desktop__Observe to inspect the actual Chrome prompt; if the user authorized this browser action and the legitimate Chrome Allow remote debugging dialog is visibly confirmed, use desktop__Act with the fresh observation, then retry the original browser call. Do not approve unrelated prompts or assume a pending connection proves the popup exists. Call remote__Finish after the final remote action.'};
         break;
       case 'ping':result={};break;
       case 'tools/list':
@@ -435,6 +493,7 @@ async function processRequest(message){
         }
         if(name==='remote__Finish'){
           remoteFinishRequested=true;
+           personalTaskActive=false;
           if(remoteActiveCalls===0)finishRemoteSession();
           result=browserResult({active:!!overlay?.active,inFlight:remoteActiveCalls});
           break;
@@ -442,15 +501,74 @@ async function processRequest(message){
         if(browser&&name?.startsWith('browser__')){
           const args=message.params?.arguments||{};
           result=await timedDesktop(name,async()=>{
+             if(browserMode==='personal'&&(name==='browser__Tabs'||name==='browser__Open')){
+               if(!personalTaskActive||Date.now()-personalTaskLastAt>300000){
+                 // Preserve an approved live CDP connection between workflows.
+                 // Re-discover only after disconnection or an explicit selection.
+                 const attached=browser?.mode==='personal'&&!!browser.personalConnection&&
+                   browser.personalConnection.isConnected?.()!==false;
+                 if(!attached)syncPersonalBrowser();
+                 personalTaskActive=true;
+               }
+               personalTaskLastAt=Date.now();
+             }
             switch(name){
-              case 'browser__Tabs':return browserResult({tabs:await browser.tabsList()});
-              case 'browser__Open':return browserResultWithScreenshot(await browser.open(args.url,args.tabId),args.includeScreenshot);
+               case 'browser__Profile':{
+                 if(args.mode!==undefined){
+                   if(!['personal','isolated'].includes(args.mode))throw Error('Invalid browser mode');
+                   browserMode=args.mode;personalTaskActive=false;
+                 }
+                 if(browserMode==='personal')syncPersonalBrowser();
+                 else browser=browsers.isolated;
+                 return browserResult({mode:browserMode,channel:browser.channel,
+                   personalUserDataDir:browserMode==='personal'?browser.personalUserDataDir:undefined,
+                   personalProfile:browserMode==='personal'?browser.personalProfile:undefined});
+               }
+               case 'browser__Tabs':{
+                  const pending=await checkPersonalCdpReady(browser);
+                  if(pending)return browserPendingResult(pending);
+                   return browserResult({mode:browserMode,tabs:await browser.tabsList()});
+                }
+              case 'browser__Open':{
+                 if(args.tabId&&browser.mode==='personal'){
+                   // Navigating an existing tab must never initiate a new CDP
+                   // attachment if the old tab session has expired.
+                   await browser.pageFor(args.tabId);
+                 }else{
+                   // A pending CDP handshake must not occupy the Desktop queue:
+                   // the ChatGPT workflow can inspect Chrome's consent dialog.
+                   const pending=await checkPersonalCdpReady(browser);
+                   if(pending){
+                      // Explicit user-initiated navigation: never click a generic
+                      // prompt and never assume CDP pending implies consent.
+                      const native=await approveChromeConsentNative({
+                        executable:children.desktop?.command,
+                        script:path.join(ROOT,'desktop-mcp','cdp_native_consent.py'),
+                        channel:browser.channel
+                      });
+                      const consent=native.status==='consent_clicked'?
+                        native:await approveChromeConsentIfVisible({
+                          desktop:children.desktop,channel:browser.channel,
+                          clickWithGuards:desktopClickSupportsForegroundGuards,
+                          timeoutMs:desktopCallTimeout('Snapshot'),
+                          snapshotText,foregroundFromSnapshot
+                        });
+                      if(consent.status==='consent_clicked'){
+                        const after=await checkPersonalCdpReady(browser,12000);
+                        if(!after)return browserOpenWithInfobarCleanup(args.url,args.tabId,args.includeScreenshot);
+                        return browserPendingResult({...after,consent});
+                      }
+                      return browserPendingResult({...pending,consent,nativeConsentStatus:native.status});
+                    }
+                 }
+                 return browserOpenWithInfobarCleanup(args.url,args.tabId,args.includeScreenshot);
+               }
               case 'browser__Focus':return browserResultWithScreenshot(await browser.focus(args.tabId),args.includeScreenshot);
               case 'browser__Observe':return browserResultWithScreenshot(await browser.observe(args.tabId),args.includeScreenshot);
               case 'browser__Act':return browserResultWithScreenshot(await browser.act(args),args.includeScreenshot);
               default:throw new Error(`Unknown browser tool: ${name}`);
             }
-          },{activate:name!=='browser__Tabs'});
+          },{activate:!['browser__Tabs','browser__Profile'].includes(name)});
           break;
         }
         if(name==='desktop__Health'&&children.desktop){
@@ -497,7 +615,7 @@ async function processRequest(message){
             const foreground=foregroundFromSnapshot(before);
             if(foreground.pid!==observed.foreground.pid||foreground.hwnd!==observed.foreground.hwnd)throw new Error(`Foreground changed to PID ${foreground.pid}/HWND ${foreground.hwnd}; action not sent`);
             const actionArgs={...args.arguments};
-            if(args.tool==='Click'){
+            if(args.tool==='Click'&&desktopClickSupportsForegroundGuards){
               actionArgs.expected_pid=foreground.pid;
               actionArgs.expected_hwnd=foreground.hwnd;
             }
@@ -556,3 +674,5 @@ async function shutdown(){
 process.on('SIGINT',()=>void shutdown());process.on('SIGTERM',()=>void shutdown());
 process.stdin.on('end',()=>void shutdown());
 log('ready (stdio); waiting for initialization');
+
+

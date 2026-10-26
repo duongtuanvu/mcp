@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#f7f8fc">
+<meta name="dashboard-key" content="__DASHBOARD_CSRF__">
+<title>MCP V2 · Dashboard</title>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div class="app">
+  <header class="header">
+    <div class="brand"><span class="brand-mark">M</span><div><strong>MCP All-in-One</strong><small>Dashboard V2</small></div></div>
+    <span class="local-chip"><span class="online-dot"></span>Local dashboard</span>
+  </header>
+  <main class="container">
+    <div class="page-title"><div><h1>Tổng quan</h1><p>Thông tin kết nối MCP V2 và hướng dẫn sử dụng.</p></div><span id="oauth-status" class="oauth-state">Đang tải…</span></div>
+    <section class="connection-card" aria-label="Thông tin kết nối">
+      <div class="connection-grid">
+        <div class="field-block">
+          <label for="mcp-url">MCP Server URL</label>
+          <div class="field-row">
+            <input id="mcp-url" readonly spellcheck="false" placeholder="Đang tải MCP URL…">
+            <button class="action-btn primary" data-copy="mcp-url" type="button">Copy</button>
+          </div>
+        </div>
+        <div class="field-block">
+          <label for="oauth-password">OAuth passphrase <span class="field-hint">Dùng khi xác thực OAuth</span></label>
+          <div class="field-row">
+            <input id="oauth-password" type="password" readonly autocomplete="off" placeholder="Nhấn Hiện để xem token">
+            <button id="reveal" class="action-btn" type="button">Hiện</button>
+            <button class="action-btn primary" data-copy="oauth-password" type="button">Copy</button>
+          </div>
+        </div>
+      </div>
+    </section>
+    <section class="guide-section" aria-labelledby="guide-title">
+      <div class="guide-head"><div><h2 id="guide-title">Hướng dẫn kết nối</h2><p>Chọn AI để xem từng bước thiết lập MCP V2.</p></div><span class="scroll-hint">Cuộn trong khung hướng dẫn ↓</span></div>
+      <div class="guide-card">
+                  <div class="guide-tabs" role="tablist" aria-label="Nền tảng AI">
+        <button class="guide-tab active" role="tab" id="tab-chatgpt" aria-controls="panel-chatgpt" aria-selected="true" data-tab="chatgpt"><span class="tab-logo">✳</span> ChatGPT Web</button>
+        <button class="guide-tab" role="tab" id="tab-claude" aria-controls="panel-claude" aria-selected="false" data-tab="claude"><span class="tab-logo">✺</span> Claude Web</button>
+        <button class="guide-tab" role="tab" id="tab-cursor" aria-controls="panel-cursor" aria-selected="false" data-tab="cursor"><span class="tab-logo">⌘</span> Cursor / Cloud</button>
+      </div>
+        <div class="guide-scroll" tabindex="0" aria-label="Nội dung hướng dẫn có thể cuộn">
+              <div id="panel-chatgpt" role="tabpanel" aria-labelledby="tab-chatgpt" class="tab-panel">
+        <div class="guide-intro"><div><h3>Thiết lập ChatGPT Web qua OAuth</h3><p>Hướng dẫn dựa trên đúng luồng ChatGPT Plugins bạn vừa dùng thành công.</p></div><a class="doc-link" href="https://developers.openai.com/api/docs/guides/custom-mcp-server" target="_blank" rel="noopener noreferrer">Tài liệu chính thức ↗</a></div>
+        <div class="steps">
+          <article class="step"><span class="step-index">01</span><div class="step-body"><h4>Mở Plugins</h4><p>Trong thanh bên ChatGPT, chọn <b>Plugins</b>.</p><div class="visual visual-sidebar"><div class="mock-menu"><div>⌕ &nbsp; New chat</div><div>▧ &nbsp; Images</div><div>▤ &nbsp; Library</div><div class="selected">◈ &nbsp; Plugins <span>←</span></div><div>⌘ &nbsp; Codex</div></div><span class="visual-caption">Minh họa thanh bên ChatGPT</span></div></div></article>
+          <article class="step"><span class="step-index">02</span><div class="step-body"><h4>Thêm Custom MCP Server</h4><p>Trong trang Plugins, bấm <b>Add → Add custom MCP server</b>.</p><div class="visual visual-dark"><div class="mock-top"><strong>Plugins</strong><span class="mock-action">Add ▾</span></div><div class="mock-popup"><div>Create plugin</div><div>Upload plugin archive</div><div class="selected">Add custom MCP server <b>✓</b></div></div><span class="visual-caption">Minh họa menu Add</span></div></div></article>
+          <article class="step"><span class="step-index">03</span><div class="step-body"><h4>Nhập URL và chọn OAuth</h4><p>Đặt tên <b>MCP V2</b>, dán MCP Server URL từ phía trên; chọn <b>OAuth</b>, chấp nhận cảnh báo và bấm <b>Create as a plugin</b>. Giữ DCR và scope <code>mcp:tools</code>.</p><div class="visual visual-form"><div class="mock-dialog"><strong>Add custom MCP server</strong><label>Name <em>MCP V2</em></label><label>Connection <em class="mock-url">https://pc-…linhsumi.io.vn/mcp</em></label><label>Authentication <em>OAuth</em></label><div class="selected">☑ &nbsp; I understand and want to continue</div><div class="mock-submit">Create as a plugin</div></div><span class="visual-caption">Minh họa biểu mẫu Custom MCP</span></div></div></article>
+          <article class="step"><span class="step-index">04</span><div class="step-body"><h4>Connect plugin</h4><p>Sau khi tạo, chọn <b>Connect</b> (hoặc cài plugin rồi kết nối). ChatGPT sẽ mở trang xác thực của máy bạn.</p><div class="visual visual-connect"><div class="mock-connect"><div class="logo-row"><span>✳</span><span>•••</span><span>◈</span></div><h5>Connect MCP V2</h5><p>ChatGPT sẽ kết nối qua OAuth</p><div>Connect MCP V2 ↗</div></div><span class="visual-caption">Minh họa màn hình Connect</span></div></div></article>
+          <article class="step"><span class="step-index">05</span><div class="step-body"><h4>Phê duyệt và nhập Passphrase</h4><p>Trên trang <b>MCP All-in-One — authorize client</b>, xác minh client và địa chỉ chuyển hướng <code>chatgpt.com</code>. Nhập <b>OAuth Administrator Passphrase</b>, tích Approve, bấm <b>Approve access</b>.</p><div class="visual visual-oauth"><div class="mock-auth"><h5>MCP All-in-One — authorize client</h5><p>This client can access files, database, terminal and control the Windows desktop.</p><div>Client: <b>ChatGPT</b></div><label>Administrator passphrase <em>•••••••••••••••••••</em></label><div class="checked">☑ I approve access for this client</div><div class="mock-submit">Approve access</div></div><span class="visual-caption">Minh họa trang OAuth thuộc MCP V2</span></div></div></article>
+        </div>
+      </div>
+      <div id="panel-claude" role="tabpanel" aria-labelledby="tab-claude" class="tab-panel" hidden>
+        <div class="guide-intro"><div><h3>Thiết lập Claude Web qua OAuth</h3><p>Custom Connector dùng Remote MCP · Streamable HTTP.</p></div><a class="doc-link" href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp" target="_blank" rel="noopener noreferrer">Tài liệu Claude ↗</a></div>
+        <div class="steps">
+          <article class="step"><span class="step-index">01</span><div class="step-body"><h4>Mở Customize → Connectors</h4><p>Truy cập Claude Web, vào <b>Customize → Connectors</b>. Chọn <b>+ Add → Custom → Web</b> (hoặc Add custom connector tùy giao diện).</p><div class="visual visual-claude"><div class="mock-top"><strong>Claude</strong><span>Customize</span></div><div class="mock-menu"><div>Overview</div><div class="selected">Connectors &nbsp; ↗</div><div>Add &nbsp; +</div><div class="selected">Custom → Web</div></div><span class="visual-caption">Sơ đồ thao tác · giao diện có thể thay đổi</span></div></div></article>
+          <article class="step"><span class="step-index">02</span><div class="step-body"><h4>Thêm tên và URL</h4><p>Nhập tên <b>MCP V2</b> và dán MCP Server URL, bấm <b>Continue</b>. Kiểm tra OAuth Discovery.</p><div class="visual visual-form"><div class="mock-dialog"><strong>Add custom connector</strong><label>Connector name <em>MCP V2</em></label><label>Remote MCP server URL <em class="mock-url">https://pc-…linhsumi.io.vn/mcp</em></label><div class="mock-submit">Continue</div></div><span class="visual-caption">Sơ đồ trường cần điền</span></div></div></article>
+          <article class="step"><span class="step-index">03</span><div class="step-body"><h4>Chọn OAuth Client phù hợp</h4><p>Chọn <b>Sign in now</b>; ở OAuth client chọn <b>Register automatically</b> để dùng DCR mà V2 hỗ trợ. Sau đó Connect.</p><div class="visual visual-form"><div class="mock-dialog"><strong>Authentication</strong><label>Sign-in method <em>Sign in now</em></label><label>OAuth client <em>Register automatically (DCR)</em></label><div class="mock-submit">Connect</div></div><span class="visual-caption">Sơ đồ cấu hình OAuth DCR</span></div></div></article>
+          <article class="step"><span class="step-index">04</span><div class="step-body"><h4>Authorize và bật tool</h4><p>Nhập passphrase trên trang OAuth của MCP V2, xác nhận chuyển hướng về <code>claude.ai</code>. Trong cuộc trò chuyện, bật connector từ menu <b>Connectors</b> nếu chưa bật.</p><div class="visual visual-oauth"><div class="mock-auth"><h5>Authorize Claude</h5><p>Verify the client and redirect URL.</p><label>Administrator passphrase <em>•••••••••••••••</em></label><div class="mock-submit">Approve access</div></div><span class="visual-caption">Sơ đồ bước phê duyệt · không phải ảnh Claude thật</span></div></div></article>
+        </div>
+      </div>
+      <div id="panel-cursor" role="tabpanel" aria-labelledby="tab-cursor" class="tab-panel" hidden>
+        <div class="guide-intro"><div><h3>Kết nối Cursor Web / Cloud Agents</h3><p>Hướng dẫn cho Cloud Agents; Cursor IDE có thể cấu hình qua <code>mcp.json</code>.</p></div><a class="doc-link" href="https://cursor.com/docs/cloud-agent/capabilities" target="_blank" rel="noopener noreferrer">Tài liệu Cursor ↗</a></div>
+        <div class="steps">
+          <article class="step"><span class="step-index">01</span><div class="step-body"><h4>Mở Cloud Agents</h4><p>Truy cập <b>cursor.com/agents</b>, tìm mục quản lý <b>MCP</b> trong Cloud Agents và chọn thêm Personal MCP server (nếu tài khoản hỗ trợ).</p><div class="visual visual-cursor"><div class="mock-top"><strong>Cursor Cloud Agents</strong><span>⚙</span></div><div class="mock-dialog"><strong>Agent integrations</strong><div class="selected">MCP servers &nbsp; + Add</div><p>Personal MCP · available to your cloud agents</p></div><span class="visual-caption">Sơ đồ thao tác · không phải screenshot Cursor thật</span></div></div></article>
+          <article class="step"><span class="step-index">02</span><div class="step-body"><h4>Thêm Remote HTTP MCP</h4><p>Chọn kết nối <b>HTTP</b>, đặt tên <b>MCP V2</b> và dán URL <code>https://…/mcp</code>. Không chọn SSE hoặc stdio cho Cloud Agent.</p><div class="visual visual-form"><div class="mock-dialog"><strong>New MCP server</strong><label>Name <em>MCP V2</em></label><label>Transport <em>HTTP</em></label><label>Server URL <em class="mock-url">https://pc-…linhsumi.io.vn/mcp</em></label><div class="mock-submit">Save / Connect</div></div><span class="visual-caption">Sơ đồ kết nối HTTP MCP</span></div></div></article>
+          <article class="step"><span class="step-index">03</span><div class="step-body"><h4>Đăng nhập và bật cho Agent</h4><p>Làm theo luồng OAuth của Cursor, nhập OAuth passphrase trên trang MCP V2 và bật server này cho Cloud Agent trước khi thử <code>tools/list</code>.</p><div class="visual visual-oauth"><div class="mock-auth"><h5>Authorize Cursor</h5><p>Verify callback and requested permission.</p><label>Administrator passphrase <em>•••••••••••••••</em></label><div class="mock-submit">Approve access</div></div><span class="visual-caption">Sơ đồ bước OAuth</span></div></div></article>
+          <article class="step"><span class="step-index">04</span><div class="step-body"><h4>Tùy chọn: cấu hình Cursor IDE</h4><p>Trong Cursor IDE, vào <b>Customize → MCPs</b> hoặc file <code>~/.cursor/mcp.json</code>. Dùng cấu hình Remote URL bên dưới rồi đăng nhập OAuth khi được yêu cầu.</p><div class="snippet"><code id="cursor-config">Đang tải cấu hình…</code><button class="btn btn-quiet" id="copy-cursor" type="button">Sao chép JSON</button></div></div></article>
+        </div>
+      </div>
+        </div>
+      </div>
+    </section>
+    <footer>MCP All-in-One V2 · Chỉ truy cập dashboard trên máy tính này</footer>
+  </main>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script src="/app.js" defer></script>
+</body>
+</html>

@@ -3,5 +3,6 @@ node_modules/
 .env.*
 !.env.example
 databases.json
+runtime/
+logs/
 *.log
-*.tsbuildinfo

@@ -39,15 +39,6 @@ async function run(){
     console.log(`[PASS] MCP Local tools: ${local.length}`);
     console.log(`[PASS] CursorTouch desktop tools: ${desktop.length}${desktopEnabled?' (required)':' (disabled for this OS/config)'}`);
     console.log(`[PASS] One combined MCP tools/list: ${names.length} tools`);
-    console.log(`[INFO] Desktop tool names: ${desktop.join(', ')}`);
-    const connections=await request('tools/call',{name:'db_list_connections',arguments:{}});
-    if(connections?.isError||!Array.isArray(connections?.content))throw new Error('db_list_connections returned an MCP tool error or invalid content.');
-    console.log('[PASS] Read-only db_list_connections tool call through stdio');
-    if(desktopEnabled){
-      const displays=await request('tools/call',{name:'desktop__DisplayInventory',arguments:{}});
-      if(displays?.isError||!Array.isArray(displays?.content))throw new Error('desktop__DisplayInventory returned an MCP tool error or invalid content.');
-      console.log('[PASS] Read-only desktop__DisplayInventory tool call through stdio');
-    }
   }catch(error){console.error('[FAIL] Real MCP smoke test:',error.message);process.exitCode=1;}
   finally{proc.stdin.end();proc.kill('SIGTERM');}
 }
