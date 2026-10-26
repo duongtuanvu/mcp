@@ -1,0 +1,33 @@
+# Dedicated V2 Monitor. No existing Worker, DNS route, service, port or tunnel is changed.
+name = "linsumi-monitor-v2"
+account_id = "cdadc931cb2764297764e70159c2710c"
+main = "src/worker.mjs"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "linsumi-monitor-v2-db"
+database_id = "484d61f0-e32e-403d-b30f-aaa078399e18"
+
+# Trust attestation only. readonly-registry.mjs exposes SELECT/first/all; no write APIs.
+[[d1_databases]]
+binding = "PROVISION_DB"
+database_name = "mcp-device-provisioning"
+database_id = "f1b25b19-68cc-4bcc-92dd-e3ed9338c928"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[triggers]
+crons = ["0 3 * * *"]
+
+[[durable_objects.bindings]]
+name = "SCREEN_HUB"
+class_name = "ScreenHub"
+
+[[migrations]]
+tag = "screen-v1"
+new_sqlite_classes = ["ScreenHub"]

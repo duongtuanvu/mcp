@@ -34,7 +34,7 @@ const dirs=['mcp-gateway','mcp-local','mcp-aggregator','desktop-mcp','installer'
 const roots=[
   'README.md','README-VI.md','README-V2.md','RELEASE-NOTES-LINSUMI-V2.md','ARCHITECTURE-V2.md','check-mcp.cmd','check-mcp.sh','client-stdio.cmd','client-stdio.sh',
   'doctor.cmd','doctor.sh','gateway-start.cmd','gateway-start.sh','gateway-stop.cmd','gateway-stop.sh',
-  'mcp.cmd','mcp.sh','run-aggregate.cmd','run-aggregate.sh','setup.cmd','setup.sh','setup-v2.cmd',
+  'mcp.cmd','mcp.sh','run-aggregate.cmd','run-aggregate.sh','setup.cmd','setup.sh','setup-v2.cmd','Monitor-Control.cmd',
   'start.cmd','start.sh','start-v2.cmd','status.cmd','status.sh','stop.cmd','stop.sh'
 ];
 const copied=[];
@@ -56,9 +56,14 @@ async function copy(from,to,relative){
 }
 if(root.toLowerCase()==='d:\\mcp')throw Error('Refusing to package live production root');
 if(path.resolve(stage).toLowerCase()===root.toLowerCase())throw Error('Invalid output path');
+if(!path.resolve(stage).startsWith(path.resolve(root,'packaging')+path.sep))throw Error('Stage must remain inside V2 packaging directory');
 await fs.rm(stage,{recursive:true,force:true});
 await fs.mkdir(stage,{recursive:true});
 for(const d of dirs)await copy(path.join(root,d),path.join(stage,d),d);
+// Only the public PC-side Monitor claim client is part of the installer.
+// NEVER package cloud-monitor/.dev-d1-test, server source, fixtures or user secrets.
+for(const relative of ['cloud-monitor/client/request-claim.mjs','cloud-monitor/src/claim-protocol.mjs','cloud-monitor/client/activity-reporter.mjs','cloud-monitor/src/activity-protocol.mjs','cloud-monitor/client/activity-consent.mjs','cloud-monitor/client/activity-tracker.mjs',"cloud-monitor/client/protected-state.ps1","cloud-monitor/client/protected-state.mjs","cloud-monitor/client/setup-monitor.mjs","cloud-monitor/client/monitor-config.json","cloud-monitor/client/screen-capture.ps1","cloud-monitor/client/screen-indicator.ps1","cloud-monitor/client/screen-agent.mjs","cloud-monitor/public/action-context.mjs"])
+  await copy(path.join(root,relative),path.join(stage,relative),relative);
 for(const name of roots){
   try{await copy(path.join(root,name),path.join(stage,name),name);}
   catch(e){if(e.code!=='ENOENT')throw e;}

@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'self'">
+  <title>LinSuMi Monitor</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body>
+  <main class="layout">
+    <header class="top">
+      <div class="brand"><span class="mark">LS</span><div><b>LinSuMi</b><span class="minor">Cloud Monitor · Read only</span></div></div>
+      <span id="connection" class="status">Đang kết nối…</span>
+    </header>
+    <div class="heading"><p class="eyebrow">LIN SUMI V2</p><h1>Xem AI làm việc từ bất kỳ đâu</h1>
+      <p>Theo dõi các PC đã liên kết với tài khoản. Trang này không có quyền điều khiển máy tính.</p></div>
+    <p id="notice" role="status" aria-live="polite" hidden></p>
+    <section id="auth" class="panel" hidden>
+      <h2>Đăng nhập Monitor</h2>
+      <p>Đã có tài khoản? Đăng nhập để xem PC hoặc liên kết thêm thiết bị.</p>
+      <form id="login-form" class="form">
+        <label>Tên tài khoản<input id="username" required autocomplete="username" minlength="5"></label>
+        <label>Mật khẩu<input id="password" type="password" required autocomplete="current-password"></label>
+        <button>Đăng nhập</button>
+      </form>
+      <hr>
+      <h2>Quên mật khẩu?</h2>
+      <p>Dùng mã dự phòng đã lưu khi tạo tài khoản để đặt mật khẩu mới. Mã chỉ dùng một lần.</p>
+      <form id="recovery-form" class="form">
+        <label>Tên tài khoản<input id="recovery-username" autocomplete="username" required minlength="5"></label>
+        <label>Mã dự phòng (48 ký tự)<input id="recovery-code" autocomplete="off" spellcheck="false" required minlength="48" maxlength="48"></label>
+        <label>Mật khẩu mới (ít nhất 18 ký tự)<input id="recovery-password" type="password" autocomplete="new-password" minlength="18" required></label>
+        <button class="light">Khôi phục tài khoản</button>
+      </form>
+      <hr>
+      <h2>Lần đầu cài LinSuMi?</h2>
+      <p>Nhấp setup.cmd trên PC. Setup tự tạo tài khoản và mở trang này với phiên đăng nhập sẵn. Cách ghép thủ công bên dưới dành cho bản cũ.</p>
+      <form id="create-form" class="form">
+        <label>Mã ghép từ PC<input id="initial-code" required maxlength="32" minlength="32" spellcheck="false" autocomplete="off" placeholder="32 ký tự"></label>
+        <label>Tên PC<input id="initial-device-name" required maxlength="64" value="My PC"></label>
+        <button class="light">Tạo tài khoản mới</button>
+      </form>
+    </section>
+    <section id="credentials-panel" class="panel" hidden>
+      <h2>Tài khoản đã tạo</h2>
+      <p class="warning">Đây là lần duy nhất hệ thống hiển thị mật khẩu ban đầu. Hãy lưu an toàn, sau đó đăng nhập và đổi mật khẩu.</p>
+      <div class="credential"><span>Username</span><strong id="new-username"></strong></div>
+      <div class="credential"><span>Mật khẩu ban đầu</span><strong id="new-password"></strong></div>
+      <div class="credential"><span>Mã dự phòng khôi phục</span><strong id="new-recovery-code"></strong></div>
+      <p class="warning">Cất mã dự phòng ở nơi an toàn, tách khỏi mật khẩu. Mất cả hai thì hiện chưa có cách tự khôi phục.</p>
+      <button id="copy-credentials">Sao chép tài khoản và mật khẩu</button>
+      <button id="go-login" class="light">Đến đăng nhập</button>
+    </section>
+    <section id="recovery-result-panel" class="panel" hidden>
+      <h2>Mã dự phòng mới</h2>
+      <p class="warning">Hệ thống chỉ hiển thị mã này một lần. Mã cũ đã vô hiệu hóa. Các phiên đăng nhập trước đó đã bị thu hồi.</p>
+      <div class="credential"><span>Mã dự phòng mới</span><strong id="rotated-recovery-code"></strong></div>
+      <button id="copy-new-recovery">Sao chép mã mới</button>
+      <button id="recovery-go-login" class="light">Quay lại đăng nhập</button>
+    </section>
+    <section id="setup-credentials-panel" class="panel" hidden>
+      <span class="tag online-tag">Setup đã tạo tài khoản và đăng nhập tự động</span>
+      <h2>Đặt tên tài khoản và mật khẩu của bạn</h2>
+      <p>PC đã sẵn sàng. Đổi cả tên tài khoản và mật khẩu để hoàn tất, sau đó bạn có thể đăng nhập Monitor từ thiết bị khác.</p>
+      <p class="minor">Tên được tạo ban đầu: <span id="setup-generated-name"></span></p>
+      <form id="setup-credentials-form" class="form">
+        <label>Tên tài khoản mới<input id="setup-username" required autocomplete="username" minlength="5" maxlength="40" pattern="[a-zA-Z][a-zA-Z0-9_-]{4,39}" placeholder="Ví dụ: minhnguyen"></label>
+        <label>Mật khẩu mới (ít nhất 18 ký tự)<input id="setup-password" type="password" required autocomplete="new-password" minlength="18" maxlength="128"></label>
+        <label>Nhập lại mật khẩu<input id="setup-password-confirm" type="password" required autocomplete="new-password" minlength="18" maxlength="128"></label>
+        <button>Lưu tài khoản và mở Monitor</button>
+      </form>
+      <h3 class="setup-connection-heading">Kết nối MCP trên PC</h3><div id="setup-connections"></div>
+    </section>
+    <section id="password-panel" class="panel" hidden>
+      <h2>Đổi mật khẩu lần đầu</h2>
+      <p>Vui lòng đổi mật khẩu ban đầu trước khi sử dụng Monitor.</p>
+      <form id="password-form" class="form">
+        <label>Mật khẩu hiện tại<input id="old-password" type="password" autocomplete="current-password" required></label>
+        <label>Mật khẩu mới (ít nhất 18 ký tự)<input id="new-password-input" type="password" autocomplete="new-password" minlength="18" required></label>
+        <button>Đổi mật khẩu</button>
+      </form>
+    </section>
+    <section id="dashboard" hidden>
+      <div class="dashboard-title"><div><h2>AI đang làm gì?</h2><p id="account-label"></p></div><button id="logout" class="outline">Đăng xuất</button></div>
+      <div class="monitor-summary"><div><span class="minor">PC đang kết nối</span><strong id="online-count">—</strong></div><div><span class="minor">Thao tác đang xử lý</span><strong id="running-count">—</strong></div><div class="refresh-control"><label><input id="auto-refresh" type="checkbox" checked> Tự cập nhật mỗi 4 giây</label><span id="live-status" class="minor" role="status">Đang tải trạng thái…</span></div></div>
+      <div class="monitor-filters"><label>PC<select id="device-filter"><option value="">Tất cả PC</option></select></label><label>Ứng dụng<select id="client-filter"><option value="">Tất cả ứng dụng</option><option value="chatgpt">ChatGPT</option><option value="claude">Claude</option><option value="codex">Codex</option><option value="cursor">Cursor</option><option value="other">Ứng dụng khác</option><option value="unknown">Chưa xác định</option></select></label><button id="refresh-activity" class="outline small">Cập nhật ngay</button></div>
+      <div class="monitor-workspace"><section class="panel screen-panel"><div class="subheader"><div><h3>Màn hình PC</h3><p id="screen-status" role="status">Đang kết nối với PC</p></div><button id="screen-fullscreen" class="outline small">Toàn màn hình</button></div>
+        <label class="screen-selector">PC đang xem <select id="screen-device" aria-label="Chọn PC để xem màn hình"></select></label>
+        <div id="screen-stage" class="screen-stage"><p id="screen-empty">Đang chờ hình ảnh từ PC</p><img id="screen-image" alt="Màn hình trực tiếp của PC đã liên kết" hidden></div>
+        <p class="minor">Chỉ truyền hình ảnh khi có người xem. PC hiển thị chỉ báo chia sẻ và nút Tạm dừng. Màn hình không được lưu thành lịch sử.</p>
+      </section><div class="logs-pane"><section class="panel live-panel"><h3>Thao tác đang diễn ra</h3><p>Theo dõi các bước AI đang thực hiện. Mất tín hiệu hơn 45 giây sẽ hiển thị mất cập nhật.</p><div id="active-calls" class="active-calls" aria-live="polite"></div><p class="minor">Tên ứng dụng do client khai báo. Mã phiên được ẩn danh; không hiển thị nội dung hội thoại.</p></section>
+
+      <section class="panel"><h3>Nhật ký công việc gần đây</h3><p>30 sự kiện gần nhất theo bộ lọc, lưu tối đa 7 ngày. Hiển thị các bước xử lý dễ hiểu; không gửi nội dung ô, câu lệnh hay hội thoại.</p><div id="activity-list" class="activity-list" aria-live="polite"></div></section>
+      </div></div><section class="panel"><div class="subheader"><h3>PC của tôi</h3><button id="refresh" class="outline small">Làm mới PC</button></div><div id="devices" class="device-list"></div></section>
+      <details class="panel account-settings"><summary>Liên kết PC và bảo mật tài khoản</summary>
+        <h3>Ghép PC mới hoặc khôi phục sau khi cài Windows</h3><p>Chạy setup trên PC để nhận mã ghép. Chọn PC cũ để khôi phục liên kết.</p>
+        <form id="claim-form" class="form"><label>Mã ghép<input id="claim-code" required maxlength="32" minlength="32" spellcheck="false" autocomplete="off"></label><label>Tên thiết bị mới<input id="device-name" maxlength="64" value="My PC"></label><label>Chế độ<select id="recovery-device"><option value="">Thêm thiết bị mới</option></select></label><button>Duyệt và liên kết</button></form>
+        <hr><h3>Thay mã dự phòng khôi phục</h3><p>Mã mới chỉ hiển thị một lần. Mã cũ và các phiên đăng nhập sẽ bị vô hiệu hóa.</p><form id="rotate-recovery-form" class="form"><label>Mật khẩu hiện tại<input id="rotate-recovery-password" type="password" autocomplete="current-password" required></label><button class="light">Tạo mã dự phòng mới</button></form>
+      </details>
+      <section class="panel"><h3>Kết nối MCP của tôi</h3><p>Dùng URL và token này để kết nối AI với PC.</p><div id="connections"></div></section>
+    </section>
+    <footer>LinSuMi Monitor · Chỉ xem · Không có quyền điều khiển PC</footer>
+  </main>
+</body>
+</html>

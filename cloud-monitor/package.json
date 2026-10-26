@@ -1,0 +1,8 @@
+{
+  "name": "linsumi-cloud-monitor",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test test/activity-consent.test.mjs test/activity-flow.test.mjs test/auth.test.mjs test/device-flow.test.mjs test/pairing-client.test.mjs test/activity-live.test.mjs test/activity-tracker.test.mjs test/oneclick.test.mjs"
+  }
+}

@@ -18,6 +18,24 @@ if (-not (Test-Path $node)) {
 }
 $hostScript=Join-Path $Root 'extensions\hybrid\service-host.mjs'
 if (-not (Test-Path $hostScript)) {throw 'V2 Core service host missing'}
+# A healthy service owned by this exact installation needs no privileged mutation.
+# This read-only repair path must never adopt another folder or service identity.
+$current=Get-Service -Name $serviceName -ErrorAction SilentlyContinue
+if($current){
+  $image=(Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\'+$serviceName)).ImagePath
+  if($image -ine ('"'+$exe+'"') -and $image -ine $exe){throw 'Service name collision with a different installation; refusing to modify'}
+  $account=(Get-CimInstance Win32_Service -Filter ("Name='"+$serviceName+"'")).StartName
+  if($account -ine 'NT AUTHORITY\LocalService'){throw 'Service account mismatch; expected LocalService'}
+  if($current.Status -eq 'Running'){
+    try{
+      $port=(Get-Content -LiteralPath (Join-Path $Root 'mcp-gateway\gateway-port.json') -Raw|ConvertFrom-Json).port
+      if($port -is [int] -and $port -ge 1024 -and $port -le 65535){
+        $health=Invoke-RestMethod -Uri ('http://127.0.0.1:'+$port+'/health') -TimeoutSec 3
+        if($health.ready -eq $true){Write-Host '[SERVICE] Healthy V2 Core already belongs to this installation; no administrator action needed';exit 0}
+      }
+    }catch{}
+  }
+}
 $identity=[Security.Principal.WindowsIdentity]::GetCurrent()
 $principal=[Security.Principal.WindowsPrincipal]::new($identity)
 $admin=$principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)

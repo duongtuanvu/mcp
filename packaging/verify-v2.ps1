@@ -16,13 +16,21 @@ try {
   foreach($item in $manifest.files){$specs[$item.file]=$item}
   $required=@(
     'setup.cmd','setup-v2.cmd','README-V2.md','RELEASE-NOTES-LINSUMI-V2.md',
-    'extensions/setup-v2.ps1','extensions/hybrid/gui-agent.mjs',
+    'extensions/setup-v2.ps1','extensions/hybrid/gui-agent.mjs','extensions/hybrid/user-startup.mjs','extensions/hybrid/install-user-startup.ps1',
     'installer/bootstrap-windows.ps1','installer/setup.mjs',
     'mcp-gateway/server.mjs','mcp-aggregator/server.mjs','mcp-aggregator/browser.mjs',
     'mcp-aggregator/cdp-consent-flow.mjs','mcp-aggregator/cdp-consent-approval.mjs',
     'desktop-mcp/provider.py','desktop-mcp/dev_snapshot_identity.py',
     'desktop-mcp/cdp_native_consent.py','desktop-mcp/cdp_automation_infobar.py',
-    'extensions/provision/activate.mjs','extensions/provision/public-config.json'
+    'extensions/provision/activate.mjs','extensions/provision/public-config.json',
+    'Monitor-Control.cmd','extensions/monitor-control.ps1',
+    'cloud-monitor/client/activity-tracker.mjs','cloud-monitor/client/activity-reporter.mjs',
+    'cloud-monitor/client/activity-consent.mjs','cloud-monitor/client/request-claim.mjs',
+    'cloud-monitor/src/activity-protocol.mjs','cloud-monitor/src/claim-protocol.mjs',
+    'cloud-monitor/client/setup-monitor.mjs','cloud-monitor/client/protected-state.mjs',
+    'cloud-monitor/client/protected-state.ps1','cloud-monitor/client/monitor-config.json',
+    'cloud-monitor/client/screen-agent.mjs','cloud-monitor/client/screen-capture.ps1',
+    'cloud-monitor/client/screen-indicator.ps1','cloud-monitor/public/action-context.mjs'
   )
   $names=@{}
   $shaObj=[System.Security.Cryptography.SHA256]::Create()
@@ -52,6 +60,9 @@ try {
 }finally{$archive.Dispose()}
 $archiveFile=Get-Item -LiteralPath $Package
 $zipDigest=(Get-FileHash -LiteralPath $Package -Algorithm SHA256).Hash.ToLowerInvariant()
+$checksum=Get-Content -LiteralPath ($Package+'.sha256') -Raw
+if(($checksum.Trim() -split '\s+')[0] -ne $zipDigest){throw 'ZIP sidecar checksum mismatch'}
+Write-Output 'ZIP_SIDECAR_SHA256=PASS'
 Write-Output ('ZIP_PATH='+$archiveFile.FullName)
 Write-Output ('ZIP_SIZE_BYTES='+$archiveFile.Length)
 Write-Output ('ZIP_SHA256='+$zipDigest)

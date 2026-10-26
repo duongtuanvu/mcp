@@ -1,0 +1,31 @@
+# Cloud Monitor staging ONLY — isolated new D1s, no production D1 or route bindings.
+name = "linsumi-cloud-monitor-staging"
+account_id = "cdadc931cb2764297764e70159c2710c"
+main = "src/worker.mjs"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "linsumi-monitor-staging-db"
+database_id = "04a35c15-4d76-4f1b-bf21-152a57b8dd2a"
+
+[[d1_databases]]
+binding = "PROVISION_DB"
+database_name = "linsumi-monitor-staging-device-registry"
+database_id = "10e55a47-2709-402a-b301-2a4792adefe6"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+# No schedules or custom domain in staging; no production resources.
+
+[[durable_objects.bindings]]
+name = "SCREEN_HUB"
+class_name = "ScreenHub"
+
+[[migrations]]
+tag = "screen-v1"
+new_sqlite_classes = ["ScreenHub"]

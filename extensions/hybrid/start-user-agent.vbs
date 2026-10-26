@@ -1,12 +1,15 @@
 Option Explicit
-Dim shell, fso, root, command, nodeExe, agent, home
-Set shell = CreateObject("WScript.Shell")
-Set fso = CreateObject("Scripting.FileSystemObject")
-root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName))
-agent = fso.BuildPath(root, "extensions\hybrid\gui-agent.mjs")
-nodeExe = fso.BuildPath(root, "runtime\node\node.exe")
-If Not fso.FileExists(nodeExe) Then nodeExe = "node"
-If Not fso.FileExists(agent) Then WScript.Quit 1
-command = Chr(34) & nodeExe & Chr(34) & " " & Chr(34) & agent & Chr(34)
-shell.CurrentDirectory = root
-shell.Run command, 0, False
+' Per-user startup. Core Gateway/Tunnel stay in the separate Windows service.
+Dim fs,sh,root,node,launcher
+Set fs=CreateObject("Scripting.FileSystemObject")
+Set sh=CreateObject("WScript.Shell")
+root=fs.GetParentFolderName(fs.GetParentFolderName(fs.GetParentFolderName(WScript.ScriptFullName)))
+node=fs.BuildPath(root,"runtime\node\node.exe")
+If Not fs.FileExists(node) Then node="node.exe"
+launcher=fs.BuildPath(root,"extensions\hybrid\user-startup.mjs")
+If Not fs.FileExists(launcher) Then WScript.Quit 2
+If WScript.Arguments.Count>0 Then
+ If WScript.Arguments(0)="--validate-only" Then WScript.Quit 0
+End If
+sh.CurrentDirectory=root
+sh.Run Chr(34)&node&Chr(34)&" "&Chr(34)&launcher&Chr(34),0,False

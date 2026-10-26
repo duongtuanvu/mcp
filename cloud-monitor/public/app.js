@@ -1,0 +1,259 @@
+import {describeAction} from './action-context.mjs';
+import {createScreenView,renderConnections} from './screen-view.mjs';
+'use strict';
+const el = id => document.getElementById(id);
+let devices = [], createdCredentials = null, freshRecoveryCode = null;
+let liveSnapshot=null, refreshTimer=null, refreshing=null, monitorVisible=false, refreshGeneration=0, activityRequest=0;
+const clientLabels={chatgpt:'ChatGPT',claude:'Claude',codex:'Codex',cursor:'Cursor',other:'Ứng dụng khác',unknown:'Chưa xác định'};
+const clientLabel=kind=>clientLabels[kind]||'Client cũ';
+const timeLabel=seconds=>new Date(seconds*1000).toLocaleString('vi-VN');
+function stopRefresh(){monitorVisible=false;refreshGeneration++;clearTimeout(refreshTimer);refreshTimer=null;}
+function clearMonitor(){devices=[];liveSnapshot=null;for(const id of ['devices','activity-list','active-calls'])el(id).replaceChildren();}
+
+const screen=createScreenView({api,el,notice});
+const views = ['setup-credentials-panel','auth','credentials-panel','password-panel','dashboard','recovery-result-panel'];
+function show(id) { if(id!=='dashboard'){stopRefresh();screen.stop();}if(id==='auth'){clearMonitor();for(const id of ['connections','setup-connections'])el(id).replaceChildren();} for (const v of views) el(v).hidden = v !== id; }
+function notice(text, error=false) {
+  const p=el('notice');p.hidden=!text;p.textContent=text||'';p.className=error?'error':'info';
+}
+async function api(path,{method='GET',data}={}) {
+  const res=await fetch(path,{
+    method,credentials:'same-origin',
+    headers:data?{'content-type':'application/json'}:{},
+    body:data?JSON.stringify(data):undefined,
+    cache:'no-store',signal:AbortSignal.timeout(8000)
+  });
+  const json=await res.json().catch(()=>({}));
+  if(!res.ok) { const messages={username_exists:'Tên tài khoản này đã được sử dụng. Hãy chọn tên khác.',invalid_new_credentials:'Tên mới gồm 5–40 ký tự a–z, số, dấu gạch; bắt đầu bằng chữ và khác tên ban đầu. Mật khẩu cần 18–128 ký tự.',password_recovery_required:'Tài khoản cần đặt lại mật khẩu bằng mã dự phòng để tiếp tục sử dụng.',invalid_credentials:'Tài khoản hoặc mật khẩu không đúng.',too_many_attempts:'Thử quá nhiều lần. Vui lòng chờ rồi thử lại.'};const e=new Error(messages[json.error]||json.error||'Lỗi kết nối');e.status=res.status;throw e; }
+  return json;
+}
+async function task(fn) {
+  notice('');
+  try {await fn();}catch(e){notice('Không thực hiện được: '+e.message,true);}
+}
+function node(tag,text,className) {
+  const e=document.createElement(tag);e.textContent=text??'';
+  if(className)e.className=className;return e;
+}
+function renderDevices(){
+  const list=el('devices');list.replaceChildren();
+  if(!devices.length)list.appendChild(node('p','Chưa có PC nào liên kết.','empty'));
+  const presence=new Map((liveSnapshot?.devices||[]).map(d=>[d.id,d]));
+  for(const d of devices){
+    const p=presence.get(d.id),article=node('article','','device');
+    const online=p?.online===true;
+    const badge=node('span',online?'Đang kết nối':p?.last_seen_at?'Mất kết nối':'Chưa bật Monitor trực tiếp','tag '+(online?'online-tag':'offline-tag'));
+    article.append(node('strong',d.display_name),badge);
+    article.append(node('p',p?.last_seen_at?'Nhận dữ liệu gần nhất: '+timeLabel(p.last_seen_at):'Bật Monitor trên PC để gửi trạng thái.','minor'));
+    list.appendChild(article);
+  }
+}
+function toolDetails(name){const details=node('details','','tool-details');details.append(node('summary','Chi tiết kỹ thuật'),node('code',name));return details}
+async function loadDevices(){
+  const generation=refreshGeneration,result=await api('/api/devices');if(generation!==refreshGeneration)return;devices=result.devices||[];renderDevices();
+  const recovery=el('recovery-device'),filter=el('device-filter');
+  const selectedRecovery=recovery.value,selectedFilter=filter.value;
+  recovery.replaceChildren(new Option('Thêm thiết bị mới',''));filter.replaceChildren(new Option('Tất cả PC',''));
+  for(const d of devices){recovery.add(new Option('Khôi phục '+d.display_name,d.id));filter.add(new Option(d.display_name,d.id));}
+  if(devices.some(d=>d.id===selectedRecovery))recovery.value=selectedRecovery;
+  if(devices.some(d=>d.id===selectedFilter))filter.value=selectedFilter;
+}
+function renderLive(){
+  if(!liveSnapshot)return;
+  renderDevices();
+  const calls=liveSnapshot.calls||[],online=(liveSnapshot.devices||[]).filter(d=>d.online).length;
+  const running=calls.filter(c=>c.state==='running').length;
+  el('online-count').textContent=online+' / '+devices.length;
+  el('running-count').textContent=String(running);
+  const device=el('device-filter').value,client=el('client-filter').value;
+  const visible=calls.filter(c=>(!device||c.device_id===device)&&(!client||c.client_kind===client));
+  const list=el('active-calls');list.replaceChildren();
+  if(!visible.length)list.appendChild(node('p','Chưa có thao tác MCP đang được báo cáo trong bộ lọc này.','empty'));
+  for(const c of visible){
+    const entry=node('article','','live-call '+(c.state==='stale'?'stale-call':''));
+    const state=node('span',c.state==='running'?'Đang xử lý':'Mất cập nhật','tag '+(c.state==='running'?'online-tag':'stale-tag'));
+    const info=node('div','','call-info');
+    info.append(node('strong',clientLabel(c.client_kind)+' · '+c.display_name),node('span',describeAction(c.tool_name,c.action_context,'started',c.outcome),'action-description'),toolDetails(c.tool_name),
+      node('span','Phiên '+c.session_tag.slice(-6)+' · bắt đầu '+timeLabel(c.started_at),'minor'));
+    const elapsed=Math.max(0,liveSnapshot.serverTime-c.started_at);
+    const duration=node('span',c.state==='stale'?'Chưa nhận được kết quả':elapsed+' giây','call-duration');
+    entry.append(state,info,duration);list.appendChild(entry);
+  }
+}
+async function loadLive(){const generation=refreshGeneration,snapshot=await api('/api/activity/live');if(generation!==refreshGeneration)return;liveSnapshot=snapshot;renderLive();}
+async function loadActivity(){
+  const params=new URLSearchParams({limit:'30'});
+  if(el('device-filter').value)params.set('deviceId',el('device-filter').value);
+  if(el('client-filter').value)params.set('clientKind',el('client-filter').value);
+  const generation=refreshGeneration,request=++activityRequest,result=await api('/api/activity/events?'+params);if(generation!==refreshGeneration||request!==activityRequest)return;
+  const list=el('activity-list');list.replaceChildren();
+  if(!result.events?.length){list.appendChild(node('p','Chưa có sự kiện trong bộ lọc này.','empty'));return;}
+  for(const event of result.events){
+    const started=event.event_type==='started',entry=node('article','','activity-entry');
+    const label=started?'Bắt đầu':event.outcome==='ok'?'Thành công':'Lỗi';
+    entry.append(node('span',label,'tag '+(started?'':event.outcome==='ok'?'online-tag':'activity-error')),
+      node('strong',describeAction(event.tool_name,event.action_context,event.event_type,event.outcome)),toolDetails(event.tool_name),node('span',(event.display_name||'PC')+' · '+clientLabel(event.client_kind)+
+        (event.session_tag?' · phiên '+event.session_tag.slice(-6):'')+(started?'':' · '+event.duration_ms+' ms'),'minor'),
+      node('span',timeLabel(event.event_time),'minor'));
+    list.appendChild(entry);
+  }
+}
+async function refreshMonitor(){
+  if(refreshing===refreshGeneration||!monitorVisible)return;
+  const generation=refreshGeneration;refreshing=generation;
+  try{
+    await Promise.all([loadLive(),loadActivity()]);
+    if(generation===refreshGeneration)el('live-status').textContent='Cập nhật '+new Date().toLocaleTimeString('vi-VN');
+  }catch(e){
+    if(generation!==refreshGeneration)return;
+    if(e.status===401||e.status===403){clearMonitor();show('auth');notice('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',true);}
+    else if(generation===refreshGeneration)el('live-status').textContent='Chưa cập nhật được; đang chờ kết nối';
+  }finally{
+    if(refreshing===generation)refreshing=null;
+    if(generation===refreshGeneration&&monitorVisible&&!document.hidden&&el('auto-refresh').checked)
+      refreshTimer=setTimeout(refreshMonitor,4000);
+  }
+}
+function startRefresh(){stopRefresh();monitorVisible=true;void refreshMonitor();}
+document.addEventListener('visibilitychange',()=>{
+  clearTimeout(refreshTimer);refreshTimer=null;
+  if(monitorVisible&&!document.hidden&&el('auto-refresh').checked)void refreshMonitor();
+});
+async function initialize() {
+  try {
+    await api('/api/health');el('connection').textContent='Đã kết nối API';
+    const me=await api('/api/me');
+    if(me.mustChangeUsername){
+      show('setup-credentials-panel');el('setup-username').value='';el('setup-generated-name').textContent=me.username;
+      const c=await api('/api/connections');renderConnections({items:c.connections||[],target:el('setup-connections'),api,notice,pending:true});return;
+    }
+    if(me.mustChangePassword){show('password-panel');return;}
+    el('account-label').textContent='Đã đăng nhập: '+me.username;
+    await loadDevices();const c=await api('/api/connections');renderConnections({items:c.connections||[],target:el('connections'),api,notice});show('dashboard');
+    startRefresh();screen.start(devices);
+  }catch(e){
+    if(e.status===401){show('auth');return;}
+    el('connection').textContent='Chưa kết nối';
+    show('auth');notice('Monitor chưa sẵn sàng: '+e.message,true);
+  }
+}
+el('login-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  task(async()=>{
+    await api('/api/login',{method:'POST',data:{
+      username:el('username').value.trim(),
+      password:el('password').value
+    }});
+    el('password').value='';
+    await initialize();
+  });
+});
+el('create-form').addEventListener('submit',e=>{
+  e.preventDefault();
+  task(async()=>{
+    const r=await api('/api/accounts/from-device',{method:'POST',data:{
+      code:el('initial-code').value.trim().toLowerCase(),
+      displayName:el('initial-device-name').value.trim()
+    }});
+    createdCredentials={username:r.username,password:r.temporaryPassword,recoveryCode:r.recoveryCode};
+    el('new-recovery-code').textContent=r.recoveryCode;
+    el('new-username').textContent=r.username;
+    el('new-password').textContent=r.temporaryPassword;
+    el('initial-code').value='';
+    show('credentials-panel');
+  });
+});
+el('copy-credentials').addEventListener('click',()=>task(async()=>{
+  if(!createdCredentials)return;
+  await navigator.clipboard.writeText(
+    'LinSuMi Monitor\nUsername: '+createdCredentials.username+
+    '\nTemporary password: '+createdCredentials.password+
+    '\nRecovery code: '+createdCredentials.recoveryCode);
+  notice('Đã sao chép. Hãy lưu trong trình quản lý mật khẩu.');
+}));
+el('go-login').addEventListener('click',()=>{
+  el('username').value=createdCredentials?.username||'';
+  createdCredentials=null;
+  el('new-password').textContent='';
+  el('new-recovery-code').textContent='';
+  show('auth');
+});
+function revealNewRecoveryCode(code) {
+  freshRecoveryCode=code;
+  el('rotated-recovery-code').textContent=code;
+  show('recovery-result-panel');
+}
+el('recovery-form').addEventListener('submit',e=>{
+  e.preventDefault();task(async()=>{
+    const r=await api('/api/recovery/reset',{method:'POST',data:{
+      username:el('recovery-username').value.trim(),
+      recoveryCode:el('recovery-code').value.trim().toLowerCase(),
+      newPassword:el('recovery-password').value
+    }});
+    el('recovery-username').value='';el('recovery-code').value='';el('recovery-password').value='';
+    revealNewRecoveryCode(r.recoveryCode);
+  });
+});
+el('rotate-recovery-form').addEventListener('submit',e=>{
+  e.preventDefault();task(async()=>{
+    const r=await api('/api/recovery/rotate',{method:'POST',data:{
+      password:el('rotate-recovery-password').value
+    }});
+    el('rotate-recovery-password').value='';
+    revealNewRecoveryCode(r.recoveryCode);
+  });
+});
+el('copy-new-recovery').addEventListener('click',()=>task(async()=>{
+  if(!freshRecoveryCode)return;
+  await navigator.clipboard.writeText(freshRecoveryCode);
+  notice('Đã sao chép mã dự phòng mới. Hãy lưu nơi an toàn.');
+}));
+el('recovery-go-login').addEventListener('click',()=>{
+  freshRecoveryCode=null;
+  el('rotated-recovery-code').textContent='';
+  show('auth');
+});
+el('password-form').addEventListener('submit',e=>{
+  e.preventDefault();task(async()=>{
+    await api('/api/password',{method:'POST',data:{
+      oldPassword:el('old-password').value,
+      newPassword:el('new-password-input').value
+    }});
+    el('old-password').value='';el('new-password-input').value='';
+    show('auth');notice('Đã đổi mật khẩu. Vui lòng đăng nhập lại.');
+  });
+});
+el('logout').addEventListener('click',()=>task(async()=>{
+  await api('/api/logout',{method:'POST',data:{}});
+  clearMonitor();show('auth');notice('Đã đăng xuất.');
+}));
+el('refresh').addEventListener('click',()=>task(async()=>{
+  await loadDevices();await refreshMonitor();notice('Danh sách PC đã cập nhật.');
+}));
+el('refresh-activity').addEventListener('click',()=>task(async()=>{
+  clearTimeout(refreshTimer);await refreshMonitor();
+}));
+el('claim-form').addEventListener('submit',e=>{
+  e.preventDefault();task(async()=>{
+    const recoverDeviceId=el('recovery-device').value;
+    const payload={code:el('claim-code').value.trim().toLowerCase()};
+    if(recoverDeviceId)payload.recoverDeviceId=recoverDeviceId;
+    else payload.displayName=el('device-name').value.trim();
+    const result=await api('/api/device-claims/approve',{method:'POST',data:payload});
+    el('claim-code').value='';
+    await loadDevices();
+    notice(result.action==='recovered'?'Đã khôi phục PC và thay thế khóa cũ.':'Đã liên kết PC mới.');
+  });
+});
+async function bootstrap(){
+ const match=/^#setup=([a-f0-9]{64})$/.exec(location.hash);
+ if(location.hash.startsWith('#setup='))history.replaceState(null,'',location.pathname+location.search);
+ if(match){try{await api('/api/setup/session',{method:'POST',data:{ticket:match[1]}})}catch(e){if(e.status===409)await initialize();else show('auth');notice(e.status===409?'Trình duyệt đang đăng nhập tài khoản khác. Hãy đăng xuất tài khoản đó rồi chạy lại setup.':'Liên kết tự đăng nhập đã hết hạn hoặc đã dùng. Chạy lại setup để mở liên kết mới.',true);return}}
+ await initialize();
+}
+void bootstrap();
+
+for(const id of ['device-filter','client-filter'])el(id).addEventListener('change',()=>task(async()=>{renderLive();await loadActivity();}));
+el('auto-refresh').addEventListener('change',()=>{clearTimeout(refreshTimer);refreshTimer=null;if(el('auto-refresh').checked)void refreshMonitor();else el('live-status').textContent='Đã tắt tự cập nhật';});
+
+el('setup-credentials-form').addEventListener('submit',event=>{event.preventDefault();task(async()=>{if(el('setup-password').value!==el('setup-password-confirm').value)throw Error('Hai mật khẩu chưa trùng nhau.');await api('/api/setup/credentials',{method:'POST',data:{username:el('setup-username').value.trim(),password:el('setup-password').value}});el('setup-password').value='';el('setup-password-confirm').value='';el('setup-connections').replaceChildren();await initialize();notice('Đã lưu tài khoản mới. Monitor sẵn sàng.');})});

@@ -13,8 +13,11 @@ import { ROOT, DIR, HOST, PORT, identify, ensureToken } from './common.mjs';
 import { readHttps } from '../installer/https.mjs';
 import { createOAuth,verifyOAuthAccessToken } from './oauth.mjs';
 import {GuiBridge,isGuiTool} from './gui-bridge.mjs';
+import {actionContext,stripActionContext,withActionSchema} from '../cloud-monitor/public/action-context.mjs';
+import {createActivityTracker,classifyClientName} from '../cloud-monitor/client/activity-tracker.mjs';
 
 const log=(s)=>console.error('[gateway]',s);
+const monitorTracker=createActivityTracker({root:process.env.MCP_GATEWAY_TEST_MODE==='1'?(process.env.MCP_MONITOR_TEST_ROOT||null):ROOT});
 const errorPacket=(id,code,message)=>({jsonrpc:'2.0',id,error:{code,message}});
 const resultPacket=(id,result)=>({jsonrpc:'2.0',id,result});
 const httpErr=(res,code,message,extra={})=>{res.writeHead(code,{'Content-Type':'application/json',...extra});res.end(JSON.stringify({error:message}));};
@@ -113,6 +116,7 @@ function logAudit(session,tool,ok,durationMs){
   // Do not log arguments, paths, passwords or tool results.
   const record={time:new Date().toISOString(),client:session.identity,session:session.id.slice(0,8),tool,ok,durationMs};
   fs.appendFileSync(path.join(ROOT,'logs','gateway-audit.jsonl'),JSON.stringify(record)+'\n');
+
 }
 function acquire(session){
   const owner=leaseOwner(session);
@@ -139,39 +143,44 @@ async function forward(agg,method,params){
 }
 async function dispatch(agg,session,message){
   const {id,method,params={}}=message;
-  if(method==='initialize'){await agg.ensureReady();return resultPacket(id,{...agg.init,serverInfo:{name:'mcp-all-in-one-multi-client',version:'1.4.0'},instructions:'This shared MCP exposes local filesystem, database and terminal access. Desktop tools are mutually exclusive; use gateway_desktop_acquire/release for multi-step workflows. Call remote__Finish after the last desktop or browser operation to hide the PC overlay. Handle destructive operations carefully. For browser__Open, CDP_ATTACH_PENDING is NOT success: no target tab was opened. The GUI Agent attempts the real Chrome consent only if it verifies the native dialog and foreground. If consent was not clicked, use desktop__Observe then desktop__Act ONLY after seeing the actual Chrome permission prompt; never claim tabs opened while CDP_ATTACH_PENDING persists, and never approve unrelated dialogs.'});}
+  if(method==='initialize'){await agg.ensureReady();return resultPacket(id,{...agg.init,serverInfo:{name:'mcp-all-in-one-multi-client',version:'1.4.0'},instructions:'For user-facing activity logs, include the optional _monitor context on tool calls when known: application (for example excel), operation and Excel target cell/range (for example A2). Never include entered text, paths, secrets or conversation content. Observe remains a read step; only report verified results when a tool confirms them. This shared MCP exposes local filesystem, database and terminal access. Desktop tools are mutually exclusive; use gateway_desktop_acquire/release for multi-step workflows. Call remote__Finish after the last desktop or browser operation to hide the PC overlay. Handle destructive operations carefully. For browser__Open, CDP_ATTACH_PENDING is NOT success: no target tab was opened. The GUI Agent attempts the real Chrome consent only if it verifies the native dialog and foreground. If consent was not clicked, use desktop__Observe then desktop__Act ONLY after seeing the actual Chrome permission prompt; never claim tabs opened while CDP_ATTACH_PENDING persists, and never approve unrelated dialogs.'});}
   if(method==='ping')return resultPacket(id,{});
   if(method==='tools/list'){
     const list=await forward(agg,'tools/list',params);
     const guiTools=guiBridge?await guiBridge.tools():[];
-    return resultPacket(id,{...list,tools:[...list.tools,...guiTools,...virtualTools]});
+    return resultPacket(id,{...list,tools:[...list.tools.map(withActionSchema),...guiTools.map(withActionSchema),...virtualTools]});
   }
   if(method==='tools/call'){
     const startedAt=performance.now();
     const name=params.name;
+    const monitorCall=monitorTracker.begin({toolName:name,clientKind:session.monitorClientKind,sessionId:session.id,args:params.arguments});
+    const cleanParams={...params,arguments:stripActionContext(params.arguments)};
     try{
       let result;
       if(name==='gateway_status')result=wrapObject({clients:sessions.size,desktopHeld:!!leaseValid(),desktopHolder:leaseValid()?desktopLease.identity:null});
       else if(name==='gateway_desktop_acquire')result=wrapObject(acquire(session));
       else if(name==='gateway_desktop_release')result=wrapObject(release(session));
       else if(typeof name==='string'&&name.startsWith('desktop__')) {
-        result=await desktopMutex.run(async()=>{acquire(session);return guiBridge?guiBridge.call(name,params.arguments):forward(agg,'tools/call',params);});
-      } else if(guiBridge&&isGuiTool(name))result=await guiBridge.call(name,params.arguments);
-       else if(isMutating(name)) result=await mutationMutex.run(()=>forward(agg,'tools/call',params));
-      else result=await forward(agg,'tools/call',params);
-      logAudit(session,name,result?.isError!==true,Math.round(performance.now()-startedAt));
+        result=await desktopMutex.run(async()=>{acquire(session);return guiBridge?guiBridge.call(name,cleanParams.arguments):forward(agg,'tools/call',cleanParams);});
+      } else if(guiBridge&&isGuiTool(name))result=await guiBridge.call(name,cleanParams.arguments);
+       else if(isMutating(name)) result=await mutationMutex.run(()=>forward(agg,'tools/call',cleanParams));
+      else result=await forward(agg,'tools/call',cleanParams);
+      const elapsed=Math.round(performance.now()-startedAt);
+      logAudit(session,name,result?.isError!==true,elapsed);
+      void monitorTracker.finish(monitorCall,result?.isError!==true,elapsed,actionContext(name,params.arguments,result).verified);
       return resultPacket(id,result);
-    }catch(error){logAudit(session,name,false,Math.round(performance.now()-startedAt));return errorPacket(id,-32001,String(error.message||error));}
+    }catch(error){const elapsed=Math.round(performance.now()-startedAt);logAudit(session,name,false,elapsed);void monitorTracker.finish(monitorCall,false,elapsed);return errorPacket(id,-32001,String(error.message||error));}
   }
   return errorPacket(id,-32601,`Unknown MCP method: ${method}`);
 }
 const agg=new Aggregator();
 let server;
-const quit=()=>{server?.close();agg.close();process.exit(0);};
+const quit=()=>{monitorTracker.stop();server?.close();agg.close();process.exit(0);};
 process.on('SIGINT',quit);process.on('SIGTERM',quit);
 async function main(){
   await fsp.mkdir(path.join(ROOT,'logs'),{recursive:true});
   await ensureToken();
+  monitorTracker.start();
   await agg.ensureReady();
   const remote=await readHttps();
   const configuredPublicHost=remote.active?remote.providers?.[remote.active]?.hostname:null;
@@ -283,7 +292,7 @@ async function main(){
       pruneSessions();
       if(initializing){
         if(sessions.size>=MAX_SESSIONS)return httpErr(res,503,'Too many active MCP sessions; retry after cleanup');
-        session={id:randomUUID(),authIdentity:identity,identity:identity==='local'?(message.params?.clientInfo?.name||'local'):identity,lastSeen:Date.now(),activeRequests:0};
+        session={id:randomUUID(),monitorClientKind:classifyClientName(message.params?.clientInfo?.name),authIdentity:identity,identity:identity==='local'?(message.params?.clientInfo?.name||'local'):identity,lastSeen:Date.now(),activeRequests:0};
         sessions.set(session.id,session);
       }else{
         const sid=req.headers['mcp-session-id'];session=sessions.get(sid);

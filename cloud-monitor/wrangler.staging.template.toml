@@ -1,0 +1,24 @@
+# TEMPLATE ONLY — NOT DEPLOYABLE UNTIL BOTH STAGING DATABASE IDS ARE VERIFIED.
+# Separate staging Worker / D1 resources. Never bind production Provisioner D1 here.
+name = "linsumi-cloud-monitor-staging"
+main = "src/worker.mjs"
+compatibility_date = "2026-10-01"
+workers_dev = true
+
+[[d1_databases]]
+binding = "DB"
+database_name = "linsumi-monitor-staging-db"
+database_id = "REPLACE_WITH_NEW_MONITOR_STAGING_D1_ID"
+
+[[d1_databases]]
+binding = "PROVISION_DB"
+database_name = "linsumi-monitor-staging-device-registry"
+database_id = "REPLACE_WITH_NEW_REGISTRY_STAGING_D1_ID"
+
+[assets]
+directory = "./public"
+binding = "ASSETS"
+run_worker_first = ["/api/*"]
+
+[triggers]
+crons = ["0 3 * * *"]

@@ -1,0 +1,33 @@
+import {UUID,randomHex,verifyDeviceRequest} from './monitor-security.mjs';
+const hub=(env,id)=>env.SCREEN_HUB.get(env.SCREEN_HUB.idFromName(id));
+export async function routeScreenRequest({request,env,path,readBody,getSession,json,now}){
+ if(!path.startsWith('/api/screen/'))return null;
+ if(!env.SCREEN_HUB)return json({error:'screen_not_configured'},503);
+ if(path==='/api/screen/lease'&&request.method==='POST'){
+  const b=await readBody(request);
+  if(!b||Object.keys(b).sort().join(',')!=='eventTime,provisionDeviceId,requestId,signature')return json({error:'invalid_device_request'},400);
+  const d=await verifyDeviceRequest(env,b,'screen-lease',now());if(!d)return json({error:'invalid_device_proof'},403);
+  const token=randomHex(32);
+  const grant=await hub(env,d.id).fetch(new Request('https://hub/grant',{method:'POST',body:JSON.stringify({token,identity:d.provisionDeviceId+':'+d.credential_generation})}));
+  if(!grant.ok)return json({error:'screen_temporarily_unavailable'},503);
+  const lease=await grant.json();return json({deviceId:d.id,token,expiresAt:lease.expiresAt},201);
+ }
+ const agent=/^\/api\/screen\/agent\/(demand|frame|status)$/.exec(path);
+ if(agent){
+  const id=new URL(request.url).searchParams.get('deviceId');if(!UUID.test(id))return json({error:'invalid_device'},400);
+  if((agent[1]==='demand'&&request.method!=='GET')||(agent[1]!=='demand'&&request.method!=='POST'))return json({error:'method_not_allowed'},405);
+  const headers=new Headers();for(const name of ['authorization','content-type','content-length','x-frame-sequence'])if(request.headers.has(name))headers.set(name,request.headers.get(name));
+  const forwarded=new Request('https://hub/agent/'+agent[1],{method:request.method,headers,...(request.method==='POST'?{body:request.body,duplex:'half'}:{})});
+  return hub(env,id).fetch(forwarded);
+ }
+ const viewer=/^\/api\/screen\/([0-9a-f-]+)\/(status|frame)$/.exec(path);
+ if(viewer&&request.method==='GET'){
+  const user=await getSession(env,request);if(!user)return json({error:'unauthorized'},401);
+  if(user.must_change_password||user.must_change_username)return json({error:'credentials_change_required'},403);
+  if(!UUID.test(viewer[1]))return json({error:'invalid_device'},400);
+  const d=await env.DB.prepare('SELECT provision_device_id,credential_generation FROM monitor_devices WHERE id=? AND owner_user_id=? AND disabled_at IS NULL').bind(viewer[1],user.id).first();
+  if(!d)return json({error:'not_found'},404);
+  return hub(env,viewer[1]).fetch(new Request('https://hub/viewer/'+viewer[2],{headers:{'x-monitor-identity':d.provision_device_id+':'+d.credential_generation}}));
+ }
+ return json({error:'not_found'},404);
+}

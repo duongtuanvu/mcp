@@ -1,11 +1,11 @@
-# LinSuMi V2 — Portable release (2026-10-23)
+# LinSuMi V2 — Portable release (2026-10-26)
 
 ## Install on a separate Windows PC
 
 1. Extract `MCP-All-in-One-V2-Portable.zip` to a permanent folder, e.g. `C:\MCP-All-in-One-V2`.
 2. Run `setup.cmd` as the signed-in user; approve Windows UAC if requested.
 3. Setup downloads Node.js/npm, the Windows-MCP Python runtime and supporting tools if missing. Internet is required.
-4. Open the local dashboard after setup and connect ChatGPT to the per-device MCP HTTPS URL.
+4. Setup creates a Monitor account, signs in automatically and opens the cloud dashboard. Set your new username/password, then use the per-device MCP URL/token. The local Control Center remains available for OAuth configuration.
 
 See `README-V2.md` for Cloudflare registration, repair/retry and service requirements.
 
@@ -27,3 +27,7 @@ It is **not an offline installer**. Do not share machine-specific `runtime`, `lo
 
 Version note: this is the LinSuMi V2 portable distribution built from the V2 source; it does not modify
 any existing V1 installation.
+
+## Integrated Monitor
+
+Automatic account enrollment and one-use sign-in link; required initial username/password change keeps the session signed in. Dashboard shows masked/revealable MCP token, live screen and friendly action steps. Screen capture requires a visible local Pause control and viewer demand; images stay in RAM without history. Credentials use user-bound Windows DPAPI locally and token encryption in the dedicated Monitor backend. Original MCP and running R3 were not upgraded. Full clean-PC installer/reboot acceptance remains pending.

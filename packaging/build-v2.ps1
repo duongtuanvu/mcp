@@ -13,6 +13,8 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory(
   (Join-Path $PSScriptRoot 'stage'),$zip,
   [System.IO.Compression.CompressionLevel]::Optimal,$false)
+$digest=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
+[IO.File]::WriteAllText(($zip+'.sha256'),($digest+'  '+[IO.Path]::GetFileName($zip)+[Environment]::NewLine),[Text.UTF8Encoding]::new($false))
 Write-Host ('[READY] Portable clean V2 package: '+$zip)
 if($BuildExe){
   $iscc=Get-Command ISCC.exe -ErrorAction SilentlyContinue

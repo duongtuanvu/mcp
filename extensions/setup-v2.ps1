@@ -23,6 +23,15 @@ if ($LASTEXITCODE -ne 0) { throw 'Provisioning failed' }
 Write-Host '[STEP 4] Install automatic Core Windows Service (no GUI in Session 0)'
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $Root 'extensions\hybrid\install-core-service.ps1') -Root $Root
 if ($LASTEXITCODE -ne 0) { throw 'V2 Core service install failed' }
+function Install-V2UserStartup([int]$DashboardPort=8888,[switch]$StartNow) {
+  & (Join-Path $Root 'extensions\hybrid\install-user-startup.ps1') -Root $Root -DashboardPort $DashboardPort -StartNow:$StartNow
+}
+function Complete-MonitorSetup {
+  Write-Host '[MONITOR] Automatic account, dashboard sign-in and screen-sharing setup'
+  $script = Join-Path $Root 'cloud-monitor\client\setup-monitor.mjs'
+  if (-not (Test-Path -LiteralPath $script)) { throw 'Monitor setup client missing from package' }
+  & $Node $script
+}
 if ($ParallelTest) {
   $env:MCP_DASHBOARD_PORT = '18888'
   & $Node (Join-Path $Root 'extensions\dashboard\cli.mjs') start
@@ -56,25 +65,13 @@ if ($ParallelTest) {
   Write-Host '[PARALLEL] V2 Core Service: MCPAllInOneV2Core (isolated V2 folder)'
   Write-Host '[PARALLEL] V2 dashboard: http://localhost:18888'
   Write-Host '[PARALLEL] Existing MCP and Claude/Codex/Cursor clients unchanged'
-  Start-Process 'http://localhost:18888'
+  Install-V2UserStartup -DashboardPort 18888
+  Complete-MonitorSetup
   exit 0
 }
 Write-Host '[STEP 5] Configure user-session Desktop/Browser Agent and private dashboard'
-Write-Host '[STEP 6] Install silent GUI Agent startup shortcut'
-$startup=[Environment]::GetFolderPath('Startup')
-$link=Join-Path $startup 'MCP All-in-One V2.lnk'
-$wsh=New-Object -ComObject WScript.Shell
-$sc=$wsh.CreateShortcut($link)
-$wscript=Join-Path $env:WINDIR 'System32\wscript.exe'
-$script=Join-Path $Root 'extensions\hybrid\start-user-agent.vbs'
-if (-not (Test-Path $script)) { throw 'GUI Agent launcher missing' }
-$sc.TargetPath=$wscript
-$sc.Arguments='//B "'+$script+'"'
-$sc.WorkingDirectory=$Root
-$sc.WindowStyle=7
-$sc.Description='Start Desktop/Browser Agent in the interactive user session'
-$sc.Save()
-Start-Process -FilePath $wscript -ArgumentList ('//B "'+$script+'"') -WindowStyle Hidden
-Start-Process 'http://localhost:8888'
+Write-Host '[STEP 6] Install GUI and Monitor user logon startup'
+Install-V2UserStartup -DashboardPort 8888 -StartNow
+Complete-MonitorSetup
 Write-Host '[SUCCESS] Core starts at Windows boot; GUI Agent starts hidden at user logon'
 

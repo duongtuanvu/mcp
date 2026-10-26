@@ -1,6 +1,6 @@
 # MCP All-in-One V2 — README: One-Click Setup và Hybrid Windows
 
-> Cập nhật: 22/10/2026. Setup **không cần activation code, không Admin approve từng máy**. Có một bước triển khai Worker/D1 bởi chủ tài khoản Cloudflare trước khi phát hành bộ cài mới.
+> Cập nhật: 26/10/2026. Setup **không cần activation code, không Admin approve từng máy**. Có một bước triển khai Worker/D1 bởi chủ tài khoản Cloudflare trước khi phát hành bộ cài mới.
 
 ## 1. Kiến trúc
 
@@ -71,7 +71,7 @@ Chi tiết triển khai trong `cloudflare-provisioner/README-DEPLOY.md` (chỉ n
 2. Double-click **`setup.cmd`**.
 3. Setup tự tiến hành toàn bộ từ tải dependencies, đăng ký Worker, DNS, Tunnel, OAuth đến Windows Service/GUI Agent.
 4. Chấp thuận hộp thoại **UAC** nếu Windows hiển thị. Console chỉ xuất hiện trong **lần Setup** để báo tiến độ/lỗi; Node và cloudflared sau cài **chạy ẩn**.
-5. Dashboard mở tại `http://localhost:8888`, cung cấp MCP URL `https://pc-DEVICEID.linhsumi.io.vn/mcp` và OAuth passphrase.
+5. Cloud Monitor tự mở và đăng nhập. Đặt username/password của bạn để xem màn hình, nhật ký, MCP URL và token. Control Center cũ tại `http://localhost:8888` vẫn dùng được khi cần cài đặt OAuth.
 6. Chạy lại `setup.cmd` tại **chính folder này** nếu muốn repair/retry. Không xóa identity, không lấy Device Key từ PC khác.
 
 ## 6. Trạng thái Windows
@@ -149,3 +149,19 @@ Output: `packaging/dist/MCP-All-in-One-V2-Portable.zip`. Bộ đóng gói loại
 
 
 **Chưa nghiệm thu:** Worker/D1 mới đã được triển khai thật trên Cloudflare, ZIP cài mới trên PC2, Service chạy pre-login qua reboot, GUI Browser đầy đủ qua Hybrid. Chỉ đánh dấu production-ready khi toàn bộ E2E checklist mục 7 PASS.
+
+## Cloud Monitor tích hợp setup — 26/10/2026
+
+Nhấp setup.cmd: setup giữ nguyên các bước cài MCP, tự tạo tài khoản Monitor và mở trang đã đăng nhập tại https://linsumi-monitor-v2.duongvu291088.workers.dev. Không cần mã ghép, bật cờ môi trường hay mở Monitor Control để kích hoạt.
+
+Lần đầu, trang yêu cầu đổi cả username và password (18–128 ký tự). Lưu xong vẫn đăng nhập. URL MCP hiển thị ngay; token riêng của PC được che và chỉ cho hiện/sao chép sau khi hoàn tất đổi tài khoản. Mật khẩu do user chọn không được lưu trên PC; khóa setup, token và mã dự phòng được Windows DPAPI bảo vệ theo user.
+
+Dashboard xem màn hình cạnh nhật ký công việc. Chỉ chụp/truyền ảnh khi có người xem, khoảng một hình/giây, tối đa rộng 1280px. Chỉ báo trên PC có nút Tạm dừng/Tiếp tục; khóa máy dừng chia sẻ hình. Ảnh gần nhất chỉ ở RAM, không lưu lịch sử. Setup hiển thị thông báo chia sẻ, tự bật Monitor theo yêu cầu sản phẩm; chạy lại giữ trạng thái Pause và tài khoản cũ.
+
+Nhật ký dùng mô tả như “Đang nhập dữ liệu vào ô A2”. AI có thể gửi ngữ cảnh an toàn trong _monitor (ứng dụng, thao tác, địa chỉ ô); Gateway loại bỏ trường này trước khi gọi tool. Observe chỉ ghi đang kiểm tra. Thao tác gõ thông thường không tự được coi là đã xác minh dữ liệu ô. Không tải prompt, text đã nhập, tham số hay kết quả tool trong nhật ký.
+
+Màn hình và GUI cần phiên Windows user đang đăng nhập. MCP Core/tunnel giữ mô hình service cũ. Nhật ký cập nhật 4 giây, heartbeat 15 giây, mất tín hiệu 45 giây; lưu nhật ký tối đa 7 ngày. Tên ứng dụng AI do client khai báo. Monitor chỉ xem, không điều khiển PC.
+
+Cloud Monitor dùng Worker/DB tài khoản riêng. Registry đăng ký MCP hiện có chỉ dùng để đọc xác thực qua lớp chặn ghi. Staging vẫn dùng registry thử nghiệm tách biệt. Không nâng cấp hay khởi động lại D:/mcp hoặc R3.
+
+Đã kiểm thử: 27 Monitor + 16 Gateway; luồng setup client/Windows DPAPI/trình duyệt desktop-mobile; Gateway thực trong chế độ test gửi mô tả A2; Windows chụp ảnh và chỉ báo thật; hai D1 local + Durable Object; HTTP staging cloud với tài khoản cạnh tranh và truyền ảnh mẫu. Chưa nghiệm thu double-click toàn bộ bộ cài trên PC Windows sạch qua UAC/reboot và điện thoại vật lý. Chi tiết quản trị trong cloud-monitor/LIVE-STATUS.md tại source; ZIP không chứa backend hay fixture.

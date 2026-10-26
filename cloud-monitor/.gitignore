@@ -1,0 +1,7 @@
+.dev-d1-test/
+.wrangler/
+.wrangler-dryrun/
+node_modules/
+.env
+.env.*
+*.log
