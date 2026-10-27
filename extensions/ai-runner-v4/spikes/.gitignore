@@ -1,4 +1,6 @@
 node_modules/
+C:/
+D:/
 .env
 .env.*
 !.env.example

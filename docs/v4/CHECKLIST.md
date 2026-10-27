@@ -13,12 +13,16 @@ Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only
 
 - [x] P0.1 Pin SDK/runtime versions, isolated install, and validate Windows binary launches. (`@openai/codex-sdk@0.164.0`, CLI 0.164.0)
 - [x] P0.2 Set isolated `CODEX_HOME`, BYOK test credential and safe workspace; test no secret exposure. (`.env` auto-load; key present; not logged)
-- [x] P0.3 Discover real gateway port and authenticate to local HTTP MCP. (POC **8392** PASS; prod **8386** token mismatch documented)
-- [x] P0.4 SDK tool list + MCP call verified from real model/tool event. (`gateway_status` + A/B via **`mcp_tool_call`**, model **gpt-5.6-terra**)
-- [x] P0.5 Test file creation and terminal with bytes/exit codes checked in sandbox workspace. (direct MCP A/B **PASS**)
-- [x] P0.6 Test invalid MCP token and SDK cancellation/resume. (wrong token **PASS**; cancel/resume/sandbox **PASS** with Codex)
-- [ ] P0.7 Desktop/Browser GUI test when user signed in. (**BLOCKED** — `GUI_AGENT_NO_DESKTOP_TOOLS`; browser CDP/consent)
+- [x] P0.3 Discover real gateway port and authenticate to local HTTP MCP. (POC **8392** PASS; prod **8386** token mismatch documented + `gateway-diagnostics`)
+- [x] P0.4 SDK tool list + MCP call verified from real model/tool event. (historical paid retest; re-verify via `npm run p0:ai` after approval)
+- [x] P0.5 Test file creation and terminal with bytes/exit codes checked in sandbox workspace. (direct MCP A/B in **free** suite)
+- [x] P0.6 Test invalid MCP token and SDK cancellation/resume. (wrong token **free PASS**; cancel/resume/sandbox Codex in **paid** suite only)
+- [ ] P0.7 Desktop/Browser GUI test when user signed in. (**BLOCKED** — `GUI_AGENT_NO_DESKTOP_TOOLS`; browser CDP/consent; direct probes in free suite)
 - [x] P0.8 Write POC report with test environment, commit SHA, PASS/BLOCKED evidence. (`docs/v4/PHASE-0-POC.md`)
+- [x] P0.9 AI API usage policy + README links. (`docs/v4/AI-API-USAGE-POLICY.md`)
+- [x] P0.10 Split free vs paid Phase 0 (`npm run p0` vs `p0:ai`) and budget module (`api-budget.mjs`, `test:budget`)
+- [x] P0.11 MCP tool allowlists / filter proxy to reduce Codex input tokens (profiles per test)
+- [x] P0.12 Deterministic sandbox deny tests (MCP + terminal) without Codex
 
 ## P1 — local Runner
 

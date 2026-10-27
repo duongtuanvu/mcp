@@ -6,7 +6,10 @@ import { randomBytes } from 'node:crypto';
 import { REPO_ROOT } from './paths.mjs';
 import { gatewayMcpUrl, initializeMcpSession, mcpJsonRpc } from './gateway.mjs';
 
-const POC_GATEWAY_DIR = path.join('C:', 'LinSuMi-Test', 'codex-poc-gateway');
+const POC_GATEWAY_DIR = process.env.LINSUMI_POC_GATEWAY_DIR
+  || (process.platform === 'win32'
+    ? path.win32.join('C:', 'LinSuMi-Test', 'codex-poc-gateway')
+    : path.join(process.env.TMPDIR || '/tmp', 'LinSuMi-Test', 'codex-poc-gateway'));
 const DEFAULT_POC_PORT = 8392;
 
 export async function canUseGateway(port, token) {
