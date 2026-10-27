@@ -2,7 +2,7 @@
 
 Date: 2026-10-27  
 Branch: `v4`  
-Commit: _(see `docs/v4/STATUS.md` after push)_  
+Commit: `83b602bba58e06f1a753fec8212cbb0be55695fb`  
 Windows PC: `win32` / `x64`, Node **v26.5.0**
 
 ## SDK / runtime

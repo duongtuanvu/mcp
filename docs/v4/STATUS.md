@@ -6,7 +6,7 @@ Date: 2026-10-27. Status: **Phase 0 POC implemented (partial verification)**.
 
 - Repository: `duongtuanvu/mcp`.
 - Branch: `v4` (from `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`).
-- Phase 0 spike commit: see latest `v4` SHA after push.
+- Phase 0 spike commit: `83b602bba58e06f1a753fec8212cbb0be55695fb`.
 
 ## Phase 0 evidence (2026-10-27, Windows test PC)
 
