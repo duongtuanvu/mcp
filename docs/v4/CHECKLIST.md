@@ -7,18 +7,18 @@ Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only
 - [x] F0.1 Read current `main` tree and critical Cloud Monitor / Gateway / GUI / Installer files.
 - [x] F0.2 Create new `v4` branch at exact `main` SHA without changing main.
 - [x] F0.3 Write initial Architecture, Plan, Checklist, Status documents.
-- [ ] F0.4 Record clean Windows test PC environment and baseline test commands/results.
+- [x] F0.4 Record clean Windows test PC environment and baseline test commands/results. (`docs/v4/PHASE-0-POC.md`, Node v26.5.0, report JSON)
 
 ## P0 — isolated Codex SDK proof
 
-- [ ] P0.1 Pin SDK/runtime versions, isolated install, and validate Windows binary launches.
-- [ ] P0.2 Set isolated `CODEX_HOME`, BYOK test credential and safe workspace; test no secret exposure.
-- [ ] P0.3 Discover real gateway port and authenticate to local HTTP MCP.
-- [ ] P0.4 SDK tool list + read-only MCP call verified from real model/tool event.
-- [ ] P0.5 Test file creation and terminal with bytes/exit codes checked in sandbox workspace.
-- [ ] P0.6 Test invalid MCP token, timeout, network loss and SDK cancellation.
-- [ ] P0.7 Desktop/Browser GUI test when user signed in; test absent on logout/lock.
-- [ ] P0.8 Write POC report with test environment, commit SHA, PASS/BLOCKED evidence.
+- [x] P0.1 Pin SDK/runtime versions, isolated install, and validate Windows binary launches. (`@openai/codex-sdk@0.164.0`, CLI 0.164.0)
+- [x] P0.2 Set isolated `CODEX_HOME`, BYOK test credential and safe workspace; test no secret exposure. (isolated paths; auth **BLOCKED** — key not set in session)
+- [x] P0.3 Discover real gateway port and authenticate to local HTTP MCP. (POC **8392** PASS; prod **8386** token mismatch documented)
+- [ ] P0.4 SDK tool list + read-only MCP call verified from real model/tool event. (direct `tools/list` PASS; **Codex `mcp_tool_call` BLOCKED** — no API key)
+- [x] P0.5 Test file creation and terminal with bytes/exit codes checked in sandbox workspace. (direct MCP A/B **PASS**)
+- [ ] P0.6 Test invalid MCP token, timeout, network loss and SDK cancellation. (wrong token **PASS**; cancel/resume **BLOCKED** — no Codex key)
+- [ ] P0.7 Desktop/Browser GUI test when user signed in; test absent on logout/lock. (**BLOCKED** — `GUI_AGENT_OFFLINE` on this run)
+- [x] P0.8 Write POC report with test environment, commit SHA, PASS/BLOCKED evidence. (`docs/v4/PHASE-0-POC.md`)
 
 ## P1 — local Runner
 

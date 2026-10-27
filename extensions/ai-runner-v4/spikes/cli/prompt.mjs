@@ -1,0 +1,29 @@
+#!/usr/bin/env node
+/** Simple CLI: stream Codex turn events and MCP tool calls (no credential logging). */
+import { buildCodexClient, collectStreamEvents, defaultThreadOptions } from '../lib/codex-runtime.mjs';
+
+const prompt = process.argv.slice(2).join(' ').trim();
+if (!prompt) {
+  console.error('Usage: node cli/prompt.mjs "<prompt>"');
+  process.exit(2);
+}
+
+const ctx = await buildCodexClient();
+if (!ctx.hasApiKey) {
+  console.error('BLOCKED: set CODEX_API_KEY or OPENAI_API_KEY for Codex (not logged).');
+  process.exit(3);
+}
+
+console.log(JSON.stringify({
+  codexHome: ctx.codexHome,
+  workspace: ctx.workspace,
+  mcpUrl: ctx.mcpUrl,
+  sandbox: defaultThreadOptions(ctx.workspace).sandboxMode,
+}, null, 2));
+
+const thread = ctx.codex.startThread(defaultThreadOptions(ctx.workspace));
+const { events } = await thread.runStreamed(prompt);
+const log = await collectStreamEvents(events);
+console.log(JSON.stringify({ threadId: thread.id || log.threadId, ...log }, null, 2));
+
+if (log.turnFailed || log.errors.length) process.exit(1);

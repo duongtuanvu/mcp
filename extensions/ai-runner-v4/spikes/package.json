@@ -1,0 +1,18 @@
+{
+  "name": "@linsumi/ai-runner-v4-spike",
+  "version": "0.1.0",
+  "private": true,
+  "description": "LinSuMi V4 Phase 0 — Codex SDK + local MCP gateway POC",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "p0": "node tests/run-p0.mjs",
+    "cli": "node cli/prompt.mjs",
+    "test": "node tests/run-p0.mjs"
+  },
+  "dependencies": {
+    "@openai/codex-sdk": "0.164.0"
+  }
+}
