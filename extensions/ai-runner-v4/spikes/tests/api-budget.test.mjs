@@ -38,7 +38,8 @@ function testBudgetEnforcement() {
   process.env.LINSUMI_API_PRICING_VERIFIED = '1';
   const tracker = new ApiBudgetTracker(parseApprovalJson(JSON.stringify(sampleApproval)), { pricing });
   tracker.assertCanStart();
-  tracker.assertCanStartTurn();
+  tracker.reserveForTurn({ estimatedInputTokens: 100, estimatedOutputTokens: 10 });
+  tracker.clearReservation();
   tracker.recordTurn({
     testId: 't1',
     usage: { input_tokens: 900, output_tokens: 50, cached_input_tokens: 0 },

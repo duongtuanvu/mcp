@@ -26,13 +26,15 @@ Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only
 
 ## P1 — local Runner
 
-- [ ] P1.1 Implement CodexProvider abstraction, version pin, streamed events.
-- [ ] P1.2 Job state machine, persistent IDs and idempotent local recovery.
-- [ ] P1.3 Thread persist/resume and bounded context/time/token/cost behavior.
-- [ ] P1.4 Per-job workspaces, OS ACL, command and MCP permission gates.
-- [ ] P1.5 Structured event sanitization, no prompt/secret/raw shell echo.
-- [ ] P1.6 Cancellation aborts current operation and cleans ONLY owned children.
-- [ ] P1.7 Replanning/validator retry policy and `needs_review` fail-safe.
+- [x] P1.1 CodexProvider + mock provider, SDK pin, streamed events (`lib/codex-provider.mjs`, `lib/mock-codex-provider.mjs`).
+- [x] P1.2 Job state machine + persistent store + run lock (`lib/job-store.mjs`, `lib/state-machine.mjs`, `lib/job-runner.mjs`).
+- [ ] P1.3 Thread persist/resume with paid approval re-check (resume path stubbed; needs E2E).
+- [x] P1.4 Per-job workspace + MCP allowlist via filter proxy + tool profiles (no AI router).
+- [x] P1.5 Event schema + redaction (`lib/runner-events.mjs`, `lib/sanitize.mjs`).
+- [x] P1.6 Cancel via AbortController; run lock prevents duplicate execution (free tests).
+- [x] P1.7 Deterministic post-verify + `needs_review` (`lib/verification.mjs`); no separate AI verifier.
+- [x] P1 CLI local interface (`cli/runner.mjs`, `npm run runner`).
+- [ ] P1 acceptance sign-off — blocked on paid Codex E2E + production gateway alignment + GUI C/D.
 
 ## P2 — Cloud Jobs
 

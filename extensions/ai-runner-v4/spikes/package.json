@@ -13,7 +13,7 @@
     "p0:ai": "node tests/run-p0-ai.mjs",
     "test:budget": "node tests/api-budget.test.mjs",
     "cli": "node cli/prompt.mjs",
-    "test": "node tests/run-p0-free.mjs && node tests/api-budget.test.mjs"
+    "test": "node tests/run-p0-free.mjs && node ../tests/mcp-tool-filter-proxy.test.mjs && node ../tests/api-budget.test.mjs && node ../tests/job-lifecycle.test.mjs"
   },
   "dependencies": {
     "@openai/codex-sdk": "0.164.0"

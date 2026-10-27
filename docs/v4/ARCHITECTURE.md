@@ -1,6 +1,6 @@
 # LinSuMi V4 — Codex SDK Local-Agent Architecture
 
-Status: DESIGN / NOT IMPLEMENTED. Created from `main@08b1196db430bcda7c78aa99ee7e67a062032b3a` on 2026-10-27. Branch `v4` is independent of experimental `v3`.
+Status: **Phase 1 local runner MVP on branch `v4`** (2026-10-27). Cloud job API and Dashboard integration remain design targets.
 
 ## 1. Decision
 

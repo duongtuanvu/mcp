@@ -1,31 +1,51 @@
-# LinSuMi V4 — AI Runner (Codex SDK)
+# LinSuMi V4 — Local AI Runner (Codex SDK)
 
-Branch `v4` adds a local Codex SDK runner and Phase 0 spike under `extensions/ai-runner-v4/spikes/`.
+Branch `v4`: local job runner around **Codex SDK 0.164.0** and LinSuMi MCP Gateway. Codex is the only agent loop; the runner handles jobs, permissions, budget, events, and recovery.
 
-## AI API Usage & Cost Control Policy
+## Policy
 
-All agents and developers must follow **[docs/v4/AI-API-USAGE-POLICY.md](../../docs/v4/AI-API-USAGE-POLICY.md)**:
-
-- Default tests use **no OpenAI API** (`npm run p0` / `npm run p0:free`).
-- Paid Codex runs require **explicit approval**, **budget**, model **`gpt-5.6-terra` only**, and verified pricing (`npm run p0:ai`).
-- MCP tools are exposed via **per-job allowlists** (filter proxy), not the full gateway catalog on every turn.
+Read **[docs/v4/AI-API-USAGE-POLICY.md](../../docs/v4/AI-API-USAGE-POLICY.md)**. Paid model calls require explicit approval JSON, model **`gpt-5.6-terra` only**, and verified pricing. API keys in `.env` are not spend authorization.
 
 ## Layout
 
 | Path | Role |
 |------|------|
-| `lib/api-budget.mjs` | Reusable budget / approval enforcement for runner and tests |
-| `lib/api-pricing.json` | Model pricing (must be verified before paid runs) |
-| `spikes/` | Phase 0 Codex + MCP POC |
+| `lib/mcp-tool-filter-proxy.mjs` | Loopback MCP allowlist proxy (auth + pre-call enforcement) |
+| `lib/api-budget.mjs` | Approval, reservations, streaming turn budget hooks |
+| `lib/codex-provider.mjs` | Production Codex thread/stream wrapper |
+| `lib/mock-codex-provider.mjs` | Free job lifecycle tests |
+| `lib/job-store.mjs` / `lib/job-runner.mjs` | Persistent jobs + state machine |
+| `lib/gateway-resolver.mjs` | Discover gateway port/token (no hardcoded 8386/8392) |
+| `cli/runner.mjs` | Local CLI (`run`, `jobs`, `cancel`, `resume`, …) |
+| `spikes/` | Phase 0 POC (`npm run p0`, `p0:ai`) |
 
-## Phase 0 commands
+## Commands
 
 ```powershell
-cd extensions\ai-runner-v4\spikes
+cd extensions\ai-runner-v4
 npm install
-npm run p0          # free tests only
-npm run p0:ai       # paid tests — requires LINSUMI_P0_AI_APPROVAL
-npm run test:budget # unit tests for budget module (no API)
+npm test                    # proxy + budget + job tests (no API)
+
+npm run runner -- status
+npm run runner -- run "hello" --mock
+
+cd spikes
+npm install
+npm run p0                  # free gateway/MCP tests
+npm run p0:ai               # paid — requires LINSUMI_P0_AI_APPROVAL
 ```
 
-See `spikes/README.md` for environment variables and gateway notes.
+## Runtime flow
+
+```text
+User prompt → LocalJobRunner → CodexProvider → OpenAI (gpt-5.6-terra)
+            → MCP filter proxy (allowlist) → Gateway → tools → verification → events
+```
+
+## Budget enforcement note
+
+Codex SDK **0.164.0** exposes usage on `turn.completed` only. The runner enforces limits at **turn boundaries**, with **preflight reservations** and **AbortSignal** — not hard caps on internal model hops inside one turn.
+
+## Real Codex E2E
+
+**PENDING USER APPROVAL** — do not run paid tests without explicit confirmation per policy.

@@ -59,13 +59,15 @@ export async function buildCodexClient(options = {}) {
   if (options.toolProfile) {
     const allow = resolveAllowlist(options.toolProfile, options.extraTools || []);
     filterProxy = await startMcpToolFilterProxy({
-      upstreamPort,
+      upstreamMcpUrl: gatewayMcpUrl(upstreamPort),
       upstreamToken: gatewayToken,
       allowToolNames: allow,
     });
     port = filterProxy.port;
     mcpUrl = filterProxy.mcpUrl;
   }
+
+  const mcpBearer = filterProxy ? filterProxy.clientToken : gatewayToken;
 
   const env = {
     SystemRoot: process.env.SystemRoot || 'C:\\Windows',
@@ -74,7 +76,7 @@ export async function buildCodexClient(options = {}) {
     TMP: process.env.TMP || path.join(codexHome, 'tmp'),
     PATH: process.env.PATH || '',
     CODEX_HOME: codexHome,
-    [MCP_BEARER_ENV]: gatewayToken,
+    [MCP_BEARER_ENV]: mcpBearer,
   };
   await fsp.mkdir(env.TEMP, { recursive: true });
 

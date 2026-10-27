@@ -1,0 +1,20 @@
+{
+  "name": "@linsumi/ai-runner-v4",
+  "version": "0.2.0",
+  "private": true,
+  "description": "LinSuMi V4 Local AI Runner (Codex SDK)",
+  "type": "module",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node tests/mcp-tool-filter-proxy.test.mjs && node tests/api-budget.test.mjs && node tests/job-lifecycle.test.mjs",
+    "test:proxy": "node tests/mcp-tool-filter-proxy.test.mjs",
+    "test:budget": "node tests/api-budget.test.mjs",
+    "test:jobs": "node tests/job-lifecycle.test.mjs",
+    "runner": "node cli/runner.mjs"
+  },
+  "dependencies": {
+    "@openai/codex-sdk": "0.164.0"
+  }
+}

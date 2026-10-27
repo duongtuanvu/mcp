@@ -1,50 +1,40 @@
 # LinSuMi V4 — Status and Decision Log
 
-Date: 2026-10-27 (ICT). Status: **Phase 0 policy + runner refactor landed; free suite verifiable without API**.
+Date: 2026-10-27. Status: **P0 security fixes + Phase 1 local runner (MVP)**.
 
-## Git baseline
+## Latest delivery (branch `v4`)
 
-- Repository: `duongtuanvu/mcp`.
-- Branch: `v4` (from `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`).
-- Latest Phase 0 fix commit: see `git log -1 --oneline` on branch `cursor/fix-phase0-token-budget-bde2` (merged to `v4` when PR lands).
-
-## Phase 0 — token / cost / runner (2026-10-27)
-
-| Item | Result |
+| Area | Status |
 |------|--------|
-| AI API policy doc | [AI-API-USAGE-POLICY.md](./AI-API-USAGE-POLICY.md) + README links |
-| Default `npm run p0` | **FREE only** (`tests/run-p0-free.mjs`) |
-| Paid path | `npm run p0:ai` + `LINSUMI_P0_AI_APPROVAL` + pricing verified |
-| Budget module | `extensions/ai-runner-v4/lib/api-budget.mjs` + `npm run test:budget` |
-| MCP tool exposure | Filter proxy + per-test profiles (not full 49 tools per turn) |
-| Gateway 8386 diagnostics | `lib/gateway-diagnostics.mjs` (HTTP/MCP, no AI) |
-| Sandbox | Direct MCP/terminal deny tests + separate Codex read-only in paid suite |
-| Prior retest usage | ~776k input tokens (Terra) — documented baseline in PHASE-0-POC.md |
-| Paid Codex retest after fix | **NOT RUN** (requires user approval per policy) |
+| **P0-FIX-01** MCP filter proxy | **Fixed** — allowlist before upstream `tools/call`; proxy auth token; batch rejected; tests in `extensions/ai-runner-v4/tests/mcp-tool-filter-proxy.test.mjs` |
+| **P0-FIX-02** API budget | **Enhanced** — preflight `reserveForTurn`, `consumeCodexStreamWithBudget`, approval expiry, resume guards; tests in `tests/api-budget.test.mjs` |
+| **P1** Local runner | **MVP** — `JobStore`, `LocalJobRunner`, `CodexProvider`, `MockCodexProvider`, CLI `cli/runner.mjs` |
+| Free tests | `cd extensions/ai-runner-v4 && npm test` — **PASS** (proxy, budget, job lifecycle) |
+| Free P0 gateway | `cd spikes && npm run p0:free` — direct MCP **PASS**; sandbox outside-write probes **FAIL** on this PC (MCP layer permissive); Codex paid tests **BLOCKED** by policy |
+| Real Codex E2E | **PENDING USER APPROVAL** (not run in this delivery) |
 
-```powershell
-cd extensions\ai-runner-v4\spikes
-npm run p0
-npm run test:budget
+## Runtime architecture (implemented)
+
+```text
+CLI runner → LocalJobRunner → CodexProvider (or Mock) → MCP filter proxy → Gateway (discovered port/token)
+          → job.json + events.jsonl under LINSUMI_RUNNER_DATA_DIR
 ```
 
-## Prior Phase 0 retest (Windows, with API key — historical)
+Model: **`gpt-5.6-terra` only** (enforced in `codex-runtime` / approval parser).
 
-| Item | Result |
-|------|--------|
-| Model | `gpt-5.6-terra` |
-| A/B/E + F (Codex) | PASS (see `p0-retest-latest.json` on test PC) |
-| C Desktop / D Browser | BLOCKED |
-| Production **8386** token | 401 vs install token |
+## Known limits
 
-## Decision
+- Budget: enforced at **Codex turn** boundaries; no SDK hook for intra-turn model hops (`BUDGET_ENFORCEMENT_NOTE` in `api-budget.mjs`).
+- USD cap requires verified `api-pricing.json` + `LINSUMI_API_PRICING_VERIFIED=1`.
+- Desktop/browser still depend on hybrid GUI + consent (unchanged from Phase 0).
+- Cloudflare / Dashboard job API: **not in Phase 1**.
 
-- **Continue conditional GO → Phase 1** for file/terminal runner work.
-- **Hold** desktop/browser acceptance and **any new paid POC** until user approves budget and C/D direct probes PASS on Windows.
+## Commands
 
-## Next actions
+```powershell
+cd D:\Projects\mcp\extensions\ai-runner-v4
+npm test
+npm run runner -- run "task" --mock
+```
 
-1. User-approved `npm run p0:ai` on Windows to measure token reduction vs ~776k baseline.
-2. Hybrid GUI: ensure `desktop__*` on agent `/tools` when user session logged in.
-3. Chrome CDP consent workflow for `browser__Open`.
-4. Ops: align production gateway token with **8386** listener or standardize dev on **8392**.
+Paid: `spikes/npm run p0:ai` with `LINSUMI_P0_AI_APPROVAL` JSON only after explicit user approval.

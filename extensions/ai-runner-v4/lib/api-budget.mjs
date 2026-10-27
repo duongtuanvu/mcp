@@ -7,6 +7,9 @@ const DEFAULT_PRICING_PATH = path.join(LIB_DIR, 'api-pricing.json');
 
 export const REQUIRED_MODEL = 'gpt-5.6-terra';
 
+/** Codex SDK 0.164.0 reports usage on `turn.completed` only — not per internal model hop. */
+export const BUDGET_ENFORCEMENT_NOTE = 'Runner enforces limits at turn boundaries and via AbortSignal; cannot hard-cap intra-turn model hops without SDK support.';
+
 export class BudgetExceededError extends Error {
   constructor(code, detail = {}) {
     super(code);
@@ -40,24 +43,6 @@ function assertPositiveNumber(name, value) {
   return n;
 }
 
-/**
- * @typedef {object} ApiBudgetLimits
- * @property {number} maxInputTokens
- * @property {number} maxOutputTokens
- * @property {number} maxUsd
- * @property {number} maxApiCalls
- * @property {number} maxDurationMs
- */
-
-/**
- * @typedef {object} ApiBudgetApproval
- * @property {string} purpose
- * @property {string} model
- * @property {ApiBudgetLimits} budget
- * @property {string} [approvedBy]
- * @property {string} [approvedAt]
- */
-
 export function parseApprovalJson(raw) {
   if (!raw || typeof raw !== 'string') {
     throw new BudgetApprovalError('Missing approval payload');
@@ -89,13 +74,28 @@ export function parseApprovalJson(raw) {
     maxDurationMs: assertPositiveInt('maxDurationMs', b.maxDurationMs),
   };
 
-  return {
+  const approval = {
     purpose,
     model,
     budget: limits,
     approvedBy: parsed.approvedBy ? String(parsed.approvedBy) : undefined,
     approvedAt: parsed.approvedAt ? String(parsed.approvedAt) : undefined,
+    expiresAt: parsed.expiresAt ? String(parsed.expiresAt) : undefined,
+    approvalId: parsed.approvalId ? String(parsed.approvalId) : undefined,
   };
+  assertApprovalNotExpired(approval);
+  return approval;
+}
+
+export function assertApprovalNotExpired(approval) {
+  if (!approval?.expiresAt) return;
+  const exp = Date.parse(approval.expiresAt);
+  if (!Number.isFinite(exp)) {
+    throw new BudgetApprovalError('Invalid expiresAt on approval');
+  }
+  if (Date.now() > exp) {
+    throw new BudgetApprovalError('APPROVAL_EXPIRED', { expiresAt: approval.expiresAt });
+  }
 }
 
 export function loadPricingConfig(pricingPath = DEFAULT_PRICING_PATH) {
@@ -172,10 +172,6 @@ export function mergeUsage(a, b) {
 }
 
 export class ApiBudgetTracker {
-  /**
-   * @param {ApiBudgetApproval} approval
-   * @param {{ pricing?: object, startedAtMs?: number }} [options]
-   */
   constructor(approval, options = {}) {
     this.approval = approval;
     this.limits = approval.budget;
@@ -185,6 +181,8 @@ export class ApiBudgetTracker {
     this.apiCalls = 0;
     this.turns = [];
     this.aborted = false;
+    this.reservedInputTokens = 0;
+    this.reservedOutputTokens = 0;
   }
 
   elapsedMs() {
@@ -192,6 +190,7 @@ export class ApiBudgetTracker {
   }
 
   assertCanStart() {
+    assertApprovalNotExpired(this.approval);
     if (process.env.LINSUMI_API_PRICING_VERIFIED !== '1') {
       throw new BudgetApprovalError(
         'Set LINSUMI_API_PRICING_VERIFIED=1 after verifying extensions/ai-runner-v4/lib/api-pricing.json',
@@ -202,9 +201,10 @@ export class ApiBudgetTracker {
         'Pricing for gpt-5.6-terra is incomplete in api-pricing.json; cannot estimate USD — paid run refused',
       );
     }
+    this.assertWithinLimits();
   }
 
-  assertCanStartTurn() {
+  assertWithinLimits() {
     if (this.aborted) throw new BudgetExceededError('BUDGET_ABORTED');
     if (this.apiCalls >= this.limits.maxApiCalls) {
       throw new BudgetExceededError('MAX_API_CALLS', { max: this.limits.maxApiCalls });
@@ -212,19 +212,44 @@ export class ApiBudgetTracker {
     if (this.elapsedMs() >= this.limits.maxDurationMs) {
       throw new BudgetExceededError('MAX_DURATION', { maxDurationMs: this.limits.maxDurationMs });
     }
-    const est = estimateUsdFromUsage(this.totals, this.pricing);
+    const projectedIn = this.totals.input_tokens + this.reservedInputTokens;
+    const projectedOut = this.totals.output_tokens + this.reservedOutputTokens;
+    if (projectedIn >= this.limits.maxInputTokens) {
+      throw new BudgetExceededError('MAX_INPUT_TOKENS', { max: this.limits.maxInputTokens, current: projectedIn });
+    }
+    if (projectedOut >= this.limits.maxOutputTokens) {
+      throw new BudgetExceededError('MAX_OUTPUT_TOKENS', { max: this.limits.maxOutputTokens, current: projectedOut });
+    }
+    const est = estimateUsdFromUsage({
+      ...this.totals,
+      input_tokens: projectedIn,
+      output_tokens: projectedOut,
+    }, this.pricing);
     if (est != null && est > this.limits.maxUsd) {
       throw new BudgetExceededError('MAX_USD', { maxUsd: this.limits.maxUsd, currentUsd: est });
     }
-    if (this.totals.input_tokens >= this.limits.maxInputTokens) {
-      throw new BudgetExceededError('MAX_INPUT_TOKENS', { max: this.limits.maxInputTokens });
-    }
-    if (this.totals.output_tokens >= this.limits.maxOutputTokens) {
-      throw new BudgetExceededError('MAX_OUTPUT_TOKENS', { max: this.limits.maxOutputTokens });
-    }
+  }
+
+  /** Conservative reservation before a turn starts (SDK has no streaming usage). */
+  reserveForTurn({ estimatedInputTokens = 0, estimatedOutputTokens = 0 } = {}) {
+    this.assertCanStartTurn();
+    this.reservedInputTokens = Math.max(0, estimatedInputTokens);
+    this.reservedOutputTokens = Math.max(0, estimatedOutputTokens);
+    this.assertWithinLimits();
+  }
+
+  clearReservation() {
+    this.reservedInputTokens = 0;
+    this.reservedOutputTokens = 0;
+  }
+
+  assertCanStartTurn() {
+    assertApprovalNotExpired(this.approval);
+    this.assertWithinLimits();
   }
 
   recordTurn({ testId, usage, aborted = false }) {
+    this.clearReservation();
     this.apiCalls += 1;
     const u = normalizeUsage(usage);
     this.totals = mergeUsage(this.totals, u);
@@ -260,6 +285,16 @@ export class ApiBudgetTracker {
     }
   }
 
+  markAborted() {
+    this.aborted = true;
+  }
+
+  assertCanResume() {
+    assertApprovalNotExpired(this.approval);
+    if (this.aborted) throw new BudgetExceededError('BUDGET_ABORTED');
+    this.assertWithinLimits();
+  }
+
   toReportSection() {
     return {
       purpose: this.approval.purpose,
@@ -270,7 +305,43 @@ export class ApiBudgetTracker {
       apiCalls: this.apiCalls,
       durationMs: this.elapsedMs(),
       turns: this.turns,
+      enforcementNote: BUDGET_ENFORCEMENT_NOTE,
     };
+  }
+}
+
+/**
+ * Wrap Codex thread events: abort turn when budget exceeded; record usage on turn.completed.
+ */
+export async function* consumeCodexStreamWithBudget(events, tracker, { signal, turnId } = {}) {
+  let usage = null;
+  let turnFailed = null;
+  let turnCompleted = false;
+  const deadline = tracker.startedAtMs + tracker.limits.maxDurationMs;
+
+  for await (const event of events) {
+    if (signal?.aborted) {
+      tracker.markAborted();
+      throw new BudgetExceededError('ABORTED');
+    }
+    if (Date.now() > deadline) {
+      tracker.markAborted();
+      throw new BudgetExceededError('MAX_DURATION', { maxDurationMs: tracker.limits.maxDurationMs });
+    }
+
+    if (event.type === 'turn.completed') {
+      turnCompleted = true;
+      usage = event.usage;
+      tracker.recordTurn({ testId: turnId, usage });
+    } else if (event.type === 'turn.failed') {
+      turnFailed = event.error?.message || 'turn.failed';
+      tracker.recordTurn({ testId: turnId, usage: null, aborted: true });
+    }
+    yield event;
+  }
+
+  if (!turnCompleted && !turnFailed) {
+    tracker.recordTurn({ testId: turnId, usage: null, aborted: Boolean(signal?.aborted) });
   }
 }
 

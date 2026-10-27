@@ -9,6 +9,7 @@ import {
   BudgetExceededError,
   loadApprovalFromEnv,
   loadPricingConfig,
+  consumeCodexStreamWithBudget,
 } from '../../lib/api-budget.mjs';
 import {
   buildCodexClient,
@@ -30,14 +31,18 @@ loadSpikeEnv();
 
 async function withProfileTurn(budget, testId, profile, prompt, workspace, threadExtra = {}) {
   budget.assertCanStartTurn();
+  budget.reserveForTurn({ estimatedInputTokens: 8192, estimatedOutputTokens: 1024 });
   const ctx = await buildCodexClient({
     gatewayToken: budget.gatewayToken,
     port: budget.gatewayPort,
     toolProfile: profile,
   });
   try {
-    const { log } = await runCodexTurn(ctx.codex, workspace, prompt, {}, threadExtra);
-    budget.recordTurn({ testId, usage: log.usage });
+    const thread = ctx.codex.startThread(defaultThreadOptions(workspace, threadExtra));
+    const { events } = await thread.runStreamed(prompt);
+    const wrapped = consumeCodexStreamWithBudget(events, budget, { turnId: testId });
+    const log = await collectStreamEvents(wrapped);
+    budget.clearReservation();
     return log;
   } finally {
     await ctx.close();
