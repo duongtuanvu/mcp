@@ -2,6 +2,8 @@
 
 Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only plan created 2026-10-27. `[ ]` means NOT VERIFIED. Update only against real commits and test evidence.
 
+Stabilization implementation: `bf91366b58e3b5015953ab3e2bf69287009b7b41`, `bbfb4e0` on Windows x64 / Node v26.5.0. Detailed commands, expected/observed results and limits: [STATUS.md](STATUS.md). **Full Free E2E PASS locally** through the browser, Worker/D1 adapter, signed PC Agent, Local Runner, MockCodexProvider and real LinSuMi MCP `folder_list`. **Real Codex, staging and full Windows base install remain NOT_TESTED.**
+
 ## Foundation
 
 - [x] F0.1 Read current `main` tree and critical Cloud Monitor / Gateway / GUI / Installer files.
@@ -16,7 +18,7 @@ Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only
 - [x] P0.3 Discover real gateway port and authenticate to local HTTP MCP. (POC **8392** PASS; prod **8386** token mismatch documented + `gateway-diagnostics`)
 - [x] P0.4 SDK tool list + MCP call verified from real model/tool event. (historical paid retest; re-verify via `npm run p0:ai` after approval)
 - [x] P0.5 Test file creation and terminal with bytes/exit codes checked in sandbox workspace. (direct MCP A/B in **free** suite)
-- [x] P0.6 Test invalid MCP token and SDK cancellation/resume. (wrong token **free PASS**; cancel/resume/sandbox Codex in **paid** suite only)
+- [ ] P0.6 Revalidate SDK cancellation/resume with paid approval. Wrong token **free PASS**; assertion strengthened, but paid Codex test **NOT_TESTED** in this delivery.
 - [ ] P0.7 Desktop/Browser GUI test when user signed in. (**BLOCKED** — `GUI_AGENT_NO_DESKTOP_TOOLS`; browser CDP/consent; direct probes in free suite)
 - [x] P0.8 Write POC report with test environment, commit SHA, PASS/BLOCKED evidence. (`docs/v4/PHASE-0-POC.md`)
 - [x] P0.9 AI API usage policy + README links. (`docs/v4/AI-API-USAGE-POLICY.md`)
@@ -28,10 +30,10 @@ Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only
 
 - [x] P1.1 CodexProvider + mock provider, SDK pin, streamed events (`lib/codex-provider.mjs`, `lib/mock-codex-provider.mjs`).
 - [x] P1.2 Job state machine + persistent store + run lock (`lib/job-store.mjs`, `lib/state-machine.mjs`, `lib/job-runner.mjs`).
-- [ ] P1.3 Thread persist/resume with paid approval re-check (resume path stubbed; needs E2E).
+- [ ] P1.3 Thread persist/resume with paid approval re-check. Local/mock same-thread resume **PASS**; real Codex **NOT_TESTED**.
 - [x] P1.4 Per-job workspace + MCP allowlist via filter proxy + tool profiles (no AI router).
 - [x] P1.5 Event schema + redaction (`lib/runner-events.mjs`, `lib/sanitize.mjs`).
-- [x] P1.6 Cancel via AbortController; run lock prevents duplicate execution (free tests).
+- [x] P1.6 Cancel via AbortController; local state remains `cancelled`, and PID-owned run lock prevents duplicate execution (free regression tests).
 - [x] P1.7 Deterministic post-verify + `needs_review` (`lib/verification.mjs`); no separate AI verifier.
 - [x] P1 CLI local interface (`cli/runner.mjs`, `npm run runner`).
 - [ ] P1 acceptance sign-off — blocked on paid Codex E2E + production gateway alignment + GUI C/D.
@@ -41,10 +43,10 @@ Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only
 - [x] P2.1 Additive D1 migration `migration-ai-jobs.sql` (staging-only apply; rollback = drop new tables).
 - [x] P2.2 Browser Jobs API + device agent API (`ai-jobs-api.mjs`).
 - [x] P2.3 Device-signed agent session + session token (`ai-agent-protocol.mjs`).
-- [x] P2.4 Atomic claim + lease generation + heartbeat (`ai-jobs-flow.test.mjs`).
+- [x] P2.4 Atomic claim, lease generation and heartbeat; stale events/completion/failure rejected and expired execution moved to `needs_review` (`ai-full-e2e.test.mjs`).
 - [ ] P2.5 Production quotas/retention tuning and prompt encryption at rest (deferred).
-- [x] P2.6 Cross-user deny in `ai-jobs-flow.test.mjs` (expand replay suite later).
-- [ ] P2.7 Full Monitor regression in CI (run `npm test` in cloud-monitor locally).
+- [x] P2.6 Cross-user/cross-PC deny and signed-request replay protection (`ai-full-e2e.test.mjs`).
+- [ ] P2.7 Full Monitor regression in CI. Local `cloud-monitor npm test` **33 PASS**; CI gate remains to be configured.
 
 ## P3 — Dashboard and PC client
 
@@ -52,7 +54,8 @@ Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only
 - [x] P3.2 Opt-in `LINSUMI_V4_AGENT=1` via `hybrid/user-startup.mjs` (no default on D:\\mcp).
 - [x] P3.3 AI Chat tab — prompt, PC select, timeline poll, cancel (`app.js`).
 - [ ] P3.4 Staging phone E2E with live Worker (not production).
-- [ ] P3.5 Cancel race / offline reconnect automated tests.
+- [x] P3.5 Cancel race, session expiration, offline reconnect, crash recovery, event ordering and duplicate execution automated in the free E2E suite.
+- [x] P3.6 Browser Free E2E including real MCP read-only tool and refresh: `npm run test:ai-ui` **PASS** with disposable headless Chrome.
 
 ## P4 — Tool/GUI security
 
@@ -72,11 +75,20 @@ Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only
 
 ## P6 — install/release
 
-- [ ] P6.1 Pin Codex SDK + CLI in installer artifact (documented; full MSI pending).
-- [x] P6.2 Opt-in V4 agent via hybrid startup (`LINSUMI_V4_AGENT=1`); no duplicate runner process by default.
+- [x] P6.1 Pin SDK + compatible Windows CLI `0.164.0` in V4 ZIP; extracted CLI `--version` **PASS**. Inno EXE **BLOCKED** (compiler absent).
+- [x] P6.2 Persisted V4 startup config and single-instance supervisor with health/restart; isolated Windows package smoke **PASS**. Actual user login/reboot **NOT_TESTED**.
 - [x] P6.3 `D:\\mcp` production guards unchanged in hybrid scripts.
 - [ ] P6.4 Windows 10/11 locked-session / sleep / mobile matrix.
-- [ ] P6.5 Staging installer acceptance + rollback sign-off.
+- [ ] P6.5 Full staging installer acceptance + rollback sign-off. Extracted ZIP mock setup/uninstall **PASS**; base provisioning/service/UAC/reboot **NOT_TESTED**.
+
+## V4 stabilization gates
+
+- [x] S1 Full free local browser E2E: Dashboard → Worker/D1 adapter → PC Agent → Local Runner → MockCodexProvider → real Gateway/Aggregator/Local MCP → Dashboard.
+- [x] S2 Cancel, same-thread resume, lease expiry, duplicate claim, session refresh, replay rejection, event acknowledgement and crash/reconnect regressions.
+- [x] S3 Isolated Windows ZIP built, scanned and extracted; supervisor single-instance/recovery and uninstall smoke passed.
+- [ ] S4 Staging D1 migration, live Worker/device and phone acceptance (**NOT_TESTED**, needs approved staging environment).
+- [ ] S5 Real Codex `gpt-5.6-terra` E2E (**NOT_TESTED**, needs explicit paid API approval and budget).
+- [ ] S6 Clean Windows full base installer, login/reboot, upgrade/rollback and Inno EXE (**NOT_TESTED/BLOCKED**).
 
 ## Evidence rule
 
