@@ -121,27 +121,32 @@ export class PcAgent {
 
     let stop = false;
     let cancelled = false;
-    const tick = async () => {
-      if (stop) return;
-      this.onHealth();
-      try {
-        const hb = await this.transport.agentPost(jobId, 'heartbeat', { leaseGeneration });
-        if (hb.cancelRequested || hb.status === 'cancelled') {
-          cancelled = true;
-          await this.runner.cancelJob(jobId);
-        } else if (terminal.has(hb.status)) {
-          await this.runner.cancelJob(jobId);
-        } else {
-          await this.flushEvents(jobId, leaseGeneration);
+    let tickPromise = null;
+    const tick = () => {
+      if (stop) return Promise.resolve();
+      if (tickPromise) return tickPromise;
+      tickPromise = (async () => {
+        this.onHealth();
+        try {
+          const hb = await this.transport.agentPost(jobId, 'heartbeat', { leaseGeneration });
+          if (hb.cancelRequested || hb.status === 'cancelled') {
+            cancelled = true;
+            await this.runner.cancelJob(jobId);
+          } else if (terminal.has(hb.status)) {
+            await this.runner.cancelJob(jobId);
+          } else {
+            await this.flushEvents(jobId, leaseGeneration);
+          }
+        } catch (error) {
+          if (error.status === 409) {
+            await this.runner.cancelJob(jobId);
+            stop = true;
+          }
         }
-      } catch (error) {
-        if (error.status === 409) {
-          await this.runner.cancelJob(jobId);
-          stop = true;
-        }
-      }
+      })().finally(() => { tickPromise = null; });
+      return tickPromise;
     };
-    const interval = setInterval(() => { void tick(); }, this.heartbeatMs);
+    const interval = setInterval(() => { void tick().catch(() => {}); }, this.heartbeatMs);
     try {
       try {
         local = cloudJob.resumeRequested
@@ -155,6 +160,8 @@ export class PcAgent {
         local = this.runner.getJob(jobId);
       }
       await tick();
+      stop = true;
+      clearInterval(interval);
       if (cancelled && local.state !== 'cancelled') local = { ...local, state: 'cancelled' };
       await this.flushAllEvents(jobId, leaseGeneration).catch(() => {});
       try {

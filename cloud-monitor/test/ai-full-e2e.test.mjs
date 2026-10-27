@@ -140,6 +140,26 @@ test('full free Worker/D1 → signed PC Agent → Local Runner → MockCodex →
     assert.equal(cancelRunner.getJob(cancelId).state, 'cancelled');
     assert.equal((await otherTransport.claimJob()).job, null);
 
+    let heartbeatOffline = false;
+    const cancelFlakyFetch = (url, options) => {
+      if (heartbeatOffline && url.endsWith('/heartbeat')) throw new Error('OFFLINE');
+      return fetchFn(url, options);
+    };
+    const cancelFlakyTransport = new CloudJobTransport({ monitorBaseUrl: origin, identity: pc.identity, fetchFn: cancelFlakyFetch });
+    const offlineCancelRunner = new LocalJobRunner({ dataDir, useMock: true, mockProvider: new MockCodexProvider({ delayMs: 250 }) });
+    await offlineCancelRunner.init();
+    const offlineCancelAgent = new PcAgent({ runner: offlineCancelRunner, transport: cancelFlakyTransport, heartbeatMs: 10, dataDir });
+    const offlineCancelId = await createJob(env, cookie, pc.deviceId, 'OFFLINE_CANCEL_MARKER');
+    const offlineRunning = offlineCancelAgent.pollOnce();
+    await new Promise(resolve => setTimeout(resolve, 25));
+    heartbeatOffline = true;
+    assert.equal((await request(env, 'POST', `/api/ai/jobs/${offlineCancelId}/cancel`, {}, cookie)).status, 200);
+    await new Promise(resolve => setTimeout(resolve, 80));
+    heartbeatOffline = false;
+    await offlineRunning;
+    assert.equal((await (await request(env, 'GET', `/api/ai/jobs/${offlineCancelId}`, null, cookie)).json()).job.status, 'cancelled');
+    assert.equal(offlineCancelRunner.getJob(offlineCancelId).state, 'cancelled');
+
     const failProvider = new MockCodexProvider({ failTurn: true });
     const resumeRunner = new LocalJobRunner({ dataDir, useMock: true, mockProvider: failProvider });
     await resumeRunner.init();

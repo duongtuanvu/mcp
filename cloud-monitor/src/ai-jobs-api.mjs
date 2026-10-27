@@ -168,7 +168,7 @@ export async function routeAiJobsRequest(ctx) {
     if (!user) return json({ error: 'unauthorized' }, 401);
     const job = await env.DB.prepare('SELECT id FROM ai_jobs WHERE id=? AND owner_user_id=?').bind(approvalsListMatch[1], user.id).first();
     if (!job) return json({ error: 'not_found' }, 404);
-    const rows = await env.DB.prepare('SELECT id,status,expires_at,created_at,decided_at FROM ai_job_approvals WHERE job_id=? AND owner_user_id=? ORDER BY created_at DESC LIMIT 20')
+    const rows = await env.DB.prepare('SELECT id,status,expires_at,created_at,decided_at,used_at FROM ai_job_approvals WHERE job_id=? AND owner_user_id=? ORDER BY created_at DESC LIMIT 20')
       .bind(job.id, user.id).all();
     return json({ approvals: rows.results || [] });
   }

@@ -345,7 +345,7 @@ async function pollAiJob(){
     el('ai-approve').hidden=true;el('ai-resume').hidden=true;
     if(resumable){
       const approvals=(await api('/api/ai/jobs/'+aiActiveJobId+'/approvals')).approvals||[];
-      const current=approvals.find(a=>a.expires_at>=Date.now()/1000&&['pending','approved'].includes(a.status));
+      const current=approvals.find(a=>!a.used_at&&a.expires_at>=Date.now()/1000&&['pending','approved'].includes(a.status));
       if(current){aiApprovalId=current.id;el('ai-resume-request').hidden=true;el('ai-approve').hidden=current.status!=='pending';el('ai-resume').hidden=current.status!=='approved';}
     }
     if(terminal){clearInterval(aiPollTimer);aiPollTimer=null;}
