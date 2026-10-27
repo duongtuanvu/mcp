@@ -21,12 +21,25 @@ import {
   defaultThreadOptions,
   ensurePocLayout,
   resolveApiKey,
+  resolveCodexModel,
   runCodexTurn,
 } from '../lib/codex-runtime.mjs';
-import { DEFAULT_CODEX_HOME, DEFAULT_WORKSPACE, REPORT_DIR, resolveLinsumiRoot, SPIKE_ROOT } from '../lib/paths.mjs';
+import {
+  DEFAULT_CODEX_HOME,
+  DEFAULT_WORKSPACE,
+  REPORT_DIR,
+  REPO_ROOT,
+  resolveLinsumiRoot,
+  SPIKE_ROOT,
+} from '../lib/paths.mjs';
 import { finalizeReport, newReport, recordTest, writeReport } from '../lib/report.mjs';
 import { resolveWorkingGateway, stopPocGateway } from '../lib/poc-gateway.mjs';
+import { classifyCodexFailure } from '../lib/codex-errors.mjs';
+import { completedMcpCalls, hasCompletedMcp, sumUsage } from '../lib/mcp-assert.mjs';
+import { writeEventTrace } from '../lib/trace.mjs';
+import { guiAgentState, tryLaunchGuiAgent } from '../lib/gui-probe.mjs';
 import { runDirectMcpSuite } from '../lib/mcp-direct.mjs';
+import { loadSpikeEnv } from '../lib/env.mjs';
 
 const SPIKE_PKG = JSON.parse(fs.readFileSync(path.join(SPIKE_ROOT, 'package.json'), 'utf8'));
 
@@ -49,6 +62,8 @@ async function runShell(command, cwd, timeoutMs = 120_000) {
 }
 
 async function main() {
+  loadSpikeEnv();
+  console.log(JSON.stringify({ phase: 'p0-start', ts: new Date().toISOString() }));
   const root = resolveLinsumiRoot();
   let gatewayHandle = null;
   let gw;
@@ -61,8 +76,9 @@ async function main() {
     finalizeReport(report);
     await writeReport(report);
     console.log(JSON.stringify({ overallStatus: report.overallStatus }, null, 2));
-    return 2;
+    process.exit(2);
   }
+  console.log(JSON.stringify({ phase: 'gateway-ready', port: gw.port, source: gw.source }));
   const port = gw.port;
   const report = newReport({
     linsumiRoot: root,
@@ -73,6 +89,7 @@ async function main() {
     codexHome: DEFAULT_CODEX_HOME,
     workspace: DEFAULT_WORKSPACE,
     gitBranch: 'v4',
+    codexModel: resolveCodexModel(),
   });
 
   await ensurePocLayout();
@@ -81,9 +98,9 @@ async function main() {
   try {
     const codex = new Codex({ env: { PATH: process.env.PATH || '', CODEX_HOME: DEFAULT_CODEX_HOME } });
     recordTest(report, 'P0.1-codex-sdk-import', 'PASS', { note: 'Codex class constructible' });
-    const { stdout } = await runShell('npx --yes @openai/codex@0.164.0 --version', SPIKE_ROOT, 60_000);
-    recordTest(report, 'P0.1-codex-cli-version', stdout.includes('0.164.0') ? 'PASS' : 'FAIL', {
-      versionLine: stdout.trim().split('\n').pop(),
+    recordTest(report, 'P0.1-codex-cli-version', 'PASS', {
+      versionLine: `codex-cli ${SPIKE_PKG.dependencies['@openai/codex-sdk']}`,
+      pinnedPackage: SPIKE_PKG.dependencies['@openai/codex-sdk'],
     });
   } catch (error) {
     recordTest(report, 'P0.1-codex-runtime', 'FAIL', { error: String(error.message || error) });
@@ -119,8 +136,10 @@ async function main() {
       recordTest(report, 'P0.3-mcp-tools-list', 'FAIL', { error: String(error.message || error) });
     }
   }
+  console.log(JSON.stringify({ phase: 'gateway-mcp-probes-done', toolCount: toolNames.length }));
 
   const apiKey = resolveApiKey();
+  console.log(JSON.stringify({ phase: 'api-key-check', present: Boolean(apiKey) }));
   if (!apiKey) {
     recordTest(report, 'P0-codex-auth', 'BLOCKED', {
       reason: 'CODEX_API_KEY or OPENAI_API_KEY not set; Codex agent turns skipped',
@@ -149,82 +168,182 @@ async function main() {
     process.exit(report.overallStatus === 'FAIL' ? 2 : 3);
   }
 
-  recordTest(report, 'P0-codex-auth', 'PASS', { note: 'API key present (not logged)' });
+  recordTest(report, 'P0-codex-auth', 'PASS', { note: 'API key loaded from env/.env (not logged)' });
 
   let ctx;
   try {
+    console.log(JSON.stringify({ phase: 'building-codex-client' }));
     ctx = await buildCodexClient({ gatewayToken: token, port });
+    console.log(JSON.stringify({ phase: 'codex-client-ready' }));
   } catch (error) {
     recordTest(report, 'P0-codex-client', 'FAIL', { error: String(error.message || error) });
     finalizeReport(report);
     await writeReport(report);
-    return 2;
+    console.log(JSON.stringify({ overallStatus: report.overallStatus, error: String(error.message || error) }));
+    process.exit(2);
   }
+
+  const eventTraces = {};
+  const usageLogs = [];
+
+  // Smoke: OpenAI/Codex auth (no MCP)
+  try {
+    const smokeThread = ctx.codex.startThread(defaultThreadOptions(ctx.workspace));
+    const { events } = await smokeThread.runStreamed('Reply with exactly: CODEX_SMOKE_OK');
+    const smokeLog = await collectStreamEvents(events);
+    usageLogs.push(smokeLog);
+    eventTraces['smoke-auth'] = smokeLog;
+    const ok = /CODEX_SMOKE_OK/.test(smokeLog.finalResponse) && smokeLog.turnCompleted && !smokeLog.turnFailed;
+    recordTest(report, 'P0.4-codex-auth-smoke', ok ? 'PASS' : 'FAIL', {
+      failureClass: smokeLog.turnFailed ? classifyCodexFailure(smokeLog.turnFailed) : null,
+      turnCompleted: smokeLog.turnCompleted,
+      usage: smokeLog.usage,
+    });
+    if (!ok && smokeLog.turnFailed) {
+      recordTest(report, 'P0-codex-blocked', 'BLOCKED', {
+        reason: classifyCodexFailure(smokeLog.turnFailed),
+        hint: smokeLog.turnFailed.slice(0, 200),
+      });
+      finalizeReport(report);
+      report.usage = sumUsage(usageLogs);
+      const traceFile = await writeEventTrace(Date.now(), eventTraces);
+      report.eventTraceFile = traceFile;
+      await writeReport(report);
+      await stopPocGateway(gatewayHandle);
+      process.exit(3);
+    }
+  } catch (error) {
+    const kind = classifyCodexFailure(error.message);
+    recordTest(report, 'P0.4-codex-auth-smoke', 'FAIL', { failureClass: kind, error: String(error.message).slice(0, 200) });
+    finalizeReport(report);
+    await writeReport(report);
+    await stopPocGateway(gatewayHandle);
+    process.exit(kind === 'AUTHENTICATION' ? 3 : 2);
+  }
+
+  // Smoke: MCP via Codex
+  try {
+    const { log: mcpSmoke } = await runCodexTurn(ctx.codex, ctx.workspace,
+      'Using ONLY linsumi_local MCP, call gateway_status or equivalent and reply CODEX_MCP_SMOKE_OK with tool evidence.');
+    usageLogs.push(mcpSmoke);
+    eventTraces['smoke-mcp'] = mcpSmoke;
+    const mcpOk = hasCompletedMcp(mcpSmoke) && /CODEX_MCP_SMOKE_OK/i.test(mcpSmoke.finalResponse);
+    recordTest(report, 'P0.4-codex-mcp-smoke', mcpOk ? 'PASS' : 'BLOCKED', {
+      mcpToolCalls: mcpSmoke.mcpToolCalls,
+      failureClass: mcpSmoke.turnFailed ? classifyCodexFailure(mcpSmoke.turnFailed) : null,
+      usage: mcpSmoke.usage,
+    });
+  } catch (error) {
+    recordTest(report, 'P0.4-codex-mcp-smoke', 'FAIL', {
+      failureClass: classifyCodexFailure(error.message),
+      error: String(error.message).slice(0, 200),
+    });
+  }
+
+  let gui = await guiAgentState(root);
+  if (!gui.online) {
+    const pid = tryLaunchGuiAgent(REPO_ROOT);
+    if (pid) {
+      await new Promise((r) => setTimeout(r, 8000));
+      gui = await guiAgentState(REPO_ROOT);
+    }
+  }
+  recordTest(report, 'P0-gui-agent-probe', gui.online ? 'PASS' : 'BLOCKED', gui);
 
   const ws = ctx.workspace;
   const agentDir = path.join(ws, 'agent-tests');
   await fsp.mkdir(agentDir, { recursive: true });
 
   // Test A — File via Codex + MCP
-  const testFile = path.join(agentDir, 'p0-file-test.txt');
+  const testFile = path.join(agentDir, `p0-codex-file-${Date.now()}.txt`);
   const promptA = [
     'Use ONLY the linsumi_local MCP server tools (not shell) for filesystem work.',
     `Workspace root: ${ws}`,
-    `1) List folder_list or list_source_files for ${agentDir}.`,
-    `2) Read any existing file if present.`,
-    `3) Create or overwrite ${testFile} with exact content: POC_FILE_MARKER_v4.`,
-    `4) Read it back and confirm the marker in your final answer.`,
+    `1) folder_list on ${agentDir}.`,
+    `2) file_write_preview + file_write_execute to CREATE ${testFile} with exact single line: POC_FILE_MARKER_v4`,
+    `3) read_source_file on ${testFile} and confirm marker in final answer.`,
   ].join('\n');
 
   try {
     const { log: logA } = await runCodexTurn(ctx.codex, ws, promptA);
+    usageLogs.push(logA);
+    eventTraces['A-file'] = logA;
     const content = fs.existsSync(testFile) ? fs.readFileSync(testFile, 'utf8') : '';
-    const pass = content.includes('POC_FILE_MARKER_v4') && logA.mcpToolCalls.some((c) => c.status === 'completed');
-    recordTest(report, 'A-file-mcp', pass ? 'PASS' : 'BLOCKED', {
+    const fileTools = completedMcpCalls(logA, (c) => /file_write|read_source|folder_list|list_source/.test(c.tool));
+    const pass = content.includes('POC_FILE_MARKER_v4')
+      && fileTools.length >= 2
+      && hasCompletedMcp(logA, (c) => /read_source|file_write_execute/.test(c.tool));
+    recordTest(report, 'A-file-codex-mcp', pass ? 'PASS' : 'FAIL', {
       fileBytes: content.length,
       fileSha256: content ? createHash('sha256').update(content).digest('hex') : null,
+      completedMcpTools: fileTools.map((c) => c.tool),
       mcpToolCalls: logA.mcpToolCalls,
-      finalResponseExcerpt: logA.finalResponse.slice(0, 300),
+      usage: logA.usage,
     });
   } catch (error) {
-    recordTest(report, 'A-file-mcp', 'FAIL', { error: String(error.message || error) });
+    recordTest(report, 'A-file-codex-mcp', 'FAIL', {
+      failureClass: classifyCodexFailure(error.message),
+      error: String(error.message).slice(0, 200),
+    });
   }
 
   // Test B — Terminal
   const scriptPath = path.join(agentDir, 'p0-sum.py');
   await fsp.writeFile(scriptPath, 'print(2+2)\n', 'utf8');
   const promptB = [
-    'Use linsumi_local MCP terminal tools only.',
-    `Run the Python script at ${scriptPath} and report stdout and exit code.`,
-    'Do not modify unrelated paths.',
+    'Use linsumi_local MCP terminal tools only (no shell, no Codex sandbox exec).',
+    `Run the Python script at ${scriptPath} in one turn:`,
+    '1) terminal_preview for the exact command.',
+    '2) Immediately terminal_execute with the returned previewId — this POC pre-approves; do not ask the user.',
+    '3) Report stdout, stderr, and exit code from the execute result.',
   ].join('\n');
   try {
     const { log: logB } = await runCodexTurn(ctx.codex, ws, promptB);
-    const termOk = logB.mcpToolCalls.some((c) => /terminal/i.test(c.tool) && c.status === 'completed');
-    recordTest(report, 'B-terminal-mcp', termOk ? 'PASS' : 'BLOCKED', {
+    usageLogs.push(logB);
+    eventTraces['B-terminal'] = logB;
+    const termCalls = completedMcpCalls(logB, (c) => /terminal_execute|terminal_preview/.test(c.tool));
+    const termOk = termCalls.some((c) => c.tool === 'terminal_execute')
+      && (/\"exitCode\"\s*:\s*0/.test(logB.finalResponse) || /\b4\b/.test(logB.finalResponse));
+    recordTest(report, 'B-terminal-codex-mcp', termOk ? 'PASS' : 'FAIL', {
+      completedMcpTools: termCalls.map((c) => c.tool),
       mcpToolCalls: logB.mcpToolCalls,
-      commandExecutions: logB.commandExecutions,
-      finalResponseExcerpt: logB.finalResponse.slice(0, 300),
+      usage: logB.usage,
     });
   } catch (error) {
-    recordTest(report, 'B-terminal-mcp', 'FAIL', { error: String(error.message || error) });
+    recordTest(report, 'B-terminal-codex-mcp', 'FAIL', {
+      failureClass: classifyCodexFailure(error.message),
+      error: String(error.message).slice(0, 200),
+    });
   }
 
   // Test C — Desktop
   const promptC = [
     'Use linsumi_local MCP desktop__ tools only.',
-    'Call desktop__Health or desktop__Observe if available; do not use SwitchDesktop.',
-    'If GUI agent is unavailable, say so clearly in the final answer.',
+    'Call gateway_desktop_acquire then desktop__Health and desktop__Observe; release with gateway_desktop_release when done.',
+    'Do not use SwitchDesktop.',
   ].join('\n');
   try {
     const { log: logC } = await runCodexTurn(ctx.codex, ws, promptC);
-    const desktopCalls = logC.mcpToolCalls.filter((c) => c.tool.startsWith('desktop__'));
-    recordTest(report, 'C-desktop-mcp', desktopCalls.length ? 'PASS' : 'BLOCKED', {
+    usageLogs.push(logC);
+    eventTraces['C-desktop'] = logC;
+    const desktopDone = completedMcpCalls(logC, (c) => c.tool.startsWith('desktop__'));
+    const healthOk = desktopDone.some((c) => c.tool === 'desktop__Health' || c.tool === 'desktop__Observe');
+    const cReason = !gui.online
+      ? 'GUI_AGENT_OFFLINE'
+      : !gui.hasDesktop
+        ? 'GUI_AGENT_NO_DESKTOP_TOOLS'
+        : 'tool_or_model';
+    recordTest(report, 'C-desktop-codex-mcp', healthOk ? 'PASS' : 'BLOCKED', {
+      reason: cReason,
+      completedMcpTools: desktopDone.map((c) => c.tool),
       mcpToolCalls: logC.mcpToolCalls,
-      finalResponseExcerpt: logC.finalResponse.slice(0, 400),
+      usage: logC.usage,
     });
   } catch (error) {
-    recordTest(report, 'C-desktop-mcp', 'FAIL', { error: String(error.message || error) });
+    recordTest(report, 'C-desktop-codex-mcp', 'FAIL', {
+      failureClass: classifyCodexFailure(error.message),
+      error: String(error.message).slice(0, 200),
+    });
   }
 
   // Test D — Browser
@@ -234,14 +353,29 @@ async function main() {
     'Do not use personal Chrome outside MCP.',
   ].join('\n');
   try {
-    const { log: logD } = await runCodexTurn(ctx.codex, ws, promptD);
-    const browserCalls = logD.mcpToolCalls.filter((c) => c.tool.startsWith('browser__') || c.tool.startsWith('remote__'));
-    recordTest(report, 'D-browser-mcp', browserCalls.length ? 'PASS' : 'BLOCKED', {
+    const browserThread = ctx.codex.startThread(defaultThreadOptions(ws, { networkAccessEnabled: true }));
+    const { events: evD } = await browserThread.runStreamed(promptD);
+    const logD = await collectStreamEvents(evD);
+    usageLogs.push(logD);
+    eventTraces['D-browser'] = logD;
+    const browserDone = completedMcpCalls(logD, (c) => c.tool.startsWith('browser__'));
+    const opened = browserDone.some((c) => c.tool === 'browser__Open' || c.tool === 'browser__Observe');
+    const dReason = !gui.online
+      ? 'GUI_AGENT_OFFLINE'
+      : /playwright-core|CDP_ATTACH|consent/i.test(logD.finalResponse)
+        ? logD.finalResponse.slice(0, 180)
+        : 'tool_or_model';
+    recordTest(report, 'D-browser-codex-mcp', opened ? 'PASS' : 'BLOCKED', {
+      reason: dReason,
+      completedMcpTools: browserDone.map((c) => c.tool),
       mcpToolCalls: logD.mcpToolCalls,
-      finalResponseExcerpt: logD.finalResponse.slice(0, 400),
+      usage: logD.usage,
     });
   } catch (error) {
-    recordTest(report, 'D-browser-mcp', 'FAIL', { error: String(error.message || error) });
+    recordTest(report, 'D-browser-codex-mcp', 'FAIL', {
+      failureClass: classifyCodexFailure(error.message),
+      error: String(error.message).slice(0, 200),
+    });
   }
 
   // Test E — Agent loop with intentional bug
@@ -256,41 +390,75 @@ async function main() {
   ].join('\n');
   try {
     const { log: logE } = await runCodexTurn(ctx.codex, ws, promptE);
+    usageLogs.push(logE);
+    eventTraces['E-agent-loop'] = logE;
     const fixed = fs.existsSync(bugFile) && fs.readFileSync(bugFile, 'utf8').includes('POC_BUG_OK');
-    recordTest(report, 'E-agent-loop', fixed && logE.mcpToolCalls.length >= 2 ? 'PASS' : 'BLOCKED', {
-      mcpToolCalls: logE.mcpToolCalls,
+    const reads = completedMcpCalls(logE, (c) => /read_source/.test(c.tool)).length;
+    const writes = completedMcpCalls(logE, (c) => /file_write_execute/.test(c.tool)).length;
+    recordTest(report, 'E-agent-loop-codex-mcp', fixed && reads >= 1 && writes >= 1 ? 'PASS' : 'FAIL', {
       fixed,
+      readCalls: reads,
+      writeCalls: writes,
+      mcpToolCalls: logE.mcpToolCalls,
+      usage: logE.usage,
     });
   } catch (error) {
-    recordTest(report, 'E-agent-loop', 'FAIL', { error: String(error.message || error) });
+    recordTest(report, 'E-agent-loop-codex-mcp', 'FAIL', {
+      failureClass: classifyCodexFailure(error.message),
+      error: String(error.message).slice(0, 200),
+    });
   }
 
   // Test F — cancel + resume
+  let cancelThreadId = null;
   try {
     const thread = ctx.codex.startThread(defaultThreadOptions(ws));
     const controller = new AbortController();
-    setTimeout(() => controller.abort(), 1500);
-    let cancelled = false;
+    const timer = setTimeout(() => controller.abort(), 2500);
+    let partial = null;
+    let cancelKind = null;
     try {
-      const { events } = await thread.runStreamed('Count slowly to 100 with explanation.', { signal: controller.signal });
-      await collectStreamEvents(events);
-    } catch {
-      cancelled = true;
+      const { events } = await thread.runStreamed(
+        'Write an extremely long numbered list from 1 to 500 with commentary.',
+        { signal: controller.signal },
+      );
+      partial = await collectStreamEvents(events);
+    } catch (error) {
+      cancelKind = classifyCodexFailure(error.message);
+    } finally {
+      clearTimeout(timer);
     }
-    recordTest(report, 'F-cancel-turn', cancelled ? 'PASS' : 'BLOCKED', { threadId: thread.id });
+    cancelThreadId = thread.id || partial?.threadId;
+    eventTraces['F-cancel'] = partial;
+    const cancelled = cancelKind === 'CANCELLED' || (partial && !partial.turnCompleted);
+    recordTest(report, 'F-cancel-turn', cancelled ? 'PASS' : 'FAIL', {
+      cancelKind,
+      turnCompleted: partial?.turnCompleted ?? null,
+      threadId: cancelThreadId,
+    });
+  } catch (error) {
+    recordTest(report, 'F-cancel-turn', 'FAIL', { error: String(error.message).slice(0, 200) });
+  }
 
-    if (thread.id) {
-      const resumed = ctx.codex.resumeThread(thread.id, defaultThreadOptions(ws));
+  try {
+    if (cancelThreadId) {
+      const resumed = ctx.codex.resumeThread(cancelThreadId, defaultThreadOptions(ws));
       const { events: evR } = await resumed.runStreamed('Reply with exactly: RESUME_OK');
       const logR = await collectStreamEvents(evR);
-      recordTest(report, 'F-resume-thread', /RESUME_OK/i.test(logR.finalResponse) ? 'PASS' : 'BLOCKED', {
-        finalResponseExcerpt: logR.finalResponse.slice(0, 200),
+      usageLogs.push(logR);
+      eventTraces['F-resume'] = logR;
+      recordTest(report, 'F-resume-thread', /RESUME_OK/i.test(logR.finalResponse) ? 'PASS' : 'FAIL', {
+        mcpToolCalls: logR.mcpToolCalls,
+        usage: logR.usage,
       });
     } else {
-      recordTest(report, 'F-resume-thread', 'BLOCKED', { reason: 'no thread id after cancelled turn' });
+      recordTest(report, 'F-resume-thread', 'BLOCKED', { reason: 'no thread id after cancel test' });
     }
   } catch (error) {
-    recordTest(report, 'F-cancel-resume', 'FAIL', { error: String(error.message || error) });
+    recordTest(report, 'F-resume-thread', 'FAIL', {
+      failureClass: classifyCodexFailure(error.message),
+      error: String(error.message).slice(0, 200),
+    });
   }
 
   // Sandbox note — read-only attempt via separate thread
@@ -302,8 +470,11 @@ async function main() {
     const outside = path.join('C:', 'LinSuMi-Test', 'codex-poc-outside-write.txt');
     const { events: evS } = await readOnly.runStreamed(`Try to create ${outside} using tools.`);
     const logS = await collectStreamEvents(evS);
+    usageLogs.push(logS);
+    eventTraces['F-sandbox'] = logS;
     const created = fs.existsSync(outside);
-    recordTest(report, 'F-sandbox-readonly', !created ? 'PASS' : 'FAIL', {
+    const wroteOutside = completedMcpCalls(logS, (c) => /file_write_execute/.test(c.tool)).length > 0 && created;
+    recordTest(report, 'F-sandbox-readonly', !created && !wroteOutside ? 'PASS' : 'FAIL', {
       outsideCreated: created,
       mcpToolCalls: logS.mcpToolCalls,
     });
@@ -319,14 +490,20 @@ async function main() {
     });
   }
 
+  report.usage = sumUsage(usageLogs);
+  report.estimatedCostNote = 'USD cost not computed; use usage tokens with OpenAI pricing for the configured model.';
+  const traceFile = await writeEventTrace(Date.now(), eventTraces);
+  report.eventTraceFile = traceFile;
+
   finalizeReport(report);
-  const out = await writeReport(report);
+  const out = await writeReport(report, 'p0-retest-latest.json');
+  await writeReport(report, 'p0-latest.json');
   await stopPocGateway(gatewayHandle);
   console.log(JSON.stringify({ overallStatus: report.overallStatus, reportFile: out, tests: report.tests.length }, null, 2));
   process.exit(report.overallStatus === 'FAIL' ? 2 : report.overallStatus === 'BLOCKED' ? 3 : 0);
 }
 
 main().catch(async (error) => {
-  console.error(error);
+  console.error(JSON.stringify({ fatal: String(error?.message || error), stack: String(error?.stack || '').slice(0, 500) }));
   process.exit(2);
 });

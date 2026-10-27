@@ -1,6 +1,14 @@
 #!/usr/bin/env node
 /** Simple CLI: stream Codex turn events and MCP tool calls (no credential logging). */
-import { buildCodexClient, collectStreamEvents, defaultThreadOptions } from '../lib/codex-runtime.mjs';
+import { loadSpikeEnv } from '../lib/env.mjs';
+import {
+  buildCodexClient,
+  collectStreamEvents,
+  defaultThreadOptions,
+  resolveCodexModel,
+} from '../lib/codex-runtime.mjs';
+
+loadSpikeEnv();
 
 const prompt = process.argv.slice(2).join(' ').trim();
 if (!prompt) {
@@ -18,6 +26,7 @@ console.log(JSON.stringify({
   codexHome: ctx.codexHome,
   workspace: ctx.workspace,
   mcpUrl: ctx.mcpUrl,
+  model: resolveCodexModel(),
   sandbox: defaultThreadOptions(ctx.workspace).sandboxMode,
 }, null, 2));
 

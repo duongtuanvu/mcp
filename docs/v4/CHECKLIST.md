@@ -12,12 +12,12 @@ Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only
 ## P0 — isolated Codex SDK proof
 
 - [x] P0.1 Pin SDK/runtime versions, isolated install, and validate Windows binary launches. (`@openai/codex-sdk@0.164.0`, CLI 0.164.0)
-- [x] P0.2 Set isolated `CODEX_HOME`, BYOK test credential and safe workspace; test no secret exposure. (isolated paths; auth **BLOCKED** — key not set in session)
+- [x] P0.2 Set isolated `CODEX_HOME`, BYOK test credential and safe workspace; test no secret exposure. (`.env` auto-load; key present; not logged)
 - [x] P0.3 Discover real gateway port and authenticate to local HTTP MCP. (POC **8392** PASS; prod **8386** token mismatch documented)
-- [ ] P0.4 SDK tool list + read-only MCP call verified from real model/tool event. (direct `tools/list` PASS; **Codex `mcp_tool_call` BLOCKED** — no API key)
+- [x] P0.4 SDK tool list + MCP call verified from real model/tool event. (`gateway_status` + A/B via **`mcp_tool_call`**, model **gpt-5.6-terra**)
 - [x] P0.5 Test file creation and terminal with bytes/exit codes checked in sandbox workspace. (direct MCP A/B **PASS**)
-- [ ] P0.6 Test invalid MCP token, timeout, network loss and SDK cancellation. (wrong token **PASS**; cancel/resume **BLOCKED** — no Codex key)
-- [ ] P0.7 Desktop/Browser GUI test when user signed in; test absent on logout/lock. (**BLOCKED** — `GUI_AGENT_OFFLINE` on this run)
+- [x] P0.6 Test invalid MCP token and SDK cancellation/resume. (wrong token **PASS**; cancel/resume/sandbox **PASS** with Codex)
+- [ ] P0.7 Desktop/Browser GUI test when user signed in. (**BLOCKED** — `GUI_AGENT_NO_DESKTOP_TOOLS`; browser CDP/consent)
 - [x] P0.8 Write POC report with test environment, commit SHA, PASS/BLOCKED evidence. (`docs/v4/PHASE-0-POC.md`)
 
 ## P1 — local Runner

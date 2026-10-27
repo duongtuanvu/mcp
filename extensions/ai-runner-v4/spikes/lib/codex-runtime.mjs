@@ -7,6 +7,13 @@ import { gatewayMcpUrl, gatewayPortForRoot, readGatewayToken } from './gateway.m
 import { resolveLinsumiRoot } from './paths.mjs';
 
 export const MCP_BEARER_ENV = 'LINSUMI_MCP_GATEWAY_BEARER';
+/** Default Phase 0 model (GPT-5.6 Terra — balanced cost/intelligence). Override via CODEX_MODEL. */
+export const DEFAULT_CODEX_MODEL = 'gpt-5.6-terra';
+
+export function resolveCodexModel() {
+  const m = (process.env.CODEX_MODEL || DEFAULT_CODEX_MODEL).trim();
+  return m || DEFAULT_CODEX_MODEL;
+}
 
 export async function ensurePocLayout({
   codexHome = DEFAULT_CODEX_HOME,
@@ -25,7 +32,15 @@ export function resolveApiKey() {
 export async function buildCodexClient(options = {}) {
   const root = resolveLinsumiRoot();
   const port = options.port ?? gatewayPortForRoot(root);
-  const gatewayToken = options.gatewayToken ?? await readGatewayToken(root);
+  let gatewayToken = options.gatewayToken;
+  if (!gatewayToken) {
+    try {
+      gatewayToken = await readGatewayToken(root);
+    } catch {
+      gatewayToken = null;
+    }
+  }
+  if (!gatewayToken) throw new Error('GATEWAY_TOKEN_UNAVAILABLE');
   const codexHome = options.codexHome ?? DEFAULT_CODEX_HOME;
   const workspace = options.workspace ?? DEFAULT_WORKSPACE;
   await ensurePocLayout({ codexHome, workspace });
@@ -47,11 +62,14 @@ export async function buildCodexClient(options = {}) {
     apiKey: apiKey || undefined,
     env,
     config: {
+      model: resolveCodexModel(),
+      approval_policy: 'never',
       mcp_servers: {
         linsumi_local: {
           url: mcpUrl,
           bearer_token_env_var: MCP_BEARER_ENV,
           enabled: true,
+          default_tools_approval_mode: 'approve',
         },
       },
     },
@@ -67,14 +85,16 @@ export async function buildCodexClient(options = {}) {
   };
 }
 
-export function defaultThreadOptions(workspace) {
+export function defaultThreadOptions(workspace, extra = {}) {
   return {
+    model: resolveCodexModel(),
     workingDirectory: workspace,
     skipGitRepoCheck: true,
     sandboxMode: 'workspace-write',
-    approvalPolicy: 'on-request',
+    approvalPolicy: 'never',
     networkAccessEnabled: false,
     webSearchMode: 'disabled',
+    ...extra,
   };
 }
 
@@ -88,6 +108,7 @@ export async function collectStreamEvents(events) {
     turnCompleted: false,
     turnFailed: null,
     finalResponse: '',
+    usage: null,
   };
 
   for await (const event of events) {
@@ -118,6 +139,7 @@ export async function collectStreamEvents(events) {
         break;
       case 'turn.completed':
         log.turnCompleted = true;
+        log.usage = event.usage;
         break;
       case 'turn.failed':
         log.turnFailed = event.error?.message || 'turn.failed';

@@ -2,7 +2,6 @@
 
 Date: 2026-10-27  
 Branch: `v4`  
-Commit: `83b602bba58e06f1a753fec8212cbb0be55695fb`  
 Windows PC: `win32` / `x64`, Node **v26.5.0**
 
 ## SDK / runtime
@@ -10,8 +9,9 @@ Windows PC: `win32` / `x64`, Node **v26.5.0**
 | Component | Version |
 |-----------|---------|
 | `@openai/codex-sdk` | **0.164.0** (pinned in spike `package.json`) |
-| `@openai/codex` CLI (bundled) | **0.164.0** (`codex-cli 0.164.0`) |
-| MCP Gateway (aggregator) | **1.4.0** (health on POC instance) |
+| `@openai/codex` CLI (bundled) | **0.164.0** |
+| Codex model (Phase 0 retest) | **`gpt-5.6-terra`** (`CODEX_MODEL`, default in spike) |
+| MCP Gateway (POC instance) | **1.4.0**, **49** tools on port **8392** |
 
 Codex is spawned locally via the SDK (`codex exec --experimental-json`); no Playwright / ChatGPT Web.
 
@@ -20,17 +20,20 @@ Codex is spawned locally via the SDK (`codex exec --experimental-json`); no Play
 ```powershell
 cd D:\Projects\mcp\extensions\ai-runner-v4\spikes
 npm install
-# Optional: npm install in ..\..\..\mcp-local if POC gateway needs local MCP child
-set CODEX_API_KEY=...   # or OPENAI_API_KEY — never commit
+# POC gateway child: npm install in repo\mcp-local and mcp-aggregator (playwright-core for browser tools)
+copy .env.example .env   # set OPENAI_API_KEY or CODEX_API_KEY locally — never commit
 npm run p0
 ```
 
+Spike loads `extensions/ai-runner-v4/spikes/.env` automatically for `npm run p0` and `npm run cli` (values are not logged or written to reports).
+
 Artifacts:
 
-- Report: `C:\LinSuMi-Test\codex-poc-reports\p0-latest.json`
+- Report: `C:\LinSuMi-Test\codex-poc-reports\p0-retest-latest.json` (also `p0-latest.json`)
+- Sanitized event traces: `C:\LinSuMi-Test\codex-poc-reports\events-*.json`
 - Workspace: `C:\LinSuMi-Test\codex-poc-workspace`
 - Isolated `CODEX_HOME`: `C:\LinSuMi-Test\codex-home-v4-poc`
-- POC gateway token (isolated): `C:\LinSuMi-Test\codex-poc-gateway\gateway-token`
+- POC gateway token: `C:\LinSuMi-Test\codex-poc-gateway\gateway-token`
 
 CLI smoke:
 
@@ -43,72 +46,62 @@ npm run cli -- "Summarize available MCP tools"
 | Check | Result |
 |-------|--------|
 | Port discovery | Default **8386**; POC fallback **8392** when prod token mismatch |
-| Production `8386` + `D:\mcp` gateway-token | **FAIL** — HTTP **401** (listener on 8386 does not accept install token; likely different runtime instance) |
-| Isolated POC gateway (repo checkout, test mode) | **PASS** — Bearer auth, `tools/list` **41** tools |
+| Production `8386` + `D:\mcp` gateway-token | **401** — listener does not accept install token (unchanged; no prod config edits) |
+| Isolated POC gateway (repo checkout, test mode) | **PASS** — Bearer auth, **49** tools |
 | Wrong Bearer | **PASS** — HTTP **401** |
-
-MCP URL shape: `http://127.0.0.1:{port}/mcp` with `Authorization: Bearer …` and Streamable HTTP session.
 
 Codex wiring (SDK):
 
 - `mcp_servers.linsumi_local.url` → loopback `/mcp`
-- `bearer_token_env_var` = `LINSUMI_MCP_GATEWAY_BEARER` (secret in env only)
+- `bearer_token_env_var` = `LINSUMI_MCP_GATEWAY_BEARER`
+- Headless MCP: `approval_policy: never` + `default_tools_approval_mode: approve` on the managed server (not `danger-full-access`)
+- Thread defaults: `sandboxMode: workspace-write`, `webSearchMode: disabled`
 
-## MCP tools visible (direct `tools/list`, POC gateway)
+## Token usage (retest with API key, Terra)
 
-41 tools including prefixes: `folder_`, `file_`, `read_source_file`, `list_source_files`, `search_source`, `terminal_`, `git_`, `db_`, `postgres_`, `desktop__*`, `browser__*`, `remote__*`, `gateway_*`, `workspace_manage_*`.
+From `p0-retest-latest.json` (2026-10-27 ~15:02 UTC):
 
-Full name list: `C:\LinSuMi-Test\codex-poc-reports\tool-names.json` (generated during doc run).
+| Metric | Value |
+|--------|------:|
+| Input tokens | 775,503 |
+| Cached input | 606,535 |
+| Output tokens | 3,533 |
 
-## Test matrix (A–F)
+USD cost not computed in-runner; multiply by [GPT-5.6 Terra pricing](https://developers.openai.com/api/docs/models/gpt-5.6-terra) when billing is available.
+
+## Test matrix (A–F) — Codex SDK path
+
+PASS requires completed **`mcp_tool_call`** items from Codex stream events plus on-disk or tool-result verification where applicable.
 
 | ID | Scenario | Status | Evidence |
 |----|----------|--------|----------|
-| **A** File (list / create / read) | **PASS** (direct MCP) | SHA256 `e8b7e56c…` for `DIRECT_MCP_MARKER_v4`; folder_list shows file | 
-| **B** Terminal (Python) | **PASS** (direct MCP) | `exitCode: 0`, stdout `4` |
-| **C** Desktop | **BLOCKED** | `GUI_AGENT_OFFLINE: no user session agent` on `desktop__Health` |
-| **D** Browser | **BLOCKED** | Same GUI agent offline on `browser__Tabs` |
-| **E** Agent loop (plan → tools → fix bug) | **BLOCKED** | Requires `CODEX_API_KEY` + Codex-driven turns |
-| **F** Wrong MCP token | **PASS** | HTTP 401 |
-| **F** Cancel / resume / sandbox | **BLOCKED** | Requires Codex API key and live agent turns |
+| **P0.4** Auth smoke | **PASS** | Model reply `CODEX_SMOKE_OK` |
+| **P0.4** MCP smoke | **PASS** | `gateway_status` completed via `linsumi_local` |
+| **A** File | **PASS** | `folder_list`, `file_write_*`, `read_source_file`; SHA256 on disk |
+| **B** Terminal | **PASS** | `terminal_preview` + `terminal_execute`; stdout/exit in response |
+| **C** Desktop | **BLOCKED** | GUI agent online but **`GUI_AGENT_NO_DESKTOP_TOOLS`** — no `desktop__*` on agent `/tools` |
+| **D** Browser | **BLOCKED** | `browser__Open` **failed** — Chrome CDP consent / desktop worker unavailable in this session |
+| **E** Agent loop | **PASS** | Read → fix intentional bug → re-read; MCP write + verify on disk |
+| **F** Wrong MCP token | **PASS** | HTTP 401 (direct probe) |
+| **F** Cancel | **PASS** | AbortSignal; classified **CANCELLED** |
+| **F** Resume | **PASS** | `resumeThread` → `RESUME_OK` |
+| **F** Sandbox read-only | **PASS** | No file outside workspace; no successful outside `file_write_execute` |
 
-**Codex SDK agent path (thread, stream, MCP tool events):** **BLOCKED** on this PC — `CODEX_API_KEY` / `OPENAI_API_KEY` not set in the test session. Infrastructure (SDK import, CLI binary, MCP config shape) is implemented in `extensions/ai-runner-v4/spikes/` but not end-to-end verified with the model.
+End-to-end chain verified for A/B/E/F:
 
-## Tool-call evidence (direct MCP, not model-claimed)
-
-From `p0-latest.json` (2026-10-27):
-
-- `folder_list` → listed `agent-tests` including created file
-- `file_write_preview` / `file_write_execute` → created file with marker
-- `read_source_file` → verified content hash
-- `terminal_preview` / `terminal_execute` → Python exit 0, stdout `4`
+**Prompt → Codex SDK → OpenAI (`gpt-5.6-terra`) → LinSuMi MCP tool calls → PC execution → verification.**
 
 ## Issues and mitigations
 
-1. **Production gateway token mismatch (8386 vs `D:\mcp` token)** — POC uses isolated gateway on **8392**; production alignment needs ops verification (same install root / token file as listening process). No production gateway config changed.
-2. **GUI desktop/browser tools** — require interactive GUI Agent; correctly fail closed when offline.
-3. **Codex auth** — user must supply API key or complete Codex login into isolated `CODEX_HOME`; spike does not embed credentials.
-4. **Repo dev checkout** — aggregator needs `mcp-local` `npm install` for POC gateway child process.
-
-## Sandbox / permission (design)
-
-Codex threads default to `sandboxMode: workspace-write`, `approvalPolicy: on-request`, web search disabled. MCP terminal tools remain **explicitly unsandboxed** at the LinSuMi layer (documented in gateway instructions); Phase 1 must add OS-level policy. Read-only sandbox behavior was **not** verified (Codex turns blocked).
-
-## Can Codex SDK replace V3 AI Web Runner?
-
-| Aspect | Assessment |
-|--------|------------|
-| Local MCP tool execution | **Promising** — Streamable HTTP + Bearer matches gateway; direct MCP A/B PASS |
-| Streaming / thread / cancel | **Implemented in spike, unverified** without API key |
-| Desktop / browser | **Same dependency as V2** — GUI Agent session; not Codex-specific |
-| vs hidden Chrome / ChatGPT Web | **Architectural win** if auth + sandbox gates are acceptable |
+1. **Production gateway 8386 / install token** — use POC **8392** for dev; ops alignment deferred.
+2. **Desktop** — hybrid GUI agent did not advertise `desktop__*` tools (`hasDesktop: false`); desktop worker/session setup required for C.
+3. **Browser** — needs Chrome remote-debugging consent and healthy desktop worker; installing `playwright-core` in `mcp-aggregator` removed one failure mode; CDP/consent still blocks D on this PC.
+4. **Terminal** — model initially stopped at preview; prompt now requires immediate `terminal_execute` (POC pre-approves MCP).
 
 ## Phase 0 decision
 
-**NO-GO for Phase 1** until:
+**Conditional GO → Phase 1** for the **local Codex runner + file/terminal MCP** path (A, B, E, F core, gateway adapter).
 
-1. `CODEX_API_KEY` (or supported Codex login) enables a **recorded** Codex turn with **`mcp_tool_call`** events against LinSuMi MCP (not direct HTTP only).
-2. Production gateway token/port alignment **or** documented standard for POC vs prod.
-3. GUI Agent online retest for **C/D** (desktop/browser via Codex or direct).
+**NO-GO for Phase 1 “full parity”** until **C/D** pass with real `desktop__*` / `browser__*` impact (GUI agent with desktop tools + consented Chrome).
 
-**Conditional GO** for continuing Phase 0.1 hardening: SDK pin, gateway adapter, and direct MCP regression suite are in place.
+Phase 1 should **not** block on production **8386** token alignment if POC **8392** remains the documented dev standard.
