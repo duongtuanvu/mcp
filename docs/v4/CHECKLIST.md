@@ -1,0 +1,77 @@
+# LinSuMi V4 — Implementation Checklist
+
+Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only plan created 2026-10-27. `[ ]` means NOT VERIFIED. Update only against real commits and test evidence.
+
+## Foundation
+
+- [x] F0.1 Read current `main` tree and critical Cloud Monitor / Gateway / GUI / Installer files.
+- [x] F0.2 Create new `v4` branch at exact `main` SHA without changing main.
+- [x] F0.3 Write initial Architecture, Plan, Checklist, Status documents.
+- [ ] F0.4 Record clean Windows test PC environment and baseline test commands/results.
+
+## P0 — isolated Codex SDK proof
+
+- [ ] P0.1 Pin SDK/runtime versions, isolated install, and validate Windows binary launches.
+- [ ] P0.2 Set isolated `CODEX_HOME`, BYOK test credential and safe workspace; test no secret exposure.
+- [ ] P0.3 Discover real gateway port and authenticate to local HTTP MCP.
+- [ ] P0.4 SDK tool list + read-only MCP call verified from real model/tool event.
+- [ ] P0.5 Test file creation and terminal with bytes/exit codes checked in sandbox workspace.
+- [ ] P0.6 Test invalid MCP token, timeout, network loss and SDK cancellation.
+- [ ] P0.7 Desktop/Browser GUI test when user signed in; test absent on logout/lock.
+- [ ] P0.8 Write POC report with test environment, commit SHA, PASS/BLOCKED evidence.
+
+## P1 — local Runner
+
+- [ ] P1.1 Implement CodexProvider abstraction, version pin, streamed events.
+- [ ] P1.2 Job state machine, persistent IDs and idempotent local recovery.
+- [ ] P1.3 Thread persist/resume and bounded context/time/token/cost behavior.
+- [ ] P1.4 Per-job workspaces, OS ACL, command and MCP permission gates.
+- [ ] P1.5 Structured event sanitization, no prompt/secret/raw shell echo.
+- [ ] P1.6 Cancellation aborts current operation and cleans ONLY owned children.
+- [ ] P1.7 Replanning/validator retry policy and `needs_review` fail-safe.
+
+## P2 — Cloud Jobs
+
+- [ ] P2.1 Staging-only additive D1 migration and rollback notes.
+- [ ] P2.2 Owner-authenticated create/list/read/cancel/approve API.
+- [ ] P2.3 Device proof + scoped leased session, credential generation checks.
+- [ ] P2.4 Atomic device-only job claim, lease fencing, heartbeat/recovery.
+- [ ] P2.5 Dedupe, quotas, event sequencing, retention and protected job contents.
+- [ ] P2.6 Replay/cross-user/cross-device/expired approval threat tests.
+- [ ] P2.7 Existing Monitor auth/Live/Activity/Devices tests still PASS.
+
+## P3 — Dashboard and PC client
+
+- [ ] P3.1 Outbound polling job client, heartbeat, retry/backoff.
+- [ ] P3.2 User-session startup runner, no duplicate processes/service impact.
+- [ ] P3.3 Dashboard AI chat, PC selector, progress, error, cancel and approval.
+- [ ] P3.4 Phone-to-PC E2E using authenticated staging Monitor.
+- [ ] P3.5 Cancel/approval race and offline reconnection verified.
+
+## P4 — Tool/GUI security
+
+- [ ] P4.1 Confirm desktop__/browser__ discovery and live behavior with consent.
+- [ ] P4.2 Enforce native shell/file permissions independently of MCP tool names.
+- [ ] P4.3 One GUI-controller lease per PC; no cross-job interference.
+- [ ] P4.4 Windows lock/logout/personal profile boundaries.
+- [ ] P4.5 Malicious prompts, path traversal and secret exfiltration negative tests.
+
+## P5 — Excel/finance
+
+- [ ] P5.1 Workbook snapshot/integrity and preserved formulas/charts/formatting.
+- [ ] P5.2 Tested recalculation engine and meaningful numerical checks.
+- [ ] P5.3 Debit/credit, balance sheet, rollforward and report cross-tie validators.
+- [ ] P5.4 PASS/FAIL/UNKNOWN reports; capped repair loop and manual review fallback.
+- [ ] P5.5 Golden accounting benchmark vs ChatGPT Web and Codex SDK with evidence.
+
+## P6 — install/release
+
+- [ ] P6.1 Pinned Windows SDK/runtime packaging, checksums, secret-free artifact.
+- [ ] P6.2 One-click Setup, restart, remove, upgrade and safe credential handling.
+- [ ] P6.3 No regressions for V2 Core/Tunnel/Desktop/Monitor; no changes to `D:\mcp`.
+- [ ] P6.4 Actual Windows 10/11, locked desktop, sleep/network/mobile test.
+- [ ] P6.5 Staging acceptance + rollback + controlled release approval.
+
+## Evidence rule
+
+Each completed checkbox needs `docs/v4/STATUS.md` entry with date, exact commit SHA, Windows setup, command/test IDs, expected vs observed result and known limitations. Do not count mock-only unit tests as live Codex/MCP E2E. Do not perform production migrations or deployments while plan is being reviewed.
