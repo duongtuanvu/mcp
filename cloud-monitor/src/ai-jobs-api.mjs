@@ -1,0 +1,282 @@
+// Browser + device-scoped AI job transport. No OpenAI calls in Worker.
+import { verifyAiAgentBody, verifySessionToken, sanitizeEventPayload, MAX_PROMPT_LEN, LEASE_SECONDS, SESSION_SECONDS, HEARTBEAT_STALE_SECONDS, agentProofMessage } from './ai-agent-protocol.mjs';
+import { randomHex, sha, changed, UUID } from './monitor-security.mjs';
+import { verifyClaimProof } from './device-api.mjs';
+
+const TERMINAL = new Set(['completed', 'failed', 'cancelled', 'needs_review']);
+const ACTIVE = new Set(['queued', 'claimed', 'running', 'waiting_approval', 'verifying']);
+
+async function readAiBody(readBody, request) {
+  if (Number(request.headers.get('content-length') || 0) > 65536) throw Error('too_large');
+  const text = await request.text();
+  if (text.length > 65536) throw Error('too_large');
+  return JSON.parse(text);
+}
+
+async function ownedDevice(env, userId, deviceId) {
+  return env.DB.prepare(
+    'SELECT id,provision_device_id,display_name FROM monitor_devices WHERE id=? AND owner_user_id=? AND disabled_at IS NULL',
+  ).bind(deviceId, userId).first();
+}
+
+async function appendEvent(env, jobId, type, payload, t) {
+  const job = await env.DB.prepare('SELECT event_sequence FROM ai_jobs WHERE id=?').bind(jobId).first();
+  if (!job) return null;
+  const seq = (job.event_sequence || 0) + 1;
+  const safe = sanitizeEventPayload(payload);
+  await env.DB.batch([
+    env.DB.prepare('INSERT INTO ai_job_events(job_id,seq,event_type,payload_json,created_at) VALUES(?,?,?,?,?)')
+      .bind(jobId, seq, type, JSON.stringify(safe), t),
+    env.DB.prepare('UPDATE ai_jobs SET event_sequence=? WHERE id=?').bind(seq, jobId),
+  ]);
+  return seq;
+}
+
+export async function routeAiJobsRequest(ctx) {
+  const { request, env, path, getSession, json, now } = ctx;
+  const method = request.method;
+  const t = now();
+  const parts = path.split('/').filter(Boolean);
+
+  if (parts[0] !== 'api' || parts[1] !== 'ai') return null;
+
+  // POST /api/ai/jobs
+  if (path === '/api/ai/jobs' && method === 'POST') {
+    const user = await getSession(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    let body;
+    try { body = await readAiBody(ctx.readBody, request); } catch (e) {
+      if (e.message === 'too_large') return json({ error: 'too_large' }, 413);
+      return json({ error: 'invalid_json' }, 400);
+    }
+    const deviceId = body.deviceId;
+    const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+    const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.slice(0, 128) : null;
+    if (!UUID.test(deviceId) || !prompt || prompt.length > MAX_PROMPT_LEN) {
+      return json({ error: 'invalid_job' }, 400);
+    }
+    const device = await ownedDevice(env, user.id, deviceId);
+    if (!device) return json({ error: 'device_not_owned' }, 403);
+
+    if (idempotencyKey) {
+      const existing = await env.DB.prepare(
+        'SELECT id,status,created_at FROM ai_jobs WHERE owner_user_id=? AND idempotency_key=?',
+      ).bind(user.id, idempotencyKey).first();
+      if (existing) return json({ jobId: existing.id, status: existing.status, idempotent: true }, 200);
+    }
+
+    const jobId = crypto.randomUUID();
+    await env.DB.prepare(
+      'INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,tool_profile,idempotency_key,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
+    ).bind(jobId, user.id, device.id, device.provision_device_id, 'queued', prompt,
+      typeof body.toolProfile === 'string' ? body.toolProfile.slice(0, 64) : 'file',
+      idempotencyKey, t).run();
+    await appendEvent(env, jobId, 'job.created', { status: 'queued' }, t);
+    return json({ jobId, status: 'queued' }, 201);
+  }
+
+  if (path === '/api/ai/jobs' && method === 'GET') {
+    const user = await getSession(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    const url = new URL(request.url);
+    const deviceId = url.searchParams.get('deviceId');
+    let rows;
+    if (deviceId && UUID.test(deviceId)) {
+      const device = await ownedDevice(env, user.id, deviceId);
+      if (!device) return json({ error: 'device_not_owned' }, 403);
+      rows = await env.DB.prepare(
+        'SELECT id,device_id,status,result_preview,created_at,started_at,finished_at,last_heartbeat_at FROM ai_jobs WHERE owner_user_id=? AND device_id=? ORDER BY created_at DESC LIMIT 50',
+      ).bind(user.id, deviceId).all();
+    } else {
+      rows = await env.DB.prepare(
+        'SELECT id,device_id,status,result_preview,created_at,started_at,finished_at,last_heartbeat_at FROM ai_jobs WHERE owner_user_id=? ORDER BY created_at DESC LIMIT 50',
+      ).bind(user.id).all();
+    }
+    return json({ jobs: rows.results || [] });
+  }
+
+  const jobMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})$/);
+  if (jobMatch && method === 'GET') {
+    const user = await getSession(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    const job = await env.DB.prepare(
+      'SELECT id,device_id,status,prompt,thread_id,result_preview,error_code,usage_json,estimated_cost,event_sequence,created_at,started_at,finished_at,cancel_requested_at FROM ai_jobs WHERE id=? AND owner_user_id=?',
+    ).bind(jobMatch[1], user.id).first();
+    if (!job) return json({ error: 'not_found' }, 404);
+    return json({
+      job: {
+        ...job,
+        prompt: undefined,
+        promptPreview: String(job.prompt).slice(0, 280),
+      },
+    });
+  }
+
+  const eventsMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})\/events$/);
+  if (eventsMatch && method === 'GET') {
+    const user = await getSession(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    const job = await env.DB.prepare('SELECT id FROM ai_jobs WHERE id=? AND owner_user_id=?').bind(eventsMatch[1], user.id).first();
+    if (!job) return json({ error: 'not_found' }, 404);
+    const url = new URL(request.url);
+    const after = Number(url.searchParams.get('after') || 0);
+    const rows = await env.DB.prepare(
+      'SELECT seq,event_type,payload_json,created_at FROM ai_job_events WHERE job_id=? AND seq>? ORDER BY seq ASC LIMIT 200',
+    ).bind(eventsMatch[1], after).all();
+    return json({ events: (rows.results || []).map((r) => ({
+      seq: r.seq,
+      type: r.event_type,
+      at: r.created_at,
+      payload: JSON.parse(r.payload_json),
+    })) });
+  }
+
+  const cancelMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})\/cancel$/);
+  if (cancelMatch && method === 'POST') {
+    const user = await getSession(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    const job = await env.DB.prepare('SELECT id,status FROM ai_jobs WHERE id=? AND owner_user_id=?').bind(cancelMatch[1], user.id).first();
+    if (!job) return json({ error: 'not_found' }, 404);
+    if (TERMINAL.has(job.status)) return json({ ok: true, status: job.status });
+    await env.DB.prepare('UPDATE ai_jobs SET cancel_requested_at=?, status=CASE WHEN status=\'queued\' THEN \'cancelled\' ELSE status END, finished_at=CASE WHEN status=\'queued\' THEN ? ELSE finished_at END WHERE id=?')
+      .bind(t, t, job.id).run();
+    await appendEvent(env, job.id, 'job.cancelled', { source: 'dashboard' }, t);
+    return json({ ok: true, cancelRequested: true });
+  }
+
+  const approvalMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})\/approvals\/([0-9a-f-]{36})$/);
+  if (approvalMatch && method === 'POST') {
+    const user = await getSession(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    let body;
+    try { body = await ctx.readBody(request); } catch { return json({ error: 'invalid_json' }, 400); }
+    const decision = body.decision === 'approve' ? 'approved' : body.decision === 'deny' ? 'denied' : null;
+    if (!decision) return json({ error: 'invalid_decision' }, 400);
+    const row = await env.DB.prepare(
+      'SELECT a.id,a.job_id,a.status FROM ai_job_approvals a JOIN ai_jobs j ON j.id=a.job_id WHERE a.id=? AND a.job_id=? AND j.owner_user_id=? AND a.expires_at>=?',
+    ).bind(approvalMatch[2], approvalMatch[1], user.id, t).first();
+    if (!row || row.status !== 'pending') return json({ error: 'approval_unavailable' }, 409);
+    await env.DB.prepare('UPDATE ai_job_approvals SET status=?, decided_at=? WHERE id=?').bind(decision, t, row.id).run();
+    if (decision === 'approved') {
+      await env.DB.prepare('UPDATE ai_jobs SET status=\'queued\' WHERE id=? AND status=\'waiting_approval\'').bind(row.job_id).run();
+    } else {
+      await env.DB.prepare('UPDATE ai_jobs SET status=\'failed\', error_code=\'approval_denied\', finished_at=? WHERE id=?').bind(t, row.job_id).run();
+    }
+    await appendEvent(env, row.job_id, 'approval.' + decision, { approvalId: row.id }, t);
+    return json({ ok: true, decision });
+  }
+
+  // --- Agent routes (device signed) ---
+  if (path === '/api/ai/agent/session' && method === 'POST') {
+    let body;
+    try { body = await readAiBody(ctx.readBody, request); } catch { return json({ error: 'invalid_json' }, 400); }
+    const verified = await verifyAiAgentBody(env, body, 'session', t);
+    if (!verified) return json({ error: 'device_auth_failed' }, 403);
+    const token = randomHex(32);
+    const tokenHash = await sha(token);
+    const sessionId = crypto.randomUUID();
+    await env.DB.prepare(
+      'INSERT INTO ai_agent_sessions(id,device_id,provision_device_id,owner_user_id,token_hash,expires_at,created_at) VALUES(?,?,?,?,?,?,?)',
+    ).bind(sessionId, verified.device.id, verified.device.provision_device_id, verified.device.owner_user_id, tokenHash, t + SESSION_SECONDS, t).run();
+    return json({ sessionId, sessionToken: token, expiresAt: t + SESSION_SECONDS }, 201);
+  }
+
+  if (path === '/api/ai/agent/claim' && method === 'POST') {
+    let body;
+    try { body = await readAiBody(ctx.readBody, request); } catch { return json({ error: 'invalid_json' }, 400); }
+    const verified = await verifyAiAgentBody(env, body, 'claim', t);
+    if (!verified) return json({ error: 'device_auth_failed' }, 403);
+    const session = await verifySessionToken(env, body, t);
+    if (!session || session.device_id !== verified.device.id) return json({ error: 'invalid_session' }, 403);
+
+    // Reclaim stale leases
+    await env.DB.prepare(
+      'UPDATE ai_jobs SET status=\'queued\', leased_provision_device_id=NULL, lease_expires_at=NULL WHERE status IN (\'claimed\',\'running\') AND lease_expires_at IS NOT NULL AND lease_expires_at<? AND device_id=?',
+    ).bind(t - HEARTBEAT_STALE_SECONDS, verified.device.id).run();
+
+    const job = await env.DB.prepare(
+      'SELECT id,prompt,tool_profile,status,cancel_requested_at,lease_generation FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND (cancel_requested_at IS NULL) ORDER BY created_at ASC LIMIT 1',
+    ).bind(verified.device.id, verified.device.provision_device_id).first();
+    if (!job) return json({ job: null });
+
+    const gen = (job.lease_generation || 0) + 1;
+    const claimed = await env.DB.prepare(
+      'UPDATE ai_jobs SET status=\'claimed\', lease_generation=?, leased_provision_device_id=?, lease_expires_at=?, last_heartbeat_at=?, started_at=COALESCE(started_at,?) WHERE id=? AND status=\'queued\' AND device_id=? AND provision_device_id=?',
+    ).bind(gen, verified.device.provision_device_id, t + LEASE_SECONDS, t, t, job.id, verified.device.id, verified.device.provision_device_id).run();
+    if (!changed(claimed)) return json({ job: null });
+    await appendEvent(env, job.id, 'job.claimed', { leaseGeneration: gen }, t);
+    return json({
+      job: {
+        jobId: job.id,
+        prompt: job.prompt,
+        toolProfile: job.tool_profile || 'file',
+        leaseGeneration: gen,
+        cancelRequested: Boolean(job.cancel_requested_at),
+      },
+    });
+  }
+
+  async function agentJobRoute(operation, handler) {
+    const m = path.match(new RegExp(`^/api/ai/agent/jobs/([0-9a-f-]{36})/${operation}$`));
+    if (!m || method !== 'POST') return null;
+    let body;
+    try { body = await readAiBody(ctx.readBody, request); } catch { return json({ error: 'invalid_json' }, 400); }
+    body.jobId = m[1];
+    const verified = await verifyAiAgentBody(env, body, operation, t, { requireJobId: true });
+    if (!verified) return json({ error: 'device_auth_failed' }, 403);
+    const session = await verifySessionToken(env, body, t);
+    if (!session || session.device_id !== verified.device.id) return json({ error: 'invalid_session' }, 403);
+    const job = await env.DB.prepare('SELECT * FROM ai_jobs WHERE id=? AND device_id=? AND provision_device_id=?').bind(m[1], verified.device.id, verified.device.provision_device_id).first();
+    if (!job) return json({ error: 'job_not_found' }, 404);
+    if (Number(body.leaseGeneration) !== job.lease_generation) return json({ error: 'lease_mismatch' }, 409);
+    return handler(job, body, verified);
+  }
+
+  const heartbeat = await agentJobRoute('heartbeat', async (job, body) => {
+    if (TERMINAL.has(job.status)) return json({ ok: true, status: job.status });
+    if (job.cancel_requested_at) return json({ ok: true, cancelRequested: true });
+    await env.DB.prepare('UPDATE ai_jobs SET last_heartbeat_at=?, lease_expires_at=? WHERE id=?')
+      .bind(t, t + LEASE_SECONDS, job.id).run();
+    return json({ ok: true, status: job.status });
+  });
+  if (heartbeat) return heartbeat;
+
+  const eventsPost = await agentJobRoute('events', async (job, body) => {
+    const events = Array.isArray(body.events) ? body.events : [];
+    if (events.length > 50) return json({ error: 'too_many_events' }, 413);
+    let lastSeq = job.event_sequence;
+    for (const ev of events) {
+      if (!ev?.type || typeof ev.type !== 'string') continue;
+      lastSeq = await appendEvent(env, job.id, ev.type, ev.payload || {}, t) || lastSeq;
+    }
+    const status = typeof body.status === 'string' ? body.status : null;
+    if (status === 'running') {
+      await env.DB.prepare('UPDATE ai_jobs SET status=\'running\' WHERE id=? AND status IN (\'claimed\',\'running\')').bind(job.id).run();
+    }
+    return json({ ok: true, eventSequence: lastSeq });
+  });
+  if (eventsPost) return eventsPost;
+
+  const complete = await agentJobRoute('complete', async (job, body) => {
+    const preview = typeof body.resultPreview === 'string' ? body.resultPreview.slice(0, 2000) : '';
+    await env.DB.prepare(
+      'UPDATE ai_jobs SET status=\'completed\', result_preview=?, thread_id=COALESCE(?,thread_id), usage_json=?, estimated_cost=?, finished_at=?, lease_expires_at=NULL WHERE id=?',
+    ).bind(preview, body.threadId || null, body.usage ? JSON.stringify(body.usage) : null, body.estimatedCost ?? null, t, job.id).run();
+    await appendEvent(env, job.id, 'job.completed', { preview: preview.slice(0, 500) }, t);
+    return json({ ok: true });
+  });
+  if (complete) return complete;
+
+  const fail = await agentJobRoute('fail', async (job, body) => {
+    const code = typeof body.errorCode === 'string' ? body.errorCode.slice(0, 128) : 'agent_failed';
+    const status = body.needsReview ? 'needs_review' : 'failed';
+    await env.DB.prepare(
+      'UPDATE ai_jobs SET status=?, error_code=?, finished_at=?, lease_expires_at=NULL WHERE id=?',
+    ).bind(status, code, t, job.id).run();
+    await appendEvent(env, job.id, 'job.failed', { errorCode: code }, t);
+    return json({ ok: true, status });
+  });
+  if (fail) return fail;
+
+  return null;
+}

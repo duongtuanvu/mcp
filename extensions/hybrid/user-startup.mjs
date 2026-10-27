@@ -12,3 +12,4 @@ async function guiReady(){try{const state=JSON.parse(await fs.readFile(path.join
 if(!await guiReady())launch('extensions/hybrid/gui-agent.mjs');
 launch('extensions/dashboard/cli.mjs',['start'],{MCP_DASHBOARD_PORT:String(port)});
 launch('cloud-monitor/client/screen-agent.mjs');
+if(process.env.LINSUMI_V4_AGENT==='1')launch('extensions/hybrid/v4-pc-agent.mjs');

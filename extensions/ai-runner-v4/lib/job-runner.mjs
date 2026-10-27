@@ -9,6 +9,7 @@ import { runPostVerify } from './verification.mjs';
 import { parseApprovalJson, ApiBudgetTracker, loadPricingConfig } from './api-budget.mjs';
 import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gateway-resolver.mjs';
 import { isTerminal } from './state-machine.mjs';
+import { defaultThreadOptions } from './codex-provider.mjs';
 
 export class LocalJobRunner {
   constructor(options = {}) {
@@ -46,7 +47,7 @@ export class LocalJobRunner {
   }
 
   async createJob(input) {
-    const job = await this.store.createJob(input);
+    const job = await this.store.createJob({ ...input, jobId: input.jobId });
     const { emit } = createEventEmitter(job.jobId, this.store);
     await emit('job.created', { state: job.state, toolProfile: job.toolProfile });
     return job;
@@ -91,15 +92,19 @@ export class LocalJobRunner {
       let log;
       let threadId;
 
+      const resumeThreadId = job.threadId && job.resumeRequested ? job.threadId : null;
+
       if (this.useMock) {
         await this.store.transition(jobId, 'running');
-        const thread = this.mockProvider.startThread({ workingDirectory: job.workspace });
+        const thread = resumeThreadId
+          ? this.mockProvider.resumeThread(resumeThreadId, { workingDirectory: job.workspace })
+          : this.mockProvider.startThread({ workingDirectory: job.workspace });
         const { events } = await thread.runStreamed(job.prompt, { signal: controller.signal });
         for await (const event of events) {
           await this._mapCodexEvent(emit, event);
         }
         threadId = thread.id;
-        log = { finalResponse: `MOCK:${job.prompt.slice(0, 40)}`, turnCompleted: true, mcpToolCalls: [{ tool: 'gateway_status', status: 'completed' }] };
+        log = { finalResponse: `MOCK:${job.prompt.slice(0, 40)}`, turnCompleted: true, turnFailed: null, mcpToolCalls: [{ tool: 'gateway_status', status: 'completed' }] };
       } else {
         const port = gatewayPort ?? resolveGatewayPort();
         const token = gatewayToken ?? await readGatewayToken();
@@ -115,10 +120,14 @@ export class LocalJobRunner {
 
         try {
           await this.store.transition(jobId, 'running');
+          const codexThread = resumeThreadId
+            ? ctx.codex.resumeThread(resumeThreadId, defaultThreadOptions(job.workspace))
+            : null;
           const result = await this.provider.runTurn({
             codex: ctx.codex,
             workspace: job.workspace,
             prompt: job.prompt,
+            thread: codexThread,
             budgetTracker,
             signal: controller.signal,
             onEvent: (event) => this._mapCodexEvent(emit, event),
@@ -137,9 +146,20 @@ export class LocalJobRunner {
         estimatedCost: budgetTracker?.toReportSection()?.estimatedUsd ?? null,
       });
 
+      if (log.turnFailed || !log.turnCompleted) {
+        const errMsg = log.turnFailed || 'CODEX_TURN_INCOMPLETE';
+        await this.store.transition(jobId, log.turnFailed ? 'failed' : 'needs_review', {
+          threadId,
+          error: errMsg,
+          result: log.finalResponse || null,
+        });
+        await emit('job.failed', { error: errMsg });
+        return this.store.getJob(jobId);
+      }
+
       await this.store.transition(jobId, 'verifying');
       await emit('job.verifying', {});
-      const verify = runPostVerify({ ...job, threadId });
+      const verify = runPostVerify({ ...this.store.getJob(jobId), threadId });
       if (!verify.ok) {
         await this.store.transition(jobId, 'needs_review', {
           result: log.finalResponse,
@@ -214,7 +234,10 @@ export class LocalJobRunner {
       const tracker = new ApiBudgetTracker(paidApproval, { pricing: loadPricingConfig() });
       tracker.assertCanResume();
     }
-    await this.store.transition(jobId, 'queued', { error: null });
+    await this.store.transition(jobId, 'queued', { error: null, resumeRequested: true });
+    const updated = this.store.getJob(jobId);
+    updated.resumeRequested = true;
+    await this.store.saveJob(updated);
     return this.runJob(jobId, { approval: paidApproval });
   }
 }

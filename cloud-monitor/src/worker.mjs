@@ -5,6 +5,7 @@ import { routeRecoveryRequest } from './recovery-api.mjs';
 import {readonlyRegistry} from './readonly-registry.mjs';
 import {routeSetupRequest} from './setup-api.mjs';
 import {routeScreenRequest} from './screen-api.mjs';
+import {routeAiJobsRequest} from './ai-jobs-api.mjs';
 export {ScreenHub} from './screen-hub.mjs';
 const encoder = new TextEncoder();
 import {PASSWORD_ITERATIONS as ITERATIONS} from './auth-policy.mjs';
@@ -106,6 +107,8 @@ export default {async fetch(request,env){
     if (deviceResponse) return deviceResponse;
     const activityResponse = await routeActivityRequest({request,env,path,readBody:body,getSession:session,json,now});
     if (activityResponse) return activityResponse;
+    const aiResponse = await routeAiJobsRequest({request,env,path,readBody:body,getSession:session,json,now});
+    if (aiResponse) return aiResponse;
     return json({error:'not_found'},404);
   } catch(e){ if(e instanceof SyntaxError)return json({error:'invalid_json'},400);if(e.message==='too_large')return json({error:'too_large'},413);console.error('Cloud Monitor request failed',e?.name||'error');return json({error:'internal_error'},500); }
 },

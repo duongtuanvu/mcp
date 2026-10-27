@@ -48,8 +48,10 @@ export class JobStore {
     return job;
   }
 
-  async createJob({ prompt, workspace, budget = null, toolProfile = 'file', approval = null, verify = null }) {
-    const jobId = randomUUID();
+  async createJob({ jobId: externalId = null, prompt, workspace, budget = null, toolProfile = 'file', approval = null, verify = null }) {
+    const jobId = externalId && /^[0-9a-f-]{36}$/i.test(externalId) ? externalId : randomUUID();
+    const existing = this.getJob(jobId);
+    if (existing) return existing;
     const now = new Date().toISOString();
     const job = {
       jobId,
@@ -113,7 +115,15 @@ export class JobStore {
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   }
 
+  async clearStaleRunLock(jobId, maxAgeMs = 3600_000) {
+    const lockFile = this.lockPath(jobId);
+    if (!fs.existsSync(lockFile)) return;
+    const stat = fs.statSync(lockFile);
+    if (Date.now() - stat.mtimeMs > maxAgeMs) await fsp.unlink(lockFile).catch(() => {});
+  }
+
   async tryAcquireRunLock(jobId, executionToken) {
+    await this.clearStaleRunLock(jobId);
     const lockFile = this.lockPath(jobId);
     try {
       const fd = await fsp.open(lockFile, 'wx');

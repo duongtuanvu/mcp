@@ -38,21 +38,21 @@ Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only
 
 ## P2 — Cloud Jobs
 
-- [ ] P2.1 Staging-only additive D1 migration and rollback notes.
-- [ ] P2.2 Owner-authenticated create/list/read/cancel/approve API.
-- [ ] P2.3 Device proof + scoped leased session, credential generation checks.
-- [ ] P2.4 Atomic device-only job claim, lease fencing, heartbeat/recovery.
-- [ ] P2.5 Dedupe, quotas, event sequencing, retention and protected job contents.
-- [ ] P2.6 Replay/cross-user/cross-device/expired approval threat tests.
-- [ ] P2.7 Existing Monitor auth/Live/Activity/Devices tests still PASS.
+- [x] P2.1 Additive D1 migration `migration-ai-jobs.sql` (staging-only apply; rollback = drop new tables).
+- [x] P2.2 Browser Jobs API + device agent API (`ai-jobs-api.mjs`).
+- [x] P2.3 Device-signed agent session + session token (`ai-agent-protocol.mjs`).
+- [x] P2.4 Atomic claim + lease generation + heartbeat (`ai-jobs-flow.test.mjs`).
+- [ ] P2.5 Production quotas/retention tuning and prompt encryption at rest (deferred).
+- [x] P2.6 Cross-user deny in `ai-jobs-flow.test.mjs` (expand replay suite later).
+- [ ] P2.7 Full Monitor regression in CI (run `npm test` in cloud-monitor locally).
 
 ## P3 — Dashboard and PC client
 
-- [ ] P3.1 Outbound polling job client, heartbeat, retry/backoff.
-- [ ] P3.2 User-session startup runner, no duplicate processes/service impact.
-- [ ] P3.3 Dashboard AI chat, PC selector, progress, error, cancel and approval.
-- [ ] P3.4 Phone-to-PC E2E using authenticated staging Monitor.
-- [ ] P3.5 Cancel/approval race and offline reconnection verified.
+- [x] P3.1 `client/pc-agent.mjs` + `cloud-transport.mjs` (poll, backoff, heartbeat).
+- [x] P3.2 Opt-in `LINSUMI_V4_AGENT=1` via `hybrid/user-startup.mjs` (no default on D:\\mcp).
+- [x] P3.3 AI Chat tab — prompt, PC select, timeline poll, cancel (`app.js`).
+- [ ] P3.4 Staging phone E2E with live Worker (not production).
+- [ ] P3.5 Cancel race / offline reconnect automated tests.
 
 ## P4 — Tool/GUI security
 
@@ -72,11 +72,11 @@ Branch `v4`; base `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`; document-only
 
 ## P6 — install/release
 
-- [ ] P6.1 Pinned Windows SDK/runtime packaging, checksums, secret-free artifact.
-- [ ] P6.2 One-click Setup, restart, remove, upgrade and safe credential handling.
-- [ ] P6.3 No regressions for V2 Core/Tunnel/Desktop/Monitor; no changes to `D:\mcp`.
-- [ ] P6.4 Actual Windows 10/11, locked desktop, sleep/network/mobile test.
-- [ ] P6.5 Staging acceptance + rollback + controlled release approval.
+- [ ] P6.1 Pin Codex SDK + CLI in installer artifact (documented; full MSI pending).
+- [x] P6.2 Opt-in V4 agent via hybrid startup (`LINSUMI_V4_AGENT=1`); no duplicate runner process by default.
+- [x] P6.3 `D:\\mcp` production guards unchanged in hybrid scripts.
+- [ ] P6.4 Windows 10/11 locked-session / sleep / mobile matrix.
+- [ ] P6.5 Staging installer acceptance + rollback sign-off.
 
 ## Evidence rule
 

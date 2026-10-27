@@ -96,6 +96,15 @@
           <div class="screen-caption"><span id="screen-status" role="status">Nhấn Play để xem trực tiếp</span><span class="view-only">Chỉ xem</span></div>
           </div>
         </section>
+        <section class="panel ai-chat-panel" data-views="ai" hidden aria-label="AI Chat">
+          <div class="section-heading"><span class="section-icon"><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"/></svg></span><div><h2>AI Chat</h2><p>Gửi việc cho PC — Codex thực hiện qua MCP</p></div></div>
+          <label class="ai-field">PC<select id="ai-device" aria-label="Chọn PC"></select></label>
+          <form id="ai-prompt-form" class="ai-prompt-form"><label class="ai-field">Yêu cầu<textarea id="ai-prompt" rows="3" maxlength="8000" placeholder="Mô tả việc cần làm…" required></textarea></label><button type="submit" class="primary">Gửi</button></form>
+          <div id="ai-job-status" class="ai-job-status minor" role="status"></div>
+          <div id="ai-timeline" class="ai-timeline" aria-live="polite"></div>
+          <div id="ai-result" class="ai-result"></div>
+          <button id="ai-cancel" type="button" class="outline small" hidden>Hủy job</button>
+        </section>
         <div class="logs-pane">
           <section id="live-section" class="panel live-panel" data-views="ai" data-empty="true" hidden><div class="section-heading"><span class="section-icon running-icon"><svg class="icon " aria-hidden="true"><use href="#icon-sparkles"/></svg></span><div><h2>AI đang làm việc</h2><p>Thao tác đang diễn ra trên PC</p></div><span class="live-badge"><span class="presence-dot"></span>Live</span></div><div id="active-calls" class="active-calls" aria-live="polite"></div></section>
           <section id="activity-section" class="panel activity-panel" data-views="home activity"><div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="#icon-activity"/></svg></span><h2>AI Activity</h2><button id="recent-activity" class="recent-button" type="button" aria-label="Xem toàn bộ hoạt động">Recent <svg class="icon " aria-hidden="true"><use href="#icon-chevron"/></svg></button></div>

@@ -3,6 +3,7 @@ import {createScreenView,renderConnections} from './screen-view.mjs';
 'use strict';
 const el = id => document.getElementById(id);
 let devices = [], createdCredentials = null, freshRecoveryCode = null;
+let aiActiveJobId = null, aiPollTimer = null, aiEventAfter = 0;
 let liveSnapshot=null, refreshTimer=null, refreshing=null, monitorVisible=false, refreshGeneration=0, activityRequest=0;
 let noticeTimer=null,monitorConnections=[];
 const clientLabels={chatgpt:'ChatGPT',claude:'Claude',codex:'Codex',cursor:'Cursor',other:'Ứng dụng khác',unknown:'Chưa xác định'};
@@ -96,6 +97,14 @@ async function loadDevices(){
   for(const d of devices){recovery.add(new Option('Khôi phục '+d.display_name,d.id));filter.add(new Option(d.display_name,d.id));}
   if(devices.some(d=>d.id===selectedRecovery))recovery.value=selectedRecovery;
   if(devices.some(d=>d.id===selectedFilter))filter.value=selectedFilter;
+  const aiDev = el('ai-device');
+  if(aiDev){
+    const sel = aiDev.value;
+    aiDev.replaceChildren(new Option('Chọn PC',''));
+    for(const d of devices) aiDev.add(new Option(d.display_name,d.id));
+    if(devices.some(d=>d.id===sel)) aiDev.value=sel;
+    else if(devices.length===1) aiDev.value=devices[0].id;
+  }
 }
 function renderLive(){
   if(!liveSnapshot)return;
@@ -299,7 +308,68 @@ async function bootstrap(){
 }
 void bootstrap();
 
-for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>page(button.dataset.view));
+function renderAiTimeline(events){
+  const box=el('ai-timeline'); if(!box) return;
+  box.replaceChildren();
+  for(const ev of events){
+    const row=node('div','','ai-event');
+    row.append(node('span',new Date(ev.at*1000).toLocaleTimeString('vi-VN'),'minor'));
+    row.append(node('strong',ev.type.replace(/\./g,' · ')));
+    if(ev.payload?.tool) row.append(node('span',' · '+ev.payload.tool,'minor'));
+    if(ev.payload?.preview) row.append(node('p',String(ev.payload.preview).slice(0,200),'minor'));
+    box.appendChild(row);
+  }
+}
+async function pollAiJob(){
+  if(!aiActiveJobId) return;
+  try{
+    const [jobRes,eventsRes]=await Promise.all([
+      api('/api/ai/jobs/'+aiActiveJobId),
+      api('/api/ai/jobs/'+aiActiveJobId+'/events?after='+aiEventAfter),
+    ]);
+    const job=jobRes.job;
+    const events=eventsRes.events;
+    el('ai-job-status').textContent='Trạng thái: '+job.status;
+    if(events?.length){
+      aiEventAfter=events[events.length-1].seq;
+      renderAiTimeline(events);
+    }
+    if(job.result_preview) el('ai-result').textContent=job.result_preview;
+    const terminal=['completed','failed','cancelled','needs_review'].includes(job.status);
+    el('ai-cancel').hidden=terminal;
+    if(terminal){clearInterval(aiPollTimer);aiPollTimer=null;}
+  }catch(e){el('ai-job-status').textContent='Lỗi đồng bộ: '+e.message;}
+}
+function startAiPoll(jobId){
+  aiActiveJobId=jobId; aiEventAfter=0;
+  el('ai-cancel').hidden=false;
+  clearInterval(aiPollTimer);
+  void pollAiJob();
+  aiPollTimer=setInterval(pollAiJob,3000);
+}
+el('ai-prompt-form')?.addEventListener('submit',e=>{
+  e.preventDefault();
+  task(async()=>{
+    const deviceId=el('ai-device').value;
+    const prompt=el('ai-prompt').value.trim();
+    if(!deviceId) throw Error('Chọn PC trước khi gửi.');
+    const out=await api('/api/ai/jobs',{method:'POST',data:{deviceId,prompt,idempotencyKey:crypto.randomUUID()}});
+    el('ai-prompt').value='';
+    el('ai-result').textContent='';
+    el('ai-timeline').replaceChildren();
+    startAiPoll(out.jobId);
+    notice(out.idempotent?'Job đã tồn tại (idempotent).':'Đã gửi job tới PC.');
+  });
+});
+el('ai-cancel')?.addEventListener('click',()=>task(async()=>{
+  if(!aiActiveJobId) return;
+  await api('/api/ai/jobs/'+aiActiveJobId+'/cancel',{method:'POST',data:{}});
+  notice('Đã yêu cầu hủy job.');
+}));
+for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>{
+  page(button.dataset.view);
+  if(button.dataset.view==='ai'&&devices.length) void loadDevices();
+});
 for(const button of document.querySelectorAll('[data-theme-choice]'))button.addEventListener('click',()=>theme(button.dataset.themeChoice));
 el('profile').addEventListener('click',()=>page('settings'));
 el('recent-activity').addEventListener('click',()=>page('activity'));

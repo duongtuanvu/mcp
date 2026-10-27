@@ -54,9 +54,15 @@ Codex SDK runs locally. On Windows it launches the Codex CLI runtime subprocess,
 6. Use local MCP auth via existing gateway credential or a separately scoped internal token; do not bypass authentication. Use actual discovered gateway port. Never publish the GUI Bridge or Core loopback secrets.
 7. Native shell execution requires OS ACLs, sandbox and process-level boundaries; blocking a named MCP delete tool is NOT a security boundary if shell remains unrestricted. Restrict high-risk operations, data exfiltration and destructive changes with real runtime policy + approvals.
 
-## 5. Proposed components and files (names are design targets)
+## 5. Implemented components (Phase 1 local)
 
-- `extensions/ai-runner-v4/`: `runner.mjs` supervisor, `codex-provider.mjs`, `job-client.mjs` with device-signed auth, `job-store.mjs` recovery/idempotency, `event-filter.mjs`, `approval-policy.mjs`, `workspace.mjs`, tests.
+- `extensions/ai-runner-v4/lib/job-runner.mjs` — local supervisor (no Cloudflare in P1).
+- `extensions/ai-runner-v4/lib/codex-provider.mjs` — Codex SDK threads/streams; single agent loop.
+- `extensions/ai-runner-v4/lib/job-store.mjs` — JSON persistence, events, run lock.
+- `extensions/ai-runner-v4/lib/mcp-tool-filter-proxy.mjs` — MCP allowlist enforcement before upstream calls.
+- `extensions/ai-runner-v4/lib/api-budget.mjs` — approval + turn budget enforcement.
+- `extensions/ai-runner-v4/cli/runner.mjs` — local CLI.
+- Still planned: `job-client.mjs` (device-signed cloud claim), `approval-policy.mjs` (user approvals UI), Excel validators.
 - `cloud-monitor/src/ai-jobs-api.mjs`: user and device endpoints; `cloud-monitor/migration-ai-jobs.sql`: `ai_jobs`, `ai_job_events`, `ai_job_leases`, `ai_approvals` with ownership indexes, retention and atomic version/fencing.
 - `cloud-monitor/public/app.js` and UI assets: one prompt box, selected owned PC, job list, safe timeline, final response, cancel/approval action, offline/lock/error states. Retain current Home/Activity/Live/Settings UX.
 - `extensions/hybrid/user-startup.mjs` and installer/packaging changes: guarded per-user Runner launch, PID-specific shutdown/restart, install/remove/rollback without touching V2 services.
