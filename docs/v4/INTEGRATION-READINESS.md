@@ -1,6 +1,6 @@
 # LinSuMi V4 — Full Integration Readiness Report
 
-Date: 2026-10-27. Branch: `v4`.
+Date: 2026-10-28. Branch: `v4`. Commit: **`a6188df`** (`feat(v4): P2 cloud jobs API, P3 dashboard chat and PC agent, P6 startup hook`).
 
 ## Summary
 
@@ -44,8 +44,16 @@ Dashboard POST /api/ai/jobs
 - **completed** blocked when `turnFailed` or incomplete turn.
 - **Stale run lock** cleanup on acquire.
 
+## Free test verification (2026-10-28)
+
+| Suite | Result |
+|-------|--------|
+| `extensions/ai-runner-v4` `npm test` | PASS |
+| `cloud-monitor/test/ai-jobs-flow.test.mjs` | PASS |
+
 ## Known gaps
 
+- Dashboard **approval** buttons not wired (API exists; agent rarely creates `ai_job_approvals` yet).
 - USD/token budget still turn-boundary (SDK 0.164.0).
 - Full PC↔Cloud loop E2E with **MockCodex** on a live staging Worker not automated in CI yet.
 - Installer does not bundle Codex CLI binary — staging packaging doc only.

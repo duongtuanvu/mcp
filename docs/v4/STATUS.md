@@ -1,6 +1,6 @@
 # LinSuMi V4 — Status and Decision Log
 
-Date: 2026-10-27. Status: **P2/P3/P6 integration MVP on branch `v4`** (free tests only).
+Date: 2026-10-28. Status: **P2/P3/P6 integration MVP on branch `v4`** (free tests only). Latest commit: **`a6188df`**.
 
 ## Delivered
 

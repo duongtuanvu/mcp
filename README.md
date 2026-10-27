@@ -13,6 +13,8 @@ Applies to **Cursor**, **Codex SDK**, **CLI**, **test runners**, and any agent w
 
 Full rules: **[docs/v4/AI-API-USAGE-POLICY.md](./docs/v4/AI-API-USAGE-POLICY.md)**. V4 runner docs: **[extensions/ai-runner-v4/README.md](./extensions/ai-runner-v4/README.md)**.
 
+**LinSuMi V4 (branch `v4`):** Cloud job API + Dashboard AI Chat + outbound PC agent (`extensions/ai-runner-v4/client/pc-agent.mjs`). Readiness: **[docs/v4/INTEGRATION-READINESS.md](./docs/v4/INTEGRATION-READINESS.md)**. Opt-in startup: `LINSUMI_V4_AGENT=1`. Mock runs: `LINSUMI_RUNNER_MOCK_CODEX=1`.
+
 ## 1. Kiến trúc
 
 Sơ đồ tổng thể, trạng thái pre-login/post-login và luồng thiết bị được lưu tại [ARCHITECTURE-V2.md](./ARCHITECTURE-V2.md).

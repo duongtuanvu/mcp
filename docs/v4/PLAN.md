@@ -1,6 +1,6 @@
 # LinSuMi V4 — Codex SDK Integration Plan
 
-Design only; initial work is documentation on branch `v4` from `main@08b1196db430bcda7c78aa99ee7e67a062032b3a`. No runtime/installer/Worker has been deployed.
+Branch `v4` — **P0/P1 shipped; P2/P3/P6 integration MVP at `a6188df`** (free tests). Staging D1 migration and production Worker deploy remain manual. See `docs/v4/INTEGRATION-READINESS.md`.
 
 ## Product goals
 
@@ -54,7 +54,7 @@ Gate P2: multi-user, multi-PC adversarial tests; replay/cross-device/cross-owner
 
 ## Phase 3 — Outbound PC client + Dashboard UX
 
-Files: `extensions/ai-runner-v4/job-client.mjs`, `extensions/hybrid/user-startup.mjs` (guarded), `cloud-monitor/public/{app.js,index.html,style.css}`.
+Files: `extensions/ai-runner-v4/client/pc-agent.mjs`, `extensions/hybrid/v4-pc-agent.mjs` + `user-startup.mjs` (guarded), `cloud-monitor/public/{app.js,index.html,style.css}`.
 
 - User-session Runner initiates authenticated outbound HTTPS to Cloud Monitor (no inbound connection). Use bounded polling with exponential backoff and device heartbeats; new connection is a separate capability, **not** screen viewing/GUI control by the cloud.
 - Dashboard AI tab gains composer, selected owned PC, task statuses, sanitized event feed, cancel and approval interactions, final response/artifact manifest.

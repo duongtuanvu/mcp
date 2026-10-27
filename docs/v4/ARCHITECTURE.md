@@ -62,8 +62,9 @@ Codex SDK runs locally. On Windows it launches the Codex CLI runtime subprocess,
 - `extensions/ai-runner-v4/lib/mcp-tool-filter-proxy.mjs` — MCP allowlist enforcement before upstream calls.
 - `extensions/ai-runner-v4/lib/api-budget.mjs` — approval + turn budget enforcement.
 - `extensions/ai-runner-v4/cli/runner.mjs` — local CLI.
-- Still planned: `job-client.mjs` (device-signed cloud claim), `approval-policy.mjs` (user approvals UI), Excel validators.
-- `cloud-monitor/src/ai-jobs-api.mjs`: user and device endpoints; `cloud-monitor/migration-ai-jobs.sql`: `ai_jobs`, `ai_job_events`, `ai_job_leases`, `ai_approvals` with ownership indexes, retention and atomic version/fencing.
+- `extensions/ai-runner-v4/client/pc-agent.mjs` + `cloud-transport.mjs`: device-signed outbound claim/heartbeat/events.
+- Still planned: richer approval UX, Excel validators.
+- `cloud-monitor/src/ai-jobs-api.mjs`: user and device endpoints; `cloud-monitor/migration-ai-jobs.sql`: `ai_jobs`, `ai_job_events`, `ai_agent_sessions`, `ai_job_approvals` (lease fields on `ai_jobs`).
 - `cloud-monitor/public/app.js` and UI assets: one prompt box, selected owned PC, job list, safe timeline, final response, cancel/approval action, offline/lock/error states. Retain current Home/Activity/Live/Settings UX.
 - `extensions/hybrid/user-startup.mjs` and installer/packaging changes: guarded per-user Runner launch, PID-specific shutdown/restart, install/remove/rollback without touching V2 services.
 - Future `extensions/ai-runner-v4/excel/`: workbook inspection, calculation, artifact checks and deterministic financial validation (a separately testable layer).
