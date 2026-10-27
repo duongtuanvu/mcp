@@ -20,14 +20,19 @@ export async function routeScreenRequest({request,env,path,readBody,getSession,j
   const forwarded=new Request('https://hub/agent/'+agent[1],{method:request.method,headers,...(request.method==='POST'?{body:request.body,duplex:'half'}:{})});
   return hub(env,id).fetch(forwarded);
  }
- const viewer=/^\/api\/screen\/([0-9a-f-]+)\/(status|frame)$/.exec(path);
- if(viewer&&request.method==='GET'){
+ const viewer=/^\/api\/screen\/([0-9a-f-]+)\/(status|frame|play|stop)$/.exec(path);
+ if(viewer){
+  const post=viewer[2]==='play'||viewer[2]==='stop';if(request.method!==(post?'POST':'GET'))return json({error:'method_not_allowed'},405);
   const user=await getSession(env,request);if(!user)return json({error:'unauthorized'},401);
   if(user.must_change_password||user.must_change_username)return json({error:'credentials_change_required'},403);
   if(!UUID.test(viewer[1]))return json({error:'invalid_device'},400);
   const d=await env.DB.prepare('SELECT provision_device_id,credential_generation FROM monitor_devices WHERE id=? AND owner_user_id=? AND disabled_at IS NULL').bind(viewer[1],user.id).first();
   if(!d)return json({error:'not_found'},404);
-  return hub(env,viewer[1]).fetch(new Request('https://hub/viewer/'+viewer[2],{headers:{'x-monitor-identity':d.provision_device_id+':'+d.credential_generation}}));
+  const headers={'x-monitor-identity':d.provision_device_id+':'+d.credential_generation};
+  if(request.headers.has('x-monitor-viewer'))headers['x-monitor-viewer']=request.headers.get('x-monitor-viewer');
+  const body=post?await readBody(request):null;
+  if(post&&(!body||Object.keys(body).join(',')!=='viewerId'||!UUID.test(body.viewerId)))return json({error:'invalid_viewer'},400);
+  return hub(env,viewer[1]).fetch(new Request('https://hub/viewer/'+viewer[2],{method:request.method,headers,...(post?{body:JSON.stringify(body)}:{})}));
  }
  return json({error:'not_found'},404);
 }

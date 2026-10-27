@@ -62,7 +62,7 @@ await fs.mkdir(stage,{recursive:true});
 for(const d of dirs)await copy(path.join(root,d),path.join(stage,d),d);
 // Only the public PC-side Monitor claim client is part of the installer.
 // NEVER package cloud-monitor/.dev-d1-test, server source, fixtures or user secrets.
-for(const relative of ['cloud-monitor/client/request-claim.mjs','cloud-monitor/src/claim-protocol.mjs','cloud-monitor/client/activity-reporter.mjs','cloud-monitor/src/activity-protocol.mjs','cloud-monitor/client/activity-consent.mjs','cloud-monitor/client/activity-tracker.mjs',"cloud-monitor/client/protected-state.ps1","cloud-monitor/client/protected-state.mjs","cloud-monitor/client/setup-monitor.mjs","cloud-monitor/client/monitor-config.json","cloud-monitor/client/screen-capture.ps1","cloud-monitor/client/screen-indicator.ps1","cloud-monitor/client/screen-agent.mjs","cloud-monitor/public/action-context.mjs"])
+for(const relative of ['cloud-monitor/client/request-claim.mjs','cloud-monitor/src/claim-protocol.mjs','cloud-monitor/client/activity-reporter.mjs','cloud-monitor/src/activity-protocol.mjs','cloud-monitor/client/activity-consent.mjs','cloud-monitor/client/activity-tracker.mjs',"cloud-monitor/client/protected-state.ps1","cloud-monitor/client/protected-state.mjs","cloud-monitor/client/setup-monitor.mjs","cloud-monitor/client/monitor-config.json","cloud-monitor/client/screen-capture.ps1","cloud-monitor/client/screen-agent.mjs","cloud-monitor/public/action-context.mjs"])
   await copy(path.join(root,relative),path.join(stage,relative),relative);
 for(const name of roots){
   try{await copy(path.join(root,name),path.join(stage,name),name);}

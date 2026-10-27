@@ -30,4 +30,4 @@ any existing V1 installation.
 
 ## Integrated Monitor
 
-Automatic account enrollment and one-use sign-in link; required initial username/password change keeps the session signed in. Dashboard shows masked/revealable MCP token, live screen and friendly action steps. Screen capture requires a visible local Pause control and viewer demand; images stay in RAM without history. Credentials use user-bound Windows DPAPI locally and token encryption in the dedicated Monitor backend. Original MCP and running R3 were not upgraded. Full clean-PC installer/reboot acceptance remains pending.
+Automatic account enrollment and one-use sign-in link; required initial username/password change keeps the session signed in. Dashboard shows masked/revealable MCP token, live screen and friendly action steps. Screen capture starts with Play on Home and stops with Pause; no floating PC widget is launched; images stay in RAM without history. Credentials use user-bound Windows DPAPI locally and token encryption in the dedicated Monitor backend. Original MCP and running R3 were not upgraded. Full clean-PC installer/reboot acceptance remains pending.

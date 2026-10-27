@@ -21,7 +21,7 @@ export async function completeMonitorSetup({root=ROOT,baseUrl,fetchFn=fetch,stat
  root=guardRoot(root);const store=stateStore||protectedState(root),dir=path.join(root,'runtime','monitor');await fs.mkdir(dir,{recursive:true});
  let config=baseUrl;if(!config){const c=JSON.parse(await fs.readFile(path.join(root,'cloud-monitor','client','monitor-config.json'),'utf8'));config=c.url}
  const url=validateMonitorEndpoint(config);if(!url)throw Error('Invalid configured Monitor endpoint');
- notice('LinSuMi Monitor sẽ chia sẻ màn hình khi có người xem. Chỉ báo trên PC luôn có nút Tạm dừng.');
+ notice('LinSuMi Monitor: nhấn Play trên Home để xem màn hình; chạm vào ảnh rồi nhấn Pause để dừng.');
  const lockFile=path.join(dir,'setup.lock');let lock;
  try{lock=await fs.open(lockFile,'wx');await lock.writeFile(JSON.stringify({pid:process.pid}));}catch(e){
   if(e.code!=='EEXIST')throw e;

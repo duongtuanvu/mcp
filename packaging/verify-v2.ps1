@@ -30,7 +30,7 @@ try {
     'cloud-monitor/client/setup-monitor.mjs','cloud-monitor/client/protected-state.mjs',
     'cloud-monitor/client/protected-state.ps1','cloud-monitor/client/monitor-config.json',
     'cloud-monitor/client/screen-agent.mjs','cloud-monitor/client/screen-capture.ps1',
-    'cloud-monitor/client/screen-indicator.ps1','cloud-monitor/public/action-context.mjs'
+    'cloud-monitor/public/action-context.mjs'
   )
   $names=@{}
   $shaObj=[System.Security.Cryptography.SHA256]::Create()

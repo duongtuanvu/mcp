@@ -73,14 +73,14 @@ try{
  assert.ok(!(await outsider.page.locator('#activity-list').textContent()).includes('desktop__observe'));
  const result=await call;assert.equal(result.body.result.isError,false);
  await until(async()=>await page.locator('#active-calls .live-call').count()===0,'completion removes running call');
- await page.locator('#client-filter').selectOption('claude');
+ await page.locator('[data-view=activity]').click();await page.locator('#client-filter').selectOption('claude');
  await until(async()=>await page.locator('#activity-list').textContent().then(s=>s.includes('Claude')&&!s.includes('Codex')),'client filter');
  const rows=JSON.stringify(env.DB.sqlite.prepare('SELECT * FROM device_activity_events').all());
  assert.ok(!rows.includes('SECRET_NOT_FOR_MONITOR'));assert.ok(!rows.includes(codex.sid));
  const all=env.DB.sqlite.prepare('SELECT event_type,client_kind FROM device_activity_events').all();
  assert.ok(all.some(e=>e.event_type==='started'&&e.client_kind==='codex'));assert.ok(all.some(e=>e.event_type==='completed'&&e.client_kind==='codex'));
  await mobile.context.close();await outsider.context.close();
- await page.locator('#logout').click();await page.locator('#auth').waitFor({state:'visible'});await sleep(200);const readsAfterLogout=apiReads;await sleep(4300);assert.equal(apiReads,readsAfterLogout,'logout stops polling');
+ await page.locator('[data-view=settings]').click();await page.locator('#logout').click();await page.locator('#auth').waitFor({state:'visible'});await sleep(200);const readsAfterLogout=apiReads;await sleep(4300);assert.equal(apiReads,readsAfterLogout,'logout stops polling');
  assert.deepEqual(errors,[],'no browser or fixture errors');
  console.log('PASS: real Gateway → signed HTTP lifecycle → Worker/SQLite → desktop/mobile Chromium; 2 clients, account isolation, filter, completion, privacy and logout polling');
  await fetch(gatewayBase+'/admin/shutdown',{method:'POST',headers:{authorization:'Bearer '+token}}).catch(()=>{});

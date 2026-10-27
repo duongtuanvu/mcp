@@ -1,3 +1,55 @@
+# Current release — Home Play/Pause, 2026-10-27
+
+Home starts stopped with centered Play. Explicit Play enables an owner-authorized viewer; tapping the image reveals Pause, which clears the image and stops that viewer. Leaving Home, changing PC, hiding the tab or logging out also stops viewing; Play is required to resume. Other authorized active viewers remain independent. The PC no longer launches a floating Monitor indicator; the capture helper closes when demand ends. Local consent and locked-desktop safeguards remain. Latest-frame JPEG stays in RAM only.
+
+The redesigned responsive dashboard has light/dark themes, automatic landscape fullscreen with fallback, 5 real newest Home events above mobile navigation, full Activity view, right-hand time/date before the three dots, Settings MCP URL/token and the original illustrated ChatGPT/Claude/Cursor guide. AI shows current actions; an embedded AI chat and multi-PC execution router have not been implemented.
+
+Verified:31 Monitor and16 Gateway tests; setup/DPAPI/browser and Gateway/browser E2E; fresh isolated local two-D1 migrations with actual workerd/Durable Object. Cases include default no demand, explicit Play/Stop, owner/CSRF, watcher expiry, Stop-before-Play, late upload/lease invalidation, mobile controls/5 visible logs, fullscreen and guide regressions. Physical phone and actual OS lock/reboot were not performed.
+
+Dedicated Monitor deployed version eb2ca411-f57b-4a5f-a662-c46293066ba9, with all four hosted assets and health verified. Actual R4 updated only Screen Agent/setup notice; old widget/capture stopped, new idle agent ready without capture helpers. Original MCP and other R4 services/tunnels/configuration remain unchanged. No database schema or vault-key change. Portable package:134 files,36 required,217891 bytes,SHA256 3e58d0320ca302ed77e3a1aa4331fe77f4ba93dc88d1383e9195064e323c872b. The full installer was not rerun for this UI/Live update.
+
+Earlier sections below describe historical releases.
+
+---
+
+# Automatic landscape fullscreen and original V2 guides — 2026-10-26
+
+Latest user steering explicitly requires automatic landscape on the fullscreen click, timestamps on the RIGHT before the three dots, and reusing the existing illustrated V2 guide rather than rebuilding it. Implemented immediate CSS portrait-to-landscape viewer rotation, best-effort native fullscreen with landscape orientation lock, complete viewport coverage and cleanup on exit/logout/view change. Mobile fullscreen API absence is handled by the same CSS viewer; there is no manual-rotation prerequisite. The selector overlays the top left, sharing state overlays the top right, and fullscreen/exit overlays the bottom right. Fullscreen maps the entire PC image into the viewport (object-fit:fill) to meet the requested full coverage without cropping PC content; normal Home retains native image proportions.
+
+Copied the existing ChatGPT Web, Claude Web and Cursor/Cloud guide markup and CSS illustrations from extensions/dashboard/index.html/style.css into Settings. Preserved all 12 visual illustrations and original steps; scoped the styles, carried over accessible tabs/keyboard behavior and the Cursor config/copy button. The selected owned PC URL fills the guide config/mock fields. An explanatory note distinguishes Monitor MCP token/account password from the OAuth passphrase available only in the PC's local V2 Control Center. No passphrase is uploaded or fetched by Monitor. The original local dashboard is unchanged.
+
+Acceptance: setup-browser flow with disposable account/DPAPI/screen and Gateway-to-browser lifecycle/filter/privacy passed. Verified auto landscape while portrait, actual landscape viewport resize, edge-to-edge geometry, image fill, overlay control positions, native fullscreen exit, no-Fullscreen-API CSS fallback and Escape cleanup. Verified right timestamp before dots, three original guide tabs/12 illustrations, selected PC URL in Cursor config and Settings fit at 320/390px, plus normal Home at 320/360/390/768/1365px. Screenshots use a synthetic spreadsheet only. No physical iPhone/Android test was performed; browser emulation and fallback were tested.
+
+Dedicated Monitor deployed: 5f8812cf-686f-4f04-b1eb-f0d9d5b2275d; prior version 915c6d90-9432-4176-bbd1-b170d3bbfc9e. All four hosted assets match source and health passed. Backend/schema/vault key, original MCP and R4 services/config/ports/tunnels unchanged. No automatic GitHub push. Rollback: cloud-monitor/.backups/ui-landscape-guides-2026-10-26.
+
+---
+
+# Monitor UI refinements — 2026-10-26
+
+User-requested refinements are implemented and deployed. Removed the PC panel border, background and shadow, and removed the forced 4:3 letterbox so the image uses its native ratio. PC selector is in a toolbar above the image; fullscreen remains inside the image canvas. MCP URL/token connections are now under Settings, with existing masking/reveal/copy behavior preserved. Log time and date occupy the LEFT column per the user's explicit text (the attached reference showed them on the right). Replaced each log chevron with vertical three-dot detail control; metadata shows client and PC, while duration remains in expanded details.
+
+Browser acceptance passed at 320/360/390/768/1365px, including computed no-border/no-background checks, selector-above-image and fullscreen-within-image geometry, left timestamp/date formatting, dot control, Settings token masking/reveal, theme, navigation, Pause/owner isolation, logout and screen polling privacy. Gateway-to-browser lifecycle/filter/privacy also passed. Screenshots use a synthetic spreadsheet and disposable signed events only.
+
+Dedicated Monitor active version 915c6d90-9432-4176-bbd1-b170d3bbfc9e; previous version 4965138b-55aa-4234-a0ac-da0e5a756570. All four hosted assets match source; backend source unchanged. No schema, vault key, original MCP or R4 runtime/service/port/tunnel changes. No automatic GitHub push. Source rollback: cloud-monitor/.backups/ui-refinements-2026-10-26.
+
+Changed: cloud-monitor/public/{index.html,style.css,app.js}, cloud-monitor/test/setup-ui-e2e.mjs. Portable PC runtime/ZIP unchanged.
+
+---
+
+# Reference UI implemented — 2026-10-26
+
+Implemented the user's supplied mobile reference in the existing Monitor. Soft light surfaces, LS branding, theme switch/profile, screen overlay PC selector/fullscreen, timestamped colored-icon timeline and five-item bottom navigation. Home shows the screen and five recent events; Activity exposes all returned events/filters, AI shows active calls, Devices contains PC selection and masked MCP URL/token, Settings contains account/logout/linking/recovery. Devices replaces the reference's Files item because the read-only Monitor has no file-browsing API. No placeholder controls or fabricated production activity.
+
+Light/dark themes persist locally. Fullscreen has a mobile fallback. Screen image requests stop and image memory clears when leaving Home, hiding the tab or logging out. Expanded timeline details survive refresh; events display by event time and existing verification limits remain intact.
+
+Validated: 27 Monitor tests, setup/browser flow with actual disposable Windows DPAPI, token masking/reveal, signed synthetic screen, Pause/owner isolation/logout, every new navigation control, fullscreen, persisted theme and no horizontal overflow at 320/360/390/768/1365px. Real test-mode Gateway-to-browser lifecycle/filter/isolation also passed. Browser images in task outputs use a synthetic spreadsheet and disposable signed activity, not the user's desktop. One initial test assertion counted the agent's demand requests as viewer requests; the corrected counter measures only viewer status/frame routes.
+
+Dedicated release Monitor deployed and all four hosted asset bodies matched local source. Active Worker version 4965138b-55aa-4234-a0ac-da0e5a756570; previous version 9e216625-c91e-4455-9780-0f69e66bfd6f retained for rollback. Backend source, D1 schemas/data, vault key, original MCP and live R4 services/ports/tunnels were not changed. No new GitHub push was made for this UI request.
+
+Source changes: cloud-monitor/public/{index.html,style.css,app.js,screen-view.mjs}; adapted/extended test/{setup-ui-e2e.mjs,live-ui-e2e.mjs}. Source rollback: cloud-monitor/.backups/ui-reference-2026-10-26. The portable ZIP remains valid: only hosted UI and test files changed, with no PC runtime changes.
+
+---
+
 # Actual R4 setup acceptance — 2026-10-26
 
 Latest user instruction explicitly authorized replacing R3 while preserving the original D:/mcp. R3's own MCPAllInOneV2Core service was retired after a protected configuration/identity backup in cloud-monitor/.backups/r3-before-r4-2026-10-26. Its old directory is retained for rollback. No original MCP service/tunnel/AI-client config was replaced.

@@ -4,17 +4,55 @@ import {createScreenView,renderConnections} from './screen-view.mjs';
 const el = id => document.getElementById(id);
 let devices = [], createdCredentials = null, freshRecoveryCode = null;
 let liveSnapshot=null, refreshTimer=null, refreshing=null, monitorVisible=false, refreshGeneration=0, activityRequest=0;
+let noticeTimer=null,monitorConnections=[];
 const clientLabels={chatgpt:'ChatGPT',claude:'Claude',codex:'Codex',cursor:'Cursor',other:'Ứng dụng khác',unknown:'Chưa xác định'};
 const clientLabel=kind=>clientLabels[kind]||'Client cũ';
 const timeLabel=seconds=>new Date(seconds*1000).toLocaleString('vi-VN');
+function icon(name,className=''){
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),use=document.createElementNS(svg.namespaceURI,'use');
+  svg.setAttribute('class','icon '+className);svg.setAttribute('aria-hidden','true');use.setAttribute('href','#icon-'+name);svg.append(use);return svg;
+}
+function page(view,{scroll=true}={}){
+  if(!['home','activity','ai','devices','settings'].includes(view))return;
+  document.body.dataset.page=view;
+  for(const section of document.querySelectorAll('[data-views]'))section.hidden=!section.dataset.views.split(' ').includes(view);
+  document.querySelector('.monitor-workspace').hidden=!['home','activity','ai'].includes(view);
+  for(const button of document.querySelectorAll('[data-view]')){if(button.dataset.view===view)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');}
+  if(view==='activity')el('activity-filters').open=true;
+  screen.setVisible(view==='home');
+  if(scroll)window.scrollTo({top:0,behavior:'instant'});
+}
+function theme(value){
+  document.body.dataset.theme=value;
+  for(const button of document.querySelectorAll('[data-theme-choice]'))button.setAttribute('aria-pressed',String(button.dataset.themeChoice===value));
+  try{localStorage.setItem('linsumi-theme',value)}catch{}
+}
+function activityIcon(event){
+  const name=event.tool_name.toLowerCase();let context=event.action_context;try{if(typeof context==='string')context=JSON.parse(context)}catch{context=null}const app=context?.application;
+  if(/folder|directory/.test(name))return ['folder','blue'];
+  if(/read.*file|file.*read|source_file/.test(name))return ['file','green'];
+  if(/launch|open_app|app_start|__open$/.test(name)||context?.operation==='open')return ['settings','orange'];
+  if(app==='excel'||/click|type|observe|act$/.test(name))return ['cursor','purple'];
+  return ['message','cyan'];
+}
+const durationLabel=ms=>ms>=1000?(ms/1000).toLocaleString('vi-VN',{maximumFractionDigits:1})+' s':Math.max(0,Number(ms)||0)+' ms';
+function eventDescription(event){
+  if(event.event_type==='started'||event.outcome==='ok'){
+    const prefix=event.event_type==='started'?'Đang ':'Đã ';
+    if(event.tool_name==='read_source_file')return prefix+'đọc thông tin tệp';
+    if(event.tool_name==='folder_list')return prefix+'xem danh sách thư mục';
+  }
+  return describeAction(event.tool_name,event.action_context,event.event_type,event.outcome);
+}
 function stopRefresh(){monitorVisible=false;refreshGeneration++;clearTimeout(refreshTimer);refreshTimer=null;}
-function clearMonitor(){devices=[];liveSnapshot=null;for(const id of ['devices','activity-list','active-calls'])el(id).replaceChildren();}
+function clearMonitor(){devices=[];monitorConnections=[];updateGuideConfiguration();liveSnapshot=null;for(const id of ['devices','activity-list','active-calls'])el(id).replaceChildren();}
 
 const screen=createScreenView({api,el,notice});
 const views = ['setup-credentials-panel','auth','credentials-panel','password-panel','dashboard','recovery-result-panel'];
-function show(id) { if(id!=='dashboard'){stopRefresh();screen.stop();}if(id==='auth'){clearMonitor();for(const id of ['connections','setup-connections'])el(id).replaceChildren();} for (const v of views) el(v).hidden = v !== id; }
+function show(id) { if(id!=='dashboard'){stopRefresh();screen.stop();}if(id==='auth'){clearMonitor();for(const id of ['connections','setup-connections'])el(id).replaceChildren();} for (const v of views) el(v).hidden = v !== id;document.body.classList.toggle('signed-in',id==='dashboard');document.body.classList.toggle('auth-step',id!=='auth');el('profile').hidden=id!=='dashboard';if(id==='dashboard')page('home',{scroll:false}); }
 function notice(text, error=false) {
   const p=el('notice');p.hidden=!text;p.textContent=text||'';p.className=error?'error':'info';
+  clearTimeout(noticeTimer);if(text&&!error)noticeTimer=setTimeout(()=>notice(''),5000);
 }
 async function api(path,{method='GET',data}={}) {
   const res=await fetch(path,{
@@ -45,6 +83,7 @@ function renderDevices(){
     const badge=node('span',online?'Đang kết nối':p?.last_seen_at?'Mất kết nối':'Chưa bật Monitor trực tiếp','tag '+(online?'online-tag':'offline-tag'));
     article.append(node('strong',d.display_name),badge);
     article.append(node('p',p?.last_seen_at?'Nhận dữ liệu gần nhất: '+timeLabel(p.last_seen_at):'Bật Monitor trên PC để gửi trạng thái.','minor'));
+    const view=node('button','Xem màn hình','outline small');view.type='button';view.addEventListener('click',()=>{page('home');el('screen-device').value=d.id;el('screen-device').dispatchEvent(new Event('change'));});article.append(view);
     list.appendChild(article);
   }
 }
@@ -63,10 +102,12 @@ function renderLive(){
   renderDevices();
   const calls=liveSnapshot.calls||[],online=(liveSnapshot.devices||[]).filter(d=>d.online).length;
   const running=calls.filter(c=>c.state==='running').length;
+  const aiButton=document.querySelector('[data-view=ai]');if(running)aiButton.dataset.count=String(running);else delete aiButton.dataset.count;
   el('online-count').textContent=online+' / '+devices.length;
   el('running-count').textContent=String(running);
   const device=el('device-filter').value,client=el('client-filter').value;
   const visible=calls.filter(c=>(!device||c.device_id===device)&&(!client||c.client_kind===client));
+  el('live-section').dataset.empty=String(visible.length===0);
   const list=el('active-calls');list.replaceChildren();
   if(!visible.length)list.appendChild(node('p','Chưa có thao tác MCP đang được báo cáo trong bộ lọc này.','empty'));
   for(const c of visible){
@@ -86,15 +127,19 @@ async function loadActivity(){
   if(el('device-filter').value)params.set('deviceId',el('device-filter').value);
   if(el('client-filter').value)params.set('clientKind',el('client-filter').value);
   const generation=refreshGeneration,request=++activityRequest,result=await api('/api/activity/events?'+params);if(generation!==refreshGeneration||request!==activityRequest)return;
-  const list=el('activity-list');list.replaceChildren();
+  const list=el('activity-list'),expanded=new Set([...list.querySelectorAll('[data-event-key][aria-expanded=true]')].map(row=>row.dataset.eventKey));list.replaceChildren();
   if(!result.events?.length){list.appendChild(node('p','Chưa có sự kiện trong bộ lọc này.','empty'));return;}
-  for(const event of result.events){
+  for(const event of [...result.events].sort((a,b)=>b.event_time-a.event_time)){
     const started=event.event_type==='started',entry=node('article','','activity-entry');
     const label=started?'Bắt đầu':event.outcome==='ok'?'Thành công':'Lỗi';
-    entry.append(node('span',label,'tag '+(started?'':event.outcome==='ok'?'online-tag':'activity-error')),
-      node('strong',describeAction(event.tool_name,event.action_context,event.event_type,event.outcome)),toolDetails(event.tool_name),node('span',(event.display_name||'PC')+' · '+clientLabel(event.client_kind)+
-        (event.session_tag?' · phiên '+event.session_tag.slice(-6):'')+(started?'':' · '+event.duration_ms+' ms'),'minor'),
-      node('span',timeLabel(event.event_time),'minor'));
+    const date=new Date(event.event_time*1000),row=node('button','','activity-row'),when=node('time','','entry-time');row.type='button';row.setAttribute('aria-expanded','false');when.dateTime=date.toISOString();when.append(node('span',date.toLocaleTimeString('vi-VN',{hour12:false}),'entry-clock'),node('span',date.toLocaleDateString('vi-VN',{day:'2-digit',month:'2-digit',year:'numeric'}),'entry-date'));
+    const [glyph,color]=activityIcon(event),symbol=node('span','','entry-symbol '+color);symbol.append(icon(glyph));
+    const copy=node('span','','entry-copy');copy.append(node('strong',eventDescription(event)),node('span',clientLabel(event.client_kind)+' · '+(event.display_name||'PC'),'minor'));
+    const key=String(event.id||[event.call_id,event.tool_name,event.event_type,event.event_time].join(':'));row.dataset.eventKey=key;
+    const detail=node('div','','entry-detail');detail.id='event-detail-'+request+'-'+list.childElementCount;detail.hidden=!expanded.has(key);row.setAttribute('aria-expanded',String(!detail.hidden));row.setAttribute('aria-controls',detail.id);
+    detail.append(node('span',label,'tag '+(started?'':event.outcome==='ok'?'online-tag':'activity-error')),node('p',(event.display_name||'PC')+' · '+(started?label:durationLabel(event.duration_ms))+' · '+timeLabel(event.event_time)+(event.session_tag?' · phiên '+event.session_tag.slice(-6):'')),toolDetails(event.tool_name));
+    row.addEventListener('click',()=>{detail.hidden=!detail.hidden;row.setAttribute('aria-expanded',String(!detail.hidden))});
+    row.append(symbol,copy,when,icon('more','entry-more'));entry.append(row,detail);
     list.appendChild(entry);
   }
 }
@@ -129,7 +174,7 @@ async function initialize() {
     }
     if(me.mustChangePassword){show('password-panel');return;}
     el('account-label').textContent='Đã đăng nhập: '+me.username;
-    await loadDevices();const c=await api('/api/connections');renderConnections({items:c.connections||[],target:el('connections'),api,notice});show('dashboard');
+    await loadDevices();const c=await api('/api/connections');renderConnections({items:c.connections||[],target:el('connections'),api,notice});monitorConnections=c.connections||[];updateGuideConfiguration();show('dashboard');
     startRefresh();screen.start(devices);
   }catch(e){
     if(e.status===401){show('auth');return;}
@@ -224,11 +269,11 @@ el('password-form').addEventListener('submit',e=>{
   });
 });
 el('logout').addEventListener('click',()=>task(async()=>{
-  await api('/api/logout',{method:'POST',data:{}});
+  await screen.stop();await api('/api/logout',{method:'POST',data:{}});
   clearMonitor();show('auth');notice('Đã đăng xuất.');
 }));
 el('refresh').addEventListener('click',()=>task(async()=>{
-  await loadDevices();await refreshMonitor();notice('Danh sách PC đã cập nhật.');
+  await loadDevices();screen.start(devices);await refreshMonitor();notice('Danh sách PC đã cập nhật.');
 }));
 el('refresh-activity').addEventListener('click',()=>task(async()=>{
   clearTimeout(refreshTimer);await refreshMonitor();
@@ -242,6 +287,7 @@ el('claim-form').addEventListener('submit',e=>{
     const result=await api('/api/device-claims/approve',{method:'POST',data:payload});
     el('claim-code').value='';
     await loadDevices();
+    screen.start(devices);
     notice(result.action==='recovered'?'Đã khôi phục PC và thay thế khóa cũ.':'Đã liên kết PC mới.');
   });
 });
@@ -253,7 +299,38 @@ async function bootstrap(){
 }
 void bootstrap();
 
+for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>page(button.dataset.view));
+for(const button of document.querySelectorAll('[data-theme-choice]'))button.addEventListener('click',()=>theme(button.dataset.themeChoice));
+el('profile').addEventListener('click',()=>page('settings'));
+el('recent-activity').addEventListener('click',()=>page('activity'));
+document.querySelector('.brand').addEventListener('click',event=>{if(!el('dashboard').hidden){event.preventDefault();page('home')}});
+el('screen-device').addEventListener('change',()=>{el('device-filter').value=el('screen-device').value;updateGuideConfiguration();void task(async()=>{renderLive();await loadActivity()})});
+try{theme(localStorage.getItem('linsumi-theme')==='dark'?'dark':'light')}catch{theme('light')}
+
 for(const id of ['device-filter','client-filter'])el(id).addEventListener('change',()=>task(async()=>{renderLive();await loadActivity();}));
 el('auto-refresh').addEventListener('change',()=>{clearTimeout(refreshTimer);refreshTimer=null;if(el('auto-refresh').checked)void refreshMonitor();else el('live-status').textContent='Đã tắt tự cập nhật';});
 
 el('setup-credentials-form').addEventListener('submit',event=>{event.preventDefault();task(async()=>{if(el('setup-password').value!==el('setup-password-confirm').value)throw Error('Hai mật khẩu chưa trùng nhau.');await api('/api/setup/credentials',{method:'POST',data:{username:el('setup-username').value.trim(),password:el('setup-password').value}});el('setup-password').value='';el('setup-password-confirm').value='';el('setup-connections').replaceChildren();await initialize();notice('Đã lưu tài khoản mới. Monitor sẵn sàng.');})});
+
+// Existing V2 illustrated guide: retain the three original panels and keyboard tab behavior.
+function selectGuideTab(tab){
+ const tabs=[...document.querySelectorAll('.connection-guide .guide-tab')];
+ for(const button of tabs){const active=button.dataset.tab===tab;button.classList.toggle('active',active);button.setAttribute('aria-selected',String(active));button.tabIndex=active?0:-1;}
+ for(const panel of document.querySelectorAll('.connection-guide .tab-panel'))panel.hidden=panel.id!=='panel-'+tab;
+ document.querySelector('.connection-guide .guide-scroll').scrollTop=0;
+}
+for(const button of document.querySelectorAll('.connection-guide .guide-tab')){
+ button.addEventListener('click',()=>selectGuideTab(button.dataset.tab));
+ button.addEventListener('keydown',event=>{
+  if(!['ArrowLeft','ArrowRight','Home','End'].includes(event.key))return;event.preventDefault();
+  const tabs=[...document.querySelectorAll('.connection-guide .guide-tab')],at=tabs.indexOf(button),next=event.key==='Home'?0:event.key==='End'?tabs.length-1:(at+(event.key==='ArrowRight'?1:tabs.length-1))%tabs.length;
+  selectGuideTab(tabs[next].dataset.tab);tabs[next].focus();
+ });
+}
+function updateGuideConfiguration(){
+ const item=monitorConnections.find(c=>c.device_id===el('screen-device').value)||monitorConnections[0],url=item?.mcp_url||'https://YOUR-PC-DOMAIN/mcp';
+ el('cursor-config').textContent=JSON.stringify({mcpServers:{'mcp-v2':{url}}},null,2);
+ for(const mock of document.querySelectorAll('.connection-guide .mock-url'))mock.textContent=url;
+}
+el('copy-cursor').addEventListener('click',()=>task(async()=>{await navigator.clipboard.writeText(el('cursor-config').textContent);notice('Đã sao chép cấu hình Cursor.')}));
+selectGuideTab('chatgpt');

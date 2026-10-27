@@ -9,6 +9,10 @@ Staging: https://linsumi-cloud-monitor-staging.duongvu291088.workers.dev
 
 See LIVE-STATUS.md for exact verification and remaining Windows acceptance. Earlier PHASE documents are historical.
 
+## Interface
+
+The reference-based dashboard has Home (screen plus five recent steps), Activity (full recent list and filters), AI (active calls), Devices (PC list), and Settings (masked MCP URL/token and account/security). Light/dark theme persists on this browser. The PC selector sits above the unframed image; fullscreen is inside the image. Logs show time/date on the right, immediately before the vertical three-dot detail control. Fullscreen immediately presents a landscape viewer, attempts native orientation locking and falls back to CSS rotation when unavailable. The image fills the fullscreen viewport; controls overlay it. Settings reuses the original illustrated ChatGPT/Claude/Cursor V2 guide, including its working tabs and selected-PC Cursor JSON. The OAuth passphrase remains in the local PC Control Center. The screen selector and fullscreen control are functional; leaving Home stops Live (press Play to restart), suspends screen requests and discards the displayed frame. Desktop uses a two-column workspace; phone uses the stacked layout and fixed bottom navigation.
+
 ## Account and device APIs
 
 - POST /api/setup/enroll consumes a signed, independently attested one-use PC claim. It encrypts the dedicated MCP client token and creates a restricted initial account. Reruns require the same locally protected setup access key and preserve ownership.
@@ -19,7 +23,7 @@ See LIVE-STATUS.md for exact verification and remaining Windows acceptance. Earl
 
 ## Screen sharing
 
-The independent user-session screen agent obtains a signed 45-second device lease and checks viewer demand. It captures at approximately one frame/second only while a visible local indicator is running and the PC is unlocked. The indicator has Pause/Resume. Frames are JPEG, at most 1280px wide and 384 KiB, uploaded over HTTPS. A per-PC Durable Object holds only the latest frame in RAM; no screenshot history, D1 blob or file is written. No control commands are accepted. Viewer APIs verify account ownership on every request. Identity recovery invalidates the previous lease when a new identity is observed; leases also expire quickly.
+The independent user-session screen agent obtains a signed 45-second device lease and checks viewer demand. It captures at approximately one frame/second only after the account owner presses Play on Home and the PC is unlocked. Entering Home does not start a stream. Tapping the image reveals Pause; pressing it removes that viewer, clears its image immediately and stops capture when no other authorized viewer remains. Leaving Home or hiding the tab stops that viewer too. No floating PC indicator is launched. Local consent remains a master override. Frames are JPEG, at most 1280px wide and 384 KiB, uploaded over HTTPS. A per-PC Durable Object holds only the latest frame in RAM; no screenshot history, D1 blob or file is written. No control commands are accepted. Viewer APIs verify account ownership on every request. Identity recovery invalidates the previous lease when a new identity is observed; leases also expire quickly.
 
 The dashboard stops image requests and discards image memory on logout or tab hide. Paused, locked, unavailable and stale frames are cleared. Screen sharing requires an interactive Windows user session; Core MCP retains its existing service model.
 
@@ -39,6 +43,6 @@ Fresh Monitor D1 migration order: schema.sql; migration-device-ownership.sql; mi
 
 ## Validation
 
-npm test runs 27 focused Monitor tests. Gateway has 16 regression tests. Explicit runners test/live-ui-e2e.mjs and test/setup-ui-e2e.mjs use disposable test-mode Gateways, device identities, databases and Chrome profiles; set MONITOR_PLAYWRIGHT_MODULE to an installed Playwright module. The screen browser fixture uses synthetic images. test/oneclick-http-e2e.mjs targets only prepared loopback/staging fixtures and validates actual Workers/D1/Durable Object behavior. Do not run these through broad auto-discovery or against the production registry.
+npm test runs 31 focused Monitor tests, including explicit Play/Pause, viewer expiry, delayed-request ordering and lease revocation. Gateway has 16 regression tests. Explicit runners test/live-ui-e2e.mjs and test/setup-ui-e2e.mjs use disposable test-mode Gateways, device identities, databases and Chrome profiles; set MONITOR_PLAYWRIGHT_MODULE to an installed Playwright module. The screen browser fixture uses synthetic images. test/oneclick-http-e2e.mjs targets only prepared loopback/staging fixtures and validates actual Workers/D1/Durable Object behavior. Do not run these through broad auto-discovery or against the production registry.
 
 Full setup.cmd and an idempotent repair run passed in a clean R4 folder on the existing Windows PC, including human UAC and credential entry. User-logon startup was exercised without rebooting. A clean Windows OS/VM, actual reboot/lock/unlock and physical-phone acceptance remain separate. Do not run the full installer over D:/mcp. The portable ZIP contains PC runtime modules only; no Monitor backend, migrations, credentials, tests or profiles.

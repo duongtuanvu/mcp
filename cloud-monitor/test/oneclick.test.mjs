@@ -61,12 +61,25 @@ test('screen lease proof, owner authorization, demand, frame privacy, pause and 
   assert.equal((await req(env,url+'/status',{cookie:other.cookie})).status,404);
   assert.equal((await req(env,url+'/frame')).status,401);
   assert.equal((await req(env,url+'/status',{cookie:owner.cookie})).status,200);
-  const hub=env.SCREEN_HUB.get(pc.logicalDeviceId),jpeg=new Uint8Array(40);jpeg.set([255,216,255]);jpeg.set([255,217],38);
+  const viewerId=randomUUID(),headers={'x-monitor-viewer':viewerId};
+  assert.equal((await post(env,url+'/play',{viewerId})).status,401);
+  assert.equal((await post(env,url+'/play',{viewerId},other.cookie)).status,404);
+  assert.equal((await req(env,url+'/play',{method:'POST',body:{viewerId},cookie:owner.cookie,headers:{origin:'https://foreign.test'}})).status,403);
+  assert.equal((await post(env,url+'/play',{viewerId:'invalid'},owner.cookie)).status,400);
+  assert.equal((await req(env,url+'/play',{cookie:owner.cookie})).status,405);
+  const hub=env.SCREEN_HUB.get(pc.logicalDeviceId);
+  const demand=async()=>await (await hub.fetch(new Request('https://hub/agent/demand',{headers:{authorization:'Bearer '+lease.token}}))).json();
+  assert.equal((await demand()).viewing,false,'GET status does not start sharing');
+  assert.equal((await post(env,url+'/play',{viewerId},owner.cookie)).status,201);
+  assert.equal((await demand()).viewing,true);
+  const jpeg=new Uint8Array(40);jpeg.set([255,216,255]);jpeg.set([255,217],38);
   const frame=()=>hub.fetch(new Request('https://hub/agent/frame',{method:'POST',headers:{authorization:'Bearer '+lease.token,'x-frame-sequence':'1'},body:jpeg}));
   assert.equal((await frame()).status,200);assert.equal((await frame()).status,409,'frame sequence cannot replay');
-  const visible=await req(env,url+'/frame',{cookie:owner.cookie});assert.equal(visible.status,200);assert.equal(visible.headers.get('content-type'),'image/jpeg');
+  const visible=await req(env,url+'/frame',{cookie:owner.cookie,headers});assert.equal(visible.status,200);assert.equal(visible.headers.get('content-type'),'image/jpeg');
   await hub.fetch(new Request('https://hub/agent/status',{method:'POST',headers:{authorization:'Bearer '+lease.token},body:JSON.stringify({state:'paused'})}));
-  assert.equal((await req(env,url+'/frame',{cookie:owner.cookie})).status,204,'paused clears frame');
+  assert.equal((await req(env,url+'/frame',{cookie:owner.cookie,headers})).status,204,'paused clears frame');
+  assert.equal((await post(env,url+'/stop',{viewerId},owner.cookie)).status,200);assert.equal((await demand()).viewing,false);
+  assert.equal((await post(env,url+'/play',{viewerId},owner.cookie)).status,409,'delayed Play cannot undo Stop');
   env.DB.sqlite.prepare('UPDATE monitor_devices SET provision_device_id=? WHERE id=?').run(randomUUID(),pc.logicalDeviceId);
   await req(env,url+'/status',{cookie:owner.cookie});assert.equal((await hub.fetch(new Request('https://hub/agent/demand',{headers:{authorization:'Bearer '+lease.token}}))).status,401);
  }finally{env.DB.sqlite.close()}

@@ -28,8 +28,8 @@ export function seedDevice(env,user){
   env.DB.sqlite.prepare('INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)').run(id,user.id,'Disposable PC',pc.deviceId,JSON.stringify(pc.publicKey),sha(pc.publicKey.x+'.'+pc.publicKey.y),t,t);
   return {...pc,logicalDeviceId:id};
 }
-export async function req(env,route,{method='GET',body,cookie}={}){
-  return worker.fetch(new Request(origin+route,{method,headers:{...(body?{'content-type':'application/json',origin}:{}),...(cookie?{cookie}:{})},body:body?JSON.stringify(body):undefined}),env);
+export async function req(env,route,{method='GET',body,cookie,headers={}}={}){
+  return worker.fetch(new Request(origin+route,{method,headers:{...(body?{'content-type':'application/json',origin}:{}),...(cookie?{cookie}:{}),...headers},body:body?JSON.stringify(body):undefined}),env);
 }
 export function liveBody(pc,overrides={}){
   const b={protocolVersion:2,provisionDeviceId:pc.deviceId,eventId:randomUUID(),eventTime:Math.floor(Date.now()/1000),eventType:'started',callId:randomUUID(),clientKind:'codex',sessionTag:'a'.repeat(16),toolName:'git_status',outcome:'running',durationMs:0,...overrides};

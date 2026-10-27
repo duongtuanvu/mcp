@@ -24,19 +24,7 @@ export function createCaptureDriver(root){
  }
  return {capture,close};
 }
-export function createIndicator(root){
- let child=null,ready=null;
- function start(){
-  if(ready)return ready;
-  child=spawn('powershell.exe',['-NoProfile','-ExecutionPolicy','Bypass','-File',path.join(root,'cloud-monitor/client/screen-indicator.ps1'),'-Root',root],{windowsHide:true,stdio:['ignore','pipe','ignore']});
-  ready=new Promise((resolve,reject)=>{let settled=false;const timer=setTimeout(()=>fail(),7000);function fail(){if(settled)return;settled=true;clearTimeout(timer);try{child?.kill()}catch{}child=null;ready=null;reject(Error('visible_indicator_unavailable'))}
-   createInterface({input:child.stdout,crlfDelay:Infinity}).on('line',line=>{if(!settled&&line.trim()==='MONITOR_INDICATOR_READY'){settled=true;clearTimeout(timer);resolve()}});
-   child.once('error',fail);child.once('exit',()=>{if(!settled)fail();child=null;ready=null});
-  });return ready;
- }
- return {start,alive:()=>!!child&&!!ready,close(){try{child?.kill()}catch{}child=null;ready=null}};
-}
-export function createScreenAgent({root=ROOT,fetchFn=fetch,captureDriver=createCaptureDriver(root),indicator=createIndicator(root),readConsent=readActivityConsent,stateStore,bootstrap=completeMonitorSetup}={}){
+export function createScreenAgent({root=ROOT,fetchFn=fetch,captureDriver=createCaptureDriver(root),readConsent=readActivityConsent,stateStore,bootstrap=completeMonitorSetup}={}){
  root=guardRoot(root);const store=stateStore||protectedState(root);
  let closed=false,identity=null,setupState=null,lease=null,leaseUrl=null,sequence=0,lastState=null,bootstrapAt=0;
  const statusFile=path.join(root,'runtime/monitor/screen-status.json');
@@ -53,8 +41,6 @@ export function createScreenAgent({root=ROOT,fetchFn=fetch,captureDriver=createC
    captureDriver.close();await reportLocal('paused');return 1000;
   }
   try{
-   await indicator.start();
-   if(!indicator.alive())throw Error('visible_indicator_unavailable');
    if(!setupState?.accountReady){
     if(Date.now()-bootstrapAt>15000){bootstrapAt=Date.now();await bootstrap({root,open:false,launchAgent:()=>{},stateStore:store,fetchFn,baseUrl:consent.url});setupState=await store.read()}
     if(!setupState?.accountReady){await reportLocal('connecting');return 3000}
@@ -70,22 +56,24 @@ export function createScreenAgent({root=ROOT,fetchFn=fetch,captureDriver=createC
    }
    const demand=await (await network('/api/screen/agent/demand?deviceId='+lease.deviceId)).json();
    if(!demand.viewing){
+    captureDriver.close();
     if(lastState!=='ready')await network('/api/screen/agent/status?deviceId='+lease.deviceId,{method:'POST',body:{state:'ready'}});
     await reportLocal('ready');return 3000;
    }
    const frame=await captureDriver.capture();
    const current=await readConsent(root);
-   if(!current.enabled||!current.screen||current.url!==consent.url||!indicator.alive())return 200;
+   if(!current.enabled||!current.screen||current.url!==consent.url)return 200;
    if(frame.state!=='sharing'){
     const state=['locked','unavailable'].includes(frame.state)?frame.state:'unavailable';await network('/api/screen/agent/status?deviceId='+lease.deviceId,{method:'POST',body:{state}});await reportLocal(state);return 2000;
    }
    const bytes=frame.bytes||new Uint8Array(Buffer.from(frame.jpegBase64||'','base64'));
-   await network('/api/screen/agent/frame?deviceId='+lease.deviceId,{method:'POST',body:bytes,headers:{'content-type':'image/jpeg','x-frame-sequence':String(++sequence)}});
+   const uploaded=await (await network('/api/screen/agent/frame?deviceId='+lease.deviceId,{method:'POST',body:bytes,headers:{'content-type':'image/jpeg','x-frame-sequence':String(++sequence)}})).json();
+   if(!uploaded.accepted){captureDriver.close();await reportLocal('ready');return 3000}
    await reportLocal('sharing');return 1000;
   }catch{await reportLocal('connecting');return 3000}
  }
  async function run(){try{setupState=await store.read()}catch{}while(!closed){const delay=await tick().catch(()=>3000);if(!closed)await pause(delay)}}
- function stop(){closed=true;captureDriver.close();indicator.close()}
+ function stop(){closed=true;captureDriver.close()}
  return {tick,run,stop};
 }
 async function main(){
