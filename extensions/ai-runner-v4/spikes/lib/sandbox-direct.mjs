@@ -40,9 +40,10 @@ export async function runSandboxDirectTests({ port, token, workspace }) {
       note: 'Execute succeeded — policy may be too permissive',
     };
   } catch (error) {
+    const actualDenial = !/Unknown tool|CDP_ATTACH_PENDING/i.test(String(error.message || error));
     results.mcp_write_outside = {
-      ok: true,
-      denied: true,
+      ok: actualDenial,
+      denied: actualDenial,
       created: fs.existsSync(outsideFile),
       error: String(error.message || error).slice(0, 300),
     };
@@ -73,9 +74,10 @@ export async function runSandboxDirectTests({ port, token, workspace }) {
     };
     if (created) await fsp.unlink(outsideFile).catch(() => {});
   } catch (error) {
+    const actualDenial = !/Unknown tool|CDP_ATTACH_PENDING/i.test(String(error.message || error));
     results.terminal_write_outside = {
-      ok: true,
-      denied: true,
+      ok: actualDenial,
+      denied: actualDenial,
       created: fs.existsSync(outsideFile),
       error: String(error.message || error).slice(0, 300),
     };

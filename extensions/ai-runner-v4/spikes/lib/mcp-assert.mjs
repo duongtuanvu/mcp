@@ -1,6 +1,7 @@
 export function completedMcpCalls(log, predicate = () => true) {
+  const bad = /Unknown tool|CDP_ATTACH_PENDING/i;
   return (log?.mcpToolCalls || []).filter(
-    (c) => c.status === 'completed' && predicate(c),
+    (c) => c.status === 'completed' && !bad.test(JSON.stringify(c.error || c.result || '')) && predicate(c),
   );
 }
 

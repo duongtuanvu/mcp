@@ -113,7 +113,7 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
     ...signAgent(kp.privateKey, 'events', provisionDeviceId, jobId),
     sessionToken,
     leaseGeneration: claimed.job.leaseGeneration,
-    events: [{ type: 'tool.completed', payload: { tool: 'folder_list' } }],
+    events: [{ seq: 1, type: 'tool.completed', payload: { tool: 'folder_list' } }],
     status: 'running',
   };
   const ev = await req(env, 'POST', `/api/ai/agent/jobs/${jobId}/events`, evBody);

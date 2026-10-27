@@ -8,6 +8,7 @@ CREATE TABLE IF NOT EXISTS ai_jobs (
   status TEXT NOT NULL,
   prompt TEXT NOT NULL,
   thread_id TEXT,
+  resume_requested INTEGER NOT NULL DEFAULT 0,
   tool_profile TEXT DEFAULT 'file',
   idempotency_key TEXT,
   cancel_requested_at INTEGER,
@@ -39,9 +40,12 @@ CREATE TABLE IF NOT EXISTS ai_job_events (
   event_type TEXT NOT NULL,
   payload_json TEXT NOT NULL,
   created_at INTEGER NOT NULL,
+  source_seq INTEGER,
   PRIMARY KEY (job_id, seq),
   FOREIGN KEY (job_id) REFERENCES ai_jobs(id)
 );
+
+CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_job_events_source ON ai_job_events(job_id, source_seq) WHERE source_seq IS NOT NULL;
 
 CREATE TABLE IF NOT EXISTS ai_agent_sessions (
   id TEXT PRIMARY KEY,
@@ -64,6 +68,7 @@ CREATE TABLE IF NOT EXISTS ai_job_approvals (
   expires_at INTEGER NOT NULL,
   created_at INTEGER NOT NULL,
   decided_at INTEGER,
+  used_at INTEGER,
   FOREIGN KEY (job_id) REFERENCES ai_jobs(id)
 );
 

@@ -1,0 +1,31 @@
+#!/usr/bin/env node
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+
+const packaging = path.dirname(fileURLToPath(import.meta.url));
+const root = path.resolve(packaging, '..');
+if (root.toLowerCase() === 'd:\\mcp') throw new Error('PROTECTED_PRODUCTION_ROOT');
+const stage = path.resolve(packaging, 'stage-v4');
+if (!stage.startsWith(packaging + path.sep)) throw new Error('INVALID_STAGE_PATH');
+const built = spawnSync(process.execPath, [path.join(packaging, 'stage-builder.mjs')], { cwd: root, stdio: 'inherit', windowsHide: true });
+if (built.status !== 0) throw new Error('V2_STAGE_FAILED');
+await fs.rm(stage, { recursive: true, force: true });
+await fs.cp(path.join(packaging, 'stage'), stage, { recursive: true });
+const modules = path.join(root, 'extensions', 'ai-runner-v4', 'node_modules', '@openai');
+const target = path.join(stage, 'extensions', 'ai-runner-v4', 'node_modules', '@openai');
+await fs.mkdir(target, { recursive: true });
+for (const name of ['codex-sdk', 'codex', 'codex-win32-x64']) {
+  const pkg = JSON.parse(await fs.readFile(path.join(modules, name, 'package.json'), 'utf8'));
+  if (pkg.version !== '0.164.0' && pkg.version !== '0.164.0-win32-x64') throw new Error(`CODEX_VERSION_MISMATCH:${name}:${pkg.version}`);
+  await fs.cp(path.join(modules, name), path.join(target, name), { recursive: true });
+}
+const binary = path.join(target, 'codex-win32-x64', 'vendor', 'x86_64-pc-windows-msvc', 'bin', 'codex.exe');
+if (!(await fs.stat(binary)).isFile()) throw new Error('CODEX_BINARY_MISSING');
+await fs.mkdir(path.join(stage, 'packaging'), { recursive: true });
+for (const name of ['setup-v4.ps1', 'uninstall-v4.ps1', 'README-V4.md']) await fs.copyFile(path.join(packaging, name), path.join(stage, 'packaging', name));
+for (const relative of ['extensions/ai-runner-v4/client/pc-agent.mjs', 'extensions/ai-runner-v4/client/pc-agent-core.mjs', 'extensions/hybrid/v4-pc-agent.mjs', 'extensions/hybrid/gui-agent.mjs', 'mcp-aggregator/server.mjs', 'mcp-gateway/server.mjs']) {
+  await fs.access(path.join(stage, relative));
+}
+console.log(JSON.stringify({ stage, codexSdk: '0.164.0', codexCli: '0.164.0', bundledBinary: true }));

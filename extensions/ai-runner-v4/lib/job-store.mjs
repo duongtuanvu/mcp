@@ -10,7 +10,7 @@ export function defaultDataDir() {
 
 async function atomicWriteJson(file, data) {
   await fsp.mkdir(path.dirname(file), { recursive: true });
-  const tmp = `${file}.${process.pid}.${Date.now()}.tmp`;
+  const tmp = `${file}.${process.pid}.${randomUUID()}.tmp`;
   await fsp.writeFile(tmp, `${JSON.stringify(data, null, 2)}\n`, 'utf8');
   await fsp.rename(tmp, file);
 }
@@ -19,6 +19,7 @@ export class JobStore {
   constructor(dataDir = defaultDataDir()) {
     this.dataDir = dataDir;
     this.jobsDir = path.join(dataDir, 'jobs');
+    this.mutations = new Map();
   }
 
   jobPath(jobId) {
@@ -43,9 +44,27 @@ export class JobStore {
     return JSON.parse(fs.readFileSync(file, 'utf8'));
   }
 
-  async saveJob(job) {
+  async _writeJob(job) {
     await atomicWriteJson(this.jobPath(job.jobId), job);
     return job;
+  }
+
+  async mutateJob(jobId, fn) {
+    const prior = this.mutations.get(jobId) || Promise.resolve();
+    const next = prior.catch(() => {}).then(fn);
+    this.mutations.set(jobId, next);
+    try { return await next; } finally { if (this.mutations.get(jobId) === next) this.mutations.delete(jobId); }
+  }
+
+  async saveJob(job) { return this.mutateJob(job.jobId, () => this._writeJob(job)); }
+
+  async updateJob(jobId, patch) {
+    return this.mutateJob(jobId, async () => {
+      const job = this.getJob(jobId);
+      if (!job) throw new Error('JOB_NOT_FOUND');
+      Object.assign(job, patch);
+      return this._writeJob(job);
+    });
   }
 
   async createJob({ jobId: externalId = null, prompt, workspace, budget = null, toolProfile = 'file', approval = null, verify = null }) {
@@ -64,6 +83,7 @@ export class JobStore {
       startedAt: null,
       finishedAt: null,
       usage: null,
+      apiCalls: 0,
       estimatedCost: null,
       budget,
       approval,
@@ -81,24 +101,30 @@ export class JobStore {
   }
 
   async transition(jobId, to, patch = {}) {
-    const job = this.getJob(jobId);
-    if (!job) throw new Error('JOB_NOT_FOUND');
-    assertTransition(job.state, to);
-    job.state = to;
-    Object.assign(job, patch);
-    if (isTerminal(to) && !job.finishedAt) job.finishedAt = new Date().toISOString();
-    await this.saveJob(job);
-    return job;
+    return this.mutateJob(jobId, async () => {
+      const job = this.getJob(jobId);
+      if (!job) throw new Error('JOB_NOT_FOUND');
+      assertTransition(job.state, to);
+      job.state = to;
+      Object.assign(job, patch);
+      if (isTerminal(to) && !job.finishedAt) job.finishedAt = new Date().toISOString();
+      if (to === 'queued') job.finishedAt = null;
+      await this._writeJob(job);
+      return job;
+    });
   }
 
   async appendEvent(jobId, event) {
-    const job = this.getJob(jobId);
-    if (!job) throw new Error('JOB_NOT_FOUND');
-    job.lastEventSeq = event.seq;
-    if (job.events.length < 200) job.events.push({ seq: event.seq, type: event.type, at: event.at });
-    await fsp.appendFile(this.eventsPath(jobId), `${JSON.stringify(event)}\n`, 'utf8');
-    await this.saveJob(job);
-    return event;
+    return this.mutateJob(jobId, async () => {
+      const job = this.getJob(jobId);
+      if (!job) throw new Error('JOB_NOT_FOUND');
+      event.seq = (job.lastEventSeq || 0) + 1;
+      job.lastEventSeq = event.seq;
+      if (job.events.length < 200) job.events.push({ seq: event.seq, type: event.type, at: event.at });
+      await fsp.appendFile(this.eventsPath(jobId), `${JSON.stringify(event)}\n`, 'utf8');
+      await this._writeJob(job);
+      return event;
+    });
   }
 
   listEvents(jobId) {
@@ -115,11 +141,24 @@ export class JobStore {
       .sort((a, b) => (a.createdAt < b.createdAt ? 1 : -1));
   }
 
-  async clearStaleRunLock(jobId, maxAgeMs = 3600_000) {
+  async clearStaleRunLock(jobId) {
     const lockFile = this.lockPath(jobId);
     if (!fs.existsSync(lockFile)) return;
-    const stat = fs.statSync(lockFile);
-    if (Date.now() - stat.mtimeMs > maxAgeMs) await fsp.unlink(lockFile).catch(() => {});
+    let lock;
+    try { lock = JSON.parse(await fsp.readFile(lockFile, 'utf8')); } catch { return; }
+    if (!Number.isSafeInteger(lock.pid) || !lock.executionToken) return;
+    try {
+      process.kill(lock.pid, 0);
+      return;
+    } catch (error) {
+      if (error.code !== 'ESRCH') return;
+    }
+    // The owner is dead. Preserve an uncertain execution for review; never replay it.
+    const job = this.getJob(jobId);
+    if (job && ['starting', 'running', 'verifying'].includes(job.state)) {
+      await this.transition(jobId, 'needs_review', { error: 'EXECUTION_OWNER_LOST' });
+    }
+    await fsp.unlink(lockFile).catch(() => {});
   }
 
   async tryAcquireRunLock(jobId, executionToken) {
@@ -136,7 +175,11 @@ export class JobStore {
     }
   }
 
-  async releaseRunLock(jobId) {
-    await fsp.unlink(this.lockPath(jobId)).catch(() => {});
+  async releaseRunLock(jobId, executionToken) {
+    const file = this.lockPath(jobId);
+    try {
+      const lock = JSON.parse(await fsp.readFile(file, 'utf8'));
+      if (lock.pid === process.pid && lock.executionToken === executionToken) await fsp.unlink(file);
+    } catch (error) { if (error.code !== 'ENOENT') throw error; }
   }
 }

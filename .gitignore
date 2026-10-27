@@ -18,6 +18,8 @@ __pycache__/
 **/device.json
 packaging/dist/
 packaging/stage/
+packaging/stage-v4/
+packaging/v4-acceptance/
 
 # Local development notes and generated deployment/test state
 /.ai/

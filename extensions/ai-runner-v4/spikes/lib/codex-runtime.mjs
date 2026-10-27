@@ -151,6 +151,7 @@ export async function collectStreamEvents(events) {
             tool: event.item.tool,
             status: event.item.status,
             error: event.item.error?.message,
+            result: event.item.result,
           });
         } else if (event.item.type === 'command_execution') {
           log.commandExecutions.push({

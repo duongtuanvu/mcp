@@ -163,6 +163,10 @@ Output: `packaging/dist/MCP-All-in-One-V2-Portable.zip`. Bộ đóng gói loại
 
 **Chưa nghiệm thu:** Worker/D1 mới đã được triển khai thật trên Cloudflare, ZIP cài mới trên PC2, Service chạy pre-login qua reboot, GUI Browser đầy đủ qua Hybrid. Chỉ đánh dấu production-ready khi toàn bộ E2E checklist mục 7 PASS.
 
+## LinSuMi V4 — local integration and Windows package
+
+The V4 flow is implemented from Dashboard through Worker/D1, signed PC Agent, Local Runner and Codex SDK to the existing MCP stack. Free integration uses MockCodexProvider and a local Worker/D1 emulator; the browser acceptance test launches disposable headless Chrome. See [V4 integration readiness](docs/v4/INTEGRATION-READINESS.md) and [Windows package](packaging/README-V4.md). Staging deployment, full Windows base install and real Codex E2E remain separate acceptance gates. No OpenAI API run is part of the free suite.
+
 ## Cloud Monitor tích hợp setup — 26/10/2026
 
 Nhấp setup.cmd: setup giữ nguyên các bước cài MCP, tự tạo tài khoản Monitor và mở trang đã đăng nhập tại https://linsumi-monitor-v2.duongvu291088.workers.dev. Không cần mã ghép, bật cờ môi trường hay mở Monitor Control để kích hoạt.

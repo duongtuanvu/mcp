@@ -8,7 +8,7 @@ if ([IO.Path]::GetFullPath($Root).TrimEnd('\') -ieq 'D:\mcp-all-in-one-v2') {
 if (-not (Test-Path (Join-Path $Root 'mcp-gateway\gateway-port.json'))) {
   throw 'Select the V2 Gateway port before installing the service'
 }
-$serviceName='MCPAllInOneV2Core'
+$serviceName=if($env:MCP_V2_SERVICE_NAME -eq 'MCPAllInOneV4Core'){'MCPAllInOneV4Core'}else{'MCPAllInOneV2Core'}
 $serviceDir=Join-Path $Root 'runtime\hybrid'
 $exe=Join-Path $serviceDir 'MCPV2Core.exe'
 $xml=Join-Path $serviceDir 'MCPV2Core.xml'
@@ -89,7 +89,7 @@ if ($existing) {
   $config=@"
 <service>
   <id>$serviceName</id>
-  <name>MCP All-in-One V2 Core</name>
+  <name>$serviceName</name>
   <serviceaccount><domain>NT AUTHORITY</domain><user>LocalService</user></serviceaccount>
   <description>V2 Core tools and Cloudflare tunnel at Windows boot; no interactive desktop access</description>
   <executable>$escNode</executable>
@@ -114,6 +114,6 @@ if($actualAccount -ine 'NT AUTHORITY\LocalService'){
 if ($service.Status -ne 'Running') {
   Start-Service -Name $serviceName -ErrorAction Stop
 }
-Write-Host '[SERVICE] MCPAllInOneV2Core installed and running (automatic boot)'
+Write-Host ('[SERVICE] '+$serviceName+' installed and running (automatic boot)')
 Write-Host '[NOTE] Desktop Agent starts separately after interactive user logon'
 

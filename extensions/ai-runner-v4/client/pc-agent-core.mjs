@@ -1,0 +1,216 @@
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
+const terminal = new Set(['completed', 'failed', 'cancelled', 'needs_review']);
+
+export class PcAgent {
+  constructor({ runner, transport, pollMs = 4000, heartbeatMs = 30000, dataDir, onHealth = () => {} }) {
+    this.runner = runner;
+    this.transport = transport;
+    this.pollMs = pollMs;
+    this.heartbeatMs = heartbeatMs;
+    this.dataDir = dataDir || runner.store.dataDir;
+    this.onHealth = onHealth;
+  }
+
+  deliveryPath(jobId) { return path.join(this.dataDir, 'jobs', jobId, 'cloud-delivery.json'); }
+
+  async delivery(jobId) {
+    try { return JSON.parse(await fs.readFile(this.deliveryPath(jobId), 'utf8')); }
+    catch (error) { if (error.code === 'ENOENT') return { ack: 0 }; throw error; }
+  }
+
+  async saveDelivery(jobId, value) {
+    const file = this.deliveryPath(jobId);
+    await fs.mkdir(path.dirname(file), { recursive: true });
+    const tmp = `${file}.${process.pid}.tmp`;
+    await fs.writeFile(tmp, JSON.stringify(value), { mode: 0o600 });
+    await fs.rename(tmp, file);
+  }
+
+  async flushEvents(jobId, generation) {
+    const state = await this.delivery(jobId);
+    const events = this.runner.getEvents(jobId).filter(e => e.seq > state.ack).slice(0, 5);
+    if (!events.length) return;
+    const response = await this.transport.agentPost(jobId, 'events', {
+      leaseGeneration: generation,
+      events: events.map(e => ({ seq: e.seq, type: e.type, payload: e.payload })),
+      status: 'running',
+    });
+    const expected = events.at(-1).seq;
+    if (response.acknowledgedSourceSeq !== expected) throw new Error('EVENT_ACK_MISMATCH');
+    state.ack = expected;
+    await this.saveDelivery(jobId, state);
+  }
+
+  async flushAllEvents(jobId, generation) {
+    const last = this.runner.getJob(jobId)?.lastEventSeq || 0;
+    while ((await this.delivery(jobId)).ack < last) await this.flushEvents(jobId, generation);
+  }
+
+  async recoverEvents(jobId, state) {
+    const last = this.runner.getJob(jobId)?.lastEventSeq || 0;
+    if (state.ack >= last) return state;
+    try {
+      await this.flushAllEvents(jobId, state.leaseGeneration);
+      return this.delivery(jobId);
+    } catch (error) {
+      if (error.status !== 409) throw error;
+      const grant = await this.transport.agentPost(jobId, 'delivery-lease', { priorLeaseGeneration: state.leaseGeneration });
+      state.leaseGeneration = grant.leaseGeneration;
+      await this.saveDelivery(jobId, state);
+      await this.flushAllEvents(jobId, state.leaseGeneration);
+      return this.delivery(jobId);
+    }
+  }
+
+  async finish(jobId, generation, final) {
+    const state = await this.delivery(jobId);
+    if (state.finished) return;
+    const payload = final.state === 'completed' ? {
+      leaseGeneration: generation,
+      resultPreview: String(final.result || '').slice(0, 2000),
+      threadId: final.threadId,
+      usage: final.usage,
+      estimatedCost: final.estimatedCost,
+    } : {
+      leaseGeneration: generation,
+      errorCode: final.state === 'cancelled' ? 'cancelled' : final.state === 'needs_review' ? 'needs_review' : 'runner_failed',
+      needsReview: final.state === 'needs_review',
+      threadId: final.threadId,
+    };
+    const response = await this.transport.agentPost(jobId, final.state === 'completed' ? 'complete' : 'fail', payload);
+    if (response.status && response.status !== final.state) throw new Error(`CLOUD_FINAL_STATE:${response.status}`);
+    state.finished = true;
+    await this.saveDelivery(jobId, state);
+  }
+
+  async runCloudJob(cloudJob) {
+    const { jobId, prompt, toolProfile, leaseGeneration } = cloudJob;
+    const heartbeat = await this.transport.agentPost(jobId, 'heartbeat', { leaseGeneration });
+    if (heartbeat.status && terminal.has(heartbeat.status)) return;
+    const workspace = path.join(this.dataDir, 'workspaces', jobId);
+    let local = this.runner.getJob(jobId);
+    if (!local) local = await this.runner.createJob({ jobId, prompt, workspace, toolProfile: toolProfile || 'file' });
+    const delivery = await this.delivery(jobId);
+    if (delivery.leaseGeneration !== leaseGeneration) delivery.finished = false;
+    delivery.leaseGeneration = leaseGeneration;
+    await this.saveDelivery(jobId, delivery);
+
+    if (heartbeat.cancelRequested || cloudJob.cancelRequested) {
+      local = await this.runner.cancelJob(jobId);
+      await this.finish(jobId, leaseGeneration, { ...local, state: 'cancelled' });
+      return;
+    }
+    if (local.state !== 'queued' && !terminal.has(local.state)) {
+      const lock = await this.runner.store.tryAcquireRunLock(jobId, 'recovery-probe');
+      if (lock) await this.runner.store.releaseRunLock(jobId, 'recovery-probe');
+      local = this.runner.getJob(jobId);
+      if (!terminal.has(local.state)) {
+        await this.runner.store.transition(jobId, 'needs_review', { error: 'EXECUTION_STATE_UNKNOWN' });
+        local = this.runner.getJob(jobId);
+      }
+    }
+    if (local.state === 'failed' || local.state === 'needs_review') {
+      if (!cloudJob.resumeRequested) { await this.finish(jobId, leaseGeneration, local); return; }
+    } else if (local.state === 'cancelled' || local.state === 'completed') {
+      await this.finish(jobId, leaseGeneration, local);
+      return;
+    }
+
+    let stop = false;
+    let cancelled = false;
+    const tick = async () => {
+      if (stop) return;
+      this.onHealth();
+      try {
+        const hb = await this.transport.agentPost(jobId, 'heartbeat', { leaseGeneration });
+        if (hb.cancelRequested || hb.status === 'cancelled') {
+          cancelled = true;
+          await this.runner.cancelJob(jobId);
+        } else if (terminal.has(hb.status)) {
+          await this.runner.cancelJob(jobId);
+        } else {
+          await this.flushEvents(jobId, leaseGeneration);
+        }
+      } catch (error) {
+        if (error.status === 409) {
+          await this.runner.cancelJob(jobId);
+          stop = true;
+        }
+      }
+    };
+    const interval = setInterval(() => { void tick(); }, this.heartbeatMs);
+    try {
+      try {
+        local = cloudJob.resumeRequested
+          ? await this.runner.resumeJob(jobId, { approval: process.env.LINSUMI_API_BUDGET_APPROVAL || null })
+          : await this.runner.runJob(jobId, { approval: process.env.LINSUMI_API_BUDGET_APPROVAL || null });
+      } catch {
+        local = this.runner.getJob(jobId);
+      }
+      if (!terminal.has(local?.state)) {
+        await this.runner.store.transition(jobId, 'needs_review', { error: 'RUNNER_RESULT_UNKNOWN' });
+        local = this.runner.getJob(jobId);
+      }
+      await tick();
+      if (cancelled && local.state !== 'cancelled') local = { ...local, state: 'cancelled' };
+      await this.flushAllEvents(jobId, leaseGeneration).catch(() => {});
+      try {
+        await this.finish(jobId, leaseGeneration, local);
+      } catch (error) {
+        if (local.state !== 'completed' || error.status !== 409 || error.code !== 'job_not_active') throw error;
+        const hb = await this.transport.agentPost(jobId, 'heartbeat', { leaseGeneration });
+        if (!hb.cancelRequested) throw error;
+        await this.finish(jobId, leaseGeneration, { ...local, state: 'cancelled' });
+      }
+      await this.flushAllEvents(jobId, leaseGeneration).catch(() => {});
+    } finally {
+      stop = true;
+      clearInterval(interval);
+    }
+  }
+
+  async recover() {
+    for (const job of this.runner.listJobs()) {
+      const state = await this.delivery(job.jobId);
+      if (!state.leaseGeneration) continue;
+      try {
+        const hb = await this.transport.agentPost(job.jobId, 'heartbeat', { leaseGeneration: state.leaseGeneration });
+        await this.recoverEvents(job.jobId, state).catch(() => {});
+        if (state.finished || terminal.has(hb.status)) continue;
+        let current = this.runner.getJob(job.jobId);
+        if (!terminal.has(current.state)) {
+          await this.runner.store.clearStaleRunLock(job.jobId);
+          current = this.runner.getJob(job.jobId);
+          if (!terminal.has(current.state)) continue;
+        }
+        await this.finish(job.jobId, state.leaseGeneration, current);
+      } catch { /* Lease expiry is resolved to needs_review by the Worker. */ }
+    }
+  }
+
+  async pollOnce() {
+    const { job } = await this.transport.claimJob();
+    if (job?.jobId) await this.runCloudJob(job);
+    return Boolean(job?.jobId);
+  }
+
+  async loop() {
+    await this.recover();
+    let backoff = this.pollMs;
+    while (true) {
+      this.onHealth();
+      try {
+        await this.recover();
+        const claimed = await this.pollOnce();
+        backoff = claimed ? this.pollMs : Math.min(backoff * 1.5, 60_000);
+      } catch (error) {
+        console.error(JSON.stringify({ agentError: error.code || error.status || 'AGENT_ERROR' }));
+        backoff = Math.min(backoff * 2, 120_000);
+      }
+      await sleep(backoff);
+    }
+  }
+}

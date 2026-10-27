@@ -7,6 +7,7 @@ export class CloudJobTransport {
     this.fetch = fetchFn;
     this.sessionToken = null;
     this.sessionId = null;
+    this.expiresAt = 0;
   }
 
   async post(path, body) {
@@ -20,13 +21,15 @@ export class CloudJobTransport {
     if (!res.ok) {
       const err = new Error(json.error || `HTTP_${res.status}`);
       err.status = res.status;
+      err.code = json.error;
       throw err;
     }
     return json;
   }
 
   async ensureSession() {
-    if (this.sessionToken) return;
+    if (this.sessionToken && Date.now() < this.expiresAt - 60_000) return;
+    this.sessionToken = null;
     const signed = signAgentRequest(this.identity.privateKeyPem, 'session', this.identity.deviceId);
     const out = await this.post('/api/ai/agent/session', {
       ...signed,
@@ -34,21 +37,37 @@ export class CloudJobTransport {
     });
     this.sessionToken = out.sessionToken;
     this.sessionId = out.sessionId;
+    this.expiresAt = Number(out.expiresAt) * 1000;
   }
 
   async claimJob() {
     await this.ensureSession();
-    const signed = signAgentRequest(this.identity.privateKeyPem, 'claim', this.identity.deviceId);
-    return this.post('/api/ai/agent/claim', { ...signed, sessionToken: this.sessionToken });
+    return this.withSession(async () => {
+      const signed = signAgentRequest(this.identity.privateKeyPem, 'claim', this.identity.deviceId);
+      return this.post('/api/ai/agent/claim', { ...signed, sessionToken: this.sessionToken });
+    });
   }
 
   async agentPost(jobId, operation, payload) {
     await this.ensureSession();
-    const signed = signAgentRequest(this.identity.privateKeyPem, operation, this.identity.deviceId, jobId);
-    return this.post(`/api/ai/agent/jobs/${jobId}/${operation}`, {
-      ...signed,
-      sessionToken: this.sessionToken,
-      ...payload,
+    return this.withSession(async () => {
+      const signed = signAgentRequest(this.identity.privateKeyPem, operation, this.identity.deviceId, jobId);
+      return this.post(`/api/ai/agent/jobs/${jobId}/${operation}`, {
+        ...signed,
+        sessionToken: this.sessionToken,
+        ...payload,
+      });
     });
+  }
+
+  async withSession(send) {
+    try { return await send(); } catch (error) {
+      // The rejected request was not executed; a fresh proof and session make one retry safe.
+      if (![401, 403].includes(error.status) || error.code !== 'invalid_session') throw error;
+      this.sessionToken = null;
+      this.expiresAt = 0;
+      await this.ensureSession();
+      return send();
+    }
   }
 }

@@ -209,7 +209,7 @@ async function main() {
   console.log('[CHECK] Real MCP aggregator + child MCP tools (no tunnel needed)');
   runProcess(process.execPath,[path.join(ROOT,'mcp-aggregator','smoke.mjs')]);
   await setupDatabase();
-  if(process.env.MCP_V2_PARALLEL_TEST==='1'){
+  if(process.env.MCP_V2_PARALLEL_TEST==='1'||process.env.MCP_SETUP_SKIP_CLIENTS==='1'){
     console.log('[CLIENTS] Parallel test: skip all Claude/Cursor/Codex configuration changes.');
   }else if(process.env.MCP_INSTALLER_TEST_MODE!=='1'){
     console.log('[CLIENTS] Auto-registering installed Claude, Cursor and Codex; preserving other MCP entries.');

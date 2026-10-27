@@ -12,4 +12,6 @@ async function guiReady(){try{const state=JSON.parse(await fs.readFile(path.join
 if(!await guiReady())launch('extensions/hybrid/gui-agent.mjs');
 launch('extensions/dashboard/cli.mjs',['start'],{MCP_DASHBOARD_PORT:String(port)});
 launch('cloud-monitor/client/screen-agent.mjs');
-if(process.env.LINSUMI_V4_AGENT==='1')launch('extensions/hybrid/v4-pc-agent.mjs');
+let v4Enabled=process.env.LINSUMI_V4_AGENT==='1';
+try{const v4=JSON.parse(await fs.readFile(path.join(root,'runtime/v4-agent/config.json'),'utf8'));v4Enabled=v4.enabled===true}catch(e){if(e.code!=='ENOENT')throw e}
+if(v4Enabled)launch('extensions/hybrid/v4-pc-agent.mjs');

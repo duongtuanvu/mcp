@@ -3,7 +3,7 @@ import {createScreenView,renderConnections} from './screen-view.mjs';
 'use strict';
 const el = id => document.getElementById(id);
 let devices = [], createdCredentials = null, freshRecoveryCode = null;
-let aiActiveJobId = null, aiPollTimer = null, aiEventAfter = 0;
+let aiActiveJobId = null, aiPollTimer = null, aiEventAfter = 0, aiEvents = new Map(), aiApprovalId = null;
 let liveSnapshot=null, refreshTimer=null, refreshing=null, monitorVisible=false, refreshGeneration=0, activityRequest=0;
 let noticeTimer=null,monitorConnections=[];
 const clientLabels={chatgpt:'ChatGPT',claude:'Claude',codex:'Codex',cursor:'Cursor',other:'Ứng dụng khác',unknown:'Chưa xác định'};
@@ -184,6 +184,7 @@ async function initialize() {
     if(me.mustChangePassword){show('password-panel');return;}
     el('account-label').textContent='Đã đăng nhập: '+me.username;
     await loadDevices();const c=await api('/api/connections');renderConnections({items:c.connections||[],target:el('connections'),api,notice});monitorConnections=c.connections||[];updateGuideConfiguration();show('dashboard');
+    const saved=sessionStorage.getItem('linsumi-ai-active-job');if(/^[0-9a-f-]{36}$/i.test(saved||''))startAiPoll(saved);
     startRefresh();screen.start(devices);
   }catch(e){
     if(e.status===401){show('auth');return;}
@@ -279,6 +280,7 @@ el('password-form').addEventListener('submit',e=>{
 });
 el('logout').addEventListener('click',()=>task(async()=>{
   await screen.stop();await api('/api/logout',{method:'POST',data:{}});
+  sessionStorage.removeItem('linsumi-ai-active-job');aiActiveJobId=null;clearInterval(aiPollTimer);aiPollTimer=null;aiEvents.clear();
   clearMonitor();show('auth');notice('Đã đăng xuất.');
 }));
 el('refresh').addEventListener('click',()=>task(async()=>{
@@ -331,17 +333,27 @@ async function pollAiJob(){
     const events=eventsRes.events;
     el('ai-job-status').textContent='Trạng thái: '+job.status;
     if(events?.length){
-      aiEventAfter=events[events.length-1].seq;
-      renderAiTimeline(events);
+      for(const ev of events)aiEvents.set(ev.seq,ev);
+      aiEventAfter=Math.max(aiEventAfter,...events.map(ev=>ev.seq));
+      renderAiTimeline([...aiEvents.values()].sort((a,b)=>a.seq-b.seq));
     }
     if(job.result_preview) el('ai-result').textContent=job.result_preview;
     const terminal=['completed','failed','cancelled','needs_review'].includes(job.status);
     el('ai-cancel').hidden=terminal;
+    const resumable=['failed','needs_review'].includes(job.status)&&Boolean(job.thread_id);
+    el('ai-resume-request').hidden=!resumable;
+    el('ai-approve').hidden=true;el('ai-resume').hidden=true;
+    if(resumable){
+      const approvals=(await api('/api/ai/jobs/'+aiActiveJobId+'/approvals')).approvals||[];
+      const current=approvals.find(a=>a.expires_at>=Date.now()/1000&&['pending','approved'].includes(a.status));
+      if(current){aiApprovalId=current.id;el('ai-resume-request').hidden=true;el('ai-approve').hidden=current.status!=='pending';el('ai-resume').hidden=current.status!=='approved';}
+    }
     if(terminal){clearInterval(aiPollTimer);aiPollTimer=null;}
   }catch(e){el('ai-job-status').textContent='Lỗi đồng bộ: '+e.message;}
 }
 function startAiPoll(jobId){
-  aiActiveJobId=jobId; aiEventAfter=0;
+  aiActiveJobId=jobId; aiEventAfter=0; aiEvents.clear();aiApprovalId=null;
+  sessionStorage.setItem('linsumi-ai-active-job',jobId);
   el('ai-cancel').hidden=false;
   clearInterval(aiPollTimer);
   void pollAiJob();
@@ -365,6 +377,18 @@ el('ai-cancel')?.addEventListener('click',()=>task(async()=>{
   if(!aiActiveJobId) return;
   await api('/api/ai/jobs/'+aiActiveJobId+'/cancel',{method:'POST',data:{}});
   notice('Đã yêu cầu hủy job.');
+}));
+el('ai-resume-request')?.addEventListener('click',()=>task(async()=>{
+  await api('/api/ai/jobs/'+aiActiveJobId+'/resume-request',{method:'POST',data:{}});
+  await pollAiJob();
+}));
+el('ai-approve')?.addEventListener('click',()=>task(async()=>{
+  await api('/api/ai/jobs/'+aiActiveJobId+'/approvals/'+aiApprovalId,{method:'POST',data:{decision:'approve'}});
+  await pollAiJob();
+}));
+el('ai-resume')?.addEventListener('click',()=>task(async()=>{
+  await api('/api/ai/jobs/'+aiActiveJobId+'/resume',{method:'POST',data:{}});
+  startAiPoll(aiActiveJobId);
 }));
 for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>{
   page(button.dataset.view);

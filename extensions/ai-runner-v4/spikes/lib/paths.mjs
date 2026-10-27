@@ -22,7 +22,6 @@ export function resolveLinsumiRoot() {
   const candidates = [
     process.env.LINSUMI_MCP_ROOT,
     process.env.MCP_V2_ROOT,
-    ...(win ? ['D:\\mcp'] : []),
     REPO_ROOT,
   ].filter(Boolean);
   for (const root of candidates) {

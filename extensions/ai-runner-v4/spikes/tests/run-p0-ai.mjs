@@ -246,7 +246,7 @@ async function main() {
         }
         cancelThreadId = thread.id || partial?.threadId;
         budget.recordTurn({ testId: 'F-cancel-turn', usage: partial?.usage, aborted: true });
-        recordTest(report, 'F-cancel-turn', cancelKind === 'CANCELLED' || !partial?.turnCompleted ? 'PASS' : 'FAIL', { cancelKind });
+        recordTest(report, 'F-cancel-turn', controller.signal.aborted && cancelKind === 'CANCELLED' && !partial?.turnCompleted ? 'PASS' : 'FAIL', { cancelKind });
         if (cancelThreadId) {
           budget.assertCanStartTurn();
           const resumed = ctx.codex.resumeThread(cancelThreadId, defaultThreadOptions(ws));
@@ -254,7 +254,7 @@ async function main() {
           const logR = await collectStreamEvents(evR);
           budget.recordTurn({ testId: 'F-resume-thread', usage: logR.usage });
           usageLogs.push(logR);
-          recordTest(report, 'F-resume-thread', /RESUME_OK/i.test(logR.finalResponse) ? 'PASS' : 'FAIL', { usage: logR.usage });
+          recordTest(report, 'F-resume-thread', resumed.id === cancelThreadId && logR.threadId === cancelThreadId && logR.turnCompleted && /RESUME_OK/i.test(logR.finalResponse) ? 'PASS' : 'FAIL', { usage: logR.usage });
         }
       } finally {
         await ctx.close();

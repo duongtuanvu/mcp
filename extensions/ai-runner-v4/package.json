@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node tests/mcp-tool-filter-proxy.test.mjs && node tests/api-budget.test.mjs && node tests/job-lifecycle.test.mjs",
+    "test": "node tests/mcp-tool-filter-proxy.test.mjs && node tests/api-budget.test.mjs && node tests/assertions.test.mjs && node tests/job-lifecycle.test.mjs",
     "test:proxy": "node tests/mcp-tool-filter-proxy.test.mjs",
     "test:budget": "node tests/api-budget.test.mjs",
     "test:jobs": "node tests/job-lifecycle.test.mjs",

@@ -5,6 +5,8 @@ export class MockCodexProvider {
     this.threads = new Map();
     this.failTurn = options.failTurn || false;
     this.delayMs = options.delayMs || 0;
+    this.toolResult = options.toolResult || null;
+    this.toolExecutor = options.toolExecutor || null;
     this.usagePerTurn = options.usagePerTurn || {
       input_tokens: 10,
       output_tokens: 5,
@@ -57,9 +59,10 @@ class MockThread {
     }
     yield { type: 'thread.started', thread_id: this.record.id };
     yield { type: 'turn.started' };
+    const result = this.provider.toolExecutor ? await this.provider.toolExecutor() : this.provider.toolResult;
     yield {
       type: 'item.completed',
-      item: { type: 'mcp_tool_call', server: 'linsumi_local', tool: 'gateway_status', status: 'completed' },
+      item: { type: 'mcp_tool_call', server: 'linsumi_local', tool: this.provider.toolExecutor ? 'folder_list' : 'gateway_status', status: result?.isError ? 'failed' : 'completed', result },
     };
     yield {
       type: 'item.completed',

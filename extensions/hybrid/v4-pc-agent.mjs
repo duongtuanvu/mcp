@@ -1,21 +1,103 @@
-// Optional V4 PC agent launcher — does not modify Core services. Enable with LINSUMI_V4_AGENT=1.
+// Per-user V4 supervisor. Keeps one PC Agent alive without touching V2 Core.
+import fs from 'node:fs/promises';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
+import { randomUUID, createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
-if (root.toLowerCase() === 'd:\\mcp') {
-  console.error('[v4-agent] Refusing to start against protected D:\\mcp install');
-  process.exit(1);
-}
-if (process.env.LINSUMI_V4_AGENT !== '1') process.exit(0);
+if (root.toLowerCase() === 'd:\\mcp') throw new Error('PROTECTED_PRODUCTION_ROOT');
+const configRoot = path.join(root, 'runtime', 'v4-agent');
+const installId = createHash('sha256').update(root.toLowerCase()).digest('hex').slice(0, 12);
+const dir = process.env.LINSUMI_V4_STATE_DIR || path.join(process.env.LOCALAPPDATA || configRoot, 'LinSuMi-V4', installId);
+const configFile = path.join(configRoot, 'config.json');
+const lockFile = path.join(dir, 'supervisor.lock');
+const healthFile = path.join(dir, 'health.json');
+const token = randomUUID();
+const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
-const script = path.join(root, 'extensions', 'ai-runner-v4', 'client', 'pc-agent.mjs');
-const child = spawn(process.execPath, [script, ...(process.env.LINSUMI_RUNNER_MOCK_CODEX === '1' ? ['--mock'] : [])], {
-  cwd: root,
-  env: { ...process.env, MCP_V2_HYBRID_CORE: '0' },
-  detached: true,
-  stdio: 'ignore',
-  windowsHide: true,
-});
-child.unref();
+async function config() {
+  try { return JSON.parse(await fs.readFile(configFile, 'utf8')); }
+  catch (error) { if (error.code === 'ENOENT') return { enabled: false }; throw error; }
+}
+
+async function acquire() {
+  await fs.mkdir(dir, { recursive: true });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const file = await fs.open(lockFile, 'wx', 0o600);
+      await file.writeFile(JSON.stringify({ pid: process.pid, token }));
+      await file.close();
+      return true;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      let old;
+      try { old = JSON.parse(await fs.readFile(lockFile, 'utf8')); } catch { return false; }
+      if (!Number.isSafeInteger(old.pid) || !old.token) return false;
+      try { process.kill(old.pid, 0); return false; }
+      catch (probe) { if (probe.code !== 'ESRCH') return false; }
+      await fs.unlink(lockFile).catch(() => {});
+    }
+  }
+  return false;
+}
+
+async function release() {
+  try {
+    const lock = JSON.parse(await fs.readFile(lockFile, 'utf8'));
+    if (lock.pid === process.pid && lock.token === token) await fs.unlink(lockFile);
+  } catch { /* Lost ownership is never cleared. */ }
+}
+
+if (!(await config()).enabled) process.exit(0);
+if (!await acquire()) process.exit(0);
+
+let stopping = false;
+let child = null;
+const stop = () => { stopping = true; child?.kill(); };
+process.on('SIGINT', stop);
+process.on('SIGTERM', stop);
+
+try {
+  while (!stopping) {
+    const settings = await config();
+    if (!settings.enabled) break;
+    if (typeof settings.monitorUrl !== 'string' || !/^https:\/\//.test(settings.monitorUrl)) throw new Error('V4_MONITOR_URL_REQUIRED');
+    const script = path.join(root, 'extensions', 'ai-runner-v4', 'client', 'pc-agent.mjs');
+    let lastHealth = Date.now();
+    const childEnv = {
+      ...process.env,
+      MCP_V2_HYBRID_CORE: '0',
+      LINSUMI_MCP_ROOT: root,
+      LINSUMI_MONITOR_URL: settings.monitorUrl,
+      LINSUMI_RUNNER_DATA_DIR: path.join(dir, 'runner'),
+      LINSUMI_CODEX_HOME: path.join(dir, 'codex-home'),
+      LINSUMI_RUNNER_MOCK_CODEX: settings.mock ? '1' : '0',
+    };
+    if (settings.mock) {
+      delete childEnv.OPENAI_API_KEY;
+      delete childEnv.CODEX_API_KEY;
+      delete childEnv.LINSUMI_API_BUDGET_APPROVAL;
+    }
+    child = spawn(process.execPath, [script, ...(settings.mock ? ['--mock'] : [])], {
+      cwd: root,
+      windowsHide: true,
+      stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
+      env: childEnv,
+    });
+    child.on('message', message => { if (message?.kind === 'health') lastHealth = Date.now(); });
+    const exited = new Promise(resolve => child.once('exit', resolve));
+    while (!stopping && child.exitCode === null) {
+      await fs.writeFile(healthFile, JSON.stringify({ supervisorPid: process.pid, agentPid: child.pid, at: new Date().toISOString(), healthy: Date.now() - lastHealth < 90_000 }), { mode: 0o600 });
+      await Promise.race([exited, sleep(5000)]);
+      if (!(await config()).enabled || Date.now() - lastHealth > 90_000) { child.kill(); break; }
+    }
+    await exited;
+    child = null;
+    if (!stopping) await sleep(3000);
+  }
+} finally {
+  child?.kill();
+  await release();
+  await fs.unlink(healthFile).catch(() => {});
+}

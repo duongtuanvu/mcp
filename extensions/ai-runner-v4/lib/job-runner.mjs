@@ -80,10 +80,14 @@ export class LocalJobRunner {
       const paidApproval = this.resolvePaidApproval(approval || job.approval);
       if (!this.useMock) {
         if (!paidApproval) throw new Error('APPROVAL_REQUIRED_FOR_CODEX');
+        if (paidApproval.approvalId !== jobId) throw new Error('JOB_APPROVAL_MISMATCH');
         budgetTracker = new ApiBudgetTracker(paidApproval, { pricing: loadPricingConfig() });
+        budgetTracker.totals = job.usage || budgetTracker.totals;
+        budgetTracker.apiCalls = job.apiCalls || 0;
         budgetTracker.assertCanStart();
       }
 
+      if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
       await this.store.transition(jobId, 'starting', { startedAt: new Date().toISOString(), executionToken });
       await emit('job.started', {});
 
@@ -93,18 +97,28 @@ export class LocalJobRunner {
       let threadId;
 
       const resumeThreadId = job.threadId && job.resumeRequested ? job.threadId : null;
+      const turnPrompt = resumeThreadId
+        ? 'Continue the existing thread. Inspect prior actions and do not repeat completed side effects. Report any uncertain action for review.'
+        : job.prompt;
 
       if (this.useMock) {
         await this.store.transition(jobId, 'running');
         const thread = resumeThreadId
           ? this.mockProvider.resumeThread(resumeThreadId, { workingDirectory: job.workspace })
           : this.mockProvider.startThread({ workingDirectory: job.workspace });
-        const { events } = await thread.runStreamed(job.prompt, { signal: controller.signal });
+        const { events } = await thread.runStreamed(turnPrompt, { signal: controller.signal });
+        let mockFailed = null;
+        let mockCompleted = false;
+        const mockCalls = [];
         for await (const event of events) {
+          if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
           await this._mapCodexEvent(emit, event);
+          if (event.type === 'turn.failed') mockFailed = event.error?.message || 'MOCK_FAIL';
+          if (event.type === 'turn.completed') mockCompleted = true;
+          if (event.type === 'item.completed' && event.item?.type === 'mcp_tool_call') mockCalls.push(event.item);
         }
         threadId = thread.id;
-        log = { finalResponse: `MOCK:${job.prompt.slice(0, 40)}`, turnCompleted: true, turnFailed: null, mcpToolCalls: [{ tool: 'gateway_status', status: 'completed' }] };
+        log = { finalResponse: `MOCK:${turnPrompt.slice(0, 40)}`, turnCompleted: mockCompleted, turnFailed: mockFailed, mcpToolCalls: mockCalls };
       } else {
         const port = gatewayPort ?? resolveGatewayPort();
         const token = gatewayToken ?? await readGatewayToken();
@@ -126,11 +140,17 @@ export class LocalJobRunner {
           const result = await this.provider.runTurn({
             codex: ctx.codex,
             workspace: job.workspace,
-            prompt: job.prompt,
+            prompt: turnPrompt,
             thread: codexThread,
             budgetTracker,
             signal: controller.signal,
-            onEvent: (event) => this._mapCodexEvent(emit, event),
+            onEvent: async (event) => {
+              if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
+              if (event.type === 'thread.started' && event.thread_id) {
+                await this.store.updateJob(jobId, { threadId: event.thread_id });
+              }
+              await this._mapCodexEvent(emit, event);
+            },
           });
           log = result.log;
           threadId = result.threadId;
@@ -139,12 +159,16 @@ export class LocalJobRunner {
         }
       }
 
-      await this.store.saveJob({
-        ...this.store.getJob(jobId),
+      await this.store.updateJob(jobId, {
         threadId,
         usage: budgetTracker?.totals || null,
         estimatedCost: budgetTracker?.toReportSection()?.estimatedUsd ?? null,
+        apiCalls: budgetTracker?.apiCalls || 0,
       });
+
+      if (controller.signal.aborted || this.store.getJob(jobId).state === 'cancelled') {
+        throw new Error('JOB_CANCELLED');
+      }
 
       if (log.turnFailed || !log.turnCompleted) {
         const errMsg = log.turnFailed || 'CODEX_TURN_INCOMPLETE';
@@ -157,9 +181,16 @@ export class LocalJobRunner {
         return this.store.getJob(jobId);
       }
 
+      if ((log.mcpToolCalls || []).some(call => /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(call.error || call.result || '')))) {
+        await this.store.transition(jobId, 'needs_review', { threadId, error: 'TOOL_RESULT_UNAVAILABLE', result: log.finalResponse || null });
+        await emit('job.failed', { reason: 'TOOL_RESULT_UNAVAILABLE' });
+        return this.store.getJob(jobId);
+      }
+
       await this.store.transition(jobId, 'verifying');
       await emit('job.verifying', {});
       const verify = runPostVerify({ ...this.store.getJob(jobId), threadId });
+      if (controller.signal.aborted || this.store.getJob(jobId).state === 'cancelled') throw new Error('JOB_CANCELLED');
       if (!verify.ok) {
         await this.store.transition(jobId, 'needs_review', {
           result: log.finalResponse,
@@ -179,12 +210,14 @@ export class LocalJobRunner {
     } catch (error) {
       const msg = String(error.message || error);
       const state = msg.includes('VERIFY') ? 'needs_review' : (controller.signal.aborted ? 'cancelled' : 'failed');
-      await this.store.transition(jobId, state, { error: msg }).catch(() => {});
-      await emit(state === 'cancelled' ? 'job.cancelled' : 'job.failed', { error: msg });
+      if (this.store.getJob(jobId)?.state !== 'cancelled') {
+        await this.store.transition(jobId, state, { error: msg }).catch(() => {});
+        await emit(state === 'cancelled' ? 'job.cancelled' : 'job.failed', { error: msg });
+      }
       throw error;
     } finally {
       this.activeControllers.delete(jobId);
-      await this.store.releaseRunLock(jobId);
+      await this.store.releaseRunLock(jobId, executionToken);
     }
   }
 
@@ -197,7 +230,8 @@ export class LocalJobRunner {
         if (event.item?.type === 'agent_message') {
           await emit('agent.message', { preview: String(event.item.text).slice(0, 300) });
         } else if (event.item?.type === 'mcp_tool_call') {
-          const type = event.item.status === 'completed' ? 'tool.completed' : 'tool.failed';
+          const unusable = /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(event.item.error || event.item.result || ''));
+          const type = event.item.status === 'completed' && !unusable ? 'tool.completed' : 'tool.failed';
           await emit(type, { tool: event.item.tool, server: event.item.server, status: event.item.status });
         }
         break;
@@ -231,13 +265,14 @@ export class LocalJobRunner {
     const paidApproval = this.resolvePaidApproval(approval || job.approval);
     if (!this.useMock && !paidApproval) throw new Error('APPROVAL_REQUIRED_FOR_CODEX');
     if (!this.useMock) {
+      if (paidApproval.approvalId !== jobId) throw new Error('JOB_APPROVAL_MISMATCH');
       const tracker = new ApiBudgetTracker(paidApproval, { pricing: loadPricingConfig() });
+      tracker.totals = job.usage || tracker.totals;
+      tracker.apiCalls = job.apiCalls || 0;
+      tracker.assertCanStart();
       tracker.assertCanResume();
     }
     await this.store.transition(jobId, 'queued', { error: null, resumeRequested: true });
-    const updated = this.store.getJob(jobId);
-    updated.resumeRequested = true;
-    await this.store.saveJob(updated);
     return this.runJob(jobId, { approval: paidApproval });
   }
 }

@@ -20,7 +20,10 @@ export async function callTool(port, token, sessionId, name, args) {
   });
   if (res.status !== 200) throw new Error(`TOOL_HTTP_${res.status}:${name}`);
   if (res.body?.error) throw new Error(`TOOL_RPC_${name}:${JSON.stringify(res.body.error)}`);
-  return res.body.result;
+  const result = res.body.result;
+  const detail = textContent(result);
+  if (result?.isError || /Unknown tool|CDP_ATTACH_PENDING/i.test(detail)) throw new Error(`TOOL_RESULT_${name}:${detail.slice(0, 300)}`);
+  return result;
 }
 
 export async function runDirectMcpSuite({ port, token, workspace }) {

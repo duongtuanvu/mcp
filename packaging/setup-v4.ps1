@@ -1,0 +1,61 @@
+param([string]$MonitorUrl,[string]$ProvisionUrl,[switch]$SkipBaseSetup,[switch]$Mock)
+$ErrorActionPreference='Stop'
+$Root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')).TrimEnd('\')
+if($Root -ieq 'D:\mcp'){throw 'Production D:\mcp is protected'}
+if(-not $MonitorUrl){$MonitorUrl=Read-Host 'Monitor HTTPS URL for this independent V4 installation'}
+if($MonitorUrl -notmatch '^https://[^/]+/?$'){throw 'A dedicated HTTPS Monitor URL is required'}
+if(-not $SkipBaseSetup){
+  if(-not $ProvisionUrl){$ProvisionUrl=Read-Host 'Dedicated staging provisioner HTTPS URL'}
+  if($ProvisionUrl -notmatch '^https://[^/]+/?$' -or $ProvisionUrl -eq 'https://mcp-device-provisioner.duongvu291088.workers.dev'){throw 'A dedicated staging provisioner URL is required; production provisioning is forbidden'}
+}
+$configPath=Join-Path $Root 'cloud-monitor\client\monitor-config.json'
+$oldMonitor=Get-Content -LiteralPath $configPath -Raw
+$provisionPath=Join-Path $Root 'extensions\provision\public-config.json'
+$oldProvision=Get-Content -LiteralPath $provisionPath -Raw
+$agentDir=Join-Path $Root 'runtime\v4-agent'
+$configFile=Join-Path $agentDir 'config.json'
+$previous=$null
+if(Test-Path -LiteralPath $configFile){$previous=Get-Content -LiteralPath $configFile -Raw}
+try {
+  [IO.File]::WriteAllText($configPath,(@{url=$MonitorUrl}|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
+  if(-not $SkipBaseSetup){
+    [IO.File]::WriteAllText($provisionPath,(@{provisioningUrl=$ProvisionUrl}|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
+    $env:MCP_V2_SERVICE_NAME='MCPAllInOneV4Core'
+    $env:MCP_SETUP_SKIP_CLIENTS='1'
+    $env:MCP_V2_STARTUP_NAME='LinSuMi V4.lnk'
+    $env:MCP_V2_MONITOR_LINK_NAME='LinSuMi V4 Monitor Control.lnk'
+    & (Join-Path $Root 'extensions\setup-v2.ps1')
+    if($LASTEXITCODE -ne 0){throw 'Base setup failed'}
+  }
+  $node=Join-Path $Root 'runtime\node\node.exe'
+  if(-not(Test-Path -LiteralPath $node)){$node=(Get-Command node.exe -ErrorAction Stop).Source}
+  $sdk=Join-Path $Root 'extensions\ai-runner-v4\node_modules\@openai\codex-sdk\package.json'
+  $cli=Join-Path $Root 'extensions\ai-runner-v4\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex.exe'
+  if(-not(Test-Path -LiteralPath $sdk) -or -not(Test-Path -LiteralPath $cli)){throw 'Bundled Codex SDK/CLI runtime missing'}
+  if((Get-Content -LiteralPath $sdk -Raw|ConvertFrom-Json).version -ne '0.164.0'){throw 'Codex SDK version mismatch'}
+  & $cli --version
+  if($LASTEXITCODE -ne 0){throw 'Codex CLI binary failed health check'}
+  if(-not $SkipBaseSetup){
+    if(-not(Test-Path -LiteralPath (Join-Path $Root 'extensions\secrets\device.json'))){throw 'PC device enrollment missing'}
+    & (Join-Path $Root 'extensions\hybrid\install-user-startup.ps1') -Root $Root
+  }
+  New-Item -ItemType Directory -Force -Path $agentDir|Out-Null
+  if($previous){[IO.File]::WriteAllText((Join-Path $agentDir 'config.previous.json'),$previous,[Text.UTF8Encoding]::new($false))}
+  $next=@{version=1;enabled=$true;monitorUrl=$MonitorUrl;mock=[bool]$Mock}|ConvertTo-Json -Compress
+  $tmp=Join-Path $agentDir ('config.'+[Guid]::NewGuid().ToString('N')+'.tmp')
+  [IO.File]::WriteAllText($tmp,$next,[Text.UTF8Encoding]::new($false))
+  Move-Item -LiteralPath $tmp -Destination $configFile -Force
+  if(-not $SkipBaseSetup){Start-Process -FilePath $node -ArgumentList ('"'+(Join-Path $Root 'extensions\hybrid\v4-pc-agent.mjs')+'"') -WorkingDirectory $Root -WindowStyle Hidden}
+  Write-Host '[READY] V4 installed in independent folder; starts at user login.'
+} catch {
+  [IO.File]::WriteAllText($configPath,$oldMonitor,[Text.UTF8Encoding]::new($false))
+  [IO.File]::WriteAllText($provisionPath,$oldProvision,[Text.UTF8Encoding]::new($false))
+  if($previous){[IO.File]::WriteAllText($configFile,$previous,[Text.UTF8Encoding]::new($false))}
+  throw
+}
+finally{
+  Remove-Item Env:\MCP_V2_SERVICE_NAME -ErrorAction SilentlyContinue
+  Remove-Item Env:\MCP_SETUP_SKIP_CLIENTS -ErrorAction SilentlyContinue
+  Remove-Item Env:\MCP_V2_STARTUP_NAME -ErrorAction SilentlyContinue
+  Remove-Item Env:\MCP_V2_MONITOR_LINK_NAME -ErrorAction SilentlyContinue
+}

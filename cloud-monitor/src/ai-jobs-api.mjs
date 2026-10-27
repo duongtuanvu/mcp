@@ -19,16 +19,20 @@ async function ownedDevice(env, userId, deviceId) {
   ).bind(deviceId, userId).first();
 }
 
-async function appendEvent(env, jobId, type, payload, t) {
-  const job = await env.DB.prepare('SELECT event_sequence FROM ai_jobs WHERE id=?').bind(jobId).first();
-  if (!job) return null;
-  const seq = (job.event_sequence || 0) + 1;
+async function appendEvent(env, jobId, type, payload, t, sourceSeq = null, lease = null) {
+  if (sourceSeq !== null) {
+    const old = await env.DB.prepare('SELECT seq FROM ai_job_events WHERE job_id=? AND source_seq=?').bind(jobId, sourceSeq).first();
+    if (old) return old.seq;
+  }
+  const updated = lease
+    ? await env.DB.prepare('UPDATE ai_jobs SET event_sequence=event_sequence+1 WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? RETURNING event_sequence')
+      .bind(jobId, lease.generation, lease.owner, t).first()
+    : await env.DB.prepare('UPDATE ai_jobs SET event_sequence=event_sequence+1 WHERE id=? RETURNING event_sequence').bind(jobId).first();
+  if (!updated) return null;
+  const seq = updated.event_sequence;
   const safe = sanitizeEventPayload(payload);
-  await env.DB.batch([
-    env.DB.prepare('INSERT INTO ai_job_events(job_id,seq,event_type,payload_json,created_at) VALUES(?,?,?,?,?)')
-      .bind(jobId, seq, type, JSON.stringify(safe), t),
-    env.DB.prepare('UPDATE ai_jobs SET event_sequence=? WHERE id=?').bind(seq, jobId),
-  ]);
+  await env.DB.prepare('INSERT INTO ai_job_events(job_id,seq,event_type,payload_json,created_at,source_seq) VALUES(?,?,?,?,?,?)')
+    .bind(jobId, seq, type, JSON.stringify(safe), t, sourceSeq).run();
   return seq;
 }
 
@@ -140,8 +144,51 @@ export async function routeAiJobsRequest(ctx) {
     if (TERMINAL.has(job.status)) return json({ ok: true, status: job.status });
     await env.DB.prepare('UPDATE ai_jobs SET cancel_requested_at=?, status=CASE WHEN status=\'queued\' THEN \'cancelled\' ELSE status END, finished_at=CASE WHEN status=\'queued\' THEN ? ELSE finished_at END WHERE id=?')
       .bind(t, t, job.id).run();
-    await appendEvent(env, job.id, 'job.cancelled', { source: 'dashboard' }, t);
+    await appendEvent(env, job.id, 'job.cancel.requested', { source: 'dashboard' }, t);
     return json({ ok: true, cancelRequested: true });
+  }
+
+  const resumeRequestMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})\/resume-request$/);
+  if (resumeRequestMatch && method === 'POST') {
+    const user = await getSession(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    const job = await env.DB.prepare('SELECT id,status,thread_id FROM ai_jobs WHERE id=? AND owner_user_id=?').bind(resumeRequestMatch[1], user.id).first();
+    if (!job) return json({ error: 'not_found' }, 404);
+    if (!['failed', 'needs_review'].includes(job.status) || !job.thread_id) return json({ error: 'resume_unavailable' }, 409);
+    const id = crypto.randomUUID();
+    await env.DB.prepare('INSERT INTO ai_job_approvals(id,job_id,owner_user_id,status,expires_at,created_at) VALUES(?,?,?,?,?,?)')
+      .bind(id, job.id, user.id, 'pending', t + 600, t).run();
+    await appendEvent(env, job.id, 'approval.requested', { approvalId: id, purpose: 'resume' }, t);
+    return json({ approvalId: id, expiresAt: t + 600 }, 201);
+  }
+
+  const approvalsListMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})\/approvals$/);
+  if (approvalsListMatch && method === 'GET') {
+    const user = await getSession(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    const job = await env.DB.prepare('SELECT id FROM ai_jobs WHERE id=? AND owner_user_id=?').bind(approvalsListMatch[1], user.id).first();
+    if (!job) return json({ error: 'not_found' }, 404);
+    const rows = await env.DB.prepare('SELECT id,status,expires_at,created_at,decided_at FROM ai_job_approvals WHERE job_id=? AND owner_user_id=? ORDER BY created_at DESC LIMIT 20')
+      .bind(job.id, user.id).all();
+    return json({ approvals: rows.results || [] });
+  }
+
+  const resumeMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})\/resume$/);
+  if (resumeMatch && method === 'POST') {
+    const user = await getSession(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    const job = await env.DB.prepare('SELECT id,status,thread_id,cancel_requested_at FROM ai_jobs WHERE id=? AND owner_user_id=?').bind(resumeMatch[1], user.id).first();
+    if (!job) return json({ error: 'not_found' }, 404);
+    if (!['failed', 'needs_review'].includes(job.status) || !job.thread_id || job.cancel_requested_at) return json({ error: 'resume_unavailable' }, 409);
+    const approved = await env.DB.prepare('SELECT id FROM ai_job_approvals WHERE job_id=? AND owner_user_id=? AND status=\'approved\' AND used_at IS NULL AND expires_at>=? ORDER BY decided_at DESC LIMIT 1')
+      .bind(job.id, user.id, t).first();
+    if (!approved) return json({ error: 'approval_required' }, 409);
+    const changedJob = await env.DB.prepare('UPDATE ai_jobs SET status=\'queued\', resume_requested=1, error_code=NULL, finished_at=NULL, leased_provision_device_id=NULL, lease_expires_at=NULL WHERE id=? AND status IN (\'failed\',\'needs_review\') AND thread_id IS NOT NULL AND cancel_requested_at IS NULL')
+      .bind(job.id).run();
+    if (!changed(changedJob)) return json({ error: 'resume_unavailable' }, 409);
+    await env.DB.prepare('UPDATE ai_job_approvals SET used_at=? WHERE id=? AND used_at IS NULL').bind(t, approved.id).run();
+    await appendEvent(env, job.id, 'job.resume.requested', { approvalId: approved.id }, t);
+    return json({ ok: true, status: 'queued' });
   }
 
   const approvalMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})\/approvals\/([0-9a-f-]{36})$/);
@@ -156,7 +203,7 @@ export async function routeAiJobsRequest(ctx) {
       'SELECT a.id,a.job_id,a.status FROM ai_job_approvals a JOIN ai_jobs j ON j.id=a.job_id WHERE a.id=? AND a.job_id=? AND j.owner_user_id=? AND a.expires_at>=?',
     ).bind(approvalMatch[2], approvalMatch[1], user.id, t).first();
     if (!row || row.status !== 'pending') return json({ error: 'approval_unavailable' }, 409);
-    await env.DB.prepare('UPDATE ai_job_approvals SET status=?, decided_at=? WHERE id=?').bind(decision, t, row.id).run();
+    await env.DB.prepare('UPDATE ai_job_approvals SET status=?, decided_at=? WHERE id=? AND status=\'pending\'').bind(decision, t, row.id).run();
     if (decision === 'approved') {
       await env.DB.prepare('UPDATE ai_jobs SET status=\'queued\' WHERE id=? AND status=\'waiting_approval\'').bind(row.job_id).run();
     } else {
@@ -189,13 +236,13 @@ export async function routeAiJobsRequest(ctx) {
     const session = await verifySessionToken(env, body, t);
     if (!session || session.device_id !== verified.device.id) return json({ error: 'invalid_session' }, 403);
 
-    // Reclaim stale leases
+    // A lost executor may have completed side effects. Never silently replay it.
     await env.DB.prepare(
-      'UPDATE ai_jobs SET status=\'queued\', leased_provision_device_id=NULL, lease_expires_at=NULL WHERE status IN (\'claimed\',\'running\') AND lease_expires_at IS NOT NULL AND lease_expires_at<? AND device_id=?',
-    ).bind(t - HEARTBEAT_STALE_SECONDS, verified.device.id).run();
+      'UPDATE ai_jobs SET status=\'needs_review\', error_code=\'lease_expired_execution_unknown\', finished_at=?, lease_expires_at=NULL WHERE status IN (\'claimed\',\'running\') AND lease_expires_at IS NOT NULL AND lease_expires_at<? AND device_id=?',
+    ).bind(t, t, verified.device.id).run();
 
     const job = await env.DB.prepare(
-      'SELECT id,prompt,tool_profile,status,cancel_requested_at,lease_generation FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND (cancel_requested_at IS NULL) ORDER BY created_at ASC LIMIT 1',
+      'SELECT id,prompt,tool_profile,status,cancel_requested_at,lease_generation,resume_requested FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND (cancel_requested_at IS NULL) ORDER BY created_at ASC LIMIT 1',
     ).bind(verified.device.id, verified.device.provision_device_id).first();
     if (!job) return json({ job: null });
 
@@ -212,8 +259,34 @@ export async function routeAiJobsRequest(ctx) {
         toolProfile: job.tool_profile || 'file',
         leaseGeneration: gen,
         cancelRequested: Boolean(job.cancel_requested_at),
+        resumeRequested: Boolean(job.resume_requested),
       },
     });
+  }
+
+  // A terminal job can receive a fresh delivery-only lease after an outage.
+  // This grant never makes the job executable or changes its result.
+  const deliveryLeaseMatch = path.match(/^\/api\/ai\/agent\/jobs\/([0-9a-f-]{36})\/delivery-lease$/);
+  if (deliveryLeaseMatch && method === 'POST') {
+    let body;
+    try { body = await readAiBody(ctx.readBody, request); } catch { return json({ error: 'invalid_json' }, 400); }
+    body.jobId = deliveryLeaseMatch[1];
+    const verified = await verifyAiAgentBody(env, body, 'delivery-lease', t, { requireJobId: true });
+    if (!verified) return json({ error: 'device_auth_failed' }, 403);
+    const session = await verifySessionToken(env, body, t);
+    if (!session || session.device_id !== verified.device.id) return json({ error: 'invalid_session' }, 403);
+    const job = await env.DB.prepare('SELECT id,status,lease_generation,leased_provision_device_id,lease_expires_at FROM ai_jobs WHERE id=? AND device_id=? AND provision_device_id=?')
+      .bind(body.jobId, verified.device.id, verified.device.provision_device_id).first();
+    if (!job || !TERMINAL.has(job.status) || job.leased_provision_device_id !== verified.device.provision_device_id) return json({ error: 'delivery_unavailable' }, 409);
+    if (job.lease_expires_at >= t && [job.lease_generation, job.lease_generation - 1].includes(Number(body.priorLeaseGeneration))) {
+      return json({ ok: true, leaseGeneration: job.lease_generation, status: job.status });
+    }
+    if (Number(body.priorLeaseGeneration) !== job.lease_generation) return json({ error: 'lease_mismatch' }, 409);
+    const generation = job.lease_generation + 1;
+    const renewed = await env.DB.prepare('UPDATE ai_jobs SET lease_generation=?, lease_expires_at=? WHERE id=? AND status IN (\'completed\',\'failed\',\'cancelled\',\'needs_review\') AND lease_generation=? AND leased_provision_device_id=?')
+      .bind(generation, t + LEASE_SECONDS, job.id, job.lease_generation, verified.device.provision_device_id).run();
+    if (!changed(renewed)) return json({ error: 'lease_mismatch' }, 409);
+    return json({ ok: true, leaseGeneration: generation, status: job.status });
   }
 
   async function agentJobRoute(operation, handler) {
@@ -228,40 +301,61 @@ export async function routeAiJobsRequest(ctx) {
     if (!session || session.device_id !== verified.device.id) return json({ error: 'invalid_session' }, 403);
     const job = await env.DB.prepare('SELECT * FROM ai_jobs WHERE id=? AND device_id=? AND provision_device_id=?').bind(m[1], verified.device.id, verified.device.provision_device_id).first();
     if (!job) return json({ error: 'job_not_found' }, 404);
-    if (Number(body.leaseGeneration) !== job.lease_generation) return json({ error: 'lease_mismatch' }, 409);
+    if (Number(body.leaseGeneration) !== job.lease_generation || job.leased_provision_device_id !== verified.device.provision_device_id) return json({ error: 'lease_mismatch' }, 409);
+    if (TERMINAL.has(job.status) && operation === 'heartbeat') return json({ ok: true, status: job.status });
+    if (TERMINAL.has(job.status) && operation === 'complete' && job.status === 'completed') return json({ ok: true, status: job.status, idempotent: true });
+    if (TERMINAL.has(job.status) && operation === 'fail' && ['failed', 'cancelled', 'needs_review'].includes(job.status)) return json({ ok: true, status: job.status, idempotent: true });
+    if (TERMINAL.has(job.status) && operation === 'events' && job.lease_expires_at >= t) return handler(job, body, verified);
+    if (!job.lease_expires_at || job.lease_expires_at < t) return json({ error: 'lease_mismatch' }, 409);
     return handler(job, body, verified);
   }
 
-  const heartbeat = await agentJobRoute('heartbeat', async (job, body) => {
+  const heartbeat = await agentJobRoute('heartbeat', async (job, body, verified) => {
     if (TERMINAL.has(job.status)) return json({ ok: true, status: job.status });
     if (job.cancel_requested_at) return json({ ok: true, cancelRequested: true });
-    await env.DB.prepare('UPDATE ai_jobs SET last_heartbeat_at=?, lease_expires_at=? WHERE id=?')
-      .bind(t, t + LEASE_SECONDS, job.id).run();
+    const renewed = await env.DB.prepare('UPDATE ai_jobs SET last_heartbeat_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND status IN (\'claimed\',\'running\')')
+      .bind(t, t + LEASE_SECONDS, job.id, body.leaseGeneration, verified.device.provision_device_id, t).run();
+    if (!changed(renewed)) return json({ error: 'lease_mismatch' }, 409);
     return json({ ok: true, status: job.status });
   });
   if (heartbeat) return heartbeat;
 
   const eventsPost = await agentJobRoute('events', async (job, body) => {
+    if (!['claimed', 'running', 'completed', 'failed', 'cancelled', 'needs_review'].includes(job.status)) return json({ error: 'job_not_active' }, 409);
     const events = Array.isArray(body.events) ? body.events : [];
     if (events.length > 50) return json({ error: 'too_many_events' }, 413);
+    if (events.some(ev => !Number.isSafeInteger(ev.seq) || ev.seq < 1)) return json({ error: 'invalid_event_sequence' }, 400);
+    let sourceSeq = (await env.DB.prepare('SELECT MAX(source_seq) AS seq FROM ai_job_events WHERE job_id=?').bind(job.id).first())?.seq || 0;
     let lastSeq = job.event_sequence;
     for (const ev of events) {
       if (!ev?.type || typeof ev.type !== 'string') continue;
-      lastSeq = await appendEvent(env, job.id, ev.type, ev.payload || {}, t) || lastSeq;
+      if (ev.seq <= sourceSeq) {
+        const existing = await env.DB.prepare('SELECT seq FROM ai_job_events WHERE job_id=? AND source_seq=?').bind(job.id, ev.seq).first();
+        if (!existing) return json({ error: 'event_sequence_gap' }, 409);
+        lastSeq = existing.seq;
+        continue;
+      }
+      if (ev.seq !== sourceSeq + 1) return json({ error: 'event_sequence_gap' }, 409);
+      const appended = await appendEvent(env, job.id, ev.type, ev.payload || {}, t, ev.seq, { generation: body.leaseGeneration, owner: job.leased_provision_device_id });
+      if (appended == null) return json({ error: 'lease_mismatch' }, 409);
+      lastSeq = appended;
+      sourceSeq = ev.seq;
     }
     const status = typeof body.status === 'string' ? body.status : null;
-    if (status === 'running') {
-      await env.DB.prepare('UPDATE ai_jobs SET status=\'running\' WHERE id=? AND status IN (\'claimed\',\'running\')').bind(job.id).run();
+    if (status === 'running' && ['claimed', 'running'].includes(job.status) && !job.cancel_requested_at) {
+      await env.DB.prepare('UPDATE ai_jobs SET status=\'running\' WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND status IN (\'claimed\',\'running\')').bind(job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
     }
-    return json({ ok: true, eventSequence: lastSeq });
+    return json({ ok: true, eventSequence: lastSeq, acknowledgedSourceSeq: Math.max(...events.map(e => e.seq), 0) });
   });
   if (eventsPost) return eventsPost;
 
   const complete = await agentJobRoute('complete', async (job, body) => {
+    if (job.cancel_requested_at || !['claimed', 'running'].includes(job.status)) return json({ error: 'job_not_active' }, 409);
     const preview = typeof body.resultPreview === 'string' ? body.resultPreview.slice(0, 2000) : '';
-    await env.DB.prepare(
-      'UPDATE ai_jobs SET status=\'completed\', result_preview=?, thread_id=COALESCE(?,thread_id), usage_json=?, estimated_cost=?, finished_at=?, lease_expires_at=NULL WHERE id=?',
-    ).bind(preview, body.threadId || null, body.usage ? JSON.stringify(body.usage) : null, body.estimatedCost ?? null, t, job.id).run();
+    const result = await env.DB.prepare(
+      'UPDATE ai_jobs SET status=\'completed\', result_preview=?, thread_id=COALESCE(?,thread_id), usage_json=?, estimated_cost=?, finished_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND cancel_requested_at IS NULL AND status IN (\'claimed\',\'running\')',
+    ).bind(preview, body.threadId || null, body.usage ? JSON.stringify(body.usage) : null, body.estimatedCost ?? null, t, t + 600, job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
+    if (!changed(result)) return json({ error: 'lease_mismatch' }, 409);
     await appendEvent(env, job.id, 'job.completed', { preview: preview.slice(0, 500) }, t);
     return json({ ok: true });
   });
@@ -269,11 +363,12 @@ export async function routeAiJobsRequest(ctx) {
 
   const fail = await agentJobRoute('fail', async (job, body) => {
     const code = typeof body.errorCode === 'string' ? body.errorCode.slice(0, 128) : 'agent_failed';
-    const status = body.needsReview ? 'needs_review' : 'failed';
-    await env.DB.prepare(
-      'UPDATE ai_jobs SET status=?, error_code=?, finished_at=?, lease_expires_at=NULL WHERE id=?',
-    ).bind(status, code, t, job.id).run();
-    await appendEvent(env, job.id, 'job.failed', { errorCode: code }, t);
+    const status = job.cancel_requested_at || code === 'cancelled' ? 'cancelled' : body.needsReview ? 'needs_review' : 'failed';
+    const result = await env.DB.prepare(
+      'UPDATE ai_jobs SET status=?, error_code=?, thread_id=COALESCE(?,thread_id), finished_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND status IN (\'claimed\',\'running\')',
+    ).bind(status, code, body.threadId || null, t, t + 600, job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
+    if (!changed(result)) return json({ error: 'lease_mismatch' }, 409);
+    await appendEvent(env, job.id, status === 'cancelled' ? 'job.cancelled' : 'job.failed', { errorCode: code }, t);
     return json({ ok: true, status });
   });
   if (fail) return fail;
