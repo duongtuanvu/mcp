@@ -9,8 +9,11 @@
   },
   "scripts": {
     "p0": "node tests/run-p0.mjs",
+    "p0:free": "node tests/run-p0-free.mjs",
+    "p0:ai": "node tests/run-p0-ai.mjs",
+    "test:budget": "node tests/api-budget.test.mjs",
     "cli": "node cli/prompt.mjs",
-    "test": "node tests/run-p0.mjs"
+    "test": "node tests/run-p0-free.mjs && node tests/api-budget.test.mjs"
   },
   "dependencies": {
     "@openai/codex-sdk": "0.164.0"

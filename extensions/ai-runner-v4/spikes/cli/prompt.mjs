@@ -16,6 +16,11 @@ if (!prompt) {
   process.exit(2);
 }
 
+if (process.env.LINSUMI_CLI_AI_APPROVED !== '1') {
+  console.error('BLOCKED: CLI uses paid OpenAI API. Set LINSUMI_CLI_AI_APPROVED=1 after explicit user approval (see docs/v4/AI-API-USAGE-POLICY.md).');
+  process.exit(4);
+}
+
 const ctx = await buildCodexClient();
 if (!ctx.hasApiKey) {
   console.error('BLOCKED: set CODEX_API_KEY or OPENAI_API_KEY for Codex (not logged).');

@@ -2,6 +2,17 @@
 
 > Cập nhật: 26/10/2026. Setup **không cần activation code, không Admin approve từng máy**. Có một bước triển khai Worker/D1 bởi chủ tài khoản Cloudflare trước khi phát hành bộ cài mới.
 
+## AI API Usage & Cost Control Policy (LinSuMi V4 / Codex)
+
+Applies to **Cursor**, **Codex SDK**, **CLI**, **test runners**, and any agent working in this repository.
+
+- **No paid LLM calls** unless strictly necessary; prefer static analysis, unit tests, mocks, and direct HTTP/MCP tests.
+- **Model:** only **`gpt-5.6-terra`** when an OpenAI API call is unavoidable — no silent fallback.
+- **Approval:** each paid run needs user-confirmed purpose, budget (tokens, USD, calls, duration), and model — a key in `.env` is not permission.
+- **Default Phase 0:** `npm run p0` runs **free** tests only; paid Codex tests use `npm run p0:ai` with `LINSUMI_P0_AI_APPROVAL`.
+
+Full rules: **[docs/v4/AI-API-USAGE-POLICY.md](./docs/v4/AI-API-USAGE-POLICY.md)**. V4 runner docs: **[extensions/ai-runner-v4/README.md](./extensions/ai-runner-v4/README.md)**.
+
 ## 1. Kiến trúc
 
 Sơ đồ tổng thể, trạng thái pre-login/post-login và luồng thiết bị được lưu tại [ARCHITECTURE-V2.md](./ARCHITECTURE-V2.md).

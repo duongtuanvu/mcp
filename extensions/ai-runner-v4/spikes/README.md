@@ -2,11 +2,15 @@
 
 Isolated Node 20+ POC: `@openai/codex-sdk@0.164.0` + loopback MCP Gateway (Bearer auth, Streamable HTTP).
 
+**Policy:** [docs/v4/AI-API-USAGE-POLICY.md](../../../docs/v4/AI-API-USAGE-POLICY.md) — `npm run p0` does **not** call OpenAI.
+
 ## Layout
 
-- `lib/` — gateway discovery, Codex client wiring, direct MCP helpers, optional POC gateway on port **8392**
-- `cli/prompt.mjs` — one-shot Codex prompt with streamed MCP event summary
-- `tests/run-p0.mjs` — automated Phase 0 suite; writes `C:\LinSuMi-Test\codex-poc-reports\p0-latest.json`
+- `lib/` — gateway discovery, Codex client wiring, **MCP tool filter proxy**, direct MCP helpers, optional POC gateway on port **8392**
+- `cli/prompt.mjs` — one-shot Codex prompt (uses API key — manual only)
+- `tests/run-p0-free.mjs` — free Phase 0 suite → `p0-free-latest.json`
+- `tests/run-p0-ai.mjs` — paid Codex tests (approval + budget required)
+- `tests/run-p0.mjs` — alias to free suite
 
 ## Environment
 
@@ -26,10 +30,19 @@ Copy `.env.example` to `.env` locally; `npm run p0` / `npm run cli` load it auto
 cd extensions\ai-runner-v4\spikes
 npm install
 npm run p0
+npm run test:budget
+# Paid Codex path (user approval required):
+# $env:LINSUMI_API_PRICING_VERIFIED="1"
+# $env:LINSUMI_P0_AI_APPROVAL='{"purpose":"p0-ai-retest","model":"gpt-5.6-terra","budget":{"maxInputTokens":120000,"maxOutputTokens":8000,"maxUsd":2,"maxApiCalls":12,"maxDurationMs":900000}}'
+# npm run p0:ai
 npm run cli -- "List MCP tools and read one file under the workspace"
 ```
 
 **Note:** If production gateway on `8386` rejects the on-disk install token, the POC starts or reuses an **isolated** gateway on **8392** from this repo checkout (`MCP_GATEWAY_TEST_MODE=1`). Requires `npm install` in `mcp-local/` and `mcp-aggregator/` (browser tools need `playwright-core`).
+
+### Token optimization
+
+Codex SDK 0.164.0 does not support server-side MCP tool filtering. Each paid turn uses a **loopback MCP filter proxy** (`lib/mcp-tool-filter-proxy.mjs`) with a **per-test allowlist** (`lib/tool-profiles.mjs`) so the model sees ~4–12 tools instead of ~49, and **fresh threads per test** to avoid context bloat. Usage is tracked per turn in `lib/api-budget.mjs`.
 
 ## Sandbox defaults (Codex threads)
 

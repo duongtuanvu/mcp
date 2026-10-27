@@ -5,6 +5,8 @@ import { Codex } from '@openai/codex-sdk';
 import { DEFAULT_CODEX_HOME, DEFAULT_WORKSPACE } from './paths.mjs';
 import { gatewayMcpUrl, gatewayPortForRoot, readGatewayToken } from './gateway.mjs';
 import { resolveLinsumiRoot } from './paths.mjs';
+import { resolveAllowlist } from './tool-profiles.mjs';
+import { startMcpToolFilterProxy } from './mcp-tool-filter-proxy.mjs';
 
 export const MCP_BEARER_ENV = 'LINSUMI_MCP_GATEWAY_BEARER';
 /** Default Phase 0 model (GPT-5.6 Terra — balanced cost/intelligence). Override via CODEX_MODEL. */
@@ -31,7 +33,7 @@ export function resolveApiKey() {
 
 export async function buildCodexClient(options = {}) {
   const root = resolveLinsumiRoot();
-  const port = options.port ?? gatewayPortForRoot(root);
+  const upstreamPort = options.port ?? gatewayPortForRoot(root);
   let gatewayToken = options.gatewayToken;
   if (!gatewayToken) {
     try {
@@ -46,6 +48,25 @@ export async function buildCodexClient(options = {}) {
   await ensurePocLayout({ codexHome, workspace });
 
   const apiKey = options.apiKey ?? resolveApiKey();
+  const model = resolveCodexModel();
+  if (model !== DEFAULT_CODEX_MODEL) {
+    throw new Error(`MODEL_NOT_ALLOWED:${model}; only ${DEFAULT_CODEX_MODEL} is permitted`);
+  }
+
+  let filterProxy = null;
+  let port = upstreamPort;
+  let mcpUrl = gatewayMcpUrl(port);
+  if (options.toolProfile) {
+    const allow = resolveAllowlist(options.toolProfile, options.extraTools || []);
+    filterProxy = await startMcpToolFilterProxy({
+      upstreamPort,
+      upstreamToken: gatewayToken,
+      allowToolNames: allow,
+    });
+    port = filterProxy.port;
+    mcpUrl = filterProxy.mcpUrl;
+  }
+
   const env = {
     SystemRoot: process.env.SystemRoot || 'C:\\Windows',
     SystemDrive: process.env.SystemDrive || 'C:',
@@ -57,12 +78,11 @@ export async function buildCodexClient(options = {}) {
   };
   await fsp.mkdir(env.TEMP, { recursive: true });
 
-  const mcpUrl = gatewayMcpUrl(port);
   const codex = new Codex({
     apiKey: apiKey || undefined,
     env,
     config: {
-      model: resolveCodexModel(),
+      model,
       approval_policy: 'never',
       mcp_servers: {
         linsumi_local: {
@@ -80,8 +100,14 @@ export async function buildCodexClient(options = {}) {
     codexHome,
     workspace,
     port,
+    upstreamPort,
     mcpUrl,
     hasApiKey: Boolean(apiKey),
+    toolProfile: options.toolProfile || null,
+    toolAllowCount: filterProxy?.allowCount ?? null,
+    async close() {
+      if (filterProxy) await filterProxy.close();
+    },
   };
 }
 
@@ -154,8 +180,8 @@ export async function collectStreamEvents(events) {
   return log;
 }
 
-export async function runCodexTurn(codex, workspace, prompt, turnOptions = {}) {
-  const thread = codex.startThread(defaultThreadOptions(workspace));
+export async function runCodexTurn(codex, workspace, prompt, turnOptions = {}, threadExtra = {}) {
+  const thread = codex.startThread(defaultThreadOptions(workspace, threadExtra));
   const { events } = await thread.runStreamed(prompt, turnOptions);
   const log = await collectStreamEvents(events);
   return { thread, log };
