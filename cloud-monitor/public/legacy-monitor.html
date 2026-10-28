@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="vi">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="referrer" content="no-referrer">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'self'">
+  <title>LinSuMi · AI Workspace</title>
+  <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/liquid-glass.css">
+  <script src="/app.js" type="module"></script>
+</head>
+<body data-theme="light" data-page="home"><svg class="icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></symbol><symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="icon-sparkles" viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/><path d="m20 2 .5 1.5L22 4l-1.5.5L20 6l-.5-1.5L18 4l1.5-.5Z"/></symbol><symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/></symbol><symbol id="icon-settings" viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2-.2 2 3-1 2v4l1 2-2 3-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3 1-2v-4l-1-2 2-3L7 5Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="icon-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></symbol><symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol><symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></symbol><symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2Z"/></symbol><symbol id="icon-expand" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M3 3l6 6m12-6-6 6M3 21l6-6m12 6-6-6"/></symbol><symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol><symbol id="icon-activity" viewBox="0 0 24 24"><path d="M3 11v2m4-6v10m5-14v18m5-14v10m4-6v2"/></symbol><symbol id="icon-file" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8Z"/><path d="M14 3v5h5M8 12h7m-7 4h7"/></symbol><symbol id="icon-cursor" viewBox="0 0 24 24"><path d="m5 3 15 11-7 .5-3.5 6Z"/><path d="m13 14.5 3 6"/></symbol><symbol id="icon-message" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></symbol><symbol id="icon-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10m-7 5h4"/></symbol><symbol id="icon-link" viewBox="0 0 24 24"><path d="m10 14 4-4m-5-2 3-3a5 5 0 0 1 7 7l-3 3M8 9l-3 3a5 5 0 0 0 7 7l3-3"/></symbol><symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol><symbol id="icon-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/></symbol><symbol id="icon-play" viewBox="0 0 24 24"><path d="m8 4 13 8-13 8Z" fill="currentColor" stroke="none"/></symbol><symbol id="icon-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" stroke="none"/></symbol></defs></svg>
+  <main class="layout">
+    <header class="top">
+      <a class="brand" href="#home" aria-label="LinSuMi Home"><span class="mark"><span>L</span></span><span class="brand-copy"><b>Lin<span class="brand-accent">Sumi</span></b><span class="minor">AI WORKSPACE</span></span></a>
+      <div class="header-actions"><span id="connection" class="status" role="status">Đang kết nối…</span><div class="theme-switch" role="group" aria-label="Giao diện"><button type="button" data-theme-choice="light" aria-label="Giao diện sáng" aria-pressed="true"><svg class="icon " aria-hidden="true"><use href="#icon-sun"/></svg></button><button type="button" data-theme-choice="dark" aria-label="Giao diện tối" aria-pressed="false"><svg class="icon " aria-hidden="true"><use href="#icon-moon"/></svg></button></div><button id="profile" class="profile-button" type="button" aria-label="Tài khoản và cài đặt" hidden><svg class="icon " aria-hidden="true"><use href="#icon-user"/></svg></button></div>
+    </header>
+    <div class="heading"><p class="eyebrow">YOUR AI, ANYWHERE</p><h1>Không gian làm việc của bạn.</h1><p>Chat với AI, xem PC và theo dõi mọi thao tác trong thời gian thực.</p></div>
+    <p id="notice" role="status" aria-live="polite" hidden></p>
+    <section id="auth" class="panel liquid-auth" hidden>
+      <div class="login-orbit orbit-one" aria-hidden="true"></div><div class="login-orbit orbit-two" aria-hidden="true"></div>
+      <div class="login-content">
+        <div class="login-symbol"><span>L</span></div>
+        <p class="login-kicker">WELCOME TO LINSUMI</p>
+        <h1>Chào mừng trở lại</h1>
+        <p class="login-description">AI và máy tính của bạn, trong một không gian thật đơn giản.</p>
+        <form id="login-form" class="form login-form">
+          <label>Tên tài khoản<input id="username" required autocomplete="username" minlength="5" placeholder="Nhập tên tài khoản"></label>
+          <label>Mật khẩu<span class="login-password-field"><input id="password" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu"><button id="toggle-password" type="button" class="password-toggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></span></label>
+          <button class="login-submit" type="submit">Đăng nhập <svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
+        </form>
+        <details class="login-help">
+          <summary>Quên mật khẩu?</summary>
+          <div class="login-help-body">
+            <p>Dùng mã dự phòng đã lưu khi tạo tài khoản. Mã chỉ dùng một lần.</p>
+            <form id="recovery-form" class="form">
+              <label>Tên tài khoản<input id="recovery-username" autocomplete="username" required minlength="5"></label>
+              <label>Mã dự phòng (48 ký tự)<input id="recovery-code" autocomplete="off" spellcheck="false" required minlength="48" maxlength="48"></label>
+              <label>Mật khẩu mới (ít nhất 18 ký tự)<input id="recovery-password" type="password" autocomplete="new-password" minlength="18" required></label>
+              <button type="submit" class="light">Khôi phục tài khoản</button>
+            </form>
+          </div>
+        </details>
+        <details class="login-help">
+          <summary>Lần đầu cài LinSuMi?</summary>
+          <div class="login-help-body">
+            <p>Chạy setup.cmd trên PC. LinSuMi sẽ tự tạo tài khoản và mở trang này. Mã ghép dưới đây chỉ dành cho bản cũ.</p>
+            <form id="create-form" class="form">
+              <label>Mã ghép từ PC<input id="initial-code" required maxlength="32" minlength="32" spellcheck="false" autocomplete="off" placeholder="32 ký tự"></label>
+              <label>Tên PC<input id="initial-device-name" required maxlength="64" value="My PC"></label>
+              <button type="submit" class="light">Tạo tài khoản</button>
+            </form>
+          </div>
+        </details>
+        <p class="login-footer">Kết nối an toàn · Thiết kế dành cho mọi thiết bị</p>
+      </div>
+    </section>
+    <section id="credentials-panel" class="panel" hidden>
+      <h2>Tài khoản đã tạo</h2>
+      <p class="warning">Đây là lần duy nhất hệ thống hiển thị mật khẩu ban đầu. Hãy lưu an toàn, sau đó đăng nhập và đổi mật khẩu.</p>
+      <div class="credential"><span>Username</span><strong id="new-username"></strong></div>
+      <div class="credential"><span>Mật khẩu ban đầu</span><strong id="new-password"></strong></div>
+      <div class="credential"><span>Mã dự phòng khôi phục</span><strong id="new-recovery-code"></strong></div>
+      <p class="warning">Cất mã dự phòng ở nơi an toàn, tách khỏi mật khẩu. Mất cả hai thì hiện chưa có cách tự khôi phục.</p>
+      <button id="copy-credentials">Sao chép tài khoản và mật khẩu</button>
+      <button id="go-login" class="light">Đến đăng nhập</button>
+    </section>
+    <section id="recovery-result-panel" class="panel" hidden>
+      <h2>Mã dự phòng mới</h2>
+      <p class="warning">Hệ thống chỉ hiển thị mã này một lần. Mã cũ đã vô hiệu hóa. Các phiên đăng nhập trước đó đã bị thu hồi.</p>
+      <div class="credential"><span>Mã dự phòng mới</span><strong id="rotated-recovery-code"></strong></div>
+      <button id="copy-new-recovery">Sao chép mã mới</button>
+      <button id="recovery-go-login" class="light">Quay lại đăng nhập</button>
+    </section>
+    <section id="setup-credentials-panel" class="panel" hidden>
+      <span class="tag online-tag">Setup đã tạo tài khoản và đăng nhập tự động</span>
+      <h2>Đặt tên tài khoản và mật khẩu của bạn</h2>
+      <p>PC đã sẵn sàng. Đổi cả tên tài khoản và mật khẩu để hoàn tất, sau đó bạn có thể đăng nhập Monitor từ thiết bị khác.</p>
+      <p class="minor">Tên được tạo ban đầu: <span id="setup-generated-name"></span></p>
+      <form id="setup-credentials-form" class="form">
+        <label>Tên tài khoản mới<input id="setup-username" required autocomplete="username" minlength="5" maxlength="40" pattern="[a-zA-Z][a-zA-Z0-9_-]{4,39}" placeholder="Ví dụ: minhnguyen"></label>
+        <label>Mật khẩu mới (ít nhất 18 ký tự)<input id="setup-password" type="password" required autocomplete="new-password" minlength="18" maxlength="128"></label>
+        <label>Nhập lại mật khẩu<input id="setup-password-confirm" type="password" required autocomplete="new-password" minlength="18" maxlength="128"></label>
+        <button>Lưu tài khoản và mở Monitor</button>
+      </form>
+      <h3 class="setup-connection-heading">Kết nối MCP trên PC</h3><div id="setup-connections"></div>
+    </section>
+    <section id="password-panel" class="panel" hidden>
+      <h2>Đổi mật khẩu lần đầu</h2>
+      <p>Vui lòng đổi mật khẩu ban đầu trước khi sử dụng Monitor.</p>
+      <form id="password-form" class="form">
+        <label>Mật khẩu hiện tại<input id="old-password" type="password" autocomplete="current-password" required></label>
+        <label>Mật khẩu mới (ít nhất 18 ký tự)<input id="new-password-input" type="password" autocomplete="new-password" minlength="18" required></label>
+        <button>Đổi mật khẩu</button>
+      </form>
+    </section>
+    <section id="dashboard" hidden>
+      <div class="monitor-workspace">
+        <section class="panel screen-panel" data-views="home" aria-label="Màn hình PC">
+          <div class="screen-viewer">
+          <div class="screen-toolbar">
+            <label class="screen-selector"><span class="presence-dot"></span><span class="sr-only">PC đang xem</span><select id="screen-device" aria-label="Chọn PC để xem màn hình"></select></label>
+          </div>
+          <div class="screen-canvas">
+            <div id="screen-stage" class="screen-stage show-controls" data-playing="false" tabindex="0" role="group" aria-label="Xem màn hình PC"><div class="screen-placeholder"><svg class="icon " aria-hidden="true"><use href="#icon-monitor"/></svg><p id="screen-empty">Nhấn Play để xem trực tiếp</p></div><img id="screen-image" alt="Màn hình trực tiếp của PC đã liên kết" hidden><button id="screen-toggle" class="screen-toggle" type="button" aria-label="Bắt đầu xem trực tiếp" disabled><svg class="icon" aria-hidden="true"><use id="screen-control-icon" href="#icon-play"/></svg><span id="screen-control-label">Play</span></button></div>
+            <button id="screen-fullscreen" class="fullscreen-button" type="button" aria-label="Toàn màn hình" aria-pressed="false" title="Toàn màn hình"><svg class="icon " aria-hidden="true"><use href="#icon-expand"/></svg></button>
+          </div>
+          <div class="screen-caption"><span id="screen-status" role="status">Nhấn Play để xem trực tiếp</span><span class="view-only">Chỉ xem</span></div>
+          </div>
+        </section>
+        <section class="panel ai-chat-panel" data-views="ai" hidden aria-label="LinSuMi Chat">
+          <div class="liquid-chat-head">
+            <div class="liquid-chat-title"><span class="chat-sparkle"><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"/></svg></span><div><strong>LinSuMi Chat</strong><small id="ai-device-hint" role="status">Chọn PC đang kết nối để bắt đầu.</small></div></div>
+            <label class="liquid-chat-device"><span class="presence-dot" aria-hidden="true"></span><select id="ai-device" aria-label="Chọn PC cho AI Chat"></select><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></label>
+          </div>
+          <div class="liquid-conversation-strip" aria-label="Các cuộc trò chuyện">
+            <nav id="ai-history" class="ai-history" role="tablist" aria-label="Danh sách hội thoại"></nav>
+            <button id="ai-new-chat" type="button" class="liquid-new-chat" aria-label="Tạo cuộc trò chuyện mới" title="Chat mới"><svg class="icon" aria-hidden="true"><use href="#icon-message"/></svg><span class="liquid-new-chat-plus">+</span></button>
+          </div>
+          <div class="liquid-chat-stage">
+            <div class="ai-selected-bar"><strong id="ai-current-title">Cuộc trò chuyện mới</strong><div class="ai-selected-actions"><button id="ai-rename-chat" type="button" class="outline small" hidden>Đổi tên</button><button id="ai-delete-chat" type="button" class="outline small" hidden>Xóa</button></div></div>
+            <div id="ai-messages" class="ai-messages" role="log" aria-label="Nội dung hội thoại" aria-live="polite"><p class="minor">Bắt đầu một cuộc trò chuyện mới với LinSuMi.</p></div>
+            <div class="liquid-chat-footer">
+              <form id="ai-prompt-form" class="ai-prompt-form"><label class="sr-only" for="ai-prompt">Yêu cầu</label><textarea id="ai-prompt" rows="1" maxlength="8000" placeholder="Nhắn tin cho LinSuMi…" required></textarea><button type="submit" class="liquid-send" aria-label="Gửi tin nhắn" title="Gửi"><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button></form>
+              <div id="ai-job-status" class="ai-job-status minor" role="status"></div>
+              <div id="ai-result" class="ai-result" aria-live="polite"></div>
+              <details class="ai-detail-logs"><summary>Nhật ký thực thi</summary><div id="ai-timeline" class="ai-timeline" aria-live="polite"></div></details>
+              <div class="ai-job-actions"><button id="ai-cancel" type="button" class="outline small" hidden>Hủy job</button><button id="ai-resume-request" type="button" class="outline small" hidden>Yêu cầu tiếp tục</button><button id="ai-approve" type="button" class="outline small" hidden>Phê duyệt</button><button id="ai-resume" type="button" class="outline small" hidden>Tiếp tục</button></div>
+              <details class="liquid-conversation-library"><summary>Hội thoại đã lưu</summary><div id="ai-conversation-library" class="liquid-library-list"></div></details>
+            </div>
+          </div>
+        </section>
+        <div class="logs-pane">
+          <section id="live-section" class="panel live-panel" data-views="ai" data-empty="true" hidden><div class="section-heading"><span class="section-icon running-icon"><svg class="icon " aria-hidden="true"><use href="#icon-sparkles"/></svg></span><div><h2>AI đang làm việc</h2><p>Thao tác đang diễn ra trên PC</p></div><span class="live-badge"><span class="presence-dot"></span>Live</span></div><div id="active-calls" class="active-calls" aria-live="polite"></div></section>
+          <section id="activity-section" class="panel activity-panel" data-views="home activity"><div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="#icon-activity"/></svg></span><h2>AI Activity</h2><button id="recent-activity" class="recent-button" type="button" aria-label="Xem toàn bộ hoạt động">Recent <svg class="icon " aria-hidden="true"><use href="#icon-chevron"/></svg></button></div>
+            <details id="activity-filters" class="activity-filters"><summary><svg class="icon " aria-hidden="true"><use href="#icon-filter"/></svg> Bộ lọc & cập nhật</summary><div class="monitor-filters"><label>PC<select id="device-filter"><option value="">Tất cả PC</option></select></label><label>Ứng dụng<select id="client-filter"><option value="">Tất cả ứng dụng</option><option value="chatgpt">ChatGPT</option><option value="claude">Claude</option><option value="codex">Codex</option><option value="cursor">Cursor</option><option value="other">Ứng dụng khác</option><option value="unknown">Chưa xác định</option></select></label><button id="refresh-activity" class="outline small" type="button">Cập nhật ngay</button></div><label class="refresh-control"><input id="auto-refresh" type="checkbox" checked> Tự cập nhật mỗi 4 giây</label></details>
+            <div id="activity-list" class="activity-list" aria-live="polite"></div><div class="activity-footer"><span id="live-status" role="status">Đang tải trạng thái…</span><span>7 ngày gần nhất</span></div>
+          </section>
+        </div>
+      </div>
+      <section class="panel devices-panel" data-views="settings devices" hidden><div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="#icon-monitor"/></svg></span><div><h2>Thiết bị của bạn</h2><p>Chọn một PC để xem AI làm việc</p></div><button id="refresh" class="outline small" type="button">Làm mới</button></div><div class="monitor-summary"><div><span class="minor">PC đang kết nối</span><strong id="online-count">—</strong></div><div><span class="minor">Thao tác đang xử lý</span><strong id="running-count">—</strong></div></div><div id="devices" class="device-list"></div></section>
+      <section class="panel connections-panel" data-views="settings" hidden><div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="#icon-link"/></svg></span><div><h2>Kết nối MCP</h2><p>Dùng URL và token để kết nối AI với PC của bạn.</p></div></div><div id="connections"></div></section>
+      <section class="panel capabilities-panel" data-views="settings" hidden aria-labelledby="capabilities-title"><div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="#icon-check"/></svg></span><div><h2 id="capabilities-title">Skills &amp; Libraries</h2><p>Catalog trên cloud; trạng thái READY/MISSING chạy trên PC qua Capability Doctor.</p></div></div><div id="capabilities-readiness" class="capabilities-readiness" aria-live="polite"><p class="minor">Đang tải danh mục…</p></div></section>
+      <section class="panel connection-guide guide-section" data-views="settings" hidden aria-labelledby="guide-title">
+      <div class="guide-head"><div><h2 id="guide-title">Hướng dẫn kết nối</h2><p>Chọn AI để xem từng bước thiết lập MCP V2.</p></div><span class="scroll-hint">Cuộn trong khung hướng dẫn ↓</span></div>
+      <p class="guide-auth-note">Dùng URL MCP của PC ở phía trên. Nếu được hỏi OAuth passphrase, lấy trong <b>V2 Control Center trên chính PC đó</b>; đây là thông tin khác với token MCP và mật khẩu Monitor. Hình bên dưới được giữ từ bản V2 trước Monitor.</p><div class="guide-card">
+                  <div class="guide-tabs" role="tablist" aria-label="Nền tảng AI">
+        <button class="guide-tab active" role="tab" id="tab-chatgpt" aria-controls="panel-chatgpt" aria-selected="true" data-tab="chatgpt"><span class="tab-logo">✳</span> ChatGPT Web</button>
+        <button class="guide-tab" role="tab" id="tab-claude" aria-controls="panel-claude" aria-selected="false" data-tab="claude"><span class="tab-logo">✺</span> Claude Web</button>
+        <button class="guide-tab" role="tab" id="tab-cursor" aria-controls="panel-cursor" aria-selected="false" data-tab="cursor"><span class="tab-logo">⌘</span> Cursor / Cloud</button>
+      </div>
+        <div class="guide-scroll" tabindex="0" aria-label="Nội dung hướng dẫn có thể cuộn">
+              <div id="panel-chatgpt" role="tabpanel" aria-labelledby="tab-chatgpt" class="tab-panel">
+        <div class="guide-intro"><div><h3>Thiết lập ChatGPT Web qua OAuth</h3><p>Hướng dẫn dựa trên đúng luồng ChatGPT Plugins bạn vừa dùng thành công.</p></div><a class="doc-link" href="https://developers.openai.com/api/docs/guides/custom-mcp-server" target="_blank" rel="noopener noreferrer">Tài liệu chính thức ↗</a></div>
+        <div class="steps">
+          <article class="step"><span class="step-index">01</span><div class="step-body"><h4>Mở Plugins</h4><p>Trong thanh bên ChatGPT, chọn <b>Plugins</b>.</p><div class="visual visual-sidebar"><div class="mock-menu"><div>⌕ &nbsp; New chat</div><div>▧ &nbsp; Images</div><div>▤ &nbsp; Library</div><div class="selected">◈ &nbsp; Plugins <span>←</span></div><div>⌘ &nbsp; Codex</div></div><span class="visual-caption">Minh họa thanh bên ChatGPT</span></div></div></article>
+          <article class="step"><span class="step-index">02</span><div class="step-body"><h4>Thêm Custom MCP Server</h4><p>Trong trang Plugins, bấm <b>Add → Add custom MCP server</b>.</p><div class="visual visual-dark"><div class="mock-top"><strong>Plugins</strong><span class="mock-action">Add ▾</span></div><div class="mock-popup"><div>Create plugin</div><div>Upload plugin archive</div><div class="selected">Add custom MCP server <b>✓</b></div></div><span class="visual-caption">Minh họa menu Add</span></div></div></article>
+          <article class="step"><span class="step-index">03</span><div class="step-body"><h4>Nhập URL và chọn OAuth</h4><p>Đặt tên <b>MCP V2</b>, dán MCP Server URL từ phía trên; chọn <b>OAuth</b>, chấp nhận cảnh báo và bấm <b>Create as a plugin</b>. Giữ DCR và scope <code>mcp:tools</code>.</p><div class="visual visual-form"><div class="mock-dialog"><strong>Add custom MCP server</strong><label>Name <em>MCP V2</em></label><label>Connection <em class="mock-url">https://pc-…linhsumi.io.vn/mcp</em></label><label>Authentication <em>OAuth</em></label><div class="selected">☑ &nbsp; I understand and want to continue</div><div class="mock-submit">Create as a plugin</div></div><span class="visual-caption">Minh họa biểu mẫu Custom MCP</span></div></div></article>
+          <article class="step"><span class="step-index">04</span><div class="step-body"><h4>Connect plugin</h4><p>Sau khi tạo, chọn <b>Connect</b> (hoặc cài plugin rồi kết nối). ChatGPT sẽ mở trang xác thực của máy bạn.</p><div class="visual visual-connect"><div class="mock-connect"><div class="logo-row"><span>✳</span><span>•••</span><span>◈</span></div><h5>Connect MCP V2</h5><p>ChatGPT sẽ kết nối qua OAuth</p><div>Connect MCP V2 ↗</div></div><span class="visual-caption">Minh họa màn hình Connect</span></div></div></article>
+          <article class="step"><span class="step-index">05</span><div class="step-body"><h4>Phê duyệt và nhập Passphrase</h4><p>Trên trang <b>MCP All-in-One — authorize client</b>, xác minh client và địa chỉ chuyển hướng <code>chatgpt.com</code>. Nhập <b>OAuth Administrator Passphrase</b>, tích Approve, bấm <b>Approve access</b>.</p><div class="visual visual-oauth"><div class="mock-auth"><h5>MCP All-in-One — authorize client</h5><p>This client can access files, database, terminal and control the Windows desktop.</p><div>Client: <b>ChatGPT</b></div><label>Administrator passphrase <em>•••••••••••••••••••</em></label><div class="checked">☑ I approve access for this client</div><div class="mock-submit">Approve access</div></div><span class="visual-caption">Minh họa trang OAuth thuộc MCP V2</span></div></div></article>
+        </div>
+      </div>
+      <div id="panel-claude" role="tabpanel" aria-labelledby="tab-claude" class="tab-panel" hidden>
+        <div class="guide-intro"><div><h3>Thiết lập Claude Web qua OAuth</h3><p>Custom Connector dùng Remote MCP · Streamable HTTP.</p></div><a class="doc-link" href="https://support.claude.com/en/articles/11175166-get-started-with-custom-connectors-using-remote-mcp" target="_blank" rel="noopener noreferrer">Tài liệu Claude ↗</a></div>
+        <div class="steps">
+          <article class="step"><span class="step-index">01</span><div class="step-body"><h4>Mở Customize → Connectors</h4><p>Truy cập Claude Web, vào <b>Customize → Connectors</b>. Chọn <b>+ Add → Custom → Web</b> (hoặc Add custom connector tùy giao diện).</p><div class="visual visual-claude"><div class="mock-top"><strong>Claude</strong><span>Customize</span></div><div class="mock-menu"><div>Overview</div><div class="selected">Connectors &nbsp; ↗</div><div>Add &nbsp; +</div><div class="selected">Custom → Web</div></div><span class="visual-caption">Sơ đồ thao tác · giao diện có thể thay đổi</span></div></div></article>
+          <article class="step"><span class="step-index">02</span><div class="step-body"><h4>Thêm tên và URL</h4><p>Nhập tên <b>MCP V2</b> và dán MCP Server URL, bấm <b>Continue</b>. Kiểm tra OAuth Discovery.</p><div class="visual visual-form"><div class="mock-dialog"><strong>Add custom connector</strong><label>Connector name <em>MCP V2</em></label><label>Remote MCP server URL <em class="mock-url">https://pc-…linhsumi.io.vn/mcp</em></label><div class="mock-submit">Continue</div></div><span class="visual-caption">Sơ đồ trường cần điền</span></div></div></article>
+          <article class="step"><span class="step-index">03</span><div class="step-body"><h4>Chọn OAuth Client phù hợp</h4><p>Chọn <b>Sign in now</b>; ở OAuth client chọn <b>Register automatically</b> để dùng DCR mà V2 hỗ trợ. Sau đó Connect.</p><div class="visual visual-form"><div class="mock-dialog"><strong>Authentication</strong><label>Sign-in method <em>Sign in now</em></label><label>OAuth client <em>Register automatically (DCR)</em></label><div class="mock-submit">Connect</div></div><span class="visual-caption">Sơ đồ cấu hình OAuth DCR</span></div></div></article>
+          <article class="step"><span class="step-index">04</span><div class="step-body"><h4>Authorize và bật tool</h4><p>Nhập passphrase trên trang OAuth của MCP V2, xác nhận chuyển hướng về <code>claude.ai</code>. Trong cuộc trò chuyện, bật connector từ menu <b>Connectors</b> nếu chưa bật.</p><div class="visual visual-oauth"><div class="mock-auth"><h5>Authorize Claude</h5><p>Verify the client and redirect URL.</p><label>Administrator passphrase <em>•••••••••••••••</em></label><div class="mock-submit">Approve access</div></div><span class="visual-caption">Sơ đồ bước phê duyệt · không phải ảnh Claude thật</span></div></div></article>
+        </div>
+      </div>
+      <div id="panel-cursor" role="tabpanel" aria-labelledby="tab-cursor" class="tab-panel" hidden>
+        <div class="guide-intro"><div><h3>Kết nối Cursor Web / Cloud Agents</h3><p>Hướng dẫn cho Cloud Agents; Cursor IDE có thể cấu hình qua <code>mcp.json</code>.</p></div><a class="doc-link" href="https://cursor.com/docs/cloud-agent/capabilities" target="_blank" rel="noopener noreferrer">Tài liệu Cursor ↗</a></div>
+        <div class="steps">
+          <article class="step"><span class="step-index">01</span><div class="step-body"><h4>Mở Cloud Agents</h4><p>Truy cập <b>cursor.com/agents</b>, tìm mục quản lý <b>MCP</b> trong Cloud Agents và chọn thêm Personal MCP server (nếu tài khoản hỗ trợ).</p><div class="visual visual-cursor"><div class="mock-top"><strong>Cursor Cloud Agents</strong><span>⚙</span></div><div class="mock-dialog"><strong>Agent integrations</strong><div class="selected">MCP servers &nbsp; + Add</div><p>Personal MCP · available to your cloud agents</p></div><span class="visual-caption">Sơ đồ thao tác · không phải screenshot Cursor thật</span></div></div></article>
+          <article class="step"><span class="step-index">02</span><div class="step-body"><h4>Thêm Remote HTTP MCP</h4><p>Chọn kết nối <b>HTTP</b>, đặt tên <b>MCP V2</b> và dán URL <code>https://…/mcp</code>. Không chọn SSE hoặc stdio cho Cloud Agent.</p><div class="visual visual-form"><div class="mock-dialog"><strong>New MCP server</strong><label>Name <em>MCP V2</em></label><label>Transport <em>HTTP</em></label><label>Server URL <em class="mock-url">https://pc-…linhsumi.io.vn/mcp</em></label><div class="mock-submit">Save / Connect</div></div><span class="visual-caption">Sơ đồ kết nối HTTP MCP</span></div></div></article>
+          <article class="step"><span class="step-index">03</span><div class="step-body"><h4>Đăng nhập và bật cho Agent</h4><p>Làm theo luồng OAuth của Cursor, nhập OAuth passphrase trên trang MCP V2 và bật server này cho Cloud Agent trước khi thử <code>tools/list</code>.</p><div class="visual visual-oauth"><div class="mock-auth"><h5>Authorize Cursor</h5><p>Verify callback and requested permission.</p><label>Administrator passphrase <em>•••••••••••••••</em></label><div class="mock-submit">Approve access</div></div><span class="visual-caption">Sơ đồ bước OAuth</span></div></div></article>
+          <article class="step"><span class="step-index">04</span><div class="step-body"><h4>Tùy chọn: cấu hình Cursor IDE</h4><p>Trong Cursor IDE, vào <b>Customize → MCPs</b> hoặc file <code>~/.cursor/mcp.json</code>. Dùng cấu hình Remote URL bên dưới rồi đăng nhập OAuth khi được yêu cầu.</p><div class="snippet"><code id="cursor-config">Đang tải cấu hình…</code><button class="btn btn-quiet" id="copy-cursor" type="button">Sao chép JSON</button></div></div></article>
+        </div>
+      </div>
+        </div>
+      </div>
+    </section>
+      <section class="panel profile-panel" data-views="settings" hidden><div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="#icon-user"/></svg></span><div><h2>Tài khoản của bạn</h2><p id="account-label"></p></div><button id="logout" class="outline small" type="button">Đăng xuất</button></div><div class="privacy-note"><svg class="icon " aria-hidden="true"><use href="#icon-check"/></svg><p>Nhấn Play trên Home để xem trực tiếp. Chạm vào ảnh để hiện Pause rồi nhấn để dừng; hình ảnh không được lưu thành lịch sử.</p></div></section>
+      <section class="panel account-settings" data-views="settings" hidden><h2>Liên kết PC và bảo mật</h2><details><summary>Ghép PC hoặc khôi phục liên kết</summary><p>Dành cho bản cũ: dùng mã ghép từ PC để liên kết hoặc khôi phục thiết bị.</p><form id="claim-form" class="form"><label>Mã ghép<input id="claim-code" required maxlength="32" minlength="32" spellcheck="false" autocomplete="off"></label><label>Tên thiết bị mới<input id="device-name" maxlength="64" value="My PC"></label><label>Chế độ<select id="recovery-device"><option value="">Thêm thiết bị mới</option></select></label><button>Duyệt và liên kết</button></form></details><details><summary>Thay mã dự phòng khôi phục</summary><p>Mã mới chỉ hiển thị một lần. Mã cũ và các phiên đăng nhập sẽ bị vô hiệu hóa.</p><form id="rotate-recovery-form" class="form"><label>Mật khẩu hiện tại<input id="rotate-recovery-password" type="password" autocomplete="current-password" required></label><button class="light">Tạo mã dự phòng mới</button></form></details></section>
+      <nav class="bottom-nav liquid-dock" aria-label="Điều hướng chính">
+        <button type="button" data-view="home" aria-current="page" aria-label="Live Desktop" title="Live Desktop"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#icon-monitor"/></svg></span></button>
+        <button type="button" data-view="ai" aria-label="Chat" title="Chat"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#icon-message"/></svg></span></button>
+        <button type="button" data-view="settings" aria-label="Cài đặt" title="Cài đặt"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></span></button>
+      </nav>
+    </section>
+    <footer>LinSuMi · Your AI workspace</footer>
+  </main>
+</body>
+</html>
