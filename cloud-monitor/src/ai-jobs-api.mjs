@@ -15,7 +15,7 @@ async function touchPresence(env, deviceId, t) {
 }
 async function expireUnclaimed(env, deviceId, t) {
   await env.DB.prepare("UPDATE ai_jobs SET status='failed',error_code='pc_offline',finished_at=? "
-    + "WHERE device_id=? AND status='queued' AND created_at<?")
+    + "WHERE device_id=? AND status='queued' AND resume_requested=0 AND created_at<?")
     .bind(t,deviceId,t-QUEUED_TTL_SECONDS).run();
 }
 
@@ -224,6 +224,11 @@ export async function routeAiJobsRequest(ctx) {
     const approved = await env.DB.prepare('SELECT id FROM ai_job_approvals WHERE job_id=? AND owner_user_id=? AND status=\'approved\' AND used_at IS NULL AND expires_at>=? ORDER BY decided_at DESC LIMIT 1')
       .bind(job.id, user.id, t).first();
     if (!approved) return json({ error: 'approval_required' }, 409);
+    const device=await env.DB.prepare('SELECT device_id FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id WHERE cj.job_id=?').bind(job.id).first();
+    if(device){
+      const presence=await env.DB.prepare('SELECT last_seen_at FROM ai_agent_presence WHERE device_id=?').bind(device.device_id).first();
+      if(!presence||t-presence.last_seen_at>PRESENCE_TTL_SECONDS)return json({ error:'pc_offline' },409);
+    }
     const changedJob = await env.DB.prepare('UPDATE ai_jobs SET status=\'queued\', resume_requested=1, error_code=NULL, finished_at=NULL, leased_provision_device_id=NULL, lease_expires_at=NULL WHERE id=? AND status IN (\'failed\',\'needs_review\') AND thread_id IS NOT NULL AND cancel_requested_at IS NULL')
       .bind(job.id).run();
     if (!changed(changedJob)) return json({ error: 'resume_unavailable' }, 409);
