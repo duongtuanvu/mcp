@@ -90,6 +90,7 @@ export async function migrate(){
   }
   await query('monitor','CREATE UNIQUE INDEX IF NOT EXISTS idx_ai_job_events_source ON ai_job_events(job_id,source_seq) WHERE source_seq IS NOT NULL');
   await query('monitor',await fs.readFile(path.join(monitorRoot,'migration-chat-history.sql'),'utf8'));
+  await query('monitor',await fs.readFile(path.join(monitorRoot,'migration-ai-websocket.sql'),'utf8'));
 }
 export async function deploy(){
   await guardStaging();
