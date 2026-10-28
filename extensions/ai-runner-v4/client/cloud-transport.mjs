@@ -69,10 +69,49 @@ export class CloudJobTransport {
     this.expiresAt = Number(out.expiresAt) * 1000;
   }
 
-  async claimJob() {
+  async openJobSocket({ onJob, onSignal = () => {}, onConnected = () => {} }) {
+    // No HTTP claim-polling: a signed one-use ticket upgrades to one persistent WS.
+    if(typeof WebSocket!=='function')throw Error('WEBSOCKET_RUNTIME_REQUIRED_NODE_22');
+    await this.ensureSession();
+    const ticket=await this.withSession(async()=>{
+      const signed=signAgentRequest(this.identity.privateKeyPem,'ws-ticket',this.identity.deviceId);
+      return this.post('/api/ai/agent/ws-ticket',{...signed,sessionToken:this.sessionToken});
+    });
+    const url=new URL(this.base+'/api/ai/ws/agent');
+    url.protocol=url.protocol==='https:'?'wss:':'ws:';
+    url.searchParams.set('ticket',ticket.ticket);
+    const ws=new WebSocket(url.href);
+    return new Promise((resolve,reject)=>{
+      let opened=false;
+      const timeout=setTimeout(()=>{if(!opened){ws.close();reject(Error('WEBSOCKET_CONNECT_TIMEOUT'));}},12000);
+      ws.addEventListener('open',()=>{
+        opened=true;clearTimeout(timeout);onConnected();
+      });
+      ws.addEventListener('message',event=>{
+        let message;try{message=JSON.parse(String(event.data));}catch{return;}
+        if(message.type==='connected'){onSignal(message);return;}
+        if(message.type!=='job.available'||typeof message.jobId!=='string')return;
+        void Promise.resolve().then(()=>onJob(message.jobId)).then(accepted=>{
+          if(ws.readyState===WebSocket.OPEN){
+            ws.send(JSON.stringify({type:accepted?'job.ack':'job.nack',jobId:message.jobId}));
+          }
+        }).catch(()=>{
+          if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'job.nack',jobId:message.jobId}));
+        });
+      });
+      ws.addEventListener('error',()=>{if(!opened){clearTimeout(timeout);reject(Error('WEBSOCKET_CONNECT_FAILED'));}});
+      ws.addEventListener('close',()=>{
+        clearTimeout(timeout);
+        if(opened)resolve();
+        else reject(Error('WEBSOCKET_DISCONNECTED'));
+      });
+    });
+  }
+
+  async claimJob(jobId = null) {
     await this.ensureSession();
     return this.withSession(async () => {
-      const signed = signAgentRequest(this.identity.privateKeyPem, 'claim', this.identity.deviceId);
+      const signed = signAgentRequest(this.identity.privateKeyPem, 'claim', this.identity.deviceId, jobId || '');
       return this.post('/api/ai/agent/claim', { ...signed, sessionToken: this.sessionToken });
     });
   }
