@@ -18,6 +18,7 @@ __pycache__/
 **/settings.json
 **/gateway-token
 **/device.json
+packaging/artifacts/
 packaging/dist/
 packaging/stage/
 packaging/stage-v4/

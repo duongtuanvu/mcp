@@ -3,6 +3,8 @@ $ErrorActionPreference='Stop'
 $Root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')).TrimEnd('\')
 if($Root -ieq 'D:\mcp'){throw 'Production D:\mcp is protected'}
 $node=(Get-Command node.exe -ErrorAction Stop).Source
+& $node (Join-Path $PSScriptRoot 'build-python-bundle.mjs')
+if($LASTEXITCODE -ne 0){throw 'Python runtime bundle build failed'}
 & $node (Join-Path $PSScriptRoot 'stage-v4.mjs')
 if($LASTEXITCODE -ne 0){throw 'V4 stage failed'}
 $dist=Join-Path $PSScriptRoot 'dist'

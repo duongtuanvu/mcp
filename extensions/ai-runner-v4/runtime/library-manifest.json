@@ -24,6 +24,22 @@
   },
   "capabilities": [
     {
+      "id": "python.bundled",
+      "version": "3.12.7-embed",
+      "required": true,
+      "platforms": ["win32-x64"],
+      "installLocation": "{installRoot}/runtime/bundled/python-win64",
+      "healthCheck": "bundled_embed_python",
+      "license": "PSF"
+    },
+    {
+      "id": "library.functional_smoke",
+      "required": true,
+      "dependencies": ["python.runtime"],
+      "healthCheck": "smoke_runner.py",
+      "license": "N/A"
+    },
+    {
       "id": "python.runtime",
       "version": "3.11+",
       "required": true,
@@ -73,6 +89,21 @@
       "license": "BSD-3-Clause"
     },
     {
+      "id": "lib.numpy",
+      "version": "2.1.3",
+      "required": true,
+      "dependencies": ["python.runtime"],
+      "healthCheck": "import:numpy",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "id": "lib.xlsxwriter",
+      "version": "3.2.0",
+      "required": true,
+      "healthCheck": "import:xlsxwriter",
+      "license": "BSD-2-Clause"
+    },
+    {
       "id": "lib.python-docx",
       "version": "1.1.2",
       "required": true,
@@ -99,6 +130,41 @@
       "required": true,
       "healthCheck": "import:PIL",
       "license": "HPND"
+    },
+    {
+      "id": "lib.pypdf",
+      "version": "5.1.0",
+      "required": true,
+      "healthCheck": "import:pypdf",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "id": "lib.pdfplumber",
+      "version": "0.11.4",
+      "required": true,
+      "healthCheck": "import:pdfplumber",
+      "license": "MIT"
+    },
+    {
+      "id": "lib.reportlab",
+      "version": "4.2.5",
+      "required": true,
+      "healthCheck": "import:reportlab",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "id": "lib.matplotlib",
+      "version": "3.9.2",
+      "required": true,
+      "healthCheck": "import:matplotlib",
+      "license": "PSF"
+    },
+    {
+      "id": "lib.psycopg",
+      "version": "3.2.3",
+      "required": true,
+      "healthCheck": "import:psycopg",
+      "license": "LGPL-3.0"
     },
     {
       "id": "mcp.gateway",

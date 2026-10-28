@@ -19,7 +19,7 @@ Environment: Windows `win32/x64`, Node `v26.5.0`, PowerShell, branch `v4`.
 | PASS | `cd cloud-monitor; npm run test:ai-ui` | Local browser → D1 adapter → signed Agent → Runner → MockCodex → real MCP → browser. `realMcpCalls=1`. |
 | PASS | `cd cloud-monitor; npm run test:ai-staging` | Live HTTPS staging: migration applied, Worker deploy `a4638323-e502-45e3-91da-1bdc134f8c11`, Dashboard login, signed PC Agent, MockCodex, isolated `MCP_GATEWAY_TEST_MODE` Gateway, real `folder_list`, D1 job/events, security/recovery matrix, desktop + mobile viewport. Sample job `1d9a4165-48a3-4034-a5ff-b0449831c3ff`, provision device `793aa92f-4c7b-42a4-ba4d-9f0f21e97576`, monitor device `69361d0c-371f-461f-98c0-2fe0ea3629ba`, `mcpCalls=1`. |
 | PASS | `powershell.exe -File packaging/build-v4.ps1` | V4 ZIP built with SDK/CLI `0.164.0`. |
-| PASS | `powershell.exe -File packaging/test-v4.ps1` | ZIP checksum, mock setup, supervisor smoke. SHA-256: `7423d65a71a0c360a7eed0b024edf49bb1520305fe3ceac4e9a6db5a5b7bdc62`. |
+| PASS | `powershell.exe -File packaging/test-v4.ps1` | ZIP checksum, bundled Python, offline provision, doctor `--check`, supervisor smoke. SHA-256: `283add8d84e726019000e0d6cc80408eb9d0355bd0e4e07d5e6cf8c04be1bd93`. |
 | FAIL | Broad legacy installer suite (eight named files) | 24 pass, 3 fail, 4 skip (unchanged; not V4 package PASS). |
 | NOT_TESTED | Inno Setup EXE, full V2 base setup, Windows login/reboot on clean PC | Inno absent; staging provisioner alignment still pending for full install. |
 | NOT_TESTED | Physical phone on staging URL | Mobile **browser emulation** PASS; **physical-phone E2E NOT_TESTED**. |
@@ -48,7 +48,9 @@ Unchanged from prior delivery; validated on live staging D1/Worker for AI Jobs p
 | PASS | Skill provision into workspace `.agents/skills` + isolated `CODEX_HOME/skills` | `runtime/skill-installer.mjs`, `buildCodexClient()` |
 | PASS | Library smoke (Excel, Word, PDF, PPTX, image, data, git) | `npm run runtime:smoke` with venv at `LINSUMI_V4_LIBRARY_DIR` |
 | NOT_TESTED | Codex model auto-selects skills | `MODEL_SKILL_SELECTION_NOT_TESTED` — PENDING PAID E2E |
-| NOT_TESTED | Fully offline wheelhouse inside V4 ZIP | Setup may download once via `LINSUMI_ALLOW_RUNTIME_INSTALL=1`; jobs must not pip install |
+| PASS | Offline wheelhouse inside V4 ZIP | `build-python-bundle.mjs`, 39 wheels, embed 3.12.7, `virtualenv` fallback; `bootstrap-venv.mjs` offline PASS |
+| PASS | Skill & library stabilization (Steps 1–6) | [SKILL-LIBRARY-STABILIZATION-REPORT.md](SKILL-LIBRARY-STABILIZATION-REPORT.md) |
+| PARTIAL | Dashboard PC capability readiness | Static catalog only; signed per-device doctor API **NOT_IMPLEMENTED** |
 
 Details: [SKILLS-AND-LIBRARIES.md](SKILLS-AND-LIBRARIES.md).
 

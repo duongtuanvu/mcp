@@ -3,7 +3,13 @@ import { spawnSync } from 'node:child_process';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { defaultLinSuMiDataRoot, pythonExe, pythonVenvDir } from '../paths.mjs';
+import {
+  bundledEmbedPython,
+  bundledWheelsDir,
+  defaultLinSuMiDataRoot,
+  pythonExe,
+  pythonVenvDir,
+} from '../paths.mjs';
 
 function run(cmd, args, options = {}) {
   const result = spawnSync(cmd, args, {
@@ -19,28 +25,57 @@ function run(cmd, args, options = {}) {
   return result.stdout;
 }
 
+async function exists(p) {
+  try {
+    await fs.stat(p);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export async function ensurePythonVenv({ dataRoot, allowInstall = false, installRoot = null } = {}) {
   const root = dataRoot || defaultLinSuMiDataRoot(installRoot);
   const venv = pythonVenvDir(root);
   const py = pythonExe(root);
   const req = path.join(path.dirname(fileURLToPath(import.meta.url)), 'requirements.txt');
-
   const readyMarker = path.join(venv, '.linsumi-venv-ready');
-  if (await fs.stat(py).then(() => true).catch(() => false)) {
-    if (await fs.stat(readyMarker).then(() => true).catch(() => false)) {
-      return { venv, python: py, created: false };
-    }
+
+  if ((await exists(py)) && (await exists(readyMarker))) {
+    return { venv, python: py, created: false };
   }
   if (!allowInstall) {
     return { venv, python: py, created: false, missing: true };
   }
 
-  const launcher = process.env.LINSUMI_PYTHON || 'python';
-  run(launcher, ['-m', 'venv', venv]);
-  run(py, ['-m', 'pip', 'install', '--upgrade', 'pip']);
-  run(py, ['-m', 'pip', 'install', '-r', req]);
+  const bundled = installRoot ? bundledEmbedPython(installRoot) : null;
+  const wheels = installRoot ? bundledWheelsDir(installRoot) : null;
+  const launcher =
+    (bundled && (await exists(bundled)) && bundled) ||
+    process.env.LINSUMI_PYTHON ||
+    null;
+
+  if (!launcher) throw new Error('BUNDLED_PYTHON_MISSING');
+
+  if (!(await exists(venv))) {
+    const venvTry = spawnSync(launcher, ['-m', 'venv', venv], { encoding: 'utf8', windowsHide: true });
+    if (venvTry.status !== 0) {
+      if (!wheels || !(await exists(wheels))) throw new Error('VENV_UNAVAILABLE');
+      run(launcher, ['-m', 'pip', 'install', '--no-index', '--find-links', wheels, 'virtualenv']);
+      run(launcher, ['-m', 'virtualenv', venv]);
+    }
+  }
+
+  if (wheels && (await exists(wheels))) {
+    run(py, ['-m', 'pip', 'install', '--no-index', '--find-links', wheels, '-r', req]);
+  } else if (process.env.LINSUMI_ALLOW_ONLINE_PIP === '1') {
+    run(py, ['-m', 'pip', 'install', '-r', req]);
+  } else {
+    throw new Error('OFFLINE_WHEELS_MISSING');
+  }
+
   await fs.writeFile(readyMarker, new Date().toISOString());
-  return { venv, python: py, created: true };
+  return { venv, python: py, created: true, offline: Boolean(wheels) };
 }
 
 if (process.argv[1]?.endsWith('bootstrap-venv.mjs')) {

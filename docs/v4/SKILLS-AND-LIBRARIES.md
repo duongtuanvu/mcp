@@ -47,15 +47,21 @@ Called from `buildCodexClient()` / `provision-all.mjs`. Does **not** modify user
 
 Python pins: `runtime/python/requirements.txt`
 
+Bundled Python (Windows ZIP only): `runtime/bundled/python-win64/` (embed 3.12.7 + offline wheels). Built by `packaging/build-python-bundle.mjs` at package build time; not committed to Git.
+
 Bootstrap (setup time only, requires `LINSUMI_ALLOW_RUNTIME_INSTALL=1`):
 
 ```powershell
-cd extensions/ai-runner-v4
+$env:LINSUMI_MCP_ROOT='D:\path\to\LinSuMi-V4'
 $env:LINSUMI_ALLOW_RUNTIME_INSTALL='1'
-npm run runtime:bootstrap
+node extensions/ai-runner-v4/runtime/python/bootstrap-venv.mjs --install
 ```
 
+Uses offline wheels; falls back to `virtualenv` when embed Python lacks stdlib `venv`. Data root defaults to `{installRoot}/runtime/library-runtime` (overrides dev-only `LINSUMI_V4_LIBRARY_DIR` when install root is set).
+
 Runtime jobs must **not** pip install; offline venv is expected after setup.
+
+Codex runs receive `LINSUMI_PYTHON` and venv `Scripts` on PATH via `runtime/python-env.mjs` only.
 
 ## Doctor & tests
 

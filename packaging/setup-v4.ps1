@@ -41,8 +41,8 @@ try {
   $env:LINSUMI_CODEX_WORKSPACE=Join-Path $Root 'runtime\codex-workspace'
   & $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\provision-all.mjs') $Root
   if($LASTEXITCODE -ne 0){throw 'Skill/library provisioning failed'}
-  & $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\capability-doctor.mjs') --json | Out-Null
-  if($LASTEXITCODE -ne 0){Write-Warning 'Capability doctor reported missing required items (optional components may be absent)'}
+  & $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\capability-doctor.mjs') --check --json | Out-Null
+  if($LASTEXITCODE -ne 0){throw 'Capability doctor failed required checks after provisioning'}
   if(-not $SkipBaseSetup){
     if(-not(Test-Path -LiteralPath (Join-Path $Root 'extensions\secrets\device.json'))){throw 'PC device enrollment missing'}
     & (Join-Path $Root 'extensions\hybrid\install-user-startup.ps1') -Root $Root

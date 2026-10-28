@@ -13,10 +13,22 @@ const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const stage=path.join(root,'packaging','stage');
 const manifest=path.join(root,'packaging','stage-manifest.json');
 const privateDirs=new Set([
-  '.git','node_modules','secrets','runtime','logs','backups','profiles','browser-profile',
-  '.uv-tools','python','cache','bin','__pycache__','test','tests','.wrangler',
-  '.pytest_cache','coverage','__tests__'
+  '.git','node_modules','secrets','logs','backups','profiles','browser-profile',
+  '.uv-tools','cache','bin','__pycache__','test','tests','.wrangler',
+  '.pytest_cache','coverage','__tests__','python-venv','.linsumi-venv-ready'
 ]);
+/** LinSuMi V4 library runtime source (not install-time data under top-level runtime/). */
+const libraryRuntimePrefix='extensions/ai-runner-v4/runtime';
+function isPrivateDirectory(relative,baseName){
+  const rel=relative.replaceAll('\\','/').toLowerCase();
+  const base=baseName.toLowerCase();
+  if(rel===libraryRuntimePrefix||rel.startsWith(libraryRuntimePrefix+'/')){
+    if(['python-venv','__pycache__','.linsumi-venv-ready'].includes(base))return true;
+    return false;
+  }
+  if(base==='runtime'||base==='python')return true;
+  return privateDirs.has(base);
+}
 const privateExact=new Set([
   '.env','settings.json','databases.json','device-info.json','activation-code.txt','device.json',
   'tunnel.pid.json','gateway-token','gateway-port.json','clients.json','oauth-config.json','oauth-clients.json','oauth-refresh.json'
@@ -44,7 +56,7 @@ async function copy(from,to,relative){
   if(stat.isSymbolicLink())throw Error('Symlink forbidden in public setup source: '+relative);
   const base=path.basename(from);
   if(stat.isDirectory()){
-    if(privateDirs.has(base.toLowerCase()))return;
+    if(isPrivateDirectory(relative,base))return;
     await fs.mkdir(to,{recursive:true});
     for(const item of await fs.readdir(from))await copy(path.join(from,item),path.join(to,item),path.join(relative,item));
   }else if(stat.isFile()&&!denyFile(base)){
@@ -70,7 +82,11 @@ for(const name of roots){
 }
 for(const entry of copied){
   const parts=entry.file.split('/');
-  if(parts.some(x=>privateDirs.has(x.toLowerCase())||denyFile(x)))
+  if(parts.some((x,i)=>{
+    const partial=parts.slice(0,i+1).join('/');
+    if(isPrivateDirectory(partial,x))return true;
+    return denyFile(x);
+  }))
     throw Error('Private file leaked into stage: '+entry.file);
 }
 if(copied.length<30)throw Error('Stage suspiciously small: '+copied.length+' files');

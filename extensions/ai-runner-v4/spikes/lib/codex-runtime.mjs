@@ -8,7 +8,8 @@ import { resolveLinsumiRoot } from './paths.mjs';
 import { resolveAllowlist } from './tool-profiles.mjs';
 import { startMcpToolFilterProxy } from './mcp-tool-filter-proxy.mjs';
 import { provisionLinSuMiSkills } from '../../runtime/skill-installer.mjs';
-import { defaultLinSuMiDataRoot } from '../../runtime/paths.mjs';
+import { defaultLinSuMiDataRoot, resolveInstallRoot } from '../../runtime/paths.mjs';
+import { buildLinSuMiPythonEnv } from '../../runtime/python-env.mjs';
 
 export const MCP_BEARER_ENV = 'LINSUMI_MCP_GATEWAY_BEARER';
 /** Default Phase 0 model (GPT-5.6 Terra — balanced cost/intelligence). Override via CODEX_MODEL. */
@@ -47,13 +48,15 @@ export async function buildCodexClient(options = {}) {
   if (!gatewayToken) throw new Error('GATEWAY_TOKEN_UNAVAILABLE');
   const codexHome = options.codexHome ?? DEFAULT_CODEX_HOME;
   const workspace = options.workspace ?? DEFAULT_WORKSPACE;
+  const installRoot = options.installRoot ?? resolveLinsumiRoot();
   await ensurePocLayout({ codexHome, workspace });
   if (options.provisionSkills !== false) {
     await provisionLinSuMiSkills({
       workspace,
       codexHome,
-      dataRoot: options.dataRoot ?? defaultLinSuMiDataRoot(options.installRoot ?? null),
+      dataRoot: options.dataRoot ?? defaultLinSuMiDataRoot(installRoot),
       force: Boolean(options.forceSkills),
+      installRoot,
     });
   }
 
@@ -80,12 +83,7 @@ export async function buildCodexClient(options = {}) {
   const mcpBearer = filterProxy ? filterProxy.clientToken : gatewayToken;
 
   const env = {
-    SystemRoot: process.env.SystemRoot || 'C:\\Windows',
-    SystemDrive: process.env.SystemDrive || 'C:',
-    TEMP: process.env.TEMP || path.join(codexHome, 'tmp'),
-    TMP: process.env.TMP || path.join(codexHome, 'tmp'),
-    PATH: process.env.PATH || '',
-    CODEX_HOME: codexHome,
+    ...buildLinSuMiPythonEnv({ installRoot, codexHome, baseEnv: process.env }),
     [MCP_BEARER_ENV]: mcpBearer,
   };
   await fsp.mkdir(env.TEMP, { recursive: true });

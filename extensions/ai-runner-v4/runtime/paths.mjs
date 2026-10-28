@@ -7,8 +7,9 @@ export function resolveRunnerRoot(from = runnerRoot) {
   return from;
 }
 
-export function resolvePackRoot(root = runnerRoot) {
-  return path.join(root, 'skill-packs');
+export function resolvePackRoot(installRoot = null) {
+  if (installRoot) return path.join(path.resolve(installRoot), 'extensions', 'ai-runner-v4', 'skill-packs');
+  return path.join(runnerRoot, 'skill-packs');
 }
 
 export function resolveRuntimeRoot(root = runnerRoot) {
@@ -16,9 +17,26 @@ export function resolveRuntimeRoot(root = runnerRoot) {
 }
 
 export function defaultLinSuMiDataRoot(linsumiInstallRoot) {
+  if (linsumiInstallRoot) {
+    return path.join(path.resolve(linsumiInstallRoot), 'runtime', 'library-runtime');
+  }
   if (process.env.LINSUMI_V4_LIBRARY_DIR) return path.resolve(process.env.LINSUMI_V4_LIBRARY_DIR);
-  if (linsumiInstallRoot) return path.join(path.resolve(linsumiInstallRoot), 'runtime', 'library-runtime');
   return path.join('C:', 'LinSuMi-Test', 'library-runtime-v4');
+}
+
+export function bundledPythonRoot(installRoot) {
+  if (!installRoot) return null;
+  return path.join(path.resolve(installRoot), 'runtime', 'bundled', 'python-win64');
+}
+
+export function bundledEmbedPython(installRoot) {
+  const root = bundledPythonRoot(installRoot);
+  return root ? path.join(root, 'embed', 'python.exe') : null;
+}
+
+export function bundledWheelsDir(installRoot) {
+  const root = bundledPythonRoot(installRoot);
+  return root ? path.join(root, 'wheels') : null;
 }
 
 export function pythonVenvDir(dataRoot) {
@@ -31,4 +49,8 @@ export function pythonExe(dataRoot) {
 
 export function skillInstallManifestPath(dataRoot) {
   return path.join(dataRoot, 'skills-install.json');
+}
+
+export function resolveInstallRoot() {
+  return process.env.LINSUMI_MCP_ROOT ? path.resolve(process.env.LINSUMI_MCP_ROOT) : null;
 }

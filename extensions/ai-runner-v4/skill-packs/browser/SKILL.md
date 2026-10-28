@@ -1,29 +1,37 @@
 ---
 name: browser
-description: Automate browser via MCP V2 browser tools/CDP with disposable profiles — never personal Chrome profile.
+description: Automate browser via MCP V2 browser tools/CDP. Default to disposable profiles; personal Chrome only with explicit user consent and valid CDP consent flow.
 ---
 
 # LinSuMi skill: browser
 
 ## When to use
-Use when the user task clearly involves browser workflows and MCP/File/Terminal tools are available.
+- Navigation, form fill, scraping (allowed sites), testing web apps, screenshots for verification.
+- Use MCP V2 `browser__*` tools — do not reimplement desktop automation outside MCP.
 
-## Inputs and outputs
-- **Inputs:** user goal, file paths inside workspace or allowed roots, constraints (preserve formulas, read-only DB, etc.).
-- **Outputs:** modified files, summaries, counts, verification notes, and explicit UNKNOWN when a feature is unsupported.
+## Profile policy
+- **Default:** ephemeral / disposable browser profile (no saved passwords from user daily browser).
+- **Personal Chrome profile:** allowed **only when** the user explicitly requests it **and** MCP/CDP consent UI has been accepted on that PC. Never bypass consent prompts or copy profile paths from docs/examples without user approval.
+- Do not exfiltrate cookies, storage, or credentials into logs or cloud job payloads.
 
 ## Workflow
-1. Confirm scope, paths and whether the task is read-only or mutating.
-2. Choose tools: browser__* MCP, CDP helpers; consent flows intact.
-3. Execute minimal changes; prefer small diffs and snapshots before/after.
-4. Tab URL/title, snapshot before click; no credential exfiltration.
-5. Report limitations encountered.
+1. Confirm target URLs, read-only vs interactive, and profile mode (disposable vs personal).
+2. `browser__Tabs` / open / focus; `browser__Observe` snapshot before clicks.
+3. Prefer accessibility snapshot over blind coordinates; use CDP only when dedicated tools insufficient.
+4. Stop on login walls, CAPTCHA, or passkey — ask user to take over.
+5. Verify outcome via URL/title/DOM snapshot; attach redacted evidence paths in workspace when needed.
+
+## Tool selection
+- MCP V2 browser namespace for all actions.
+- File/Terminal only for saving artifacts (HTML, HAR exports) under workspace.
 
 ## User confirmation
-Ask before: overwriting originals, write SQL, GUI actions on unrelated apps, enabling COM Excel, or using paid vision model.
+Ask before: personal profile attach, submitting payments, posting content, or downloading executables.
 
 ## Errors and limits
-User must approve debugging attachment; iframes may be inaccessible.
+- Iframes may be invisible to snapshot tools.
+- CDP attachment requires live consent; if denied, report `MISSING` consent — do not retry aggressively.
 
 ## References
-LinSuMi library manifest and `npm run capabilities:doctor` on the PC.
+- Capability `mcp.desktop_browser` (optional; GUI session required)
+- Doctor: `capability-doctor.mjs --check --json`

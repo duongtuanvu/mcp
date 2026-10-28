@@ -89,6 +89,8 @@ Stabilization: `bf91366`, `bbfb4e0`, `e494e1e` on Windows x64 / Node v26.5.0. **
 - [x] S4 Staging D1 migration (`migration-ai-jobs.sql`), live Worker deploy, signed device + Windows PC Agent + MockCodex MCP E2E (**PASS** 2026-10-28). Physical phone **NOT_TESTED**.
 - [ ] S5 Real Codex `gpt-5.6-terra` E2E (**NOT_TESTED**, needs explicit paid API approval and budget).
 - [ ] S6 Clean Windows full base installer, login/reboot, upgrade/rollback and Inno EXE (**NOT_TESTED/BLOCKED**).
+- [x] S7 Skill/library stabilization: V4 ZIP includes runtime source + bundled Python; offline bootstrap; doctor fail-closed; extracted ZIP E2E (**PASS** — [SKILL-LIBRARY-STABILIZATION-REPORT.md](SKILL-LIBRARY-STABILIZATION-REPORT.md)).
+- [ ] S7b Dashboard shows live capability state for selected PC (**NOT_IMPLEMENTED** — static catalog only).
 
 ## Evidence rule
 

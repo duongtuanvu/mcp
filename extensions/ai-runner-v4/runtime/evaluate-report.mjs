@@ -1,0 +1,31 @@
+import path from 'node:path';
+import { spawnSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
+import { pythonExe, resolveRunnerRoot } from './paths.mjs';
+
+export function evaluateDoctorReport(report, manifest) {
+  const requiredIds = new Set(manifest.capabilities.filter((c) => c.required).map((c) => c.id));
+  const seen = new Set(report.capabilities.map((c) => c.id));
+  for (const id of requiredIds) {
+    if (!seen.has(id)) {
+      report.capabilities.push({ id, status: 'MISSING', detail: 'not evaluated' });
+    }
+  }
+  const requiredMissing = [];
+  const requiredDegraded = [];
+  for (const cap of report.capabilities) {
+    if (!requiredIds.has(cap.id)) continue;
+    if (cap.status === 'MISSING' || cap.status === 'UNSUPPORTED') requiredMissing.push(cap.id);
+    if (cap.status === 'DEGRADED') requiredDegraded.push(cap.id);
+  }
+  const skillsInvalid = (report.skills || []).filter((s) => !s.ok).map((s) => s.id);
+  const ok = requiredMissing.length === 0 && skillsInvalid.length === 0;
+  return { ok, requiredMissing, requiredDegraded, skillsInvalid };
+}
+
+export function runLibrarySmokeSync(dataRoot) {
+  const py = pythonExe(dataRoot);
+  const runnerRoot = resolveRunnerRoot();
+  const script = path.join(runnerRoot, 'runtime', 'python', 'smoke_runner.py');
+  return spawnSync(py, [script], { encoding: 'utf8', windowsHide: true, cwd: runnerRoot });
+}

@@ -4,14 +4,14 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runDependencyChecks } from './dependency-check.mjs';
 import { validateAllPacks } from './skill-validator.mjs';
-import { provisionLinSuMiSkills } from './skill-installer.mjs';
+import { provisionLinSuMiSkills, listInstalledSkillPaths } from './skill-installer.mjs';
 import { ensurePythonVenv } from './python/bootstrap-venv.mjs';
-import { defaultLinSuMiDataRoot, resolveRunnerRoot } from './paths.mjs';
+import { defaultLinSuMiDataRoot, resolveRunnerRoot, resolvePackRoot } from './paths.mjs';
 import { DEFAULT_CODEX_HOME, DEFAULT_WORKSPACE } from '../spikes/lib/paths.mjs';
+import { evaluateDoctorReport, runLibrarySmokeSync } from './evaluate-report.mjs';
 
 async function loadManifest() {
-  const file = path.join(resolveRunnerRoot(), 'runtime', 'library-manifest.json');
-  return JSON.parse(await fs.readFile(file, 'utf8'));
+  return JSON.parse(await fs.readFile(path.join(resolveRunnerRoot(), 'runtime', 'library-manifest.json'), 'utf8'));
 }
 
 export async function runCapabilityDoctor(options = {}) {
@@ -19,17 +19,38 @@ export async function runCapabilityDoctor(options = {}) {
   const dataRoot = options.dataRoot || defaultLinSuMiDataRoot(installRoot);
   const workspace = options.workspace || process.env.LINSUMI_CODEX_WORKSPACE || DEFAULT_WORKSPACE;
   const codexHome = options.codexHome || process.env.LINSUMI_CODEX_HOME || DEFAULT_CODEX_HOME;
-  const allowInstall = options.allowInstall || process.env.LINSUMI_ALLOW_RUNTIME_INSTALL === '1';
+  const allowInstall = Boolean(options.allowInstall || process.env.LINSUMI_ALLOW_RUNTIME_INSTALL === '1');
+  const checkOnly = Boolean(options.checkOnly);
+  const manifest = await loadManifest();
 
-  if (options.provisionSkills !== false) {
-    await provisionLinSuMiSkills({ workspace, codexHome, dataRoot, force: options.forceSkills });
+  if (!checkOnly && options.provisionSkills !== false) {
+    await provisionLinSuMiSkills({
+      packRoot: resolvePackRoot(installRoot),
+      workspace,
+      codexHome,
+      dataRoot,
+      force: Boolean(options.forceSkills),
+      installRoot,
+    });
   }
-  const venv = await ensurePythonVenv({ dataRoot, allowInstall: allowInstall || options.allowInstall, installRoot });
-  if (venv.missing) {
-    // recorded via dependency checks
+  if (!checkOnly && allowInstall) {
+    await ensurePythonVenv({ dataRoot, allowInstall: true, installRoot });
   }
 
-  const skillValidation = await validateAllPacks();
+  const skillValidation = await validateAllPacks(resolvePackRoot(installRoot));
+  const installedPaths = await listInstalledSkillPaths(workspace, codexHome);
+  const expectedSkills = skillValidation.filter((s) => s.ok).length;
+  const provisionedCount = new Set(installedPaths.map((p) => path.basename(path.dirname(p)))).size;
+
+  let librarySmoke = { status: 'NOT_TESTED', detail: 'venv missing' };
+  const venv = await ensurePythonVenv({ dataRoot, allowInstall: false, installRoot });
+  if (!venv.missing) {
+    const smoke = runLibrarySmokeSync(dataRoot);
+    librarySmoke = smoke.status === 0
+      ? { status: 'READY', detail: 'library-smoke pass' }
+      : { status: 'MISSING', detail: (smoke.stderr || smoke.stdout || '').slice(0, 200) };
+  }
+
   const checks = await runDependencyChecks({
     installRoot,
     workspace,
@@ -37,10 +58,13 @@ export async function runCapabilityDoctor(options = {}) {
     dataRoot,
     gatewayPort: options.gatewayPort,
     gatewayToken: options.gatewayToken,
+    librarySmoke,
+    provisionedSkills: provisionedCount,
+    expectedSkills,
   });
 
-  const manifest = await loadManifest();
   const report = {
+    ok: false,
     generatedAt: new Date().toISOString(),
     installRoot,
     dataRoot,
@@ -50,25 +74,38 @@ export async function runCapabilityDoctor(options = {}) {
     skills: skillValidation,
     capabilities: checks,
     modelSkillSelection: 'NOT_TESTED',
+    versions: { codexSdk: '0.164.0' },
   };
+  const summary = evaluateDoctorReport(report, manifest);
+  report.ok = summary.ok;
+  report.requiredMissing = summary.requiredMissing;
+  report.requiredDegraded = summary.requiredDegraded;
+  report.skillsInvalid = summary.skillsInvalid;
   return report;
 }
 
 async function main() {
   const listOnly = process.argv.includes('--list');
   const json = process.argv.includes('--json') || listOnly;
-  const manifest = await loadManifest();
+  const checkOnly = process.argv.includes('--check');
   if (listOnly) {
+    const manifest = await loadManifest();
     console.log(JSON.stringify(manifest.capabilities.map((c) => c.id), null, 2));
     return;
   }
-  const report = await runCapabilityDoctor({ provisionSkills: true });
+  const installRoot = process.env.LINSUMI_MCP_ROOT ? path.resolve(process.env.LINSUMI_MCP_ROOT) : null;
+  const report = await runCapabilityDoctor({
+    checkOnly,
+    provisionSkills: !checkOnly,
+    installRoot,
+    workspace: process.env.LINSUMI_CODEX_WORKSPACE,
+    codexHome: process.env.LINSUMI_CODEX_HOME,
+  });
   if (json) console.log(JSON.stringify(report, null, 2));
   else {
     for (const c of report.capabilities) console.log(`${c.status.padEnd(12)} ${c.id}  ${c.detail || ''}`);
-    const bad = report.capabilities.filter((c) => c.status === 'MISSING' && manifest.capabilities.find((m) => m.id === c.id)?.required);
-    if (bad.length) process.exitCode = 1;
   }
+  if (!report.ok) process.exitCode = 1;
 }
 
 if (process.argv[1] && path.resolve(process.argv[1]) === path.resolve(fileURLToPath(import.meta.url))) {

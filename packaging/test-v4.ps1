@@ -11,10 +11,27 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip=[IO.Compression.ZipFile]::OpenRead($Package)
 try{
   $names=@($zip.Entries|ForEach-Object {$_.FullName.Replace('\','/')})
-  foreach($name in @('extensions/ai-runner-v4/client/pc-agent.mjs','extensions/ai-runner-v4/skill-packs/excel/SKILL.md','extensions/ai-runner-v4/runtime/library-manifest.json','extensions/ai-runner-v4/node_modules/@openai/codex-sdk/dist/index.js','extensions/ai-runner-v4/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe','extensions/hybrid/v4-pc-agent.mjs','extensions/hybrid/gui-agent.mjs','mcp-gateway/server.mjs','mcp-aggregator/server.mjs','packaging/setup-v4.ps1','packaging/uninstall-v4.ps1')){
-    if($names -notcontains $name){throw "Missing package component: $name"}
+  $required=@(
+    'extensions/ai-runner-v4/client/pc-agent.mjs','extensions/ai-runner-v4/client/pc-agent-core.mjs',
+    'extensions/ai-runner-v4/runtime/library-manifest.json','extensions/ai-runner-v4/runtime/capability-doctor.mjs',
+    'extensions/ai-runner-v4/runtime/skill-installer.mjs','extensions/ai-runner-v4/runtime/python/requirements.txt',
+    'extensions/ai-runner-v4/runtime/python/bootstrap-venv.mjs','extensions/ai-runner-v4/runtime/library-smoke.mjs',
+    'runtime/bundled/python-win64/wheels.lock.json','runtime/bundled/python-win64/embed/python.exe',
+    'extensions/ai-runner-v4/node_modules/@openai/codex-sdk/dist/index.js',
+    'extensions/ai-runner-v4/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe',
+    'extensions/hybrid/v4-pc-agent.mjs','extensions/hybrid/gui-agent.mjs',
+    'mcp-gateway/server.mjs','mcp-aggregator/server.mjs','packaging/setup-v4.ps1','packaging/uninstall-v4.ps1'
+  )
+  foreach($skill in @('excel','word','pdf','powerpoint','image','data-analysis','coding','database','desktop','browser')){
+    $required+=("extensions/ai-runner-v4/skill-packs/$skill/SKILL.md")
   }
-  if(@($names|Where-Object {$_ -match '(^|/)(secrets|runtime|logs|profiles|browser-profile|\.env)(/|$)' -or $_ -match '(^|/)(device\.json|gateway-token|\.env)$'}).Count){throw 'Package contains a private path'}
+  foreach($name in $required){if($names -notcontains $name){throw "Missing package component: $name"}}
+  $private=$names|Where-Object {
+    $_ -match '(^|/)(secrets|logs|profiles|browser-profile|\.env)(/|$)' -or $_ -match '(^|/)(device\.json|gateway-token|\.env)$' -or (
+      $_ -match '(^|/)runtime(/|$)' -and $_ -notmatch '^extensions/ai-runner-v4/runtime/' -and $_ -notmatch '^runtime/bundled/'
+    )
+  }
+  if(@($private).Count){throw ('Package contains a private path: '+($private|Select-Object -First 3)-join ', ')}
 }finally{$zip.Dispose()}
 $parent=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'v4-acceptance'))
 $target=[IO.Path]::GetFullPath((Join-Path $parent ([Guid]::NewGuid().ToString('N'))))
@@ -24,6 +41,14 @@ Expand-Archive -LiteralPath $Package -DestinationPath $target
 $env:LINSUMI_V4_STATE_DIR=Join-Path $target 'runtime\v4-agent\state'
 & powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target 'packaging\setup-v4.ps1') -MonitorUrl https://staging.example.invalid -SkipBaseSetup -Mock
 if($LASTEXITCODE -ne 0){throw 'Extracted V4 setup failed'}
+$nodeT=Join-Path $target 'runtime\node\node.exe'
+if(-not(Test-Path -LiteralPath $nodeT)){$nodeT=(Get-Command node.exe -ErrorAction Stop).Source}
+$env:LINSUMI_MCP_ROOT=$target
+$env:LINSUMI_CODEX_HOME=Join-Path $target 'runtime\codex-home'
+$env:LINSUMI_CODEX_WORKSPACE=Join-Path $target 'runtime\codex-workspace'
+$doctorJson=& $nodeT (Join-Path $target 'extensions\ai-runner-v4\runtime\capability-doctor.mjs') --check --json | ConvertFrom-Json
+if(-not $doctorJson.ok){throw ('Doctor failed after setup: '+($doctorJson.requiredMissing -join ', '))}
+if($doctorJson.requiredMissing.Count -gt 0){throw 'Doctor reported requiredMissing'}
 $cli=Join-Path $target 'extensions\ai-runner-v4\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex.exe'
 $version=& $cli --version
 if($LASTEXITCODE -ne 0 -or $version -ne 'codex-cli 0.164.0'){throw 'Bundled Codex CLI failed'}

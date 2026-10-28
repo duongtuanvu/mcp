@@ -23,9 +23,33 @@ for (const name of ['codex-sdk', 'codex', 'codex-win32-x64']) {
 }
 const binary = path.join(target, 'codex-win32-x64', 'vendor', 'x86_64-pc-windows-msvc', 'bin', 'codex.exe');
 if (!(await fs.stat(binary)).isFile()) throw new Error('CODEX_BINARY_MISSING');
+const pyBundle = path.join(packaging, 'artifacts', 'python-win64');
+const pyTarget = path.join(stage, 'runtime', 'bundled', 'python-win64');
+try {
+  await fs.access(path.join(pyBundle, 'wheels.lock.json'));
+  await fs.mkdir(path.dirname(pyTarget), { recursive: true });
+  await fs.cp(pyBundle, pyTarget, { recursive: true });
+} catch {
+  throw new Error('PYTHON_BUNDLE_MISSING: run build-python-bundle.mjs before stage-v4');
+}
 await fs.mkdir(path.join(stage, 'packaging'), { recursive: true });
 for (const name of ['setup-v4.ps1', 'uninstall-v4.ps1', 'README-V4.md']) await fs.copyFile(path.join(packaging, name), path.join(stage, 'packaging', name));
-for (const relative of ['extensions/ai-runner-v4/client/pc-agent.mjs', 'extensions/ai-runner-v4/client/pc-agent-core.mjs', 'extensions/ai-runner-v4/skill-packs/excel/SKILL.md', 'extensions/ai-runner-v4/runtime/library-manifest.json', 'extensions/hybrid/v4-pc-agent.mjs', 'extensions/hybrid/gui-agent.mjs', 'mcp-aggregator/server.mjs', 'mcp-gateway/server.mjs']) {
+const required = [
+  'extensions/ai-runner-v4/client/pc-agent.mjs',
+  'extensions/ai-runner-v4/client/pc-agent-core.mjs',
+  'extensions/ai-runner-v4/runtime/library-manifest.json',
+  'extensions/ai-runner-v4/runtime/capability-doctor.mjs',
+  'extensions/ai-runner-v4/runtime/skill-installer.mjs',
+  'extensions/ai-runner-v4/runtime/python/bootstrap-venv.mjs',
+  'extensions/hybrid/v4-pc-agent.mjs',
+  'extensions/hybrid/gui-agent.mjs',
+  'mcp-aggregator/server.mjs',
+  'mcp-gateway/server.mjs',
+];
+for (const skill of ['excel', 'word', 'pdf', 'powerpoint', 'image', 'data-analysis', 'coding', 'database', 'desktop', 'browser']) {
+  required.push(`extensions/ai-runner-v4/skill-packs/${skill}/SKILL.md`);
+}
+for (const relative of required) {
   await fs.access(path.join(stage, relative));
 }
 console.log(JSON.stringify({ stage, codexSdk: '0.164.0', codexCli: '0.164.0', bundledBinary: true }));

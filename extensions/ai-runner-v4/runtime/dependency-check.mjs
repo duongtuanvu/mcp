@@ -17,11 +17,48 @@ export async function checkPythonImport(pythonPath, moduleName) {
   return r.status === 0 ? { status: 'READY', detail: r.stdout.trim() } : { status: 'MISSING', detail: r.stderr?.trim() || 'import failed' };
 }
 
+const REQUIRED_IMPORTS = [
+  ['lib.openpyxl', 'openpyxl'],
+  ['lib.pandas', 'pandas'],
+  ['lib.numpy', 'numpy'],
+  ['lib.xlsxwriter', 'xlsxwriter'],
+  ['lib.python-docx', 'docx'],
+  ['lib.python-pptx', 'pptx'],
+  ['lib.pymupdf', 'fitz'],
+  ['lib.pypdf', 'pypdf'],
+  ['lib.pdfplumber', 'pdfplumber'],
+  ['lib.reportlab', 'reportlab'],
+  ['lib.pillow', 'PIL'],
+  ['lib.matplotlib', 'matplotlib'],
+  ['lib.psycopg', 'psycopg'],
+];
+
 export async function runDependencyChecks(ctx) {
-  const { installRoot, workspace, codexHome, dataRoot, gatewayPort, gatewayToken } = ctx;
+  const {
+    installRoot,
+    workspace,
+    codexHome,
+    dataRoot,
+    gatewayPort,
+    librarySmoke,
+    provisionedSkills = 0,
+    expectedSkills = 10,
+  } = ctx;
   const checks = [];
-  const py = pythonExe(dataRoot || defaultLinSuMiDataRoot(installRoot));
+  const data = dataRoot || defaultLinSuMiDataRoot(installRoot);
+  const py = pythonExe(data);
   const pyExists = await fs.stat(py).then(() => true).catch(() => false);
+
+  let bundledOk = false;
+  if (installRoot) {
+    const embed = path.join(path.resolve(installRoot), 'runtime', 'bundled', 'python-win64', 'embed', 'python.exe');
+    bundledOk = await fs.stat(embed).then(() => true).catch(() => false);
+    checks.push({
+      id: 'python.bundled',
+      status: bundledOk ? 'READY' : 'MISSING',
+      detail: bundledOk ? embed : 'runtime/bundled/python-win64 missing from install',
+    });
+  }
 
   checks.push({
     id: 'python.runtime',
@@ -36,31 +73,45 @@ export async function runDependencyChecks(ctx) {
   checks.push({ id: 'git.cli', status: git.ok ? 'READY' : 'MISSING', detail: git.out || git.error });
 
   if (pyExists) {
-    for (const [id, mod] of [
-      ['lib.openpyxl', 'openpyxl'],
-      ['lib.pandas', 'pandas'],
-      ['lib.python-docx', 'docx'],
-      ['lib.python-pptx', 'pptx'],
-      ['lib.pymupdf', 'fitz'],
-      ['lib.pillow', 'PIL'],
-    ]) {
+    for (const [id, mod] of REQUIRED_IMPORTS) {
       const r = await checkPythonImport(py, mod);
       checks.push({ id, ...r });
     }
-    checks.push(await checkPythonImport(py, 'cv2').then((r) => ({ id: 'media.opencv', ...r })).catch(() => ({ id: 'media.opencv', status: 'MISSING' })));
+    const cv2 = await checkPythonImport(py, 'cv2');
+    checks.push({ id: 'media.opencv', ...cv2 });
+    if (librarySmoke) {
+      checks.push({
+        id: 'library.functional_smoke',
+        status: librarySmoke.status,
+        detail: librarySmoke.detail || '',
+      });
+    }
+  } else {
+    for (const [id] of REQUIRED_IMPORTS) {
+      checks.push({ id, status: 'MISSING', detail: 'venv python missing' });
+    }
+    checks.push({
+      id: 'library.functional_smoke',
+      status: librarySmoke?.status || 'MISSING',
+      detail: librarySmoke?.detail || 'venv missing',
+    });
   }
 
   if (workspace && codexHome) {
     const paths = await listInstalledSkillPaths(workspace, codexHome);
+    const uniqueSkills = new Set(paths.map((p) => path.basename(path.dirname(p))));
+    const skillCount = uniqueSkills.size;
+    const packsOk = skillCount >= expectedSkills && provisionedSkills >= expectedSkills;
     checks.push({
       id: 'skill.packs.linsumi',
-      status: paths.length >= 10 ? 'READY' : paths.length ? 'DEGRADED' : 'MISSING',
-      detail: `${paths.length} SKILL.md paths`,
+      status: packsOk ? 'READY' : skillCount ? 'DEGRADED' : 'MISSING',
+      detail: `${skillCount} unique skills, ${paths.length} paths (expected ${expectedSkills})`,
     });
+    const agentsOk = paths.filter((p) => p.includes('.agents')).length >= expectedSkills;
     checks.push({
       id: 'codex.skill_discovery',
-      status: paths.some((p) => p.includes('.agents')) ? 'READY' : 'DEGRADED',
-      detail: 'workspace .agents/skills provisioned; MODEL_SKILL_SELECTION_NOT_TESTED',
+      status: agentsOk ? 'READY' : paths.length ? 'DEGRADED' : 'MISSING',
+      detail: 'filesystem paths only; MODEL_SKILL_SELECTION_NOT_TESTED',
     });
   }
 
