@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { randomUUID, generateKeyPairSync } from 'node:crypto';
 import { AiConnectionHub } from '../src/ai-connection-hub.mjs';
 import { CloudJobTransport } from '../../extensions/ai-runner-v4/client/cloud-transport.mjs';
 
@@ -50,7 +50,7 @@ test('viewer cannot impersonate the signed agent ACK',async()=>{
   f.sockets.agent.push(f.agent);
   f.agent.send=()=>{}; // no agent ACK yet
   const pending=dispatch(f.hub,jobId);
-  await Promise.resolve();
+  await new Promise(resolve=>setTimeout(resolve,0));
   await f.hub.webSocketMessage(f.viewer,JSON.stringify({type:'job.ack',jobId}));
   assert.equal(f.hub.pending.has(jobId),true);
   f.sockets.agent.pop();
@@ -77,7 +77,8 @@ test('CloudJobTransport uses signed WS ticket and never polls /claim while idle'
   }
   globalThis.WebSocket=FakeSocket;
   t.after(()=>{globalThis.WebSocket=original;});
-  const transport=new CloudJobTransport({monitorBaseUrl:'https://staging.example.test',identity:{deviceId:randomUUID(),privateKeyPem:'not-used'}});
+  const keypair=generateKeyPairSync('ec',{namedCurve:'prime256v1'});
+  const transport=new CloudJobTransport({monitorBaseUrl:'https://staging.example.test',identity:{deviceId:randomUUID(),privateKeyPem:keypair.privateKey.export({format:'pem',type:'pkcs8'})}});
   transport.ensureSession=async()=>{transport.sessionToken='session';};
   transport.post=async(path)=>{seen.push(path);return {ticket:'f'.repeat(64)};};
   const called=[];
