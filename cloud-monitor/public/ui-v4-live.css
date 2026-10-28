@@ -1,0 +1,59 @@
+/* Live bindings only — keep original Liquid Glass layout and iPhone SE responsive rules intact. */
+[hidden],#linsumi-app[hidden],#auth-screen[hidden],.auth-result[hidden]{display:none!important}
+.auth-screen{display:flex;position:relative;min-height:100dvh;height:100dvh;overflow-y:auto;align-items:center;justify-content:center;background:radial-gradient(ellipse 40% 40% at 10% 0%,#d7e6ff83,transparent),radial-gradient(ellipse 40% 40% at 90% 100%,#e0e3ff8c,transparent)}
+.auth-screen .login-shell{height:auto;min-height:min(100dvh,740px);width:100%;max-width:480px;align-items:center;justify-content:center;padding:30px 20px 45px;overflow:visible}
+.auth-screen .login-brand{margin-bottom:23px}
+.auth-screen .login-panel{width:min(100%,400px);max-width:400px;padding:27px 25px}
+.auth-screen .login-note{margin:19px 0 8px}
+.auth-screen .auth-extra{width:100%;max-width:400px;font-size:12px;margin:5px 0;color:var(--muted)}
+.auth-screen .auth-extra summary{cursor:pointer;text-align:center;color:var(--blue);padding:10px}
+.auth-extra-form,.live-form{display:grid;gap:11px;padding:12px 0 5px}
+.auth-extra-form label,.live-form label{display:grid;gap:5px;color:var(--muted);font-size:12px}
+.auth-extra-form input,.live-form input,.live-form select{min-width:0;width:100%;height:42px;border:1px solid var(--outline);background:var(--card);color:var(--ink);border-radius:11px;padding:8px 11px;font-size:13px}
+.auth-extra-form button,.live-form button,.live-action{border:1px solid #6f9efc50;background:var(--blue-soft);color:var(--blue);padding:10px 13px;border-radius:11px;font-size:12px;font-weight:650}
+.auth-message{max-width:400px;margin:6px auto;text-align:center;color:#bd4b5e;font-size:12px;line-height:1.5}
+.auth-fallback-link{color:var(--blue);font-weight:700}
+.auth-result{width:100%;max-width:400px;background:var(--card);border:1px solid var(--outline);padding:12px;border-radius:14px}
+.auth-result pre{white-space:pre-wrap;overflow-wrap:anywhere;user-select:text;font-size:12px;line-height:1.6}
+.auth-result button{border-radius:10px;padding:10px;background:var(--blue);color:white}
+#live-screen-frame{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:#132039;z-index:2}
+#live-screen-frame[hidden]{display:none}
+#desktop-card .pc-dropdown-container{z-index:8}
+#desktop-card .fullscreen-control{z-index:7}
+#desktop-card .offline-mask{z-index:4}
+#desktop-card .screen-state-label{position:absolute;z-index:4;top:50%;left:50%;transform:translate(-50%,-50%);max-width:80%;text-align:center;padding:9px 13px;border-radius:11px;background:#142e5cbd;color:#fff;backdrop-filter:blur(12px);font-size:11px;white-space:normal}
+#desktop-card .screen-state-label:empty{display:none}
+#desktop-card .screen-play-button{position:absolute;z-index:6;top:calc(50% + 35px);left:50%;transform:translate(-50%,-50%);height:38px;width:46px;border:1px solid #ffffff88;background:#3b73c2c2;backdrop-filter:blur(10px);border-radius:13px;color:white;font-size:19px;box-shadow:0 7px 26px #14274a55}
+#desktop-card:has(#offline-mask:not([hidden])) .screen-play-button{opacity:.5}
+#page-desktop .timeline-line{min-height:44px}
+#page-desktop .timeline-line .activity-text{overflow-wrap:anywhere}
+#page-desktop .timeline-line>.icon{width:13px;height:13px;stroke:var(--green)}
+#page-chat .messages .chat-row .message-bubble{white-space:pre-wrap;overflow-wrap:anywhere}
+#page-chat .conversation-tab{min-height:35px}
+#page-chat .composer button:disabled{opacity:.5;cursor:wait}
+.chat-live-state{position:fixed;z-index:20;top:12px;left:50%;transform:translateX(-50%);max-width:min(340px,calc(100vw - 30px));padding:9px 15px;color:#fff;background:#244b93e8;backdrop-filter:blur(14px);border:1px solid #ffffff55;border-radius:14px;font-size:11px;box-shadow:0 8px 20px #243f722e;text-align:center;cursor:pointer}
+.job-actions-dialog{position:fixed;top:auto;bottom:calc(70px + env(safe-area-inset-bottom,0px));left:50%;transform:translateX(-50%);width:min(560px,calc(100vw - 24px));max-height:68dvh;margin:0;padding:16px;background:var(--card);color:var(--ink);border:1px solid var(--outline);border-radius:17px;box-shadow:0 25px 70px #17294450}
+.job-actions-dialog::backdrop{background:#101f4380;backdrop-filter:blur(3px)}
+.job-actions-dialog>p{font-size:13px;font-weight:700}
+.job-event-timeline{overflow:auto;max-height:40dvh;display:grid;gap:6px}
+.job-event{background:var(--bg);border:1px solid var(--outline);border-radius:9px;display:flex;flex-direction:column;gap:3px;padding:8px;font-size:11px}
+.job-event span{color:var(--muted);overflow-wrap:anywhere}
+.job-actions-dialog menu{display:flex;gap:7px;flex-wrap:wrap;padding:0;margin:12px 0 0}
+.job-actions-dialog menu button{border:1px solid var(--outline);padding:9px 11px;border-radius:10px;background:var(--blue-soft);color:var(--ink);font-size:12px}
+.setting-expand .setting-inline{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.setting-expand .setting-inline+ .setting-inline{margin-top:9px}
+.setting-expand .live-action{margin-top:12px}
+body[data-theme="dark"] .auth-screen{background:radial-gradient(ellipse at 0 0,#2b456b70,transparent 55%),#141e30}
+body[data-theme="dark"] .auth-extra-form input,body[data-theme="dark"] .live-form input{background:#202e48}
+@media(max-width:559px){
+ .auth-screen .login-shell{min-height:100%;padding:14px 20px 22px}
+ .auth-screen .login-panel{padding:25px 23px}
+ .auth-screen .login-brand{margin-bottom:24px}
+ #desktop-card .screen-state-label{font-size:10px}
+ .job-actions-dialog{bottom:calc(70px + env(safe-area-inset-bottom,0px));}
+ .chat-live-state{top:6px;font-size:10px}
+}
+@media(max-height:620px){
+ .auth-screen{align-items:start}
+ .auth-screen .login-shell{min-height:0}
+}
