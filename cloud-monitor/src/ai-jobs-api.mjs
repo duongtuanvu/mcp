@@ -2,6 +2,7 @@
 import { verifyAiAgentBody, verifySessionToken, sanitizeEventPayload, MAX_PROMPT_LEN, LEASE_SECONDS, SESSION_SECONDS, HEARTBEAT_STALE_SECONDS, agentProofMessage } from './ai-agent-protocol.mjs';
 import { randomHex, sha, changed, UUID } from './monitor-security.mjs';
 import { verifyClaimProof } from './device-api.mjs';
+import { hubOnline, hubCall, hubNotify } from './ai-websocket-api.mjs';
 
 const TERMINAL = new Set(['completed', 'failed', 'cancelled', 'needs_review']);
 const ACTIVE = new Set(['queued', 'claimed', 'running', 'waiting_approval', 'verifying']);
@@ -88,10 +89,13 @@ export async function routeAiJobsRequest(ctx) {
       }
     }
 
-    // No offline queue: a signed Agent must have checked in recently.
-    // The short-lived queued delivery is bounded until WebSocket ACK is implemented.
-    const presence=await env.DB.prepare('SELECT last_seen_at FROM ai_agent_presence WHERE device_id=?').bind(device.id).first();
-    if(!presence||t-presence.last_seen_at>PRESENCE_TTL_SECONDS)return json({error:'pc_offline'},409);
+    // Production admission is based ONLY on an actual connected WS agent.
+    // Explicit fixture switch preserves the legacy signed-job E2E tests.
+    const fixtureMode=env.LINSUMI_TEST_LEGACY_DELIVERY==='1'&&!env.AI_CONNECTION_HUB;
+    if(fixtureMode){
+      const presence=await env.DB.prepare('SELECT last_seen_at FROM ai_agent_presence WHERE device_id=?').bind(device.id).first();
+      if(!presence||t-presence.last_seen_at>PRESENCE_TTL_SECONDS)return json({error:'pc_offline'},409);
+    }else if(!await hubOnline(env,device.id))return json({error:'pc_offline'},409);
     await expireUnclaimed(env,device.id,t);
     const requested=body.conversationId||null;
     if(requested!==null&&!UUID.test(requested))return json({error:'invalid_conversation'},400);
@@ -118,6 +122,20 @@ export async function routeAiJobsRequest(ctx) {
       env.DB.prepare('UPDATE ai_conversations SET updated_at=? WHERE id=? AND owner_user_id=?').bind(t,conversationId,user.id),
     ]);
     await appendEvent(env,jobId,'job.created',{status:'queued'},t);
+    if(!fixtureMode){
+      let delivered=false;
+      try{
+        const outcome=await hubCall(env,device.id,'/dispatch',{jobId});
+        delivered=outcome.ok;
+      }catch{ /* A lost ACK is reconciled against the claimed state below. */ }
+      if(!delivered){
+        // Do not leave an offline queue, and never mark a job that PC already claimed as failed.
+        await env.DB.prepare("UPDATE ai_jobs SET status='failed',error_code='pc_offline',finished_at=? WHERE id=? AND status='queued'")
+          .bind(now(),jobId).run();
+        const current=await env.DB.prepare('SELECT status FROM ai_jobs WHERE id=?').bind(jobId).first();
+        if(current?.status==='failed')return json({error:'pc_offline'},409);
+      }
+    }
     return json({jobId,conversationId,status:'queued'},201);
   }
 
@@ -234,15 +252,24 @@ export async function routeAiJobsRequest(ctx) {
     if (!approved) return json({ error: 'approval_required' }, 409);
     const device=await env.DB.prepare('SELECT device_id FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id WHERE cj.job_id=?').bind(job.id).first();
     if(device){
-      const presence=await env.DB.prepare('SELECT last_seen_at FROM ai_agent_presence WHERE device_id=?').bind(device.device_id).first();
-      if(!presence||t-presence.last_seen_at>PRESENCE_TTL_SECONDS)return json({ error:'pc_offline' },409);
+      if(env.LINSUMI_TEST_LEGACY_DELIVERY==='1'&&!env.AI_CONNECTION_HUB){
+        const presence=await env.DB.prepare('SELECT last_seen_at FROM ai_agent_presence WHERE device_id=?').bind(device.device_id).first();
+        if(!presence||t-presence.last_seen_at>PRESENCE_TTL_SECONDS)return json({error:'pc_offline'},409);
+      } else if(!await hubOnline(env,device.device_id))return json({error:'pc_offline'},409);
     }
     const changedJob = await env.DB.prepare('UPDATE ai_jobs SET status=\'queued\', resume_requested=1, last_heartbeat_at=?, error_code=NULL, finished_at=NULL, leased_provision_device_id=NULL, lease_expires_at=NULL WHERE id=? AND status IN (\'failed\',\'needs_review\') AND thread_id IS NOT NULL AND cancel_requested_at IS NULL')
       .bind(t,job.id).run();
     if (!changed(changedJob)) return json({ error: 'resume_unavailable' }, 409);
     await env.DB.prepare('UPDATE ai_job_approvals SET used_at=? WHERE id=? AND used_at IS NULL').bind(t, approved.id).run();
     await appendEvent(env, job.id, 'job.resume.requested', { approvalId: approved.id }, t);
-    return json({ ok: true, status: 'queued' });
+    if(env.AI_CONNECTION_HUB){
+      const r=await hubCall(env,device.device_id,'/dispatch',{jobId:job.id});
+      if(!r.ok){
+        await env.DB.prepare("UPDATE ai_jobs SET status='needs_review',error_code='delivery_unconfirmed' WHERE id=? AND status='queued'").bind(job.id).run();
+        return json({error:'delivery_unconfirmed'},409);
+      }
+    }
+    return json({ ok:true,status:'queued' });
   }
 
   const approvalMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})\/approvals\/([0-9a-f-]{36})$/);
@@ -298,9 +325,12 @@ export async function routeAiJobsRequest(ctx) {
       'UPDATE ai_jobs SET status=\'needs_review\', error_code=\'lease_expired_execution_unknown\', finished_at=?, lease_expires_at=NULL WHERE status IN (\'claimed\',\'running\') AND lease_expires_at IS NOT NULL AND lease_expires_at<? AND device_id=?',
     ).bind(t, t, verified.device.id).run();
 
+    const specificJob=UUID.test(body.jobId||'')?body.jobId:null;
     const job = await env.DB.prepare(
-      'SELECT id,prompt,tool_profile,status,cancel_requested_at,lease_generation,resume_requested FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND (cancel_requested_at IS NULL) ORDER BY created_at ASC LIMIT 1',
-    ).bind(verified.device.id, verified.device.provision_device_id).first();
+      'SELECT id,prompt,tool_profile,status,cancel_requested_at,lease_generation,resume_requested FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND cancel_requested_at IS NULL '
+      + (specificJob?'AND id=? ':'')
+      + 'ORDER BY created_at ASC LIMIT 1',
+    ).bind(...(specificJob?[verified.device.id,verified.device.provision_device_id,specificJob]:[verified.device.id,verified.device.provision_device_id])).first();
     if (!job) return json({ job: null });
     const link=await env.DB.prepare('SELECT conversation_id,continuation_thread_id FROM ai_conversation_jobs WHERE job_id=?').bind(job.id).first();
     const gen = (job.lease_generation || 0) + 1;
@@ -404,7 +434,8 @@ export async function routeAiJobsRequest(ctx) {
     if (status === 'running' && ['claimed', 'running'].includes(job.status) && !job.cancel_requested_at) {
       await env.DB.prepare('UPDATE ai_jobs SET status=\'running\' WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND status IN (\'claimed\',\'running\')').bind(job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
     }
-    return json({ ok: true, eventSequence: lastSeq, acknowledgedSourceSeq: Math.max(...events.map(e => e.seq), 0) });
+    await hubNotify(env,job.device_id,{type:'job.events',jobId:job.id,sequence:lastSeq}).catch(()=>{});
+    return json({ ok:true,eventSequence:lastSeq,acknowledgedSourceSeq:Math.max(...events.map(e=>e.seq),0) });
   });
   if (eventsPost) return eventsPost;
 
@@ -428,8 +459,9 @@ export async function routeAiJobsRequest(ctx) {
     ];
     const results=await env.DB.batch(statements);
     if(!changed(results[0]))return json({error:'lease_mismatch'},409);
-    await appendEvent(env, job.id, 'job.completed', { preview: preview.slice(0, 500) }, t);
-    return json({ ok: true });
+    await appendEvent(env,job.id,'job.completed',{preview:preview.slice(0,500)},t);
+    await hubNotify(env,job.device_id,{type:'job.completed',jobId:job.id}).catch(()=>{});
+    return json({ok:true});
   });
   if (complete) return complete;
 
@@ -440,8 +472,9 @@ export async function routeAiJobsRequest(ctx) {
       'UPDATE ai_jobs SET status=?, error_code=?, thread_id=COALESCE(?,thread_id), finished_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND status IN (\'claimed\',\'running\')',
     ).bind(status, code, body.threadId || null, t, t + 600, job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
     if (!changed(result)) return json({ error: 'lease_mismatch' }, 409);
-    await appendEvent(env, job.id, status === 'cancelled' ? 'job.cancelled' : 'job.failed', { errorCode: code }, t);
-    return json({ ok: true, status });
+    await appendEvent(env,job.id,status==='cancelled'?'job.cancelled':'job.failed',{errorCode:code},t);
+    await hubNotify(env,job.device_id,{type:'job.'+status,jobId:job.id}).catch(()=>{});
+    return json({ok:true,status});
   });
   if (fail) return fail;
 
