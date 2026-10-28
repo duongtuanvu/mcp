@@ -81,7 +81,7 @@ async function createJob(env, cookie, deviceId, prompt) {
 
 test('full free Worker/D1 → signed PC Agent → Local Runner → MockCodex → Dashboard API', async () => {
   const DB = new LocalD1();
-  const env = { DB, PROVISION_DB: DB, MONITOR_BOOTSTRAP_KEY: bootKey };
+  const env = { DB, PROVISION_DB: DB, LINSUMI_TEST_LEGACY_DELIVERY: '1', MONITOR_BOOTSTRAP_KEY: bootKey };
   const cookie = await setupUser(env, 'e2euser01');
   const otherCookie = await setupUser(env, 'e2euser02');
   const pc = await setupDevice(env, 'e2euser01', 'PC 1');
