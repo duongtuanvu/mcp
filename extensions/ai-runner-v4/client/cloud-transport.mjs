@@ -7,6 +7,8 @@ export class CloudJobTransport {
     this.fetch = fetchFn;
     this.sessionToken = null;
     this.sessionId = null;
+    this.liveSocket=null;
+    this.liveViewerCount=0;
     this.expiresAt = 0;
     // Optional per-process staging safeguard. Disabled in normal production.
     this.maxRequestsPerMinute = Number.isSafeInteger(maxRequestsPerMinute) && maxRequestsPerMinute > 0
@@ -69,6 +71,18 @@ export class CloudJobTransport {
     this.expiresAt = Number(out.expiresAt) * 1000;
   }
 
+  sendLiveEvents(jobId,events) {
+    const ws=this.liveSocket;
+    if(!ws||ws.readyState!==WebSocket.OPEN||this.liveViewerCount<=0||!events?.length)return false;
+    const selected=events.slice(0,20).map(e=>({
+      seq:e.seq,type:String(e.type||'').slice(0,90),at:e.at,
+      payload:e.payload||{},
+    }));
+    const frame=JSON.stringify({type:'job.logs',jobId,events:selected});
+    if(frame.length>15000)return false;
+    try{ws.send(frame);return true;}catch{return false;}
+  }
+
   async openJobSocket({ onJob, onSignal = () => {}, onConnected = () => {} }) {
     // No HTTP claim-polling: a signed one-use ticket upgrades to one persistent WS.
     if(typeof WebSocket!=='function')throw Error('WEBSOCKET_RUNTIME_REQUIRED_NODE_22');
@@ -85,11 +99,15 @@ export class CloudJobTransport {
       let opened=false;
       const timeout=setTimeout(()=>{if(!opened){ws.close();reject(Error('WEBSOCKET_CONNECT_TIMEOUT'));}},12000);
       ws.addEventListener('open',()=>{
-        opened=true;clearTimeout(timeout);onConnected();
+        opened=true;clearTimeout(timeout);this.liveSocket=ws;this.liveViewerCount=0;onConnected();
       });
       ws.addEventListener('message',event=>{
         let message;try{message=JSON.parse(String(event.data));}catch{return;}
         if(message.type==='connected'){onSignal(message);return;}
+        if(message.type==='viewer.presence'){
+          this.liveViewerCount=Math.max(0,Number(message.count)||0);
+          return;
+        }
         if(message.type!=='job.available'||typeof message.jobId!=='string')return;
         void Promise.resolve().then(()=>onJob(message.jobId)).then(accepted=>{
           if(ws.readyState===WebSocket.OPEN){
@@ -101,6 +119,7 @@ export class CloudJobTransport {
       });
       ws.addEventListener('error',()=>{if(!opened){clearTimeout(timeout);reject(Error('WEBSOCKET_CONNECT_FAILED'));}});
       ws.addEventListener('close',()=>{
+        if(this.liveSocket===ws){this.liveSocket=null;this.liveViewerCount=0;}
         clearTimeout(timeout);
         if(opened)resolve();
         else reject(Error('WEBSOCKET_DISCONNECTED'));
