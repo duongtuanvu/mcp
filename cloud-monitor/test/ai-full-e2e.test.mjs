@@ -272,5 +272,31 @@ test('full free Worker/D1 → signed PC Agent → Local Runner → MockCodex →
     assert.equal((await request(env, 'POST', `/api/ai/jobs/${raceId}/cancel`, {}, cookie)).status, 200);
     await agent.runCloudJob(raceClaim);
     assert.equal((await (await request(env, 'GET', `/api/ai/jobs/${raceId}`, null, cookie)).json()).job.status, 'cancelled', 'late completion cannot overwrite cancel');
+
+    const longId=await createJob(env,cookie,pc.deviceId,'SAVE_FULL_RESPONSE');
+    const {job:longClaim}=await transport.claimJob();
+    assert.equal(longClaim.jobId,longId);
+    const fullResponse='A'.repeat(5000);
+    await transport.agentPost(longId,'complete',{
+      leaseGeneration:longClaim.leaseGeneration,
+      threadId:randomUUID(),
+      resultPreview:fullResponse.slice(0,2000),
+      resultText:fullResponse,
+    });
+    const longJob=(await (await request(env,'GET','/api/ai/jobs/'+longId,null,cookie)).json()).job;
+    const longHistory=(await (await request(env,'GET','/api/ai/conversations/'+longJob.conversation_id,null,cookie)).json()).turns;
+    assert.equal(longHistory[0].response,fullResponse,'D1 stores full response, not preview');
+
+    const beforeMigration=(await (await request(env,'GET','/api/ai/conversations',null,cookie)).json()).conversations.length;
+    DB.sqlite.exec(fs.readFileSync(new URL('../migration-chat-history.sql',import.meta.url),'utf8'));
+    const afterMigration=(await (await request(env,'GET','/api/ai/conversations',null,cookie)).json()).conversations.length;
+    assert.equal(afterMigration,beforeMigration,'migration reapply does not create ghost conversations');
+
+    const forbiddenDelete=await request(env,'POST','/api/ai/conversations/'+conversationId+'/delete',{},otherCookie);
+    assert.equal(forbiddenDelete.status,404);
+    const deleted=await request(env,'POST','/api/ai/conversations/'+conversationId+'/delete',{},cookie);
+    assert.equal(deleted.status,200);
+    assert.equal((await request(env,'GET','/api/ai/conversations/'+conversationId,null,cookie)).status,404);
+    assert.equal(runner.getJob(jobId).state,'completed','history delete does not touch PC runtime');
   } finally { fs.rmSync(dataDir, { recursive: true, force: true }); }
 });
