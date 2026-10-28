@@ -1,0 +1,41 @@
+name: V4 Chat History Regression
+
+on:
+  push:
+    branches: [v4]
+    paths:
+      - ".github/workflows/v4-chat-history.yml"
+      - "cloud-monitor/src/**"
+      - "cloud-monitor/test/ai-*.test.mjs"
+      - "cloud-monitor/migration-chat-history.sql"
+      - "cloud-monitor/public/**"
+      - "extensions/ai-runner-v4/client/**"
+      - "extensions/ai-runner-v4/lib/**"
+  workflow_dispatch:
+
+jobs:
+  chat-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: extensions/ai-runner-v4/package-lock.json
+      - name: Install pinned runner dependencies
+        run: npm ci --prefix extensions/ai-runner-v4 --ignore-scripts --no-audit --no-fund
+      - name: Syntax checks
+        run: |
+          node --check cloud-monitor/src/ai-jobs-api.mjs
+          node --check cloud-monitor/src/chat-history-api.mjs
+          node --check cloud-monitor/src/worker.mjs
+          node --check cloud-monitor/public/app.js
+          node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
+          node --check extensions/ai-runner-v4/lib/job-store.mjs
+          node --check extensions/ai-runner-v4/lib/job-runner.mjs
+      - name: Chat history and signed-agent end-to-end regression
+        run: node --test cloud-monitor/test/ai-jobs-flow.test.mjs cloud-monitor/test/ai-full-e2e.test.mjs
