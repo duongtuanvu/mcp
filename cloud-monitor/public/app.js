@@ -3,7 +3,7 @@ import {createScreenView,renderConnections} from './screen-view.mjs';
 'use strict';
 const el = id => document.getElementById(id);
 let devices = [], createdCredentials = null, freshRecoveryCode = null;
-let aiActiveJobId = null, aiPollTimer = null, aiEventAfter = 0, aiEvents = new Map(), aiApprovalId = null;
+let aiActiveJobId = null, aiPollTimer = null, aiEventAfter = 0, aiEvents = new Map(), aiLiveEvents = new Map(), aiApprovalId = null;
 let activeConversationId = null, conversations = [], chatHistoryInitialized = false, chatReadGeneration = 0;
 let aiSocket=null,aiSocketDevice=null,aiReconnectTimer=null,aiSocketGeneration=0,aiPcOnline=false;
 let liveSnapshot=null, refreshTimer=null, refreshing=null, monitorVisible=false, refreshGeneration=0, activityRequest=0;
@@ -364,6 +364,14 @@ function connectAiWebSocket(){
     if(generation!==aiSocketGeneration)return;
     let msg;try{msg=JSON.parse(event.data);}catch{return;}
     if(msg.type==='connected'||msg.type==='pc.presence'){setAiOnline(msg.online);return;}
+    if(msg.type==='job.logs'&&msg.jobId===aiActiveJobId&&Array.isArray(msg.events)){
+      for(const e of msg.events){
+        if(!Number.isSafeInteger(e.seq)||!e.type)continue;
+        aiLiveEvents.set(e.seq,{...e,at:Math.floor(Date.parse(e.at||'')/1000)||Math.floor(Date.now()/1000)});
+      }
+      renderCombinedAiTimeline();
+      return;
+    }
     if(typeof msg.type==='string'&&msg.type.startsWith('job.')){
       if(msg.jobId===aiActiveJobId)void pollAiJob();
       else if(['job.completed','job.failed','job.cancelled'].includes(msg.type))
@@ -423,7 +431,7 @@ async function openConversation(id){
   const isSwitch=activeConversationId!==id;
   if(isSwitch){
     clearInterval(aiPollTimer);aiPollTimer=null;aiActiveJobId=null;
-    aiEvents.clear();aiEventAfter=0;el('ai-timeline').replaceChildren();
+    aiEvents.clear();aiLiveEvents.clear();aiEventAfter=0;el('ai-timeline').replaceChildren();
     el('ai-job-status').textContent='';el('ai-result').textContent='';
   }
   activeConversationId=id;
@@ -476,6 +484,11 @@ el('ai-delete-chat')?.addEventListener('click',()=>task(async()=>{
   newChat();await loadChatHistory();
 }));
 
+function renderCombinedAiTimeline(){
+  const events=[...aiEvents.values(),...aiLiveEvents.values()];
+  events.sort((a,b)=>(a.at||0)-(b.at||0));
+  renderAiTimeline(events);
+}
 function renderAiTimeline(events){
   const box=el('ai-timeline'); if(!box) return;
   box.replaceChildren();
@@ -503,9 +516,12 @@ async function pollAiJob(){
     const events=eventsRes.events;
     el('ai-job-status').textContent='Trạng thái: '+job.status;
     if(events?.length){
-      for(const ev of events)aiEvents.set(ev.seq,ev);
+      for(const ev of events){
+        aiEvents.set(ev.seq,ev);
+        if(ev.sourceSeq)aiLiveEvents.delete(ev.sourceSeq);
+      }
       aiEventAfter=Math.max(aiEventAfter,...events.map(ev=>ev.seq));
-      renderAiTimeline([...aiEvents.values()].sort((a,b)=>a.seq-b.seq));
+      renderCombinedAiTimeline();
     }
     if(job.result_preview) el('ai-result').textContent=job.result_preview;
     const terminal=['completed','failed','cancelled','needs_review'].includes(job.status);
@@ -529,7 +545,7 @@ async function pollAiJob(){
   }catch(e){el('ai-job-status').textContent='Lỗi đồng bộ: '+e.message;}
 }
 function startAiPoll(jobId){
-  aiActiveJobId=jobId; aiEventAfter=0; aiEvents.clear();aiApprovalId=null;
+  aiActiveJobId=jobId; aiEventAfter=0; aiEvents.clear();aiLiveEvents.clear();aiApprovalId=null;
   sessionStorage.setItem('linsumi-ai-active-job',jobId);
   el('ai-cancel').hidden=false;
   clearInterval(aiPollTimer);
