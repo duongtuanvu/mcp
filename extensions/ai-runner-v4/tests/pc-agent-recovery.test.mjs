@@ -39,12 +39,12 @@ test('historical completed jobs never generate recurring heartbeats', async t =>
   assert.deepEqual(f.calls, []);
 });
 
-test('cloud-terminal job reconciles once, then stops polling the old lease', async t => {
+test('local completed job sends final result once without repetitive heartbeat', async t => {
   const f = await fixture();
   t.after(() => fs.rm(f.dataDir, { recursive: true, force: true }));
   await f.agent.saveDelivery(f.jobId, { leaseGeneration: 2, ack: 0, finished: false });
   for (let i = 0; i < 20; i++) await f.agent.recover();
-  assert.deepEqual(f.calls, ['heartbeat']);
+  assert.deepEqual(f.calls, ['complete']);
   assert.equal((await f.agent.delivery(f.jobId)).finished, true);
 });
 
@@ -66,10 +66,10 @@ test('normal incomplete delivery can still finish after reconnect', async t => {
   t.after(() => fs.rm(f.dataDir, { recursive: true, force: true }));
   await f.agent.saveDelivery(f.jobId, { leaseGeneration: 2, ack: 0, finished: false });
   await f.agent.recover();
-  assert.deepEqual(f.calls, ['heartbeat', 'complete']);
+  assert.deepEqual(f.calls, ['complete']);
   assert.equal((await f.agent.delivery(f.jobId)).finished, true);
   await f.agent.recover();
-  assert.equal(f.calls.length, 2);
+  assert.equal(f.calls.length, 1);
 });
 
 test('staging HTTP budget blocks excessive requests and groups metrics by endpoint', async () => {
