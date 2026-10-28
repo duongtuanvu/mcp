@@ -1,12 +1,81 @@
-param([string]$MonitorUrl,[string]$ProvisionUrl,[ValidateSet('stable','staging')][string]$UpdateChannel='stable',[switch]$SkipBaseSetup,[switch]$Mock)
+param([string]$MonitorUrl,[string]$ProvisionUrl,[ValidateSet('stable','staging')][string]$UpdateChannel='stable',[switch]$SkipBaseSetup,[switch]$Mock,[switch]$Relocated)
 $ErrorActionPreference='Stop'
 $Root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')).TrimEnd('\')
 if($Root -ieq 'D:\mcp'){throw 'Production D:\mcp is protected'}
-if(-not $MonitorUrl){$MonitorUrl=Read-Host 'Monitor HTTPS URL for this independent V4 installation'}
-if($MonitorUrl -notmatch '^https://[^/]+/?$'){throw 'A dedicated HTTPS Monitor URL is required'}
+# The package may be extracted to Downloads or %TEMP%. LocalService cannot traverse
+# a private Windows profile, even if it is granted Modify on the install root.
+# Resolve the final service-accessible install location before creating any device
+# identity, Cloudflare tunnel, DNS record or Windows service.
+if(-not $MonitorUrl){
+  $MonitorUrl=(Get-Content -LiteralPath (Join-Path $Root 'cloud-monitor\client\monitor-config.json') -Raw | ConvertFrom-Json).url
+}
+if($MonitorUrl -notmatch '^https://[a-zA-Z0-9.-]+/?$'){throw 'A valid HTTPS Monitor URL is required'}
 if(-not $SkipBaseSetup){
-  if(-not $ProvisionUrl){$ProvisionUrl=Read-Host 'Dedicated staging provisioner HTTPS URL'}
-  if($ProvisionUrl -notmatch '^https://[^/]+/?$' -or $ProvisionUrl -eq 'https://mcp-device-provisioner.duongvu291088.workers.dev'){throw 'A dedicated staging provisioner URL is required; production provisioning is forbidden'}
+  if(-not $ProvisionUrl){
+    $ProvisionUrl=(Get-Content -LiteralPath (Join-Path $Root 'extensions\provision\public-config.json') -Raw | ConvertFrom-Json).provisioningUrl
+  }
+  if($ProvisionUrl -notmatch '^https://[a-zA-Z0-9.-]+/?$'){throw 'A valid HTTPS Provisioner URL is required'}
+  $profile=if($env:USERPROFILE){[IO.Path]::GetFullPath($env:USERPROFILE).TrimEnd('\')}else{''}
+  $inPrivateProfile=$profile -and $Root.StartsWith(($profile+'\'),[StringComparison]::OrdinalIgnoreCase)
+  if($inPrivateProfile){
+    $data=[Environment]::GetFolderPath('CommonApplicationData')
+    if(-not $data){throw 'PROGRAMDATA_UNAVAILABLE'}
+    $destination=[IO.Path]::GetFullPath((Join-Path $data 'LinSuMi\V4')).TrimEnd('\')
+    if($destination -ieq $Root -or $destination -ieq 'D:\mcp'){throw 'UNSAFE_INSTALL_DESTINATION'}
+    # Only the independent V4 service may be reused. A foreign service is never adopted.
+    $service=Get-Service -Name 'MCPAllInOneV4Core' -ErrorAction SilentlyContinue
+    if($service){
+      $image=(Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\MCPAllInOneV4Core').ImagePath
+      $expected=Join-Path $destination 'runtime\hybrid\MCPV2Core.exe'
+      if($image.Trim('"') -ine $expected){throw 'V4_SERVICE_OWNED_BY_ANOTHER_INSTALLATION'}
+    }
+    $principal=[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
+    if(-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){
+      if($Relocated){throw 'V4_RELOCATION_ELEVATION_FAILED'}
+      Write-Host '[UAC] Moving LinSuMi V4 out of the private user profile before provisioning.'
+      $elevate=@('-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+$PSCommandPath+'"'),
+        '-MonitorUrl',('"'+$MonitorUrl+'"'),'-ProvisionUrl',('"'+$ProvisionUrl+'"'),
+        '-UpdateChannel',$UpdateChannel,'-Relocated')
+      if($Mock){$elevate+='-Mock'}
+      $child=Start-Process powershell.exe -Verb RunAs -ArgumentList ($elevate -join ' ') -Wait -PassThru
+      if($child.ExitCode -ne 0){throw ('V4_RELOCATION_FAILED_'+$child.ExitCode)}
+      exit 0
+    }
+    $marker=Join-Path $destination 'runtime\install-origin-v4.json'
+    if(Test-Path -LiteralPath $destination){
+      if(-not(Test-Path -LiteralPath $marker)){throw 'V4_INSTALL_DESTINATION_OCCUPIED'}
+      $saved=Get-Content -LiteralPath $marker -Raw|ConvertFrom-Json
+      if($saved.sourceRoot -ine $Root){throw 'V4_INSTALL_DESTINATION_OWNED_BY_ANOTHER_SOURCE'}
+      Write-Host '[INSTALL] Resuming the same relocated V4 installation.'
+    }else{
+      $parent=Split-Path -Parent $destination
+      New-Item -ItemType Directory -Force -Path $parent|Out-Null
+      $staged=Join-Path $parent ('.v4-install-'+[Guid]::NewGuid().ToString('N'))
+      try{
+        & robocopy.exe $Root $staged /E /COPY:DAT /DCOPY:DAT /XJ /R:1 /W:1 /NP /NFL /NDL /NJH /NJS | Out-Null
+        if($LASTEXITCODE -ge 8){throw ('V4_RELOCATION_COPY_FAILED_'+$LASTEXITCODE)}
+        New-Item -ItemType Directory -Force -Path (Join-Path $staged 'runtime')|Out-Null
+        $origin=@{sourceRoot=$Root;version=1}|ConvertTo-Json -Compress
+        [IO.File]::WriteAllText((Join-Path $staged 'runtime\install-origin-v4.json'),$origin,[Text.UTF8Encoding]::new($false))
+        if(Test-Path -LiteralPath $destination){throw 'V4_INSTALL_DESTINATION_RACE'}
+        Move-Item -LiteralPath $staged -Destination $destination -ErrorAction Stop
+      }finally{
+        if(Test-Path -LiteralPath $staged){Remove-Item -LiteralPath $staged -Recurse -Force -ErrorAction SilentlyContinue}
+      }
+      Write-Host ('[INSTALL] LinSuMi V4 moved to '+$destination)
+    }
+    # Allow the installing Windows user to write runtime data; the Core installer
+    # grants LocalService rights ONLY within this dedicated application root.
+    $sid=[Security.Principal.WindowsIdentity]::GetCurrent().User.Value
+    & icacls.exe $destination /grant ('*'+$sid+':(OI)(CI)M') /T /Q | Out-Null
+    if($LASTEXITCODE -ne 0){throw 'V4_INSTALL_USER_ACL_FAILED'}
+    $next=@('-NoProfile','-ExecutionPolicy','Bypass','-File',(Join-Path $destination 'packaging\setup-v4.ps1'),
+      '-MonitorUrl',$MonitorUrl,'-ProvisionUrl',$ProvisionUrl,'-UpdateChannel',$UpdateChannel)
+    if($Mock){$next+='-Mock'}
+    & powershell.exe @next
+    if($LASTEXITCODE -ne 0){throw ('V4_RELOCATED_SETUP_FAILED_'+$LASTEXITCODE)}
+    exit 0
+  }
 }
 $configPath=Join-Path $Root 'cloud-monitor\client\monitor-config.json'
 $oldMonitor=Get-Content -LiteralPath $configPath -Raw

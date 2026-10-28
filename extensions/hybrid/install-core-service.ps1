@@ -9,6 +9,15 @@ if (-not (Test-Path (Join-Path $Root 'mcp-gateway\gateway-port.json'))) {
   throw 'Select the V2 Gateway port before installing the service'
 }
 $serviceName=if($env:MCP_V2_SERVICE_NAME -eq 'MCPAllInOneV4Core'){'MCPAllInOneV4Core'}else{'MCPAllInOneV2Core'}
+# Defense in depth: V4 must never create a service whose entry point is below
+# an interactive user's private profile. Setup relocates such installs first.
+if($serviceName -eq 'MCPAllInOneV4Core' -and $env:USERPROFILE){
+  $profileRoot=[IO.Path]::GetFullPath($env:USERPROFILE).TrimEnd('\')
+  $serviceRoot=[IO.Path]::GetFullPath($Root).TrimEnd('\')
+  if($serviceRoot.StartsWith(($profileRoot+'\'),[StringComparison]::OrdinalIgnoreCase)){
+    throw 'V4_PRIVATE_SERVICE_PATH: Run packaging\setup-v4.ps1 to relocate before provisioning.'
+  }
+}
 $serviceDir=Join-Path $Root 'runtime\hybrid'
 $exe=Join-Path $serviceDir 'MCPV2Core.exe'
 $xml=Join-Path $serviceDir 'MCPV2Core.xml'

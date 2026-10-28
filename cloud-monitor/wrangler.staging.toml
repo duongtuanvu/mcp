@@ -1,4 +1,5 @@
-# Cloud Monitor staging ONLY — isolated new D1s, no production D1 or route bindings.
+# Monitor staging uses an isolated application D1. Signed device attestation reads the existing
+# Provisioner D1 via readonlyRegistry; this Worker never writes to PROVISION_DB.
 name = "linsumi-cloud-monitor-staging"
 account_id = "cdadc931cb2764297764e70159c2710c"
 main = "src/worker.mjs"
@@ -12,8 +13,8 @@ database_id = "04a35c15-4d76-4f1b-bf21-152a57b8dd2a"
 
 [[d1_databases]]
 binding = "PROVISION_DB"
-database_name = "linsumi-monitor-staging-device-registry"
-database_id = "10e55a47-2709-402a-b301-2a4792adefe6"
+database_name = "mcp-device-provisioning"
+database_id = "f1b25b19-68cc-4bcc-92dd-e3ed9338c928"
 
 [assets]
 directory = "./public"

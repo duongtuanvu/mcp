@@ -2,6 +2,15 @@
 
 V4 reuses the existing V2 installer source, Gateway, MCP aggregator, GUI Agent and Monitor. It adds the signed PC Agent, Local Runner and pinned `@openai/codex-sdk`/Windows CLI runtime 0.164.0. The ZIP contains no project API keys, device credentials, profiles or runtime data.
 
+
+Full Windows Setup from a portable ZIP extracted under a private user profile (Downloads,
+Desktop or `%TEMP%`) relocates the installation to `%ProgramData%\LinSuMi\V4`
+(with one Windows UAC approval if necessary) **before** creating device identity,
+Tunnel/DNS or the Core service. It never overwrites an existing installation or
+adopts a V4 service owned by another folder. The bundled EXE already installs to
+`Program Files` and does not relocate. `-SkipBaseSetup` package tests do not
+require or perform relocation. V2 and `D:\mcp` are not touched.
+
 ## Build and free acceptance test on Windows x64
 
 ```powershell
