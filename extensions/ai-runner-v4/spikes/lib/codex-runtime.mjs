@@ -7,6 +7,8 @@ import { gatewayMcpUrl, gatewayPortForRoot, readGatewayToken } from './gateway.m
 import { resolveLinsumiRoot } from './paths.mjs';
 import { resolveAllowlist } from './tool-profiles.mjs';
 import { startMcpToolFilterProxy } from './mcp-tool-filter-proxy.mjs';
+import { provisionLinSuMiSkills } from '../../runtime/skill-installer.mjs';
+import { defaultLinSuMiDataRoot } from '../../runtime/paths.mjs';
 
 export const MCP_BEARER_ENV = 'LINSUMI_MCP_GATEWAY_BEARER';
 /** Default Phase 0 model (GPT-5.6 Terra — balanced cost/intelligence). Override via CODEX_MODEL. */
@@ -46,6 +48,14 @@ export async function buildCodexClient(options = {}) {
   const codexHome = options.codexHome ?? DEFAULT_CODEX_HOME;
   const workspace = options.workspace ?? DEFAULT_WORKSPACE;
   await ensurePocLayout({ codexHome, workspace });
+  if (options.provisionSkills !== false) {
+    await provisionLinSuMiSkills({
+      workspace,
+      codexHome,
+      dataRoot: options.dataRoot ?? defaultLinSuMiDataRoot(options.installRoot ?? null),
+      force: Boolean(options.forceSkills),
+    });
+  }
 
   const apiKey = options.apiKey ?? resolveApiKey();
   const model = resolveCodexModel();

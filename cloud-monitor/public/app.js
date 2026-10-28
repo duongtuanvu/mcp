@@ -390,9 +390,28 @@ el('ai-resume')?.addEventListener('click',()=>task(async()=>{
   await api('/api/ai/jobs/'+aiActiveJobId+'/resume',{method:'POST',data:{}});
   startAiPoll(aiActiveJobId);
 }));
+async function loadCapabilitiesCatalog(){
+  const host=el('capabilities-readiness'); if(!host) return;
+  try{
+    const catalog=await fetch('capabilities-catalog.json',{cache:'no-store'}).then(r=>r.json());
+    host.replaceChildren();
+    const intro=document.createElement('p'); intro.className='minor'; intro.textContent=catalog.notes||'';
+    host.append(intro);
+    const list=document.createElement('ul'); list.className='capability-list';
+    for(const skill of catalog.skills||[]){
+      const li=document.createElement('li'); li.textContent=skill; list.append(li);
+    }
+    host.append(list);
+    const cmd=document.createElement('p'); cmd.className='minor'; cmd.textContent='PC: '+ (catalog.doctorCommand||'npm run capabilities:doctor');
+    host.append(cmd);
+  }catch{
+    host.textContent='Không tải được danh mục capability.';
+  }
+}
 for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>{
   page(button.dataset.view);
   if(button.dataset.view==='ai'&&devices.length) void loadDevices();
+  if(button.dataset.view==='settings') void loadCapabilitiesCatalog();
 });
 for(const button of document.querySelectorAll('[data-theme-choice]'))button.addEventListener('click',()=>theme(button.dataset.themeChoice));
 el('profile').addEventListener('click',()=>page('settings'));

@@ -25,7 +25,7 @@ const binary = path.join(target, 'codex-win32-x64', 'vendor', 'x86_64-pc-windows
 if (!(await fs.stat(binary)).isFile()) throw new Error('CODEX_BINARY_MISSING');
 await fs.mkdir(path.join(stage, 'packaging'), { recursive: true });
 for (const name of ['setup-v4.ps1', 'uninstall-v4.ps1', 'README-V4.md']) await fs.copyFile(path.join(packaging, name), path.join(stage, 'packaging', name));
-for (const relative of ['extensions/ai-runner-v4/client/pc-agent.mjs', 'extensions/ai-runner-v4/client/pc-agent-core.mjs', 'extensions/hybrid/v4-pc-agent.mjs', 'extensions/hybrid/gui-agent.mjs', 'mcp-aggregator/server.mjs', 'mcp-gateway/server.mjs']) {
+for (const relative of ['extensions/ai-runner-v4/client/pc-agent.mjs', 'extensions/ai-runner-v4/client/pc-agent-core.mjs', 'extensions/ai-runner-v4/skill-packs/excel/SKILL.md', 'extensions/ai-runner-v4/runtime/library-manifest.json', 'extensions/hybrid/v4-pc-agent.mjs', 'extensions/hybrid/gui-agent.mjs', 'mcp-aggregator/server.mjs', 'mcp-gateway/server.mjs']) {
   await fs.access(path.join(stage, relative));
 }
 console.log(JSON.stringify({ stage, codexSdk: '0.164.0', codexCli: '0.164.0', bundledBinary: true }));

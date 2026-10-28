@@ -11,7 +11,7 @@ Add-Type -AssemblyName System.IO.Compression.FileSystem
 $zip=[IO.Compression.ZipFile]::OpenRead($Package)
 try{
   $names=@($zip.Entries|ForEach-Object {$_.FullName.Replace('\','/')})
-  foreach($name in @('extensions/ai-runner-v4/client/pc-agent.mjs','extensions/ai-runner-v4/node_modules/@openai/codex-sdk/dist/index.js','extensions/ai-runner-v4/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe','extensions/hybrid/v4-pc-agent.mjs','extensions/hybrid/gui-agent.mjs','mcp-gateway/server.mjs','mcp-aggregator/server.mjs','packaging/setup-v4.ps1','packaging/uninstall-v4.ps1')){
+  foreach($name in @('extensions/ai-runner-v4/client/pc-agent.mjs','extensions/ai-runner-v4/skill-packs/excel/SKILL.md','extensions/ai-runner-v4/runtime/library-manifest.json','extensions/ai-runner-v4/node_modules/@openai/codex-sdk/dist/index.js','extensions/ai-runner-v4/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe','extensions/hybrid/v4-pc-agent.mjs','extensions/hybrid/gui-agent.mjs','mcp-gateway/server.mjs','mcp-aggregator/server.mjs','packaging/setup-v4.ps1','packaging/uninstall-v4.ps1')){
     if($names -notcontains $name){throw "Missing package component: $name"}
   }
   if(@($names|Where-Object {$_ -match '(^|/)(secrets|runtime|logs|profiles|browser-profile|\.env)(/|$)' -or $_ -match '(^|/)(device\.json|gateway-token|\.env)$'}).Count){throw 'Package contains a private path'}

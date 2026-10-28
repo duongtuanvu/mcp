@@ -1,5 +1,7 @@
 node_modules/
 runtime/
+!extensions/ai-runner-v4/runtime/
+!extensions/ai-runner-v4/runtime/**
 logs/
 secrets/
 .uv-tools/

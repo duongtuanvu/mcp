@@ -40,6 +40,18 @@ npm run test:ai-staging
 
 Unchanged from prior delivery; validated on live staging D1/Worker for AI Jobs paths (cancel, resume+approval, lease expiry → `needs_review`, replay rejection, cross-user deny).
 
+## Skills & library runtime (2026-10-28)
+
+| Status | Item | Evidence |
+|---|---|---|
+| PASS | 10 LinSuMi skill packs + validator | `npm run skills:validate` |
+| PASS | Skill provision into workspace `.agents/skills` + isolated `CODEX_HOME/skills` | `runtime/skill-installer.mjs`, `buildCodexClient()` |
+| PASS | Library smoke (Excel, Word, PDF, PPTX, image, data, git) | `npm run runtime:smoke` with venv at `LINSUMI_V4_LIBRARY_DIR` |
+| NOT_TESTED | Codex model auto-selects skills | `MODEL_SKILL_SELECTION_NOT_TESTED` — PENDING PAID E2E |
+| NOT_TESTED | Fully offline wheelhouse inside V4 ZIP | Setup may download once via `LINSUMI_ALLOW_RUNTIME_INSTALL=1`; jobs must not pip install |
+
+Details: [SKILLS-AND-LIBRARIES.md](SKILLS-AND-LIBRARIES.md).
+
 ## Remaining gates
 
 1. **Production:** do not deploy AI Jobs migration or V4 Worker to production D1 from this branch without release review.

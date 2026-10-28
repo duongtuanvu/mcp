@@ -8,11 +8,17 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node tests/mcp-tool-filter-proxy.test.mjs && node tests/api-budget.test.mjs && node tests/assertions.test.mjs && node tests/job-lifecycle.test.mjs",
+    "test": "node tests/mcp-tool-filter-proxy.test.mjs && node tests/api-budget.test.mjs && node tests/assertions.test.mjs && node tests/job-lifecycle.test.mjs && node runtime/tests/skill-install.test.mjs",
     "test:proxy": "node tests/mcp-tool-filter-proxy.test.mjs",
     "test:budget": "node tests/api-budget.test.mjs",
     "test:jobs": "node tests/job-lifecycle.test.mjs",
-    "runner": "node cli/runner.mjs"
+    "runner": "node cli/runner.mjs",
+    "capabilities:doctor": "node runtime/capability-doctor.mjs --json",
+    "capabilities:list": "node runtime/capability-doctor.mjs --list",
+    "skills:validate": "node runtime/skill-validator.mjs",
+    "runtime:smoke": "node runtime/library-smoke.mjs",
+    "runtime:bootstrap": "node runtime/python/bootstrap-venv.mjs --install",
+    "test:libraries": "node runtime/library-smoke.mjs"
   },
   "dependencies": {
     "@openai/codex-sdk": "0.164.0"

@@ -19,6 +19,10 @@ Read **[docs/v4/AI-API-USAGE-POLICY.md](../../docs/v4/AI-API-USAGE-POLICY.md)**.
 | `cli/runner.mjs` | Local CLI (`run`, `jobs`, `cancel`, `resume`, …) |
 | `client/pc-agent.mjs` / `pc-agent-core.mjs` | Signed Worker transport, cancellation heartbeat, durable event acknowledgement and crash recovery |
 | `spikes/` | Phase 0 POC (`npm run p0`, `p0:ai`) |
+| `skill-packs/` | LinSuMi Agent Skills (Excel, Word, PDF, …) |
+| `runtime/` | Library manifest, venv bootstrap, skill installer, Capability Doctor |
+
+See **[docs/v4/SKILLS-AND-LIBRARIES.md](../../docs/v4/SKILLS-AND-LIBRARIES.md)**.
 
 ## Commands
 
@@ -26,6 +30,9 @@ Read **[docs/v4/AI-API-USAGE-POLICY.md](../../docs/v4/AI-API-USAGE-POLICY.md)**.
 cd extensions\ai-runner-v4
 npm install
 npm test                    # proxy + budget + job tests (no API)
+npm run skills:validate     # SKILL.md packs
+npm run capabilities:doctor # JSON readiness report
+npm run runtime:smoke       # Excel/Word/PDF/PPTX/image/data/git library tests (no AI)
 npm run runner -- status
 npm run runner -- run "hello" --mock
 

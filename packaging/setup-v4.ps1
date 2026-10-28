@@ -35,6 +35,14 @@ try {
   if((Get-Content -LiteralPath $sdk -Raw|ConvertFrom-Json).version -ne '0.164.0'){throw 'Codex SDK version mismatch'}
   & $cli --version
   if($LASTEXITCODE -ne 0){throw 'Codex CLI binary failed health check'}
+  $env:LINSUMI_MCP_ROOT=$Root
+  $env:LINSUMI_ALLOW_RUNTIME_INSTALL='1'
+  $env:LINSUMI_CODEX_HOME=Join-Path $Root 'runtime\codex-home'
+  $env:LINSUMI_CODEX_WORKSPACE=Join-Path $Root 'runtime\codex-workspace'
+  & $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\provision-all.mjs') $Root
+  if($LASTEXITCODE -ne 0){throw 'Skill/library provisioning failed'}
+  & $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\capability-doctor.mjs') --json | Out-Null
+  if($LASTEXITCODE -ne 0){Write-Warning 'Capability doctor reported missing required items (optional components may be absent)'}
   if(-not $SkipBaseSetup){
     if(-not(Test-Path -LiteralPath (Join-Path $Root 'extensions\secrets\device.json'))){throw 'PC device enrollment missing'}
     & (Join-Path $Root 'extensions\hybrid\install-user-startup.ps1') -Root $Root
