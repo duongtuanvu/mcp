@@ -57,7 +57,7 @@ export class AiConnectionHub {
     return response({error:'not_found'},404);
   }
   async webSocketMessage(ws,raw){
-    if(ws.deserializeAttachment()?.role!=='agent'||typeof raw!=='string'||raw.length>4096)return;
+    if(ws.deserializeAttachment()?.role!=='agent'||typeof raw!=='string'||raw.length>16000)return;
     let msg;try{msg=JSON.parse(raw);}catch{return;}
     if((msg.type==='job.ack'||msg.type==='job.nack')&&typeof msg.jobId==='string'){
       const pending=this.pending.get(msg.jobId);
