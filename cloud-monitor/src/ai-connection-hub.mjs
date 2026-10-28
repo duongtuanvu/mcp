@@ -7,6 +7,7 @@ export class AiConnectionHub {
   agent() {return this.state.getWebSockets('agent').find(ws=>ws.readyState===1)||null;}
   viewers(){return this.state.getWebSockets('viewer').filter(ws=>ws.readyState===1);}
   broadcast(message){const payload=JSON.stringify(message);for(const ws of this.viewers()){try{ws.send(payload);}catch{}}}
+  notifyViewerCount(){const agent=this.agent();if(agent)try{agent.send(JSON.stringify({type:'viewer.presence',count:this.viewers().length}));}catch{}}
   async fetch(request) {
     const url=new URL(request.url), path=url.pathname;
     if(path==='/status')return response({online:Boolean(this.agent())});
@@ -25,6 +26,7 @@ export class AiConnectionHub {
       server.serializeAttachment({role,connectedAt:Date.now(),id:crypto.randomUUID()});
       try{server.send(JSON.stringify({type:'connected',role,online:Boolean(this.agent())}));}catch{}
       if(role==='agent')this.broadcast({type:'pc.presence',online:true});
+      this.notifyViewerCount();
       return new Response(null,{status:101,webSocket:client});
     }
     if(path==='/dispatch'&&request.method==='POST'){
@@ -60,11 +62,28 @@ export class AiConnectionHub {
     if((msg.type==='job.ack'||msg.type==='job.nack')&&typeof msg.jobId==='string'){
       const pending=this.pending.get(msg.jobId);
       if(pending&&pending.ws===ws)pending.resolve(msg.type==='job.ack'?'ack':'nack');
+      return;
+    }
+    if(msg.type==='job.logs'&&/^[0-9a-f-]{36}$/i.test(msg.jobId||'')&&Array.isArray(msg.events)
+      &&msg.events.length<=20&&this.viewers().length){
+      // The authenticated agent can only broadcast bounded, sanitized preview events.
+      const events=msg.events.filter(e=>e&&Number.isSafeInteger(e.seq)&&e.seq>0&&typeof e.type==='string')
+        .map(e=>({
+          seq:e.seq,
+          type:e.type.slice(0,90),
+          at:typeof e.at==='string'?e.at.slice(0,40):null,
+          payload:{
+            ...(typeof e.payload?.tool==='string'?{tool:e.payload.tool.slice(0,100)}:{}),
+            ...(typeof e.payload?.preview==='string'?{preview:e.payload.preview.slice(0,300)}:{}),
+          },
+        }));
+      this.broadcast({type:'job.logs',jobId:msg.jobId,events});
     }
   }
   async webSocketClose(ws){
     for(const [id,p] of this.pending)if(p.ws===ws){p.resolve('disconnect');this.pending.delete(id);}
     if(ws.deserializeAttachment()?.role==='agent')this.broadcast({type:'pc.presence',online:Boolean(this.agent())});
+    this.notifyViewerCount();
   }
   async webSocketError(ws){await this.webSocketClose(ws);}
 }
