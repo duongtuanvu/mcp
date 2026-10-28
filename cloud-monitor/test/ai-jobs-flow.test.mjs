@@ -14,7 +14,7 @@ const pass = 'initial-password-strong-2026';
 class LocalD1 {
   constructor() {
     this.sqlite = new DatabaseSync(':memory:');
-    for (const f of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql']) {
+    for (const f of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-chat-history.sql']) {
       this.sqlite.exec(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'));
     }
     this.sqlite.exec('CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY, public_key TEXT, key_hash TEXT, phase TEXT)');
@@ -94,14 +94,20 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
     'INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',
   ).bind(deviceId, (await DB.prepare('SELECT id FROM users LIMIT 1').bind().first()).id, 'Test PC', provisionDeviceId, JSON.stringify(kp.publicKey), fp, t, t).run();
 
-  const created = await req(env, 'POST', '/api/ai/jobs', { deviceId, prompt: 'List files', idempotencyKey: 'k1' }, cookie);
-  assert.equal(created.status, 201);
-  const { jobId } = await created.json();
-
+  assert.equal((await req(env,'POST','/api/ai/jobs',{deviceId,prompt:'offline must fail'},cookie)).status,409,'cannot queue when Agent is offline');
+  assert.equal(DB.sqlite.prepare('SELECT COUNT(*) AS n FROM ai_jobs').get().n,0);
   const sessionBody = signAgent(kp.privateKey, 'session', provisionDeviceId);
   const session = await req(env, 'POST', '/api/ai/agent/session', sessionBody);
   assert.equal(session.status, 201);
   const { sessionToken } = await session.json();
+
+  const created = await req(env, 'POST', '/api/ai/jobs', { deviceId, prompt: 'List files', idempotencyKey: 'k1' }, cookie);
+  assert.equal(created.status, 201);
+  const {jobId,conversationId}=await created.json();
+  assert.ok(conversationId);
+  const history=await req(env,'GET','/api/ai/conversations',null,cookie);
+  assert.equal(history.status,200);
+  assert.equal((await history.json()).conversations.length,1);
 
   const claimBody = { ...signAgent(kp.privateKey, 'claim', provisionDeviceId), sessionToken };
   const claim = await req(env, 'POST', '/api/ai/agent/claim', claimBody);
