@@ -38,7 +38,7 @@ jobs:
           node --check extensions/ai-runner-v4/lib/job-store.mjs
           node --check extensions/ai-runner-v4/lib/job-runner.mjs
       - name: Chat history and signed-agent end-to-end regression
-        run: node --test cloud-monitor/test/ai-jobs-flow.test.mjs cloud-monitor/test/ai-full-e2e.test.mjs
+        run: node --test cloud-monitor/test/ai-jobs-flow.test.mjs cloud-monitor/test/ai-full-e2e.test.mjs cloud-monitor/test/ai-websocket.test.mjs
       - name: Complete Cloud Monitor regression
         run: npm test --prefix cloud-monitor
       - name: Local Codex runner regression
