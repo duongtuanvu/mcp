@@ -404,18 +404,22 @@ export async function routeAiJobsRequest(ctx) {
     if (job.cancel_requested_at || !['claimed', 'running'].includes(job.status)) return json({ error: 'job_not_active' }, 409);
     const preview = typeof body.resultPreview === 'string' ? body.resultPreview.slice(0, 2000) : '';
     const fullText=typeof body.resultText==='string'?body.resultText:preview;
-    const result = await env.DB.prepare(
-      'UPDATE ai_jobs SET status=\'completed\', result_preview=?, thread_id=COALESCE(?,thread_id), usage_json=?, estimated_cost=?, finished_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND cancel_requested_at IS NULL AND status IN (\'claimed\',\'running\')',
-    ).bind(preview, body.threadId || null, body.usage ? JSON.stringify(body.usage) : null, body.estimatedCost ?? null, t, t + 600, job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
-    if (!changed(result)) return json({ error: 'lease_mismatch' }, 409);
     const link=await env.DB.prepare('SELECT conversation_id FROM ai_conversation_jobs WHERE job_id=?').bind(job.id).first();
-    if(link){
-      await env.DB.batch([
-        env.DB.prepare('INSERT INTO ai_chat_results(job_id,result_text) VALUES(?,?) ON CONFLICT(job_id) DO UPDATE SET result_text=excluded.result_text').bind(job.id,fullText),
-        env.DB.prepare('UPDATE ai_conversations SET thread_id=COALESCE(?,thread_id),updated_at=? WHERE id=?')
-          .bind(body.threadId||null,t,link.conversation_id),
-      ]);
-    }
+    // Result and terminal status must commit atomically. Otherwise a network
+    // failure between writes could permanently lose full chat history.
+    const statements=[
+      env.DB.prepare(
+        'UPDATE ai_jobs SET status=\'completed\', result_preview=?, thread_id=COALESCE(?,thread_id), usage_json=?, estimated_cost=?, finished_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND cancel_requested_at IS NULL AND status IN (\'claimed\',\'running\')',
+      ).bind(preview,body.threadId||null,body.usage?JSON.stringify(body.usage):null,body.estimatedCost??null,t,t+600,job.id,body.leaseGeneration,job.leased_provision_device_id,t),
+      ...(link?[
+        env.DB.prepare('INSERT INTO ai_chat_results(job_id,result_text) SELECT ?,? WHERE EXISTS (SELECT 1 FROM ai_jobs WHERE id=? AND status=\'completed\') ON CONFLICT(job_id) DO UPDATE SET result_text=excluded.result_text')
+          .bind(job.id,fullText,job.id),
+        env.DB.prepare('UPDATE ai_conversations SET thread_id=COALESCE(?,thread_id),updated_at=? WHERE id=? AND EXISTS (SELECT 1 FROM ai_jobs WHERE id=? AND status=\'completed\')')
+          .bind(body.threadId||null,t,link.conversation_id,job.id),
+      ]:[]),
+    ];
+    const results=await env.DB.batch(statements);
+    if(!changed(results[0]))return json({error:'lease_mismatch'},409);
     await appendEvent(env, job.id, 'job.completed', { preview: preview.slice(0, 500) }, t);
     return json({ ok: true });
   });
