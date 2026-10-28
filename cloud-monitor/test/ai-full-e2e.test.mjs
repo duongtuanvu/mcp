@@ -240,8 +240,12 @@ test('full free Worker/D1 → signed PC Agent → Local Runner → MockCodex →
     await agent.recover();
     const outageEvents = (await (await request(env, 'GET', `/api/ai/jobs/${outageId}/events?after=0`, null, cookie)).json()).events;
     assert.ok(outageEvents.some(e => e.type === 'tool.completed'), 'events survive crash past execution lease');
-    assert.equal((await (await request(env, 'GET', `/api/ai/jobs/${outageId}`, null, cookie)).json()).job.status, 'needs_review', 'delivery grant never retries side effects');
-    await assert.rejects(() => transport.agentPost(outageId, 'events', { leaseGeneration: outageClaim.leaseGeneration, events: [{ seq: 1, type: 'stale' }] }), /lease_mismatch/);
+    assert.equal((await (await request(env, 'GET', `/api/ai/jobs/${outageId}`, null, cookie)).json()).job.status, 'completed', 'local result reconciles without repeating side effects');
+    const reconciledHistory=(await (await request(env,'GET','/api/ai/conversations/'+(await (await request(env,'GET','/api/ai/jobs/'+outageId,null,cookie)).json()).job.conversation_id,null,cookie)).json()).turns;
+    assert.match(reconciledHistory[0].response,/OUTAGE_MARKER/,'offline-completed message survives reconnect');
+    assert.equal(runner.getJob(outageId).state,'completed');
+    const replay=await transport.agentPost(outageId,'recover-complete',{leaseGeneration:outageClaim.leaseGeneration,resultText:'ignored'});
+    assert.equal(replay.idempotent,true,'recovery ACK is idempotent');
 
     const crashId = await createJob(env, cookie, pc.deviceId, 'CRASH_MARKER');
     const { job: crashClaim } = await transport.claimJob();
