@@ -290,6 +290,38 @@ $('#desktop-info').addEventListener('click',()=>toast('PC: '+($('#pc-name').text
 window.addEventListener('pagehide',()=>stopStream());
 function selected(){return conversations.find(c=>c.id===activeConversation);}
 function persistTabs(){try{sessionStorage.setItem('linsumi-ui-open-tabs',JSON.stringify(tabs));}catch{}}
+function renderHistoryLibrary(){
+ const host=$('#conversation-library');if(!host)return;
+ host.replaceChildren();
+ const saved=conversations.filter(c=>!c.draft);
+ if(!saved.length){host.append(node('p','', 'Chưa có hội thoại được lưu.'));return;}
+ for(const convo of saved){
+  const row=node('div','history-library-row');
+  const title=node('button','history-library-open',convo.title||'Cuộc trò chuyện');
+  title.type='button';title.addEventListener('click',()=>{
+   if(convo.device_id!==activeDevice&&devices.some(d=>d.id===convo.device_id))selectDevice(convo.device_id);
+   navigate('chat');void safe(openConversation(convo.id));
+  });
+  const rename=node('button','history-library-action','Đổi tên');rename.type='button';
+  rename.setAttribute('aria-label','Đổi tên '+convo.title);
+  rename.addEventListener('click',()=>void safe((async()=>{
+   const name=window.prompt('Đổi tên cuộc trò chuyện',convo.title||'');
+   if(name===null||!name.trim())return;
+   await api('/api/ai/conversations/'+convo.id+'/rename',{method:'POST',data:{title:name.trim()}});
+   await loadHistory();
+  })()));
+  const del=node('button','history-library-action history-library-delete','Xóa');del.type='button';
+  del.setAttribute('aria-label','Xóa '+convo.title);
+  del.addEventListener('click',()=>void safe((async()=>{
+   if(!window.confirm('Xóa hội thoại khỏi lịch sử? File trên PC không bị xóa.'))return;
+   await api('/api/ai/conversations/'+convo.id+'/delete',{method:'POST',data:{}});
+   tabs=tabs.filter(id=>id!==convo.id);
+   if(activeConversation===convo.id){activeConversation=null;renderMessages([]);}
+   await loadHistory();toast('Đã xóa hội thoại.');
+  })()));
+  row.append(title,rename,del);host.append(row);
+ }
+}
 function renderTabs(){
  const list=$('#conversation-list');list.replaceChildren();
  for(const id of tabs){
@@ -366,7 +398,7 @@ async function loadHistory(){
   if(saved&&conversations.some(c=>c.id===saved))tabs=[saved];
  }
  if(!activeConversation&&tabs.length)activeConversation=tabs[0];
- renderTabs();persistTabs();
+ renderTabs();renderHistoryLibrary();persistTabs();
  if(activeConversation&&!selected()?.draft)await openConversation(activeConversation);
  else if(!activeConversation)renderMessages([]);
 }
