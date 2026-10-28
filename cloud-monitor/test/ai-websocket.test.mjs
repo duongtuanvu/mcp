@@ -1,0 +1,90 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { randomUUID } from 'node:crypto';
+import { AiConnectionHub } from '../src/ai-connection-hub.mjs';
+import { CloudJobTransport } from '../../extensions/ai-runner-v4/client/cloud-transport.mjs';
+
+function fakeHub(){
+  const sockets={agent:[],viewer:[]};
+  const state={getWebSockets:tag=>sockets[tag],acceptWebSocket:()=>{}};
+  const hub=new AiConnectionHub(state);
+  const received=[];
+  const viewer={
+    readyState:1,
+    send:msg=>received.push(JSON.parse(msg)),
+    deserializeAttachment:()=>({role:'viewer'}),
+  };
+  sockets.viewer.push(viewer);
+  const agent={
+    readyState:1,
+    send:payload=>{
+      const data=JSON.parse(payload);
+      if(data.type==='job.available'){
+        queueMicrotask(()=>hub.webSocketMessage(agent,JSON.stringify({type:'job.ack',jobId:data.jobId})));
+      }
+    },
+    deserializeAttachment:()=>({role:'agent'}),
+  };
+  return {hub,sockets,viewer,agent,received};
+}
+const dispatch=(hub,jobId)=>hub.fetch(new Request('https://hub.internal/dispatch',{
+  method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jobId})
+}));
+test('hibernating DO dispatches only to connected agent and requires its ACK',async()=>{
+  const f=fakeHub(),jobId=randomUUID();
+  assert.deepEqual(await (await f.hub.fetch(new Request('https://hub.internal/status'))).json(),{online:false});
+  assert.equal((await dispatch(f.hub,jobId)).status,409,'offline cannot accept prompt');
+  f.sockets.agent.push(f.agent);
+  const res=await dispatch(f.hub,jobId);
+  assert.equal(res.status,200);
+  assert.equal((await res.json()).acknowledged,true);
+  assert.equal(f.hub.pending.size,0);
+  await f.hub.fetch(new Request('https://hub.internal/broadcast',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({type:'job.completed',jobId})}));
+  assert.deepEqual(f.received.at(-1),{type:'job.completed',jobId});
+  // Closing just the viewer must not affect the remote Codex execution.
+  f.sockets.viewer.pop();
+  assert.deepEqual(await (await f.hub.fetch(new Request('https://hub.internal/status'))).json(),{online:true});
+});
+test('viewer cannot impersonate the signed agent ACK',async()=>{
+  const f=fakeHub(),jobId=randomUUID();
+  f.sockets.agent.push(f.agent);
+  f.agent.send=()=>{}; // no agent ACK yet
+  const pending=dispatch(f.hub,jobId);
+  await Promise.resolve();
+  await f.hub.webSocketMessage(f.viewer,JSON.stringify({type:'job.ack',jobId}));
+  assert.equal(f.hub.pending.has(jobId),true);
+  f.sockets.agent.pop();
+  await f.hub.webSocketClose(f.agent);
+  assert.equal((await pending).status,409,'lost WS cannot report delivery');
+});
+test('CloudJobTransport uses signed WS ticket and never polls /claim while idle',async t=>{
+  const original=globalThis.WebSocket,seen=[];
+  class FakeSocket {
+    static OPEN=1;
+    constructor(url){
+      seen.push(url);
+      this.readyState=0;
+      this.handlers=new Map();
+      queueMicrotask(()=>{
+        this.readyState=1;this.emit('open');
+        this.emit('message',{data:JSON.stringify({type:'job.available',jobId:randomUUID()})});
+      });
+    }
+    addEventListener(name,cb){this.handlers.set(name,cb);}
+    emit(name,value){this.handlers.get(name)?.(value);}
+    send(text){seen.push(JSON.parse(text));queueMicrotask(()=>{this.readyState=3;this.emit('close');});}
+    close(){this.readyState=3;this.emit('close');}
+  }
+  globalThis.WebSocket=FakeSocket;
+  t.after(()=>{globalThis.WebSocket=original;});
+  const transport=new CloudJobTransport({monitorBaseUrl:'https://staging.example.test',identity:{deviceId:randomUUID(),privateKeyPem:'not-used'}});
+  transport.ensureSession=async()=>{transport.sessionToken='session';};
+  transport.post=async(path)=>{seen.push(path);return {ticket:'f'.repeat(64)};};
+  const called=[];
+  const answer=await transport.openJobSocket({onJob:async id=>{called.push(id);return true;}});
+  assert.equal(answer,undefined);
+  assert.equal(called.length,1);
+  assert.ok(seen.find(v=>typeof v==='string'&&v.startsWith('wss://staging.example.test/api/ai/ws/agent?ticket=')));
+  assert.ok(seen.find(v=>v?.type==='job.ack'));
+  assert.equal(seen.some(v=>typeof v==='string'&&v.includes('/claim')),false);
+});
