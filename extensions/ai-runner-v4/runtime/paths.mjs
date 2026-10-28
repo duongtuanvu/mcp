@@ -51,6 +51,14 @@ export function skillInstallManifestPath(dataRoot) {
   return path.join(dataRoot, 'skills-install.json');
 }
 
+export function skillPackLkgDir(dataRoot) {
+  return path.join(dataRoot, 'skill-packs-lkg');
+}
+
+export function masterSkillManifestPath(packRoot) {
+  return path.join(path.resolve(packRoot), 'manifest.json');
+}
+
 export function resolveInstallRoot() {
   return process.env.LINSUMI_MCP_ROOT ? path.resolve(process.env.LINSUMI_MCP_ROOT) : null;
 }

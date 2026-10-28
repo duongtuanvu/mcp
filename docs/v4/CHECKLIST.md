@@ -90,6 +90,7 @@ Stabilization: `bf91366`, `bbfb4e0`, `e494e1e` on Windows x64 / Node v26.5.0. **
 - [ ] S5 Real Codex `gpt-5.6-terra` E2E (**NOT_TESTED**, needs explicit paid API approval and budget).
 - [ ] S6 Clean Windows full base installer, login/reboot, upgrade/rollback and Inno EXE (**NOT_TESTED/BLOCKED**).
 - [x] S7 Skill/library stabilization: V4 ZIP includes runtime source + bundled Python; offline bootstrap; doctor fail-closed; extracted ZIP E2E (**PASS** — [SKILL-LIBRARY-STABILIZATION-REPORT.md](SKILL-LIBRARY-STABILIZATION-REPORT.md)).
+- [x] S7c Master skill manifest: build/validate/verify tooling, manifest-driven installer, doctor integrity, Phase 7 `skills` patch rollback, free regression tests (**PASS** local — [SKILL-MANIFEST-REPORT.md](SKILL-MANIFEST-REPORT.md); staging skills-only download E2E **NOT_TESTED**).
 - [ ] S7b Dashboard shows live capability state for selected PC (**PARTIAL** — user status via health API; admin list when `MONITOR_ADMIN_USERNAMES` set).
 - [ ] P7.1 Signed release manifest + admin publish API (**PASS** — `test/release-update-e2e.test.mjs`).
 - [ ] P7.2 PC auto update check/download/apply/rollback patch (**PASS** local; full ZIP **NOT_TESTED**).

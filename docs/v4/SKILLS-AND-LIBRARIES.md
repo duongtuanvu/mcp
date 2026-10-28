@@ -30,7 +30,9 @@ Date: 2026-10-28. Branch `v4`. Codex SDK/CLI **0.164.0**.
 | Desktop | `skill-packs/desktop/` |
 | Browser | `skill-packs/browser/` |
 
-Validate: `cd extensions/ai-runner-v4 && npm run skills:validate`
+Validate packs: `cd extensions/ai-runner-v4 && npm run skills:validate`
+
+Master manifest (Admin): `skill-packs/manifest.json` — build/validate/verify via `npm run skills:manifest:build|validate|verify`. See [SKILL-MANIFEST-REPORT.md](SKILL-MANIFEST-REPORT.md).
 
 ## Codex discovery
 
@@ -39,7 +41,7 @@ Provisioner copies packs to:
 1. `{workspace}/.agents/skills/{name}/` (primary for Codex 0.164.0)
 2. `{codexHome}/skills/{name}/` (isolated legacy path under LinSuMi `CODEX_HOME`, not user profile)
 
-Called from `buildCodexClient()` / `provision-all.mjs`. Does **not** modify user `~/.agents/skills`.
+Called from `buildCodexClient()` / `provision-all.mjs`. Installs from **master manifest** (file list + SHA-256). Repairs corrupt/missing built-ins automatically. Does **not** modify user `~/.agents/skills` outside LinSuMi workspace/CODEX_HOME.
 
 ## Library manifest
 

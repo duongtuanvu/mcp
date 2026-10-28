@@ -4,6 +4,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { runDependencyChecks } from './dependency-check.mjs';
 import { validateAllPacks } from './skill-validator.mjs';
+import { loadMasterManifest, validateMasterManifest, verifySkillInstallations } from './skill-manifest.mjs';
 import { provisionLinSuMiSkills, listInstalledSkillPaths } from './skill-installer.mjs';
 import { ensurePythonVenv } from './python/bootstrap-venv.mjs';
 import { defaultLinSuMiDataRoot, resolveRunnerRoot, resolvePackRoot } from './paths.mjs';
@@ -31,15 +32,27 @@ export async function runCapabilityDoctor(options = {}) {
       dataRoot,
       force: Boolean(options.forceSkills),
       installRoot,
+      allowMutate: options.allowMutate !== false,
     });
   }
   if (!checkOnly && allowInstall) {
     await ensurePythonVenv({ dataRoot, allowInstall: true, installRoot });
   }
 
-  const skillValidation = await validateAllPacks(resolvePackRoot(installRoot));
+  const packRoot = resolvePackRoot(installRoot);
+  const skillValidation = await validateAllPacks(packRoot);
+  let masterManifest = null;
+  let masterValidation = { ok: false, errors: ['manifest_missing'] };
+  let skillIntegrity = [];
+  try {
+    masterManifest = await loadMasterManifest(packRoot);
+    masterValidation = await validateMasterManifest(masterManifest, packRoot, manifest);
+    skillIntegrity = await verifySkillInstallations(masterManifest, workspace, codexHome);
+  } catch (e) {
+    masterValidation = { ok: false, errors: [e.message] };
+  }
   const installedPaths = await listInstalledSkillPaths(workspace, codexHome);
-  const expectedSkills = skillValidation.filter((s) => s.ok).length;
+  const expectedSkills = masterManifest?.skills?.filter((s) => s.enabled).length || skillValidation.filter((s) => s.ok).length;
   const provisionedCount = new Set(installedPaths.map((p) => path.basename(path.dirname(p)))).size;
 
   let librarySmoke = { status: 'NOT_TESTED', detail: 'venv missing' };
@@ -61,6 +74,8 @@ export async function runCapabilityDoctor(options = {}) {
     librarySmoke,
     provisionedSkills: provisionedCount,
     expectedSkills,
+    masterManifestValid: masterValidation.ok,
+    skillPackVersion: masterManifest?.packVersion,
   });
 
   const report = {
@@ -72,6 +87,12 @@ export async function runCapabilityDoctor(options = {}) {
     codexHome,
     manifestVersion: manifest.manifestVersion,
     skills: skillValidation,
+    skillPack: {
+      packVersion: masterManifest?.packVersion || null,
+      manifestValid: masterValidation.ok,
+      manifestErrors: masterValidation.errors || [],
+      integrity: skillIntegrity,
+    },
     capabilities: checks,
     modelSkillSelection: 'NOT_TESTED',
     versions: { codexSdk: '0.164.0' },

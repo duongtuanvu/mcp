@@ -1,8 +1,13 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { createHash } from 'node:crypto';
 import { validateSkillDir } from './skill-validator.mjs';
-import { resolvePackRoot, skillInstallManifestPath } from './paths.mjs';
+import {
+  loadMasterManifest,
+  validateMasterManifest,
+  verifyInstalledSkill,
+  compareSemver,
+} from './skill-manifest.mjs';
+import { resolvePackRoot, resolveRunnerRoot, skillInstallManifestPath, skillPackLkgDir } from './paths.mjs';
 
 const SKILL_FILE = 'SKILL.md';
 const OWNERSHIP = '.linsumi-skill-owner';
@@ -17,20 +22,38 @@ function safeResolve(base, relative) {
   return target;
 }
 
-async function copySkillDir(sourceDir, targetDir) {
+async function copySkillFromManifest(skill, packRoot, targetDir) {
+  const sourceDir = path.join(packRoot, skill.path);
   await fs.mkdir(targetDir, { recursive: true });
-  for (const entry of await fs.readdir(sourceDir, { withFileTypes: true })) {
-    if (entry.isSymbolicLink()) throw new Error('SYMLINK_IN_SKILL_PACK');
-    const from = path.join(sourceDir, entry.name);
-    const to = safeResolve(targetDir, entry.name);
-    if (entry.isDirectory()) await copySkillDir(from, to);
-    else if (entry.isFile()) await fs.copyFile(from, to);
+  for (const f of skill.files) {
+    if (f.path.includes('..')) throw new Error('PATH_TRAVERSAL_IN_MANIFEST');
+    const from = safeResolve(sourceDir, f.path);
+    const to = safeResolve(targetDir, f.path);
+    await fs.mkdir(path.dirname(to), { recursive: true });
+    await fs.copyFile(from, to);
   }
   await fs.writeFile(path.join(targetDir, OWNERSHIP), OWNER_VALUE);
 }
 
-async function hashFile(filePath) {
-  return createHash('sha256').update(await fs.readFile(filePath)).digest('hex');
+async function backupSkillDir(skill, installDir, lkgRoot) {
+  const backupRoot = path.join(lkgRoot, skill.id);
+  await fs.rm(backupRoot, { recursive: true, force: true });
+  try {
+    await fs.access(installDir);
+  } catch {
+    return;
+  }
+  await fs.cp(installDir, backupRoot, { recursive: true, force: true });
+}
+
+async function restoreSkillFromLkg(skill, installDir, lkgRoot) {
+  const backupRoot = path.join(lkgRoot, skill.id);
+  await fs.rm(installDir, { recursive: true, force: true });
+  try {
+    await fs.cp(backupRoot, installDir, { recursive: true, force: true });
+  } catch {
+    throw new Error(`LKG_RESTORE_FAILED:${skill.id}`);
+  }
 }
 
 async function readOwnership(skillDir) {
@@ -51,8 +74,7 @@ async function skillPresent(skillDir) {
 }
 
 /**
- * Install LinSuMi skill packs into Codex-discoverable locations (workspace + isolated codexHome).
- * Never overwrites user-owned or unknown skills.
+ * Install/repair LinSuMi built-in skills from Master Manifest into workspace + codexHome only.
  */
 export async function provisionLinSuMiSkills({
   packRoot,
@@ -60,15 +82,34 @@ export async function provisionLinSuMiSkills({
   codexHome,
   dataRoot,
   force = false,
+  repair = true,
   installRoot = null,
+  allowMutate = true,
+  masterManifest = null,
 }) {
   if (!workspace || !codexHome) throw new Error('WORKSPACE_AND_CODEX_HOME_REQUIRED');
+  if (!allowMutate) {
+    return { installed: [], skipped: [], deferred: true, reason: 'job_active' };
+  }
+
   packRoot = packRoot || resolvePackRoot(installRoot);
+  const runnerBase = installRoot
+    ? path.join(path.resolve(installRoot), 'extensions', 'ai-runner-v4')
+    : resolveRunnerRoot();
+  const libraryManifest = JSON.parse(
+    await fs.readFile(path.join(runnerBase, 'runtime', 'library-manifest.json'), 'utf8'),
+  );
+
+  masterManifest = masterManifest || (await loadMasterManifest(packRoot));
+  const validation = await validateMasterManifest(masterManifest, packRoot, libraryManifest);
+  if (!validation.ok) throw new Error(`MASTER_MANIFEST_INVALID:${validation.errors.join(',')}`);
+
   const targets = [
     path.join(workspace, '.agents', 'skills'),
     path.join(codexHome, 'skills'),
   ];
   const manifestPath = dataRoot ? skillInstallManifestPath(dataRoot) : null;
+  const lkgRoot = dataRoot ? skillPackLkgDir(dataRoot) : null;
   let previous = null;
   if (manifestPath) {
     try {
@@ -78,72 +119,94 @@ export async function provisionLinSuMiSkills({
 
   const installed = [];
   const skipped = [];
-  const packDirs = (await fs.readdir(packRoot, { withFileTypes: true }))
-    .filter((d) => d.isDirectory() && !d.name.startsWith('_'))
-    .map((d) => d.name);
+  const repaired = [];
 
-  for (const name of packDirs) {
-    const source = path.join(packRoot, name);
-    const validation = await validateSkillDir(source);
-    if (!validation.ok) throw new Error(`SKILL_INVALID:${name}:${validation.issues.join(',')}`);
+  for (const skill of masterManifest.skills) {
+    if (!skill.enabled) {
+      skipped.push({ name: skill.id, reason: 'disabled' });
+      continue;
+    }
 
-    const sourceHash = await hashFile(path.join(source, SKILL_FILE));
-    const recorded = previous?.skills?.[name];
+    const sourceDir = path.join(packRoot, skill.path);
+    const dirValidation = await validateSkillDir(sourceDir);
+    if (!dirValidation.ok) throw new Error(`SKILL_INVALID:${skill.id}:${dirValidation.issues.join(',')}`);
+
     let needsInstall = force;
+    let needsRepair = false;
 
     for (const root of targets) {
-      const dest = path.join(root, name);
+      const dest = path.join(root, skill.id);
+      const owner = await readOwnership(dest);
+      if ((await skillPresent(dest)) && owner && owner !== OWNER_VALUE) {
+        skipped.push({ name: skill.id, reason: 'user_owned', path: dest });
+        needsInstall = false;
+        break;
+      }
       if (!(await skillPresent(dest))) {
         needsInstall = true;
         continue;
       }
-      const owner = await readOwnership(dest);
-      const destHash = await hashFile(path.join(dest, SKILL_FILE));
-      if (owner && owner !== OWNER_VALUE) {
-        skipped.push({ name, reason: 'user_owned', path: dest });
-        needsInstall = false;
-        break;
+      const verify = await verifyInstalledSkill(skill, dest);
+      if (verify.status !== 'READY') {
+        needsRepair = repair;
+        needsInstall = true;
       }
-      if (owner !== OWNER_VALUE && destHash !== sourceHash) {
-        skipped.push({ name, reason: 'unknown_modified', path: dest });
-        needsInstall = false;
-        break;
+      const recorded = previous?.skills?.[skill.id];
+      if (recorded?.version && compareSemver(skill.version, recorded.version) > 0) {
+        needsInstall = true;
       }
-      if (recorded?.sha256 === sourceHash && destHash === sourceHash && owner === OWNER_VALUE) {
+      if (recorded?.contentHash === skill.contentHash && verify.status === 'READY' && owner === OWNER_VALUE) {
         continue;
       }
+      if (verify.status === 'READY' && owner === OWNER_VALUE && !force) continue;
       needsInstall = true;
     }
 
-    if (!needsInstall) {
-      if (!skipped.some((s) => s.name === name)) installed.push({ name, skipped: true, sha256: sourceHash });
+    if (skipped.some((s) => s.name === skill.id && s.reason === 'user_owned')) continue;
+
+    if (!needsInstall && !needsRepair) {
+      installed.push({ name: skill.id, skipped: true, version: skill.version, contentHash: skill.contentHash });
       continue;
     }
-    if (skipped.some((s) => s.name === name)) continue;
 
+    if (lkgRoot) await fs.mkdir(lkgRoot, { recursive: true });
     for (const root of targets) {
-      const dest = path.join(root, name);
+      const dest = path.join(root, skill.id);
       const owner = await readOwnership(dest);
       if ((await skillPresent(dest)) && owner && owner !== OWNER_VALUE) continue;
-      if ((await skillPresent(dest)) && !owner && !force) {
-        throw new Error(`SKILL_COLLISION:${name}:${dest}`);
+      if (lkgRoot && (await skillPresent(dest))) await backupSkillDir(skill, dest, lkgRoot);
+      try {
+        await fs.rm(dest, { recursive: true, force: true });
+        await copySkillFromManifest(skill, packRoot, dest);
+        const verify = await verifyInstalledSkill(skill, dest);
+        if (verify.status !== 'READY') throw new Error(`VERIFY_FAILED:${skill.id}`);
+      } catch (error) {
+        if (lkgRoot) await restoreSkillFromLkg(skill, dest, lkgRoot).catch(() => {});
+        throw error;
       }
-      await fs.rm(dest, { recursive: true, force: true });
-      await copySkillDir(source, dest);
     }
-    installed.push({ name, sha256: sourceHash, version: '1.0.0' });
+    if (needsRepair) repaired.push(skill.id);
+    installed.push({ name: skill.id, version: skill.version, contentHash: skill.contentHash, repaired: needsRepair });
   }
 
   const manifest = {
-    version: 2,
+    version: 3,
+    packVersion: masterManifest.packVersion,
+    manifestContentHash: masterManifest.manifestContentHash,
     installedAt: new Date().toISOString(),
     workspaceSkillsRoot: path.join(workspace, '.agents', 'skills'),
     codexHomeSkillsRoot: path.join(codexHome, 'skills'),
     skills: {
       ...previous?.skills,
-      ...Object.fromEntries(installed.filter((i) => !i.skipped).map((i) => [i.name, { sha256: i.sha256, version: i.version, owner: OWNER_VALUE }])),
+      ...Object.fromEntries(
+        installed.filter((i) => !i.skipped).map((i) => [
+          i.name,
+          { version: i.version, contentHash: i.contentHash, owner: OWNER_VALUE },
+        ]),
+      ),
     },
     skipped,
+    repaired,
   };
   if (manifestPath) {
     await fs.mkdir(path.dirname(manifestPath), { recursive: true });
@@ -152,7 +215,9 @@ export async function provisionLinSuMiSkills({
   return {
     installed,
     skipped,
+    repaired,
     manifest,
+    masterManifest,
     discoveryNote: 'Filesystem provision verified; MODEL_SKILL_SELECTION_NOT_TESTED without paid Codex turn',
   };
 }

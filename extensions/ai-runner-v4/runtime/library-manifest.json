@@ -73,6 +73,14 @@
       "license": "Proprietary-LinSuMi"
     },
     {
+      "id": "skill.master_manifest",
+      "version": "1.0.0",
+      "required": true,
+      "installLocation": "{packRoot}/manifest.json",
+      "healthCheck": "master_skill_manifest",
+      "license": "Proprietary-LinSuMi"
+    },
+    {
       "id": "lib.openpyxl",
       "version": "3.1.5",
       "required": true,

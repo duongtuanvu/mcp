@@ -45,6 +45,7 @@ Unchanged from prior delivery; validated on live staging D1/Worker for AI Jobs p
 | Status | Item | Evidence |
 |---|---|---|
 | PASS | 10 LinSuMi skill packs + validator | `npm run skills:validate` |
+| PASS | Master skill manifest + installer/doctor integration | `npm run skills:manifest:validate`, `npm test` (manifest/rollback suites); [SKILL-MANIFEST-REPORT.md](SKILL-MANIFEST-REPORT.md) |
 | PASS | Skill provision into workspace `.agents/skills` + isolated `CODEX_HOME/skills` | `runtime/skill-installer.mjs`, `buildCodexClient()` |
 | PASS | Library smoke (Excel, Word, PDF, PPTX, image, data, git) | `npm run runtime:smoke` with venv at `LINSUMI_V4_LIBRARY_DIR` |
 | NOT_TESTED | Codex model auto-selects skills | `MODEL_SKILL_SELECTION_NOT_TESTED` — PENDING PAID E2E |

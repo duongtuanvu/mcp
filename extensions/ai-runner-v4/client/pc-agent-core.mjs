@@ -232,6 +232,7 @@ export class PcAgent {
     const version = await readInstallVersion(this.installRoot);
     const report = await buildHealthReport({
       installRoot: this.installRoot,
+      dataRoot: this.dataDir,
       updateState: {
         status: updateState.status,
         targetVersion: updateState.targetVersion,

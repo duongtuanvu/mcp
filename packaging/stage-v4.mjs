@@ -51,6 +51,7 @@ const required = [
 for (const skill of ['excel', 'word', 'pdf', 'powerpoint', 'image', 'data-analysis', 'coding', 'database', 'desktop', 'browser']) {
   required.push(`extensions/ai-runner-v4/skill-packs/${skill}/SKILL.md`);
 }
+required.push('extensions/ai-runner-v4/skill-packs/manifest.json');
 for (const relative of required) {
   await fs.access(path.join(stage, relative));
 }

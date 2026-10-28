@@ -85,9 +85,16 @@ Gate P4: real Desktop/Browser E2E with consent, permission boundary, locked Wind
 
 Gate P5: golden files and accepted accounting invariants PASS, reproducible report attached.
 
+## Skill pack governance (Admin, shipped)
+
+- Master manifest at `extensions/ai-runner-v4/skill-packs/manifest.json` with per-skill semver and SHA-256 over all pack files; build/validate in CI or release script (`skills:manifest:*`).
+- Installer reads manifest only; auto repair for built-ins; user-owned skill directories under LinSuMi paths are never overwritten.
+- Phase 7 `updateType: skills` delivers signed patch ZIP; helper backs up and rolls back file bytes; PC runs `provision-all.mjs` then Doctor. Report: [SKILL-MANIFEST-REPORT.md](SKILL-MANIFEST-REPORT.md).
+
 ## Phase 6 — packaging, release and rollback
 
 - Bundle pinned SDK + correct Codex Windows runtime binary in installer (review license and install path); verify checksum/signature, architecture, Node 20+, CLI subprocess, Python dependencies. `packaging/stage-builder.mjs` currently omits node_modules/binaries; update release builder, not just source stage.
+- V4 ZIP must include `skill-packs/manifest.json` validated at setup time.
 - One-click Setup installs GUI Runner auto-start and management; explicit BYOK credential setup or authorized enterprise broker, DPAPI/current-user ACL, revoke/rotate, no key in logs or package.
 - Isolated staged Windows installation; preserve existing gateway, original project folder, Cloud Monitor deployment and optional V2 tunnel. Feature flag `LINSUMI_V4_CODEX_ENABLED` until E2E qualified.
 - Rollback disables Runner, stops ONLY its owned processes, reverts UI/API use safely, leaves existing D1/Monitor data backwards compatible; migration additive and idempotent.

@@ -97,6 +97,12 @@ export async function runDependencyChecks(ctx) {
     });
   }
 
+  if (ctx.masterManifestValid === false) {
+    checks.push({ id: 'skill.master_manifest', status: 'MISSING', detail: 'master manifest invalid or missing' });
+  } else if (ctx.masterManifestValid === true) {
+    checks.push({ id: 'skill.master_manifest', status: 'READY', detail: `pack ${ctx.skillPackVersion || '?'}` });
+  }
+
   if (workspace && codexHome) {
     const paths = await listInstalledSkillPaths(workspace, codexHome);
     const uniqueSkills = new Set(paths.map((p) => path.basename(path.dirname(p))));

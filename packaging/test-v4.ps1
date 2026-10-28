@@ -25,6 +25,7 @@ try{
   foreach($skill in @('excel','word','pdf','powerpoint','image','data-analysis','coding','database','desktop','browser')){
     $required+=("extensions/ai-runner-v4/skill-packs/$skill/SKILL.md")
   }
+  $required+='extensions/ai-runner-v4/skill-packs/manifest.json'
   foreach($name in $required){if($names -notcontains $name){throw "Missing package component: $name"}}
   $private=$names|Where-Object {
     $_ -match '(^|/)(secrets|logs|profiles|browser-profile|\.env)(/|$)' -or $_ -match '(^|/)(device\.json|gateway-token|\.env)$' -or (

@@ -57,6 +57,7 @@ export async function buildCodexClient(options = {}) {
       dataRoot: options.dataRoot ?? defaultLinSuMiDataRoot(installRoot),
       force: Boolean(options.forceSkills),
       installRoot,
+      allowMutate: options.allowMutate !== false,
     });
   }
 

@@ -103,6 +103,20 @@ export class UpdateAgent {
       child.on('exit', resolve);
     });
     if (code !== 0) throw new Error(`APPLY_FAILED_${code}`);
+    if (manifest.updateType === 'skills') {
+      const provision = path.join(this.installRoot, 'extensions', 'ai-runner-v4', 'runtime', 'provision-all.mjs');
+      const provisionCode = await new Promise((resolve, reject) => {
+        const child = spawn(process.execPath, [provision, this.installRoot], {
+          cwd: this.installRoot,
+          windowsHide: true,
+          env: { ...process.env, LINSUMI_MCP_ROOT: this.installRoot, LINSUMI_ALLOW_RUNTIME_INSTALL: '1' },
+          stdio: 'ignore',
+        });
+        child.on('error', reject);
+        child.on('exit', resolve);
+      });
+      if (provisionCode !== 0) throw new Error('POST_SKILLS_PROVISION_FAILED');
+    }
     state.status = 'health_check';
     await this.saveState(state);
     const doctor = path.join(this.installRoot, 'extensions', 'ai-runner-v4', 'runtime', 'capability-doctor.mjs');

@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node tests/mcp-tool-filter-proxy.test.mjs && node tests/api-budget.test.mjs && node tests/assertions.test.mjs && node tests/job-lifecycle.test.mjs && node runtime/tests/skill-install.test.mjs",
+    "test": "node tests/mcp-tool-filter-proxy.test.mjs && node tests/api-budget.test.mjs && node tests/assertions.test.mjs && node tests/job-lifecycle.test.mjs && node tests/skill-manifest.test.mjs && node tests/skill-manifest-extended.test.mjs && node tests/skill-update-rollback.test.mjs && node tests/skill-install-safety.test.mjs && node tests/doctor-evaluate.test.mjs",
     "test:proxy": "node tests/mcp-tool-filter-proxy.test.mjs",
     "test:budget": "node tests/api-budget.test.mjs",
     "test:jobs": "node tests/job-lifecycle.test.mjs",
@@ -16,6 +16,9 @@
     "capabilities:doctor": "node runtime/capability-doctor.mjs --json",
     "capabilities:list": "node runtime/capability-doctor.mjs --list",
     "skills:validate": "node runtime/skill-validator.mjs",
+    "skills:manifest:build": "node runtime/skill-manifest.mjs build",
+    "skills:manifest:validate": "node runtime/skill-manifest.mjs validate",
+    "skills:manifest:verify": "node runtime/skill-manifest.mjs verify",
     "runtime:smoke": "node runtime/library-smoke.mjs",
     "runtime:bootstrap": "node runtime/python/bootstrap-venv.mjs --install",
     "test:libraries": "node runtime/library-smoke.mjs"

@@ -19,6 +19,12 @@ export function evaluateDoctorReport(report, manifest) {
     if (cap.status === 'DEGRADED') requiredDegraded.push(cap.id);
   }
   const skillsInvalid = (report.skills || []).filter((s) => !s.ok).map((s) => s.id);
+  if (report.skillPack && !report.skillPack.manifestValid) {
+    skillsInvalid.push('master_manifest');
+  }
+  for (const row of report.skillPack?.integrity || []) {
+    if (row.status === 'MISSING' || row.status === 'CORRUPT') skillsInvalid.push(row.id);
+  }
   const ok = requiredMissing.length === 0 && skillsInvalid.length === 0;
   return { ok, requiredMissing, requiredDegraded, skillsInvalid };
 }

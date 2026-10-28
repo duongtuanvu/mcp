@@ -12,14 +12,25 @@ export async function readInstallVersion(installRoot) {
   }
 }
 
+async function readSkillInstallState(dataRoot) {
+  if (!dataRoot) return null;
+  try {
+    return JSON.parse(await fs.readFile(path.join(dataRoot, 'skills-install.json'), 'utf8'));
+  } catch {
+    return null;
+  }
+}
+
 export async function buildHealthReport({
   installRoot,
+  dataRoot = null,
   updateState,
   doctorSummary = null,
   supervisorHealthy = true,
   gatewayStatus = 'not_tested',
 }) {
   const version = await readInstallVersion(installRoot);
+  const skillState = dataRoot ? await readSkillInstallState(dataRoot) : null;
   const report = {
     schemaVersion: HEALTH_SCHEMA_VERSION,
     currentVersion: version.version,
@@ -38,6 +49,11 @@ export async function buildHealthReport({
     gatewayStatus,
     supervisorHealthy,
     codexSdk: '0.164.0',
+    skillPackVersion: skillState?.packVersion || null,
+    installedSkillsCount: skillState?.skills ? Object.keys(skillState.skills).length : null,
+    skillIntegrityStatus: doctorSummary?.skillsInvalid?.length ? 'degraded' : skillState ? 'ok' : 'unknown',
+    lastSkillUpdateAt: skillState?.installedAt || null,
+    lastSkillErrorCode: updateState?.lastErrorCode || null,
     reportedAt: Math.floor(Date.now() / 1000),
   };
   return report;
