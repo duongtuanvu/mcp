@@ -75,6 +75,7 @@ try{
  await page.locator('#conversation-library-card summary').click();
  await page.getByRole('button',{name:/E2E_APPROVED_LIQUID_GLASS/}).first().waitFor({timeout:10000});
  await check(page,'Settings iPhone SE');
+ await page.locator('#page-settings .setting-card').first().locator('summary').click();
  await page.locator('#logout').click();
  await page.locator('#auth-screen').waitFor({state:'visible'});
  await check(page,'Logout iPhone SE');
