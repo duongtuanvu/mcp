@@ -188,7 +188,24 @@ export class PcAgent {
       })().finally(() => { tickPromise = null; });
       return tickPromise;
     };
-    const interval = setInterval(() => { void tick().catch(() => {}); }, this.heartbeatMs);
+    // Fast local (100ms) batching is independent of the 30s cloud heartbeat.
+    // Drop transient frames when nobody is viewing; events remain durable locally.
+    const liveBuffer=[];
+    let liveTimer=null;
+    const flushLive=()=>{
+      if(liveTimer){clearTimeout(liveTimer);liveTimer=null;}
+      while(liveBuffer.length){
+        const batch=liveBuffer.splice(0,20);
+        this.transport.sendLiveEvents?.(jobId,batch);
+      }
+    };
+    const unsubscribe=this.runner.store.subscribeEvents?.(event=>{
+      if(event.jobId!==jobId||!(this.transport.liveViewerCount>0))return;
+      liveBuffer.push(event);
+      if(liveBuffer.length>=20)flushLive();
+      else if(!liveTimer)liveTimer=setTimeout(flushLive,100);
+    });
+    const interval=setInterval(()=>{void tick().catch(()=>{});},this.heartbeatMs);
     try {
       try {
         local = cloudJob.resumeRequested
@@ -216,8 +233,10 @@ export class PcAgent {
       }
       await this.flushAllEvents(jobId, leaseGeneration).catch(() => {});
     } finally {
-      stop = true;
+      stop=true;
       clearInterval(interval);
+      flushLive();
+      unsubscribe?.();
     }
   }
 
