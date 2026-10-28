@@ -27,7 +27,7 @@ class LocalD1 {
     for (const f of [
       'schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql',
       'migration-account-recovery.sql', 'migration-activity-events.sql', 'migration-activity-live.sql',
-      'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-release-health.sql',
+      'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-chat-history.sql', 'migration-release-health.sql',
     ]) {
       this.sqlite.exec(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'));
     }
@@ -128,7 +128,7 @@ test('admin publish and signed device update check', async () => {
   assert.equal(tamper.status, 400);
 });
 
-test('local patch apply and rollback with an explicit unit-test Doctor fixture', async (t) => {
+test('local patch apply and rollback with an explicit unit-test Doctor fixture', { skip: process.platform !== 'win32' ? 'Windows PowerShell required' : false }, async (t) => {
   const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1')), '../..');
   const tmpInstall = await installFixture();
   const stateDir = path.join(tmpInstall, 'state');
