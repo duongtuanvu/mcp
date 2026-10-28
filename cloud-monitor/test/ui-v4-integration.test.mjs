@@ -1,0 +1,70 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+const dir=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../public');
+const files=Object.fromEntries(await Promise.all(
+ ['index.html','ui-v4-live.mjs','ui-v4-live.css','ui-v4-styles.css','ui-v4-ios26.css','ui-v4-responsive.css','legacy-monitor.html']
+ .map(async name=>[name,await fs.readFile(path.join(dir,name),'utf8')])
+));
+const html=files['index.html'],js=files['ui-v4-live.mjs'];
+test('new Liquid Glass UI is the default entry, existing fallback remains separate',()=>{
+ assert.match(html,/<main class="app" id="linsumi-app" hidden>/);
+ assert.match(html,/<section id="auth-screen"/);
+ assert.match(html,/<script type="module" src="\/ui-v4-live.mjs"><\/script>/);
+ for(const f of ['ui-v4-styles.css','ui-v4-ios26.css','ui-v4-responsive.css','ui-v4-live.css'])
+  assert.ok(html.includes('href="/'+f+'"'),'missing live stylesheet '+f);
+ assert.ok(files['legacy-monitor.html'].includes('/app.js'),'preserved previous functional UI fallback');
+ assert.doesNotMatch(html,/<div class="(?:environment|device)"/);
+ assert.doesNotMatch(html,/Bản duyệt giao diện|Giao diện mẫu|Dữ liệu mẫu|Báo cáo Q3|Nhấn thử/);
+ assert.doesNotMatch(html,/<script defer src="\/ui-v4.js"/,'prototype JS must not be loaded');
+});
+test('every runtime DOM selector has an element in live markup',()=>{
+ const targets=[...js.matchAll(/(?:\$\(['"]#([a-zA-Z][\w-]*)['"]\))/g)].map(v=>v[1]);
+ const missing=[...new Set(targets)].filter(v=>!html.includes('id="'+v+'"'));
+ assert.deepEqual(missing,[],'unbound runtime DOM ids would crash new interface');
+});
+test('security: auth, account setup, recovery and logout are backed by existing endpoints',()=>{
+ for(const selector of ['login-form','username','password','account-setup-form','force-password-form',
+   'recovery-form','create-form','auth-result','logout','password-form','rotate-recovery-form'])
+  assert.match(html,new RegExp('id="'+selector+'"'));
+ for(const route of ['/api/login','/api/me','/api/logout','/api/setup/credentials','/api/password',
+   '/api/recovery/reset','/api/recovery/rotate','/api/accounts/from-device'])
+  assert.ok(js.includes(route),'missing authentication route '+route);
+ assert.ok(js.includes('credentials:')&&js.includes("'same-origin'"));
+ assert.doesNotMatch(js,/demo-user|demo-only|MockCodex|fakedResponse/);
+});
+test('conversation panel is backed by D1, tabs close without deleting conversation',()=>{
+ for(const target of ['conversation-list','new-chat','chat-text','composer','messages'])assert.ok(html.includes('id="'+target+'"'));
+ for(const route of ['/api/ai/conversations','/api/ai/jobs'])assert.ok(js.includes(route));
+ assert.match(js,/function closeTab\(id\)/);
+ const closeBody=js.split('function closeTab(id)')[1].split('\nfunction ')[0];
+ assert.doesNotMatch(closeBody,/\/delete|fetch\(|api\(/,'tab close must be UI only');
+ assert.match(js,/sessionStorage\.setItem\('linsumi-ai-active-conversation'/);
+ assert.match(js,/crypto\.randomUUID\(\)/);
+ assert.match(js,/node\('div','message-bubble',text\)/,'render user content using textContent, not HTML');
+});
+test('actual live video and job notifications use authenticated session and WS push',()=>{
+ for(const id of ['live-screen-frame','screen-play','screen-state-label','fullscreen-control',
+  'pc-options','pc-button','pc-name','pc-status-dot','offline-mask','job-actions-dialog','job-event-timeline'])
+  assert.ok(html.includes('id="'+id+'"'));
+ for(const route of ['/api/devices','/api/screen/','/api/activity/events','/api/activity/live',
+  '/api/ai/ws/viewer','/api/ai/jobs/'])
+  assert.ok(js.includes(route),route);
+ assert.match(js,/ws\.onmessage=/);
+ assert.match(js,/msg\.type==='job\.logs'/);
+ assert.match(js,/msg\.type\?\.startsWith\('job\.'\)/);
+ assert.doesNotMatch(js,/claimJob\(|pollOnce\(/,'browser must not run PC claim or legacy Agent polling');
+ assert.match(js,/viewerId:crypto\.randomUUID\(\)|const viewerId=crypto\.randomUUID\(\)/);
+});
+test('iPhone SE retained: dock, 35px tabs, no simulator wrappers',()=>{
+ assert.match(files['ui-v4-ios26.css'],/35px/);
+ assert.match(files['ui-v4-responsive.css'],/@media\(max-width:559px\)/);
+ assert.match(files['ui-v4-responsive.css'],/100dvh/);
+ for(const id of ['page-desktop','page-chat','page-settings'])
+  assert.ok(html.includes('id="'+id+'"'));
+ const buttons=[...html.matchAll(/data-tab="(desktop|chat|settings)"/g)].map(v=>v[1]);
+ assert.deepEqual(buttons,['desktop','chat','settings']);
+ assert.ok(html.includes('id="fullscreen-control"'));
+});
