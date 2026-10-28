@@ -97,6 +97,23 @@ test('skills release selection uses pack semver even when application version ma
   assert.equal((await transport.updateCheck({ channel: 'staging', currentVersion: '4.0.1', currentPackVersion: '1.1.0' })).updateAvailable, false);
 });
 
+test('new pilot, paused or unsupported releases do not starve another eligible release',async()=>{
+  const {env,transport,id,db}=await fixture();
+  const publish=async m=>assert.equal((await call(env,'/api/admin/releases/publish',{method:'POST',headers:adminHeaders,data:{manifest:m}})).status,201);
+  const older=manifest(),pilot=manifest({version:'4.0.2',rolloutPolicy:{percent:100,paused:false,pilotDeviceIds:[randomUUID()]}});
+  await publish(older);await publish(pilot);
+  const check=()=>transport.updateCheck({channel:'staging',currentVersion:'4.0.0'});
+  assert.equal((await check()).manifest.releaseId,older.releaseId);
+  await call(env,`/api/admin/releases/${pilot.releaseId}/rollout`,{method:'POST',headers:adminHeaders,data:{percent:100,pilotDeviceIds:[id]}});
+  assert.equal((await check()).manifest.releaseId,pilot.releaseId);
+  await call(env,`/api/admin/releases/${pilot.releaseId}/pause`,{method:'POST',headers:adminHeaders,data:{paused:true}});
+  assert.equal((await check()).manifest.releaseId,older.releaseId);
+  await publish(manifest({version:'4.0.3',minimumSupportedVersion:'4.0.2'}));
+  assert.equal((await check()).manifest.releaseId,older.releaseId);
+  db.sqlite.prepare('UPDATE pc_update_state SET pinned_hold=1 WHERE device_id=?').run(id);
+  assert.equal((await check()).updateAvailable,false);
+});
+
 test('health preserves null, reports unknown/degraded/failed/healthy/offline, and exposes Admin history', async () => {
   const { env, db, users, id, transport } = await fixture();
   const own = () => call(env, `/api/devices/${id}/status`, { headers: { cookie: users[0].cookie } }).then(r => r.json());
@@ -111,6 +128,18 @@ test('health preserves null, reports unknown/degraded/failed/healthy/offline, an
   db.sqlite.exec('UPDATE pc_health_reports SET reported_at=1'); assert.equal((await own()).healthStatus, 'offline');
   await assert.rejects(transport.reportHealth({ schemaVersion: 1, doctorOk: null, extra: 'a'.repeat(9000) }), e => e.status === 413);
   await assert.rejects(transport.reportHealth({ schemaVersion: 1, doctorOk: null, healthStatus: 'healthy' }), e => e.status === 400);
+});
+
+test('latest health wins within the same second and Doctor phase remains updating',async()=>{
+  const {env,db,users,id,transport}=await fixture();
+  const report={schemaVersion:1,currentVersion:'4.0.0',supervisorHealthy:true,updateStatus:'idle'};
+  await transport.reportHealth({...report,doctorOk:false,healthStatus:'failed'});
+  await transport.reportHealth({...report,doctorOk:true,healthStatus:'healthy'});
+  db.sqlite.prepare('UPDATE pc_health_reports SET reported_at=?').run(Math.floor(Date.now()/1000));
+  const own=()=>call(env,`/api/devices/${id}/status`,{headers:{cookie:users[0].cookie}}).then(r=>r.json());
+  assert.equal((await own()).userStatus,'ready');
+  await transport.reportHealth({...report,doctorOk:null,healthStatus:'unknown',updateStatus:'health_check'});
+  assert.equal((await own()).userStatus,'updating');
 });
 
 test('health payload tampering and sessions from another PC/previous owner are rejected', async () => {

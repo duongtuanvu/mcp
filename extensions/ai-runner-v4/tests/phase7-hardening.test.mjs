@@ -19,6 +19,7 @@ import { buildHealthReport } from '../client/health-report.mjs';
 import { evaluateDoctorReport } from '../runtime/evaluate-report.mjs';
 import { runCapabilityDoctor } from '../runtime/capability-doctor.mjs';
 import { LocalJobRunner } from '../lib/job-runner.mjs';
+import { PcAgent } from '../client/pc-agent-core.mjs';
 
 const agentFor = (root, options = {}) => new UpdateAgent({ installRoot: root, stateDir: path.join(root, 'state'), channel: 'staging', ...options });
 const apply = (agent, artifact, transport = null) => agent.maybeApplyFromCheck(transport, { updateAvailable: true, manifest: artifact.manifest });
@@ -192,6 +193,34 @@ test('skills-only release advances pack version independently of application ver
   assert.equal(await fs.readFile(path.join(context.workspace, '.agents/skills/excel/SKILL.md'), 'utf8'), changed);
   assert.equal(await fs.readFile(path.join(context.codexHome, 'skills/excel/SKILL.md'), 'utf8'), changed);
   await assert.rejects(verifyUpdateManifest(a.manifest, root, 'staging'), /NOT_NEWER|ALREADY/);
+});
+
+test('queued jobs allow update; starting and running jobs still block mutations',async()=>{
+  const root=await installFixture();
+  const runner=new LocalJobRunner({dataDir:path.join(root,'jobs'),installRoot:root,useMock:true});await runner.init();
+  const job=await runner.createJob({prompt:'queued test',workspace:path.join(root,'workspace'),toolProfile:'file'});
+  const pc=new PcAgent({runner,transport:{},installRoot:root,dataDir:path.join(root,'agent'),updateChannel:'staging'});
+  const a=await artifactFixture(root);pc.updater.fetch=async()=>new Response(a.bytes);
+  assert.equal(pc.updater.isJobActive(),false);
+  assert.equal((await apply(pc.updater,a)).status,'completed');
+  assert.equal(runner.getJob(job.jobId).state,'queued');
+  await runner.store.transition(job.jobId,'starting');
+  assert.equal(pc.updater.isJobActive(),true);
+  const b=await artifactFixture(root,{version:'4.0.2'});
+  assert.equal((await apply(pc.updater,b)).status,'waiting_for_idle');
+  await runner.store.transition(job.jobId,'running');
+  assert.equal(pc.updater.isJobActive(),true);
+});
+
+test('update phases deliver truthful health; failed cloud delivery cannot roll back a successful local update',async()=>{
+  const root=await installFixture();const reports=[];
+  const runner=new LocalJobRunner({dataDir:path.join(root,'jobs'),installRoot:root,useMock:true});await runner.init();
+  const pc=new PcAgent({runner,transport:{reportHealth:async r=>{reports.push(r);if(r.updateStatus==='verified')throw Error('NETWORK_UNAVAILABLE');}},installRoot:root,dataDir:path.join(root,'agent'),updateChannel:'staging'});
+  const a=await artifactFixture(root);pc.updater.fetch=async()=>new Response(a.bytes);
+  assert.equal((await apply(pc.updater,a)).status,'completed');
+  for(const phase of ['downloading','verified','applying','health_check','completed'])assert.ok(reports.some(r=>r.updateStatus===phase),phase);
+  for(const report of reports.filter(r=>['applying','health_check'].includes(r.updateStatus)))assert.equal(report.doctorOk,null);
+  assert.equal(reports.at(-1).doctorOk,true);
 });
 
 test('failed skill upgrade restores source pack, both installed targets and their ledger', async () => {

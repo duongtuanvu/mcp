@@ -1,15 +1,15 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { mkdtemp, mkdir, readFile, writeFile, cp, rm, chmod } from 'node:fs/promises';
-import { execFileSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { runProcess } from '../shared.mjs';
 
 const base=path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 function run(cwd, bin, argv, env={}) {
-  return execFileSync(bin,argv,{cwd,encoding:'utf8',timeout:18000,env:{...process.env,...env}});
+  return runProcess(bin,argv,{cwd,encoding:'utf8',timeout:18000,stdio:'pipe',env:{...process.env,...env}}).stdout;
 }
 async function freePort(){
   const s=createServer();await new Promise(resolve=>s.listen(0,'127.0.0.1',resolve));

@@ -196,7 +196,7 @@ export async function routeReleaseRequest(ctx) {
     const adminPcs = path === '/api/admin/pcs' && method === 'GET';
     if (adminPcs) {
       const rows = await env.DB.prepare(
-        'SELECT d.id,d.display_name,d.provision_device_id,(SELECT username FROM users WHERE id=d.owner_user_id) AS owner,p.update_status,p.current_version,p.target_version,p.last_success_at,p.last_failure_at,p.last_error_code,(SELECT reported_at FROM pc_health_reports WHERE device_id=d.id ORDER BY reported_at DESC LIMIT 1) AS last_health_at,(SELECT doctor_ok FROM pc_health_reports WHERE device_id=d.id ORDER BY reported_at DESC LIMIT 1) AS doctor_ok FROM monitor_devices d LEFT JOIN pc_update_state p ON p.device_id=d.id ORDER BY d.created_at DESC LIMIT 200',
+        'SELECT d.id,d.display_name,d.provision_device_id,(SELECT username FROM users WHERE id=d.owner_user_id) AS owner,p.update_status,p.current_version,p.target_version,p.last_success_at,p.last_failure_at,p.last_error_code,(SELECT reported_at FROM pc_health_reports WHERE device_id=d.id ORDER BY reported_at DESC,rowid DESC LIMIT 1) AS last_health_at,(SELECT doctor_ok FROM pc_health_reports WHERE device_id=d.id ORDER BY reported_at DESC,rowid DESC LIMIT 1) AS doctor_ok FROM monitor_devices d LEFT JOIN pc_update_state p ON p.device_id=d.id ORDER BY d.created_at DESC LIMIT 200',
       ).all();
       return json({ devices: rows.results || [] });
     }
@@ -205,7 +205,7 @@ export async function routeReleaseRequest(ctx) {
       const device = await env.DB.prepare('SELECT id,display_name,owner_user_id,provision_device_id FROM monitor_devices WHERE id=?').bind(pcDetail[1]).first();
       if (!device) return json({ error: 'device_not_found' }, 404);
       const state = await env.DB.prepare('SELECT * FROM pc_update_state WHERE device_id=?').bind(device.id).first();
-      const history = await env.DB.prepare('SELECT reported_at,payload_json,current_version,update_status,doctor_ok FROM pc_health_reports WHERE device_id=? ORDER BY reported_at DESC LIMIT 20').bind(device.id).all();
+      const history = await env.DB.prepare('SELECT reported_at,payload_json,current_version,update_status,doctor_ok FROM pc_health_reports WHERE device_id=? ORDER BY reported_at DESC,rowid DESC LIMIT 20').bind(device.id).all();
       return json({ device, updateState: state, healthHistory: (history.results || []).map(r => ({ ...r, report: JSON.parse(r.payload_json), payload_json: undefined })) });
     }
   }
@@ -224,41 +224,31 @@ export async function routeReleaseRequest(ctx) {
     if (!['stable', 'staging'].includes(channel) || !validSemver(currentVersion) || !validSemver(currentPackVersion)) return json({ error: 'invalid_update_request' }, 400);
     const stateRow = await env.DB.prepare('SELECT * FROM pc_update_state WHERE device_id=?').bind(verified.device.id).first();
 
+    const deviceRow = { id: verified.device.id, provision_device_id: verified.device.provision_device_id, current_version: currentVersion, pinned_hold: stateRow?.pinned_hold || 0 };
     const candidates = await env.DB.prepare(
-      'SELECT r.*, ro.paused, ro.rollout_percent, ro.pilot_device_ids_json FROM linsumi_releases r JOIN linsumi_release_rollouts ro ON ro.release_id=r.id WHERE r.channel=? AND r.revoked_at IS NULL ORDER BY r.published_at DESC LIMIT 100',
+      'SELECT r.*, ro.paused, ro.rollout_percent, ro.pilot_device_ids_json FROM linsumi_releases r JOIN linsumi_release_rollouts ro ON ro.release_id=r.id WHERE r.channel=? AND r.revoked_at IS NULL ORDER BY r.published_at DESC',
     ).bind(channel).all();
-    const release = (candidates.results || []).find(r => {
-      const m = JSON.parse(r.manifest_json);
-      const newer = m.updateType === 'skills' ? compareSemver(currentVersion, m.version) === 0 && compareSemver(currentPackVersion, m.packVersion) < 0 : compareSemver(currentVersion, m.version) < 0;
-      return newer && (!m.packVersion || compareSemver(currentPackVersion, m.packVersion) <= 0);
-    });
+    const parsed = (candidates.results || []).flatMap(row => {
+      try { const manifest = JSON.parse(row.manifest_json); return validateManifestShape(manifest) ? [] : [{ row, manifest }]; }
+      catch { return []; }
+    }).sort((a,b) => compareSemver(b.manifest.version,a.manifest.version) || compareSemver(b.manifest.packVersion || '0.0.0',a.manifest.packVersion || '0.0.0') || b.row.published_at-a.row.published_at);
+    let release = null, manifest = null;
+    // Eligibility belongs to each candidate, rather than only the newest release.
+    // A pilot/paused/unsupported release cannot hide a valid release for this PC.
+    for(const candidate of parsed){
+      const m=candidate.manifest;
+      const newer=m.updateType==='skills' ? compareSemver(currentVersion,m.version)===0 && compareSemver(currentPackVersion,m.packVersion)<0 : compareSemver(currentVersion,m.version)<0;
+      if(!newer || (m.packVersion && compareSemver(currentPackVersion,m.packVersion)>0))continue;
+      if(m.channel!==channel || compareSemver(currentVersion,m.minimumSupportedVersion)<0 || !rolloutEligible(m,candidate.row,deviceRow))continue;
+      if(await verifyStoredRelease(env,m))continue;
+      release=candidate.row;manifest=m;break;
+    }
 
     if (!release) {
       await env.DB.prepare(
         'INSERT INTO pc_update_state(device_id,provision_device_id,update_status,current_version,last_check_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(device_id) DO UPDATE SET last_check_at=excluded.last_check_at, current_version=excluded.current_version, updated_at=excluded.updated_at',
       ).bind(verified.device.id, verified.device.provision_device_id, 'idle', currentVersion, t, t).run();
       return json({ updateAvailable: false });
-    }
-
-    const manifest = JSON.parse(release.manifest_json);
-    const verifyErr = await verifyStoredRelease(env, manifest);
-    if (verifyErr) return json({ error: verifyErr }, 403);
-
-    if (manifest.updateType !== 'skills' && compareSemver(currentVersion, manifest.version) >= 0) {
-      return json({ updateAvailable: false, currentVersion });
-    }
-    if (manifest.minimumSupportedVersion && compareSemver(currentVersion, manifest.minimumSupportedVersion) < 0) {
-      return json({ error: 'unsupported_upgrade_path' }, 403);
-    }
-
-    const deviceRow = {
-      id: verified.device.id,
-      provision_device_id: verified.device.provision_device_id,
-      current_version: currentVersion,
-      pinned_hold: stateRow?.pinned_hold || 0,
-    };
-    if (!rolloutEligible(manifest, release, deviceRow)) {
-      return json({ updateAvailable: false, reason: 'rollout_hold' });
     }
 
     await env.DB.prepare(
@@ -342,7 +332,7 @@ export async function routeReleaseRequest(ctx) {
     ).bind(deviceStatus[1], user.id).first();
     if (!device) return json({ error: 'device_not_found' }, 404);
     const health = await env.DB.prepare(
-      'SELECT reported_at,update_status,current_version,doctor_ok,payload_json FROM pc_health_reports WHERE device_id=? ORDER BY reported_at DESC LIMIT 1',
+      'SELECT reported_at,update_status,current_version,doctor_ok,payload_json FROM pc_health_reports WHERE device_id=? ORDER BY reported_at DESC,rowid DESC LIMIT 1',
     ).bind(device.id).first();
     const stale = !health || t - health.reported_at > 300;
     let userStatus = 'offline';
@@ -350,7 +340,7 @@ export async function routeReleaseRequest(ctx) {
     if (health && !stale) {
       const payload = JSON.parse(health.payload_json);
       healthStatus = payload.supervisorHealthy === false || health.update_status === 'needs_attention' ? 'failed' : payload.healthStatus === 'degraded' ? 'degraded' : health.doctor_ok === 0 ? 'failed' : health.doctor_ok === 1 && payload.healthStatus === 'healthy' && payload.supervisorHealthy === true ? 'healthy' : 'unknown';
-      if (['downloading', 'applying', 'rolling_back', 'waiting_for_idle'].includes(health.update_status)) userStatus = 'updating';
+      if (['available', 'downloading', 'verified', 'applying', 'health_check', 'rolling_back', 'waiting_for_idle'].includes(health.update_status)) userStatus = 'updating';
       else userStatus = { failed: 'error', degraded: 'degraded', healthy: 'ready', unknown: 'unknown' }[healthStatus];
     }
     return json({

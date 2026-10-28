@@ -59,7 +59,7 @@ class MockThread {
     }
     yield { type: 'thread.started', thread_id: this.record.id };
     yield { type: 'turn.started' };
-    const result = this.provider.toolExecutor ? await this.provider.toolExecutor() : this.provider.toolResult;
+    const result = this.provider.toolExecutor ? await this.provider.toolExecutor({input,options:this.record.options,signal:turnOptions.signal}) : this.provider.toolResult;
     yield {
       type: 'item.completed',
       item: { type: 'mcp_tool_call', server: 'linsumi_local', tool: this.provider.toolExecutor ? 'folder_list' : 'gateway_status', status: result?.isError ? 'failed' : 'completed', result },

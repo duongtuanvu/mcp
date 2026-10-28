@@ -9,7 +9,7 @@ import { resolveInstallationPaths, skillInstallManifestPath } from '../runtime/p
 import { provisionLinSuMiSkills } from '../runtime/skill-installer.mjs';
 
 export class UpdateAgent {
-  constructor({ installRoot, stateDir, channel = 'stable', isJobActive = () => false, fetchFn = fetch, ...context }) {
+  constructor({ installRoot, stateDir, channel = 'stable', isJobActive = () => false, fetchFn = fetch, onState = async () => {}, ...context }) {
     this.context = resolveInstallationPaths({ ...context, installRoot });
     this.installRoot = this.context.installRoot;
     if (/^d:\\mcp(?:\\|$)/i.test(this.installRoot)) throw Error('PROTECTED_PRODUCTION_ROOT');
@@ -18,13 +18,18 @@ export class UpdateAgent {
     this.channel = channel;
     this.isJobActive = isJobActive;
     this.fetch = fetchFn;
+    this.onState = onState;
     this.stateFile = path.join(this.stateDir, 'update-state.json');
     this.downloadDir = path.join(this.stateDir, 'downloads');
     this.inFlight = false;
   }
 
   async loadState() { return (await readJson(this.stateFile)) || { status: 'idle' }; }
-  async saveState(state) { await writeJson(this.stateFile, state); }
+  async saveState(state) {
+    await writeJson(this.stateFile, state);
+    // Cloud health is best effort; a network outage cannot invalidate a local commit.
+    try { await this.onState(state); } catch { /* Next heartbeat retries cloud delivery. */ }
+  }
   async sha256File(file) { return createHash('sha256').update(await fs.readFile(await noLinks(file))).digest('hex'); }
 
   async verifyDownload(file, manifest) {

@@ -22,6 +22,7 @@ export class LocalJobRunner {
     this.useMock = options.useMock || process.env.LINSUMI_RUNNER_MOCK_CODEX === '1';
     this.mockProvider = options.mockProvider || new MockCodexProvider();
     this.activeControllers = new Map();
+    this.provisionSkillsInMock = options.provisionSkillsInMock === true;
     this.installRoot = options.installRoot || process.env.LINSUMI_MCP_ROOT || (this.useMock ? null : resolveInstallationPaths().installRoot);
   }
 
@@ -77,7 +78,7 @@ export class LocalJobRunner {
     if (this.installRoot) releaseMaintenance = await acquireMaintenanceLock(this.installRoot);
     try {
       if (this.installRoot) await recoverUpdate(this.installRoot);
-      if (!this.useMock) await provisionLinSuMiSkills({ ...resolveInstallationPaths({ installRoot: this.installRoot, workspace: job.workspace }), maintenanceLockHeld: Boolean(releaseMaintenance) });
+      if (!this.useMock || this.provisionSkillsInMock) await provisionLinSuMiSkills({ ...resolveInstallationPaths({ installRoot: this.installRoot, workspace: job.workspace }), maintenanceLockHeld: Boolean(releaseMaintenance) });
       const locked = await this.store.tryAcquireRunLock(jobId, executionToken);
       if (!locked) throw new Error('JOB_ALREADY_RUNNING');
     } catch (e) { await releaseMaintenance?.(); throw e; }

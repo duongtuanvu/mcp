@@ -11,6 +11,12 @@ const stage = path.resolve(packaging, 'stage-v4');
 if (!stage.startsWith(packaging + path.sep)) throw new Error('INVALID_STAGE_PATH');
 const built = spawnSync(process.execPath, [path.join(packaging, 'stage-v4-source.mjs')], { cwd: root, stdio: 'inherit', windowsHide: true });
 if (built.status !== 0) throw new Error('V4_SOURCE_STAGE_FAILED');
+// The portable V4 package must run the real local MCP without npm/network at setup.
+for(const component of ['mcp-local','mcp-aggregator']){
+  const source=path.join(root,component,'node_modules');
+  await fs.access(path.join(source,component==='mcp-local'?'tsx/package.json':'playwright-core/package.json'));
+  await fs.cp(source,path.join(stage,component,'node_modules'),{recursive:true,dereference:true});
+}
 const modules = path.join(root, 'extensions', 'ai-runner-v4', 'node_modules', '@openai');
 const target = path.join(stage, 'extensions', 'ai-runner-v4', 'node_modules', '@openai');
 await fs.mkdir(target, { recursive: true });
@@ -33,6 +39,8 @@ try {
 await fs.mkdir(path.join(stage, 'packaging'), { recursive: true });
 for (const name of ['setup-v4.ps1', 'uninstall-v4.ps1', 'README-V4.md']) await fs.copyFile(path.join(packaging, name), path.join(stage, 'packaging', name));
 const required = [
+  'mcp-local/node_modules/tsx/package.json',
+  'mcp-aggregator/node_modules/playwright-core/package.json',
   'extensions/ai-runner-v4/client/pc-agent.mjs',
   'extensions/ai-runner-v4/client/pc-agent-core.mjs',
   'extensions/ai-runner-v4/runtime/library-manifest.json',

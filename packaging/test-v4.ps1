@@ -21,6 +21,7 @@ try{
     'extensions/ai-runner-v4/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe',
     'extensions/hybrid/v4-pc-agent.mjs','extensions/hybrid/gui-agent.mjs',
     'mcp-gateway/server.mjs','mcp-aggregator/server.mjs','packaging/setup-v4.ps1','packaging/uninstall-v4.ps1'
+    'mcp-local/node_modules/tsx/package.json','mcp-aggregator/node_modules/playwright-core/package.json'
   )
   foreach($skill in @('excel','word','pdf','powerpoint','image','data-analysis','coding','database','desktop','browser')){
     $required+=("extensions/ai-runner-v4/skill-packs/$skill/SKILL.md")

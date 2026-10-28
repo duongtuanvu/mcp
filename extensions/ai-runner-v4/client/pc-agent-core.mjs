@@ -36,7 +36,8 @@ export class PcAgent {
           ...this.context,
           stateDir: path.join(this.dataDir, 'update'),
           channel: updateChannel,
-          isJobActive: () => this.runner.listJobs().some((j) => !terminal.has(j.state)),
+          isJobActive: () => this.runner.listJobs().some((j) => j.state !== 'queued' && !terminal.has(j.state)),
+          onState: state => this.reportHealthToCloud({ updateState: state, checkDoctor: false }),
         })
       : null;
   }
@@ -234,13 +235,15 @@ export class PcAgent {
     return Boolean(job?.jobId);
   }
 
-  async reportHealthToCloud() {
+  async reportHealthToCloud({ updateState: suppliedState = null, checkDoctor = true } = {}) {
     if (!this.transport.reportHealth || !this.installRoot) return;
-    const updateState = this.updater ? await this.updater.loadState() : { status: 'idle' };
+    const updateState = suppliedState || (this.updater ? await this.updater.loadState() : { status: 'idle' });
     const version = await readInstallVersion(this.installRoot);
-    let doctorSummary = null;
-    try { doctorSummary = await this.updater.runDoctor({ allowUnhealthy: true }); }
-    catch (e) { doctorSummary = { ok: false, healthStatus: 'failed', requiredMissing: [e.message] }; }
+    let doctorSummary = updateState.status === 'completed' ? updateState.doctorSummary || null : null;
+    if(checkDoctor){
+      try { doctorSummary = await this.updater.runDoctor({ allowUnhealthy: true }); }
+      catch (e) { doctorSummary = { ok: false, healthStatus: 'failed', requiredMissing: [e.message] }; }
+    }
     const report = await buildHealthReport({
       installRoot: this.installRoot,
       dataRoot: this.context.dataRoot,
@@ -270,7 +273,7 @@ export class PcAgent {
     const before = (await this.updater.loadState()).lastSuccessAt;
     const state = await this.updater.maybeApplyFromCheck(this.transport, check);
     if (state.status === 'completed' && state.lastSuccessAt !== before) {
-      await this.reportHealthToCloud().catch(() => {});
+      await this.reportHealthToCloud({ updateState: state, checkDoctor: false }).catch(() => {});
       this.onUpdateCommitted();
     }
   }

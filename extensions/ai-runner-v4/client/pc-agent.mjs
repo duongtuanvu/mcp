@@ -5,6 +5,8 @@ import { PcAgent } from './pc-agent-core.mjs';
 import { LocalJobRunner } from '../lib/job-runner.mjs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { MockCodexProvider } from '../lib/mock-codex-provider.mjs';
+import { mockMcpSmokeExecutor } from './mock-mcp-smoke.mjs';
 
 const monitorUrl = process.env.LINSUMI_MONITOR_URL || process.env.MONITOR_URL;
 if (!monitorUrl) throw new Error('LINSUMI_MONITOR_URL_REQUIRED');
@@ -14,7 +16,11 @@ process.env.LINSUMI_MCP_ROOT = installRoot;
 const identity = await loadDeviceIdentity(installRoot);
 const transport = new CloudJobTransport({ monitorBaseUrl: monitorUrl, identity });
 const dataDir = process.env.LINSUMI_RUNNER_DATA_DIR || path.join(installRoot, 'runtime', 'v4-agent', 'runner');
-const runner = new LocalJobRunner({ dataDir, installRoot, useMock: process.env.LINSUMI_RUNNER_MOCK_CODEX === '1' || process.argv.includes('--mock') });
+const useMock=process.env.LINSUMI_RUNNER_MOCK_CODEX === '1' || process.argv.includes('--mock');
+const smoke=useMock&&process.env.LINSUMI_MOCK_MCP_SMOKE==='1';
+const delay=Number(process.env.LINSUMI_MOCK_DELAY_MS||0);
+if(useMock&&(!Number.isFinite(delay)||delay<0||delay>60000))throw Error('INVALID_MOCK_DELAY');
+const runner = new LocalJobRunner({ dataDir, installRoot, useMock, provisionSkillsInMock:smoke, mockProvider:useMock?new MockCodexProvider({delayMs:delay,failTurn:process.env.LINSUMI_MOCK_FAIL_TURN==='1',...(smoke?{toolExecutor:mockMcpSmokeExecutor(installRoot)}:{})}):undefined });
 await runner.init();
 setInterval(() => process.send?.({ kind: 'health' }), 15000).unref();
 await new PcAgent({
@@ -24,6 +30,7 @@ await new PcAgent({
   installRoot,
   updateChannel: process.env.LINSUMI_UPDATE_CHANNEL || 'stable',
   pollMs: Number(process.env.LINSUMI_AGENT_POLL_MS || 4000),
+  heartbeatMs:Number(process.env.LINSUMI_AGENT_HEARTBEAT_MS||30000),
   onHealth: () => process.send?.({ kind: 'health' }),
   onUpdateCommitted: () => process.exit(0),
 }).loop();
