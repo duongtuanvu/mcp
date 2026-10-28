@@ -5,43 +5,56 @@
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="referrer" content="no-referrer">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' blob:; base-uri 'none'; form-action 'self'">
-  <title>LinSuMi Monitor</title>
+  <title>LinSuMi · AI Workspace</title>
   <link rel="stylesheet" href="/style.css">
+  <link rel="stylesheet" href="/liquid-glass.css">
   <script src="/app.js" type="module"></script>
 </head>
 <body data-theme="light" data-page="home"><svg class="icon-sprite" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs><symbol id="icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1Z"/></symbol><symbol id="icon-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol><symbol id="icon-sparkles" viewBox="0 0 24 24"><path d="m12 2 2.5 7.5L22 12l-7.5 2.5L12 22l-2.5-7.5L2 12l7.5-2.5Z"/><path d="m20 2 .5 1.5L22 4l-1.5.5L20 6l-.5-1.5L18 4l1.5-.5Z"/></symbol><symbol id="icon-folder" viewBox="0 0 24 24"><path d="M3 7V5a1 1 0 0 1 1-1h5l2 3h9a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1Z"/></symbol><symbol id="icon-settings" viewBox="0 0 24 24"><path d="m9 4 1-2h4l1 2 2 1 2-.2 2 3-1 2v4l1 2-2 3-2-.2-2 1-1 2h-4l-1-2-2-1-2 .2-2-3 1-2v-4l-1-2 2-3L7 5Z"/><circle cx="12" cy="12" r="3"/></symbol><symbol id="icon-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></symbol><symbol id="icon-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol><symbol id="icon-moon" viewBox="0 0 24 24"><path d="M20 15.5A8.5 8.5 0 0 1 8.5 4 8.5 8.5 0 1 0 20 15.5Z"/></symbol><symbol id="icon-user" viewBox="0 0 24 24"><circle cx="12" cy="7" r="4"/><path d="M4 21v-2a8 8 0 0 1 16 0v2Z"/></symbol><symbol id="icon-expand" viewBox="0 0 24 24"><path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5M3 3l6 6m12-6-6 6M3 21l6-6m12 6-6-6"/></symbol><symbol id="icon-chevron" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol><symbol id="icon-activity" viewBox="0 0 24 24"><path d="M3 11v2m4-6v10m5-14v18m5-14v10m4-6v2"/></symbol><symbol id="icon-file" viewBox="0 0 24 24"><path d="M14 3H5v18h14V8Z"/><path d="M14 3v5h5M8 12h7m-7 4h7"/></symbol><symbol id="icon-cursor" viewBox="0 0 24 24"><path d="m5 3 15 11-7 .5-3.5 6Z"/><path d="m13 14.5 3 6"/></symbol><symbol id="icon-message" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2h-8l-5 3v-3H5a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2Z"/></symbol><symbol id="icon-filter" viewBox="0 0 24 24"><path d="M4 7h16M7 12h10m-7 5h4"/></symbol><symbol id="icon-link" viewBox="0 0 24 24"><path d="m10 14 4-4m-5-2 3-3a5 5 0 0 1 7 7l-3 3M8 9l-3 3a5 5 0 0 0 7 7l3-3"/></symbol><symbol id="icon-check" viewBox="0 0 24 24"><path d="m5 12 4 4L19 6"/></symbol><symbol id="icon-more" viewBox="0 0 24 24"><circle cx="12" cy="5" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="19" r="1.5" fill="currentColor" stroke="none"/></symbol><symbol id="icon-play" viewBox="0 0 24 24"><path d="m8 4 13 8-13 8Z" fill="currentColor" stroke="none"/></symbol><symbol id="icon-pause" viewBox="0 0 24 24"><path d="M6 4h4v16H6zM14 4h4v16h-4z" fill="currentColor" stroke="none"/></symbol></defs></svg>
   <main class="layout">
     <header class="top">
-      <a class="brand" href="#home" aria-label="LinSuMi Home"><span class="mark">LS</span><span class="brand-copy"><b>LinSuMi</b><span class="minor">AI COMMAND CENTER</span></span></a>
+      <a class="brand" href="#home" aria-label="LinSuMi Home"><span class="mark"><span>L</span></span><span class="brand-copy"><b>Lin<span class="brand-accent">Sumi</span></b><span class="minor">AI WORKSPACE</span></span></a>
       <div class="header-actions"><span id="connection" class="status" role="status">Đang kết nối…</span><div class="theme-switch" role="group" aria-label="Giao diện"><button type="button" data-theme-choice="light" aria-label="Giao diện sáng" aria-pressed="true"><svg class="icon " aria-hidden="true"><use href="#icon-sun"/></svg></button><button type="button" data-theme-choice="dark" aria-label="Giao diện tối" aria-pressed="false"><svg class="icon " aria-hidden="true"><use href="#icon-moon"/></svg></button></div><button id="profile" class="profile-button" type="button" aria-label="Tài khoản và cài đặt" hidden><svg class="icon " aria-hidden="true"><use href="#icon-user"/></svg></button></div>
     </header>
-    <div class="heading"><p class="eyebrow">YOUR AI, IN VIEW</p><h1>Mọi hoạt động. Trong tầm mắt.</h1><p>Đăng nhập để xem màn hình PC và theo dõi từng bước AI đang thực hiện.</p></div>
+    <div class="heading"><p class="eyebrow">YOUR AI, ANYWHERE</p><h1>Không gian làm việc của bạn.</h1><p>Chat với AI, xem PC và theo dõi mọi thao tác trong thời gian thực.</p></div>
     <p id="notice" role="status" aria-live="polite" hidden></p>
-    <section id="auth" class="panel" hidden>
-      <h2>Đăng nhập Monitor</h2>
-      <p>Đã có tài khoản? Đăng nhập để xem PC hoặc liên kết thêm thiết bị.</p>
-      <form id="login-form" class="form">
-        <label>Tên tài khoản<input id="username" required autocomplete="username" minlength="5"></label>
-        <label>Mật khẩu<input id="password" type="password" required autocomplete="current-password"></label>
-        <button>Đăng nhập</button>
-      </form>
-      <hr>
-      <h2>Quên mật khẩu?</h2>
-      <p>Dùng mã dự phòng đã lưu khi tạo tài khoản để đặt mật khẩu mới. Mã chỉ dùng một lần.</p>
-      <form id="recovery-form" class="form">
-        <label>Tên tài khoản<input id="recovery-username" autocomplete="username" required minlength="5"></label>
-        <label>Mã dự phòng (48 ký tự)<input id="recovery-code" autocomplete="off" spellcheck="false" required minlength="48" maxlength="48"></label>
-        <label>Mật khẩu mới (ít nhất 18 ký tự)<input id="recovery-password" type="password" autocomplete="new-password" minlength="18" required></label>
-        <button class="light">Khôi phục tài khoản</button>
-      </form>
-      <hr>
-      <h2>Lần đầu cài LinSuMi?</h2>
-      <p>Nhấp setup.cmd trên PC. Setup tự tạo tài khoản và mở trang này với phiên đăng nhập sẵn. Cách ghép thủ công bên dưới dành cho bản cũ.</p>
-      <form id="create-form" class="form">
-        <label>Mã ghép từ PC<input id="initial-code" required maxlength="32" minlength="32" spellcheck="false" autocomplete="off" placeholder="32 ký tự"></label>
-        <label>Tên PC<input id="initial-device-name" required maxlength="64" value="My PC"></label>
-        <button class="light">Tạo tài khoản mới</button>
-      </form>
+    <section id="auth" class="panel liquid-auth" hidden>
+      <div class="login-orbit orbit-one" aria-hidden="true"></div><div class="login-orbit orbit-two" aria-hidden="true"></div>
+      <div class="login-content">
+        <div class="login-symbol"><span>L</span></div>
+        <p class="login-kicker">WELCOME TO LINSUMI</p>
+        <h1>Chào mừng trở lại</h1>
+        <p class="login-description">AI và máy tính của bạn, trong một không gian thật đơn giản.</p>
+        <form id="login-form" class="form login-form">
+          <label>Tên tài khoản<input id="username" required autocomplete="username" minlength="5" placeholder="Nhập tên tài khoản"></label>
+          <label>Mật khẩu<span class="login-password-field"><input id="password" type="password" required autocomplete="current-password" placeholder="Nhập mật khẩu"><button id="toggle-password" type="button" class="password-toggle" aria-label="Hiện mật khẩu" aria-pressed="false">Hiện</button></span></label>
+          <button class="login-submit" type="submit">Đăng nhập <svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button>
+        </form>
+        <details class="login-help">
+          <summary>Quên mật khẩu?</summary>
+          <div class="login-help-body">
+            <p>Dùng mã dự phòng đã lưu khi tạo tài khoản. Mã chỉ dùng một lần.</p>
+            <form id="recovery-form" class="form">
+              <label>Tên tài khoản<input id="recovery-username" autocomplete="username" required minlength="5"></label>
+              <label>Mã dự phòng (48 ký tự)<input id="recovery-code" autocomplete="off" spellcheck="false" required minlength="48" maxlength="48"></label>
+              <label>Mật khẩu mới (ít nhất 18 ký tự)<input id="recovery-password" type="password" autocomplete="new-password" minlength="18" required></label>
+              <button type="submit" class="light">Khôi phục tài khoản</button>
+            </form>
+          </div>
+        </details>
+        <details class="login-help">
+          <summary>Lần đầu cài LinSuMi?</summary>
+          <div class="login-help-body">
+            <p>Chạy setup.cmd trên PC. LinSuMi sẽ tự tạo tài khoản và mở trang này. Mã ghép dưới đây chỉ dành cho bản cũ.</p>
+            <form id="create-form" class="form">
+              <label>Mã ghép từ PC<input id="initial-code" required maxlength="32" minlength="32" spellcheck="false" autocomplete="off" placeholder="32 ký tự"></label>
+              <label>Tên PC<input id="initial-device-name" required maxlength="64" value="My PC"></label>
+              <button type="submit" class="light">Tạo tài khoản</button>
+            </form>
+          </div>
+        </details>
+        <p class="login-footer">Kết nối an toàn · Thiết kế dành cho mọi thiết bị</p>
+      </div>
     </section>
     <section id="credentials-panel" class="panel" hidden>
       <h2>Tài khoản đã tạo</h2>
@@ -87,7 +100,7 @@
         <section class="panel screen-panel" data-views="home" aria-label="Màn hình PC">
           <div class="screen-viewer">
           <div class="screen-toolbar">
-            <label class="screen-selector"><span class="presence-dot"></span><svg class="icon " aria-hidden="true"><use href="#icon-monitor"/></svg><span class="sr-only">PC đang xem</span><select id="screen-device" aria-label="Chọn PC để xem màn hình"></select></label>
+            <label class="screen-selector"><span class="presence-dot"></span><span class="sr-only">PC đang xem</span><select id="screen-device" aria-label="Chọn PC để xem màn hình"></select></label>
           </div>
           <div class="screen-canvas">
             <div id="screen-stage" class="screen-stage show-controls" data-playing="false" tabindex="0" role="group" aria-label="Xem màn hình PC"><div class="screen-placeholder"><svg class="icon " aria-hidden="true"><use href="#icon-monitor"/></svg><p id="screen-empty">Nhấn Play để xem trực tiếp</p></div><img id="screen-image" alt="Màn hình trực tiếp của PC đã liên kết" hidden><button id="screen-toggle" class="screen-toggle" type="button" aria-label="Bắt đầu xem trực tiếp" disabled><svg class="icon" aria-hidden="true"><use id="screen-control-icon" href="#icon-play"/></svg><span id="screen-control-label">Play</span></button></div>
@@ -96,22 +109,27 @@
           <div class="screen-caption"><span id="screen-status" role="status">Nhấn Play để xem trực tiếp</span><span class="view-only">Chỉ xem</span></div>
           </div>
         </section>
-        <section class="panel ai-chat-panel" data-views="ai" hidden aria-label="AI Chat">
-          <div class="section-heading"><span class="section-icon"><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"/></svg></span><div><h2>AI Chat</h2><p>Lịch sử luôn xem được; chỉ gửi prompt khi PC online</p></div><button id="ai-new-chat" type="button" class="outline small">+ Chat mới</button></div>
-          <div class="ai-history-toolbar"><strong>Hội thoại gần đây</strong><span class="minor">Lưu trên cloud</span></div>
-          <nav id="ai-history" class="ai-history" aria-label="Lịch sử trò chuyện"></nav>
-          <div class="ai-selected-bar"><strong id="ai-current-title">Cuộc trò chuyện mới</strong><div class="ai-selected-actions"><button id="ai-rename-chat" type="button" class="outline small" hidden>Đổi tên</button><button id="ai-delete-chat" type="button" class="outline small" hidden>Xóa</button></div></div>
-          <div id="ai-messages" class="ai-messages" role="log" aria-label="Nội dung hội thoại" aria-live="polite"><p class="minor">Chọn hội thoại cũ hoặc bắt đầu chat mới.</p></div>
-          <label class="ai-field">PC<select id="ai-device" aria-label="Chọn PC"></select></label>
-          <p id="ai-device-hint" class="minor" role="status">Chỉ thực thi khi PC kết nối và Agent sẵn sàng.</p>
-          <form id="ai-prompt-form" class="ai-prompt-form"><label class="ai-field">Yêu cầu<textarea id="ai-prompt" rows="3" maxlength="8000" placeholder="Nhập yêu cầu cho Codex…" required></textarea></label><button type="submit" class="primary">Gửi</button></form>
-          <div id="ai-job-status" class="ai-job-status minor" role="status"></div>
-          <div id="ai-result" class="ai-result" aria-live="polite"></div>
-          <details class="ai-detail-logs"><summary>Nhật ký thực thi</summary><div id="ai-timeline" class="ai-timeline" aria-live="polite"></div></details>
-          <button id="ai-cancel" type="button" class="outline small" hidden>Hủy job</button>
-          <button id="ai-resume-request" type="button" class="outline small" hidden>Yêu cầu tiếp tục</button>
-          <button id="ai-approve" type="button" class="outline small" hidden>Phê duyệt tiếp tục</button>
-          <button id="ai-resume" type="button" class="outline small" hidden>Tiếp tục</button>
+        <section class="panel ai-chat-panel" data-views="ai" hidden aria-label="LinSuMi Chat">
+          <div class="liquid-chat-head">
+            <div class="liquid-chat-title"><span class="chat-sparkle"><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"/></svg></span><div><strong>LinSuMi Chat</strong><small id="ai-device-hint" role="status">Chọn PC đang kết nối để bắt đầu.</small></div></div>
+            <label class="liquid-chat-device"><span class="presence-dot" aria-hidden="true"></span><select id="ai-device" aria-label="Chọn PC cho AI Chat"></select><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></label>
+          </div>
+          <div class="liquid-conversation-strip" aria-label="Các cuộc trò chuyện">
+            <nav id="ai-history" class="ai-history" role="tablist" aria-label="Danh sách hội thoại"></nav>
+            <button id="ai-new-chat" type="button" class="liquid-new-chat" aria-label="Tạo cuộc trò chuyện mới" title="Chat mới"><svg class="icon" aria-hidden="true"><use href="#icon-message"/></svg><span class="liquid-new-chat-plus">+</span></button>
+          </div>
+          <div class="liquid-chat-stage">
+            <div class="ai-selected-bar"><strong id="ai-current-title">Cuộc trò chuyện mới</strong><div class="ai-selected-actions"><button id="ai-rename-chat" type="button" class="outline small" hidden>Đổi tên</button><button id="ai-delete-chat" type="button" class="outline small" hidden>Xóa</button></div></div>
+            <div id="ai-messages" class="ai-messages" role="log" aria-label="Nội dung hội thoại" aria-live="polite"><p class="minor">Bắt đầu một cuộc trò chuyện mới với LinSuMi.</p></div>
+            <div class="liquid-chat-footer">
+              <form id="ai-prompt-form" class="ai-prompt-form"><label class="sr-only" for="ai-prompt">Yêu cầu</label><textarea id="ai-prompt" rows="1" maxlength="8000" placeholder="Nhắn tin cho LinSuMi…" required></textarea><button type="submit" class="liquid-send" aria-label="Gửi tin nhắn" title="Gửi"><svg class="icon" aria-hidden="true"><use href="#icon-chevron"/></svg></button></form>
+              <div id="ai-job-status" class="ai-job-status minor" role="status"></div>
+              <div id="ai-result" class="ai-result" aria-live="polite"></div>
+              <details class="ai-detail-logs"><summary>Nhật ký thực thi</summary><div id="ai-timeline" class="ai-timeline" aria-live="polite"></div></details>
+              <div class="ai-job-actions"><button id="ai-cancel" type="button" class="outline small" hidden>Hủy job</button><button id="ai-resume-request" type="button" class="outline small" hidden>Yêu cầu tiếp tục</button><button id="ai-approve" type="button" class="outline small" hidden>Phê duyệt</button><button id="ai-resume" type="button" class="outline small" hidden>Tiếp tục</button></div>
+              <details class="liquid-conversation-library"><summary>Hội thoại đã lưu</summary><div id="ai-conversation-library" class="liquid-library-list"></div></details>
+            </div>
+          </div>
         </section>
         <div class="logs-pane">
           <section id="live-section" class="panel live-panel" data-views="ai" data-empty="true" hidden><div class="section-heading"><span class="section-icon running-icon"><svg class="icon " aria-hidden="true"><use href="#icon-sparkles"/></svg></span><div><h2>AI đang làm việc</h2><p>Thao tác đang diễn ra trên PC</p></div><span class="live-badge"><span class="presence-dot"></span>Live</span></div><div id="active-calls" class="active-calls" aria-live="polite"></div></section>
@@ -121,7 +139,7 @@
           </section>
         </div>
       </div>
-      <section class="panel devices-panel" data-views="devices" hidden><div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="#icon-monitor"/></svg></span><div><h2>Thiết bị của bạn</h2><p>Chọn một PC để xem AI làm việc</p></div><button id="refresh" class="outline small" type="button">Làm mới</button></div><div class="monitor-summary"><div><span class="minor">PC đang kết nối</span><strong id="online-count">—</strong></div><div><span class="minor">Thao tác đang xử lý</span><strong id="running-count">—</strong></div></div><div id="devices" class="device-list"></div></section>
+      <section class="panel devices-panel" data-views="settings devices" hidden><div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="#icon-monitor"/></svg></span><div><h2>Thiết bị của bạn</h2><p>Chọn một PC để xem AI làm việc</p></div><button id="refresh" class="outline small" type="button">Làm mới</button></div><div class="monitor-summary"><div><span class="minor">PC đang kết nối</span><strong id="online-count">—</strong></div><div><span class="minor">Thao tác đang xử lý</span><strong id="running-count">—</strong></div></div><div id="devices" class="device-list"></div></section>
       <section class="panel connections-panel" data-views="settings" hidden><div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="#icon-link"/></svg></span><div><h2>Kết nối MCP</h2><p>Dùng URL và token để kết nối AI với PC của bạn.</p></div></div><div id="connections"></div></section>
       <section class="panel capabilities-panel" data-views="settings" hidden aria-labelledby="capabilities-title"><div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="#icon-check"/></svg></span><div><h2 id="capabilities-title">Skills &amp; Libraries</h2><p>Catalog trên cloud; trạng thái READY/MISSING chạy trên PC qua Capability Doctor.</p></div></div><div id="capabilities-readiness" class="capabilities-readiness" aria-live="polite"><p class="minor">Đang tải danh mục…</p></div></section>
       <section class="panel connection-guide guide-section" data-views="settings" hidden aria-labelledby="guide-title">
@@ -166,9 +184,13 @@
     </section>
       <section class="panel profile-panel" data-views="settings" hidden><div class="section-heading"><span class="section-icon"><svg class="icon " aria-hidden="true"><use href="#icon-user"/></svg></span><div><h2>Tài khoản của bạn</h2><p id="account-label"></p></div><button id="logout" class="outline small" type="button">Đăng xuất</button></div><div class="privacy-note"><svg class="icon " aria-hidden="true"><use href="#icon-check"/></svg><p>Nhấn Play trên Home để xem trực tiếp. Chạm vào ảnh để hiện Pause rồi nhấn để dừng; hình ảnh không được lưu thành lịch sử.</p></div></section>
       <section class="panel account-settings" data-views="settings" hidden><h2>Liên kết PC và bảo mật</h2><details><summary>Ghép PC hoặc khôi phục liên kết</summary><p>Dành cho bản cũ: dùng mã ghép từ PC để liên kết hoặc khôi phục thiết bị.</p><form id="claim-form" class="form"><label>Mã ghép<input id="claim-code" required maxlength="32" minlength="32" spellcheck="false" autocomplete="off"></label><label>Tên thiết bị mới<input id="device-name" maxlength="64" value="My PC"></label><label>Chế độ<select id="recovery-device"><option value="">Thêm thiết bị mới</option></select></label><button>Duyệt và liên kết</button></form></details><details><summary>Thay mã dự phòng khôi phục</summary><p>Mã mới chỉ hiển thị một lần. Mã cũ và các phiên đăng nhập sẽ bị vô hiệu hóa.</p><form id="rotate-recovery-form" class="form"><label>Mật khẩu hiện tại<input id="rotate-recovery-password" type="password" autocomplete="current-password" required></label><button class="light">Tạo mã dự phòng mới</button></form></details></section>
-      <nav class="bottom-nav" aria-label="Điều hướng Monitor"><button type="button" data-view="home" aria-current="page"><span class="nav-icon"><svg class="icon " aria-hidden="true"><use href="#icon-home"/></svg></span><span>Home</span></button><button type="button" data-view="activity"><span class="nav-icon"><svg class="icon " aria-hidden="true"><use href="#icon-clock"/></svg></span><span>Activity</span></button><button type="button" data-view="ai" class="ai-nav"><span class="nav-icon"><svg class="icon " aria-hidden="true"><use href="#icon-sparkles"/></svg></span><span>AI</span></button><button type="button" data-view="devices"><span class="nav-icon"><svg class="icon " aria-hidden="true"><use href="#icon-folder"/></svg></span><span>Devices</span></button><button type="button" data-view="settings"><span class="nav-icon"><svg class="icon " aria-hidden="true"><use href="#icon-settings"/></svg></span><span>Settings</span></button></nav>
+      <nav class="bottom-nav liquid-dock" aria-label="Điều hướng chính">
+        <button type="button" data-view="home" aria-current="page" aria-label="Live Desktop" title="Live Desktop"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#icon-monitor"/></svg></span></button>
+        <button type="button" data-view="ai" aria-label="Chat" title="Chat"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#icon-message"/></svg></span></button>
+        <button type="button" data-view="settings" aria-label="Cài đặt" title="Cài đặt"><span class="nav-icon"><svg class="icon" aria-hidden="true"><use href="#icon-settings"/></svg></span></button>
+      </nav>
     </section>
-    <footer>LinSuMi Monitor · Chỉ xem · Không có quyền điều khiển PC</footer>
+    <footer>LinSuMi · Your AI workspace</footer>
   </main>
 </body>
 </html>
