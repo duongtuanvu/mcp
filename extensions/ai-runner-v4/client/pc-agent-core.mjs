@@ -103,6 +103,7 @@ export class PcAgent {
     const payload = final.state === 'completed' ? {
       leaseGeneration: generation,
       resultPreview: String(final.result || '').slice(0, 2000),
+      resultText: String(final.result || ''),
       threadId: final.threadId,
       usage: final.usage,
       estimatedCost: final.estimatedCost,
@@ -122,9 +123,9 @@ export class PcAgent {
     const { jobId, prompt, toolProfile, leaseGeneration } = cloudJob;
     const heartbeat = await this.transport.agentPost(jobId, 'heartbeat', { leaseGeneration });
     if (heartbeat.status && terminal.has(heartbeat.status)) return;
-    const workspace = path.join(this.dataDir, 'workspaces', jobId);
+    const workspace = path.join(this.dataDir, 'workspaces', cloudJob.conversationId || jobId);
     let local = this.runner.getJob(jobId);
-    if (!local) local = await this.runner.createJob({ jobId, prompt, workspace, toolProfile: toolProfile || 'file' });
+    if (!local) local = await this.runner.createJob({ jobId, prompt, workspace, toolProfile: toolProfile || 'file', continuationThreadId: cloudJob.continuationThreadId || null });
     const delivery = await this.delivery(jobId);
     if (delivery.leaseGeneration !== leaseGeneration) delivery.finished = false;
     delivery.leaseGeneration = leaseGeneration;
