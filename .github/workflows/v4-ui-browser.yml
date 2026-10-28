@@ -1,0 +1,29 @@
+name: V4 Liquid Glass iPhone SE Browser Smoke
+
+on:
+  push:
+    branches: [v4]
+    paths:
+      - "cloud-monitor/public/**"
+      - "cloud-monitor/test/ui-v4-browser-e2e.mjs"
+      - "cloud-monitor/test/local-ui-preview.mjs"
+      - ".github/workflows/v4-ui-browser.yml"
+  workflow_dispatch:
+
+jobs:
+  ui-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Install isolated Playwright test dependency
+        run: npm install --prefix cloud-monitor --no-save --ignore-scripts --no-audit --no-fund playwright
+      - name: Install Chromium runtime
+        run: cd cloud-monitor && npx playwright install --with-deps chromium
+      - name: Simulate iPhone SE 375x667 against live entry with mock backend
+        run: node cloud-monitor/test/ui-v4-browser-e2e.mjs
