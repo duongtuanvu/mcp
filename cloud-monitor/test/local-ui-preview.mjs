@@ -1,0 +1,115 @@
+// Local-only visual preview for V4 Login + Dashboard. No Cloudflare/D1/OpenAI access.
+// Run: node cloud-monitor/test/local-ui-preview.mjs
+import http from 'node:http';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+import {fileURLToPath} from 'node:url';
+import {createHash,randomUUID} from 'node:crypto';
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../public');
+const port=Number(process.env.LINSUMI_UI_PREVIEW_PORT||18889);
+const deviceId='a3456789-1234-4234-8234-123456789abc';
+const now=()=>Math.floor(Date.now()/1000);
+let sessions=new Set();
+let wsClients=new Set();
+let conversations=[{id:'b3456789-1234-4234-8234-123456789abc',title:'Báo cáo tuần',device_id:deviceId,updated_at:now(),turn_count:1},
+{id:'c3456789-1234-4234-8234-123456789abc',title:'Phân tích Excel',device_id:deviceId,updated_at:now()-1800,turn_count:1}];
+let turns=new Map([[conversations[0].id,[{job_id:randomUUID(),prompt:'Hãy tóm tắt công việc hôm nay.',response:'LinSuMi đã chuẩn bị bản tóm tắt. Đây là dữ liệu mẫu dành riêng cho việc kiểm tra giao diện.',status:'completed'}]],
+[conversations[1].id,[{job_id:randomUUID(),prompt:'Phân tích file Excel.',response:'Doanh thu tăng 18% so với kỳ trước. Đây là câu trả lời demo.',status:'completed'}]]]);
+let jobs=new Map();
+const type={'.html':'text/html; charset=utf-8','.css':'text/css; charset=utf-8','.js':'text/javascript; charset=utf-8','.mjs':'text/javascript; charset=utf-8','.svg':'image/svg+xml','.png':'image/png','.jpg':'image/jpeg','.woff2':'font/woff2'};
+function reply(res,status,data,headers={}){
+ const body=JSON.stringify(data);
+ res.writeHead(status,{'content-type':'application/json; charset=utf-8','cache-control':'no-store',...headers});res.end(body);
+}
+async function body(req){let out='';for await(const b of req){out+=b;if(out.length>20000)throw Error('BODY_TOO_LARGE');}try{return JSON.parse(out||'{}');}catch{return {};}}
+function session(req){return /(?:^|;\s*)ls_preview=([a-z0-9-]+)/.exec(req.headers.cookie||'')?.[1];}
+function auth(req){return sessions.has(session(req));}
+function broadcast(event){
+ const message=JSON.stringify(event),value=Buffer.from(message),length=value.length;
+ const header=length<126?Buffer.from([0x81,length]):Buffer.from([0x81,126,length>>8,length&255]);
+ for(const socket of wsClients)try{socket.write(Buffer.concat([header,value]));}catch{wsClients.delete(socket);}
+}
+const server=http.createServer(async(req,res)=>{
+ let url;try{url=new URL(req.url,'http://127.0.0.1:'+port);}catch{return reply(res,400,{error:'bad_url'});}
+ const p=url.pathname;
+ if(p.startsWith('/api/')){
+  if(p==='/api/health')return reply(res,200,{ready:true});
+  if(p==='/api/login'&&req.method==='POST'){
+   const data=await body(req);
+   if(data.username!=='demo-user'||data.password!=='demo-only')return reply(res,401,{error:'invalid_credentials'});
+   const sid=randomUUID();sessions.add(sid);
+   return reply(res,200,{ok:true},{'set-cookie':'ls_preview='+sid+'; Path=/; HttpOnly; SameSite=Lax'});
+  }
+  if(p==='/api/me')return auth(req)?reply(res,200,{id:'demo-user',username:'demo-user',mustChangeUsername:false,mustChangePassword:false,isAdmin:false}):reply(res,401,{error:'unauthorized'});
+  if(!auth(req))return reply(res,401,{error:'unauthorized'});
+  if(p==='/api/logout'){sessions.delete(session(req));return reply(res,200,{ok:true},{'set-cookie':'ls_preview=; Max-Age=0; Path=/'});}
+  if(p==='/api/devices')return reply(res,200,{devices:[{id:deviceId,display_name:'My Work PC',created_at:now()}]});
+  if(p==='/api/devices/'+deviceId+'/status')return reply(res,200,{userStatus:'ready',currentVersion:'4.0.0',lastSeenAt:now()});
+  if(p==='/api/connections')return reply(res,200,{connections:[]});
+  if(p==='/api/activity/live')return reply(res,200,{serverTime:now(),devices:[{id:deviceId,online:true,last_seen_at:now()}],calls:[]});
+  if(p==='/api/activity/events')return reply(res,200,{events:[
+   {id:'evt1',event_time:now()-80,event_type:'completed',outcome:'ok',tool_name:'folder_list',client_kind:'codex',display_name:'My Work PC',duration_ms:190},
+   {id:'evt2',event_time:now()-350,event_type:'completed',outcome:'ok',tool_name:'read_source_file',client_kind:'codex',display_name:'My Work PC',duration_ms:420},
+   {id:'evt3',event_time:now()-660,event_type:'started',outcome:'ok',tool_name:'folder_list',client_kind:'codex',display_name:'My Work PC',duration_ms:300},
+  ]});
+  if(p==='/api/ai/conversations')return reply(res,200,{conversations});
+  const convo=p.match(/^\/api\/ai\/conversations\/([a-z0-9-]{36})(?:\/(rename|delete))?$/);
+  if(convo){
+   const c=conversations.find(x=>x.id===convo[1]);
+   if(!c)return reply(res,404,{error:'conversation_not_found'});
+   if(convo[2]==='rename'){const d=await body(req);c.title=String(d.title||c.title);return reply(res,200,{ok:true});}
+   if(convo[2]==='delete'){conversations=conversations.filter(x=>x.id!==c.id);turns.delete(c.id);return reply(res,200,{ok:true});}
+   return reply(res,200,{conversation:c,turns:turns.get(c.id)||[]});
+  }
+  if(p==='/api/ai/jobs'&&req.method==='POST'){
+   const data=await body(req),id=randomUUID(),cid=data.conversationId||randomUUID();
+   let c=conversations.find(x=>x.id===cid);
+   if(!c){c={id:cid,title:String(data.prompt||'Chat mới').slice(0,35),device_id:deviceId,updated_at:now(),turn_count:0};conversations.unshift(c);turns.set(cid,[]);}
+   const turn={job_id:id,prompt:String(data.prompt||''),response:null,status:'running'};
+   turns.get(cid).push(turn);c.turn_count++;c.updated_at=now();
+   jobs.set(id,{id,status:'running',conversation_id:cid,result_preview:'',thread_id:'local-preview'});
+   setTimeout(()=>{
+     turn.response='Đã nhận yêu cầu: '+turn.prompt+'\nĐây là kết quả giả lập để kiểm tra giao diện, không gọi Codex.';
+     turn.status='completed';jobs.get(id).status='completed';jobs.get(id).result_preview=turn.response;
+     broadcast({type:'job.completed',jobId:id});
+   },900).unref();
+   return reply(res,201,{jobId:id,conversationId:cid,status:'running'});
+  }
+  const job=p.match(/^\/api\/ai\/jobs\/([a-z0-9-]{36})(.*)$/);
+  if(job){
+   const j=jobs.get(job[1]);if(!j)return reply(res,404,{error:'job_not_found'});
+   if(job[2].startsWith('/events'))return reply(res,200,{events:[]});
+   if(job[2].startsWith('/approvals'))return reply(res,200,{approvals:[]});
+   if(job[2]==='/cancel'){j.status='cancelled';return reply(res,200,{ok:true});}
+   return reply(res,200,{job:j});
+  }
+  if(p.startsWith('/api/screen/'))return reply(res,200,{online:true,playing:false,status:'paused',frameAvailable:false});
+  if(p.startsWith('/api/admin/')||p.startsWith('/api/capabilities'))return reply(res,200,{devices:[],capabilities:[]});
+  return reply(res,404,{error:'preview_route_unknown'});
+ }
+ let pathname;
+ try{pathname=decodeURIComponent(p==='/'?'/index.html':p);}catch{return reply(res,400,{error:'invalid_path'});}
+ const file=path.resolve(root,'.'+pathname);
+ if(!file.startsWith(root+path.sep))return reply(res,403,{error:'forbidden'});
+ try{
+  const contents=await fs.readFile(file);
+  res.writeHead(200,{'content-type':type[path.extname(file)]||'application/octet-stream','cache-control':'no-store','x-content-type-options':'nosniff'});
+  res.end(contents);
+ }catch{return reply(res,404,{error:'not_found'});}
+});
+server.on('upgrade',(req,socket)=>{
+ const u=new URL(req.url,'http://127.0.0.1:'+port);
+ if(u.pathname!=='/api/ai/ws/viewer'||!auth(req)||u.searchParams.get('deviceId')!==deviceId){socket.destroy();return;}
+ const key=req.headers['sec-websocket-key'];
+ if(typeof key!=='string'||!key){socket.destroy();return;}
+ const accept=createHash('sha1').update(key+'258EAFA5-E914-47DA-95CA-C5AB0DC85B11').digest('base64');
+ socket.write('HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\nSec-WebSocket-Accept: '+accept+'\r\n\r\n');
+ wsClients.add(socket);
+ socket.on('close',()=>wsClients.delete(socket));socket.on('error',()=>wsClients.delete(socket));
+ broadcast({type:'connected',role:'viewer',online:true});
+});
+server.listen(port,'127.0.0.1',()=>{
+ console.log('LinSuMi local-only UI preview: http://127.0.0.1:'+port);
+ console.log('Preview credentials: demo-user / demo-only');
+ console.log('All data is fake and held in memory; no Cloudflare, Codex, or D1 calls.');
+});
