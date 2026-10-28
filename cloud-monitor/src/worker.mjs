@@ -7,6 +7,8 @@ import {routeSetupRequest} from './setup-api.mjs';
 import {routeScreenRequest} from './screen-api.mjs';
 import {routeAiJobsRequest} from './ai-jobs-api.mjs';
 import {routeChatHistoryRequest} from './chat-history-api.mjs';
+import {routeAiWebsocketRequest} from './ai-websocket-api.mjs';
+export {AiConnectionHub} from './ai-connection-hub.mjs';
 import {routeReleaseRequest,authorizeReleaseAdmin,isMonitorAdminUser} from './release-api.mjs';
 export {ScreenHub} from './screen-hub.mjs';
 const encoder = new TextEncoder();
@@ -110,6 +112,8 @@ export default {async fetch(request,env){
     if (deviceResponse) return deviceResponse;
     const activityResponse = await routeActivityRequest({request,env,path,readBody:body,getSession:session,json,now});
     if (activityResponse) return activityResponse;
+    const websocketResponse = await routeAiWebsocketRequest({request,env,path,getSession:session,json,now});
+    if(websocketResponse)return websocketResponse;
     const historyResponse = await routeChatHistoryRequest({request,env,path,readBody:body,getSession:session,json,now});
     if(historyResponse)return historyResponse;
     const aiResponse = await routeAiJobsRequest({request,env,path,readBody:body,getSession:session,json,now});
