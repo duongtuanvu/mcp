@@ -108,8 +108,8 @@ export class LocalJobRunner {
       let log;
       let threadId;
 
-      const resumeThreadId = job.threadId && job.resumeRequested ? job.threadId : null;
-      const turnPrompt = resumeThreadId
+      const resumeThreadId = job.resumeRequested ? job.threadId : job.continuationThreadId;
+      const turnPrompt = job.resumeRequested
         ? 'Continue the existing thread. Inspect prior actions and do not repeat completed side effects. Report any uncertain action for review.'
         : job.prompt;
 
