@@ -5,6 +5,7 @@ const el = id => document.getElementById(id);
 let devices = [], createdCredentials = null, freshRecoveryCode = null;
 let aiActiveJobId = null, aiPollTimer = null, aiEventAfter = 0, aiEvents = new Map(), aiLiveEvents = new Map(), aiApprovalId = null;
 let activeConversationId = null, conversations = [], chatHistoryInitialized = false, chatReadGeneration = 0;
+let openConversationTabs=[];
 let aiSocket=null,aiSocketDevice=null,aiReconnectTimer=null,aiSocketGeneration=0,aiPcOnline=false;
 let liveSnapshot=null, refreshTimer=null, refreshing=null, monitorVisible=false, refreshGeneration=0, activityRequest=0;
 let noticeTimer=null,monitorConnections=[];
@@ -207,6 +208,12 @@ async function initialize() {
     show('auth');notice('Monitor chưa sẵn sàng: '+e.message,true);
   }
 }
+el('toggle-password')?.addEventListener('click',()=>{
+  const field=el('password'),button=el('toggle-password');
+  const visible=field.type==='password';field.type=visible?'text':'password';
+  button.textContent=visible?'Ẩn':'Hiện';button.setAttribute('aria-pressed',String(visible));
+  button.setAttribute('aria-label',visible?'Ẩn mật khẩu':'Hiện mật khẩu');
+});
 el('login-form').addEventListener('submit',e=>{
   e.preventDefault();
   task(async()=>{
@@ -298,7 +305,7 @@ el('logout').addEventListener('click',()=>task(async()=>{
   sessionStorage.removeItem('linsumi-ai-active-job');sessionStorage.removeItem('linsumi-ai-active-conversation');
   aiActiveJobId=null;clearInterval(aiPollTimer);aiPollTimer=null;aiEvents.clear();
   disconnectAiWebSocket();
-  activeConversationId=null;chatHistoryInitialized=false;conversations=[];chatReadGeneration++;renderConversationList();renderAiMessages([]);
+  activeConversationId=null;chatHistoryInitialized=false;conversations=[];openConversationTabs=[];chatReadGeneration++;renderConversationList();renderAiMessages([]);
   clearMonitor();show('auth');notice('Đã đăng xuất.');
 }));
 el('refresh').addEventListener('click',()=>task(async()=>{
@@ -394,16 +401,44 @@ el('ai-device')?.addEventListener('change',()=>{
 });
 
 function renderConversationList(){
-  const host=el('ai-history');if(!host)return;host.replaceChildren();
-  if(!conversations.length){host.append(node('p','Chưa có cuộc trò chuyện nào.','minor'));return;}
+  const host=el('ai-history'),library=el('ai-conversation-library');if(!host)return;
+  host.replaceChildren();library?.replaceChildren();
+  openConversationTabs=openConversationTabs.filter(id=>conversations.some(c=>c.id===id));
+  // An active conversation must always be represented by a visible tab.
+  if(activeConversationId&&!openConversationTabs.includes(activeConversationId))openConversationTabs.push(activeConversationId);
   for(const c of conversations){
-    const button=node('button','','ai-history-item'+(c.id===activeConversationId?' selected':''));
-    button.type='button';button.setAttribute('aria-current',c.id===activeConversationId?'true':'false');
-    button.append(node('strong',c.title||'Cuộc trò chuyện'),node('span',(c.turn_count||0)+' lượt · '+timeLabel(c.updated_at),'minor'));
-    button.addEventListener('click',()=>task(()=>openConversation(c.id)));
+    const inTabs=openConversationTabs.includes(c.id);
+    if(!inTabs&&library){
+      const entry=node('button',c.title||'Cuộc trò chuyện','liquid-library-entry');
+      entry.type='button';entry.addEventListener('click',()=>task(()=>openConversation(c.id)));
+      library.append(entry);
+    }
+  }
+  for(const id of openConversationTabs){
+    const c=conversations.find(item=>item.id===id);
+    if(!c)continue;
+    const button=node('button','','ai-history-item'+(id===activeConversationId?' selected':''));
+    button.type='button';button.role='tab';button.setAttribute('aria-selected',String(id===activeConversationId));
+    button.setAttribute('aria-label','Mở '+(c.title||'Cuộc trò chuyện'));
+    button.append(node('strong',c.title||'Cuộc trò chuyện'));
+    button.addEventListener('click',()=>task(()=>openConversation(id)));
+    const close=node('span','×','chat-tab-close');
+    close.setAttribute('role','button');close.setAttribute('tabindex','0');close.setAttribute('aria-label','Đóng tab '+(c.title||'Cuộc trò chuyện'));
+    close.addEventListener('click',event=>{event.stopPropagation();closeChatTab(id);});
+    close.addEventListener('keydown',event=>{if(event.key==='Enter'||event.key===' '){event.preventDefault();event.stopPropagation();closeChatTab(id);}});
+    button.append(close);
     host.append(button);
   }
 }
+function closeChatTab(id){
+  openConversationTabs=openConversationTabs.filter(item=>item!==id);
+  if(id===activeConversationId){
+    const next=openConversationTabs.at(-1);
+    if(next)void task(()=>openConversation(next));
+    else newChat();
+  }else renderConversationList();
+}
+
 function renderAiMessages(turns){
   const host=el('ai-messages');if(!host)return;host.replaceChildren();
   if(!turns.length){host.append(node('p','Chọn hội thoại cũ hoặc gửi prompt đầu tiên.','minor'));return;}
@@ -435,6 +470,7 @@ async function openConversation(id){
     el('ai-job-status').textContent='';el('ai-result').textContent='';
   }
   activeConversationId=id;
+  if(!openConversationTabs.includes(id))openConversationTabs.push(id);
   sessionStorage.setItem('linsumi-ai-active-conversation',id);
   const detail=await readConversation(id);
   if(!detail)return;
@@ -564,7 +600,7 @@ el('ai-prompt-form')?.addEventListener('submit',e=>{
       if(current&&current.device_id!==deviceId)throw Error('Hội thoại đã gắn với PC khác. Chọn Chat mới để đổi PC.');
     }
     const out=await api('/api/ai/jobs',{method:'POST',data:{deviceId,prompt,conversationId:activeConversationId||undefined,idempotencyKey:crypto.randomUUID()}});
-    if(out.conversationId)activeConversationId=out.conversationId;
+    if(out.conversationId){activeConversationId=out.conversationId;if(!openConversationTabs.includes(out.conversationId))openConversationTabs.push(out.conversationId);}
     if(activeConversationId)sessionStorage.setItem('linsumi-ai-active-conversation',activeConversationId);
     el('ai-prompt').value='';
     await loadChatHistory();
