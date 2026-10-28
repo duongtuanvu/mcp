@@ -273,7 +273,7 @@
   });
   $('#new-chat').addEventListener('click',createConversation);
   renderConversation();
-  $('#attach-icon').addEventListener('click', () => $('#file-attachment').click());
+
   $('#file-attachment').addEventListener('change', event => {
     const file = event.target.files?.[0];
     if (file) announce(`Đã chọn ${file.name}. Tải tệp cần tích hợp API.`);
