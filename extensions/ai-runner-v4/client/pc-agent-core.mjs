@@ -113,8 +113,16 @@ export class PcAgent {
       needsReview: final.state === 'needs_review',
       threadId: final.threadId,
     };
-    const response = await this.transport.agentPost(jobId, final.state === 'completed' ? 'complete' : 'fail', payload);
-    if (response.status && response.status !== final.state) throw new Error(`CLOUD_FINAL_STATE:${response.status}`);
+    let response;
+    try {
+      response=await this.transport.agentPost(jobId,final.state==='completed'?'complete':'fail',payload);
+    } catch(error){
+      // Local final result is already durably written. When the PC reconnects
+      // after lease expiration, reconcile this result without rerunning Codex.
+      if(final.state!=='completed'||error.status!==409)throw error;
+      response=await this.transport.agentPost(jobId,'recover-complete',payload);
+    }
+    if(response.status&&response.status!==final.state)throw Error(`CLOUD_FINAL_STATE:${response.status}`);
     state.finished = true;
     await this.saveDelivery(jobId, state);
   }
@@ -171,9 +179,10 @@ export class PcAgent {
             await this.flushEvents(jobId, leaseGeneration);
           }
         } catch (error) {
-          if (error.status === 409) {
-            await this.runner.cancelJob(jobId);
-            stop = true;
+          if(error.status===409){
+            // Lease uncertainty does not prove user cancellation. Preserve local
+            // execution and reconcile completion; only explicit cancel aborts Codex.
+            stop=true;
           }
         }
       })().finally(() => { tickPromise = null; });
@@ -221,12 +230,20 @@ export class PcAgent {
       // on every idle poll can multiply staging/production Worker requests indefinitely.
       if (state.finished && state.ack >= lastEventSeq) continue;
       try {
-        if (state.finished) {
-          // A final event flush can fail after completion; retry delivery only.
-          await this.recoverEvents(job.jobId, state);
+        if(state.finished){
+          await this.recoverEvents(job.jobId,state);
           continue;
         }
-        const hb = await this.transport.agentPost(job.jobId, 'heartbeat', { leaseGeneration: state.leaseGeneration });
+        const saved=this.runner.getJob(job.jobId);
+        if(saved?.state==='completed'){
+          // Finish before heartbeating: the lease may already have expired while
+          // the PC was offline. The recovery endpoint is idempotent and fenced.
+          await this.finish(job.jobId,state.leaseGeneration,saved);
+          const delivered=await this.delivery(job.jobId);
+          await this.recoverEvents(job.jobId,delivered).catch(()=>{});
+          continue;
+        }
+        const hb=await this.transport.agentPost(job.jobId,'heartbeat',{leaseGeneration:state.leaseGeneration});
         await this.recoverEvents(job.jobId, state).catch(() => {});
         if (terminal.has(hb.status)) {
           // A terminal cloud job needs at most one final reconciliation, not
@@ -301,30 +318,60 @@ export class PcAgent {
     }
   }
 
-  async loop() {
-    if (this.updater) await this.updater.recover();
-    await this.recover();
-    let backoff = this.pollMs;
-    while (true) {
+  async acceptPushedJob(jobId){
+    const claimed=await this.transport.claimJob(jobId);
+    if(!claimed?.job||claimed.job.jobId!==jobId)return false;
+    const job=claimed.job;
+    const workspace=path.join(this.dataDir,'workspaces',job.conversationId||job.jobId);
+    // Persist accepted delivery *before* the WebSocket ACK. A browser going
+    // offline never affects the Agent's local run or its result journal.
+    const existing=this.runner.getJob(jobId);
+    if(!existing){
+      await this.runner.createJob({jobId,prompt:job.prompt,workspace,
+        toolProfile:job.toolProfile||'file',
+        continuationThreadId:job.continuationThreadId||null});
+    }
+    const delivery=await this.delivery(jobId);
+    delivery.leaseGeneration=job.leaseGeneration;
+    delivery.finished=false;
+    await this.saveDelivery(jobId,delivery);
+    void this.runCloudJob(job).catch(error=>{
+      console.error(JSON.stringify({jobError:error.code||error.message||'JOB_FAILED',jobId}));
+    });
+    return true;
+  }
+
+  async loop(){
+    if(!this.transport.openJobSocket)throw Error('WEBSOCKET_TRANSPORT_REQUIRED');
+    if(this.updater)await this.updater.recover();
+    await this.recover().catch(()=>{});
+    // No recurring /claim polling. Only low-frequency software updates and
+    // health reporting remain on HTTPS, independent from the WS job channel.
+    const maintenance=setInterval(()=>{
+      void this.maybeCheckUpdate().catch(()=>{});
+      void this.reportHealthToCloud().catch(()=>{});
+    },15*60*1000);
+    maintenance.unref?.();
+    let backoff=1000;
+    while(true){
       this.onHealth();
-      try {
-        await this.recover();
-        const claimed = await this.pollOnce();
-        this.pollCount += 1;
-        if (this.pollCount % 8 === 0) {
-          await this.maybeCheckUpdate().catch((e) => {
-            console.error(JSON.stringify({ updateError: e.message }));
-          });
-        }
-        if (this.pollCount % 4 === 0) {
-          await this.reportHealthToCloud().catch(() => {});
-        }
-        backoff = claimed ? this.pollMs : Math.min(backoff * 1.5, this.maxIdlePollMs);
-      } catch (error) {
-        console.error(JSON.stringify({ agentError: error.code || error.status || 'AGENT_ERROR' }));
-        backoff = Math.min(backoff * 2, 120_000);
+      try{
+        let connected=false;
+        await this.transport.openJobSocket({
+          onJob:id=>this.acceptPushedJob(id),
+          onConnected:()=>{
+            connected=true;
+            this.onHealth();
+            void this.recover().catch(()=>{});
+          },
+        });
+        backoff=connected?1000:Math.min(backoff*2,30000);
+      }catch(error){
+        console.error(JSON.stringify({wsError:error.code||error.message||'WS_RECONNECT'}));
+        backoff=Math.min(backoff*2,30000);
       }
-      await sleep(backoff);
+      await sleep(backoff+Math.floor(Math.random()*Math.min(backoff,1000)));
     }
   }
+
 }
