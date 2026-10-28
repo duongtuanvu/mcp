@@ -7,6 +7,8 @@ import { transactionState } from '../lib/update-transaction.mjs';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const terminal = new Set(['completed', 'failed', 'cancelled', 'needs_review']);
+const boundedMs = (value, fallback, min, max) =>
+  Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
 
 export class PcAgent {
   constructor({
@@ -14,6 +16,7 @@ export class PcAgent {
     transport,
     pollMs = 4000,
     heartbeatMs = 30000,
+    maxIdlePollMs = 60000,
     dataDir,
     installRoot = null,
     updateChannel = 'stable',
@@ -22,8 +25,9 @@ export class PcAgent {
   }) {
     this.runner = runner;
     this.transport = transport;
-    this.pollMs = pollMs;
-    this.heartbeatMs = heartbeatMs;
+    this.pollMs = boundedMs(pollMs, 4000, 500, 60000);
+    this.heartbeatMs = boundedMs(heartbeatMs, 30000, 1000, 60000);
+    this.maxIdlePollMs = boundedMs(maxIdlePollMs, 60000, this.pollMs, 60000);
     this.dataDir = dataDir || runner.store.dataDir;
     this.installRoot = installRoot;
     this.context = resolveInstallationPaths({ installRoot });
@@ -211,10 +215,28 @@ export class PcAgent {
     for (const job of this.runner.listJobs()) {
       const state = await this.delivery(job.jobId);
       if (!state.leaseGeneration) continue;
+      const lastEventSeq = this.runner.getJob(job.jobId)?.lastEventSeq || 0;
+      // Completed jobs are historical records, not live leases. Re-pinging each one
+      // on every idle poll can multiply staging/production Worker requests indefinitely.
+      if (state.finished && state.ack >= lastEventSeq) continue;
       try {
+        if (state.finished) {
+          // A final event flush can fail after completion; retry delivery only.
+          await this.recoverEvents(job.jobId, state);
+          continue;
+        }
         const hb = await this.transport.agentPost(job.jobId, 'heartbeat', { leaseGeneration: state.leaseGeneration });
         await this.recoverEvents(job.jobId, state).catch(() => {});
-        if (state.finished || terminal.has(hb.status)) continue;
+        if (terminal.has(hb.status)) {
+          // A terminal cloud job needs at most one final reconciliation, not
+          // a fresh heartbeat for every subsequent poll.
+          const delivered = await this.delivery(job.jobId);
+          if (delivered.ack >= lastEventSeq) {
+            delivered.finished = true;
+            await this.saveDelivery(job.jobId, delivered);
+          }
+          continue;
+        }
         let current = this.runner.getJob(job.jobId);
         if (!terminal.has(current.state)) {
           await this.runner.store.clearStaleRunLock(job.jobId);
@@ -296,7 +318,7 @@ export class PcAgent {
         if (this.pollCount % 4 === 0) {
           await this.reportHealthToCloud().catch(() => {});
         }
-        backoff = claimed ? this.pollMs : Math.min(backoff * 1.5, 60_000);
+        backoff = claimed ? this.pollMs : Math.min(backoff * 1.5, this.maxIdlePollMs);
       } catch (error) {
         console.error(JSON.stringify({ agentError: error.code || error.status || 'AGENT_ERROR' }));
         backoff = Math.min(backoff * 2, 120_000);

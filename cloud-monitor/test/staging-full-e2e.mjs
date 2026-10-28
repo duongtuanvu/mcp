@@ -154,7 +154,7 @@ const updateState=()=>readJson(path.join(cfg.root,'runtime/v4-agent/state/runner
 const version=()=>readJson(path.join(cfg.root,'runtime/linsumi-version.json'));
 async function startSupervisor({delay=1000,fail=false}={}){
   const file=path.join(cfg.root,'runtime/v4-agent/config.json'),config=await readJson(file);await fs.writeFile(file,JSON.stringify({...config,enabled:true,mock:true,monitorUrl:base,updateChannel:'staging'}));
-  supervisor=child('extensions/hybrid/v4-pc-agent.mjs',{LINSUMI_AGENT_POLL_MS:'100',LINSUMI_AGENT_HEARTBEAT_MS:'1000',LINSUMI_MOCK_MCP_SMOKE:'1',LINSUMI_MOCK_DELAY_MS:String(delay),LINSUMI_MOCK_FAIL_TURN:fail?'1':'0'});
+  supervisor=child('extensions/hybrid/v4-pc-agent.mjs',{LINSUMI_AGENT_POLL_MS:'1000',LINSUMI_AGENT_HEARTBEAT_MS:'5000',LINSUMI_AGENT_MAX_IDLE_POLL_MS:'5000',LINSUMI_AGENT_HTTP_BUDGET_PER_MINUTE:'60',LINSUMI_MOCK_MCP_SMOKE:'1',LINSUMI_MOCK_DELAY_MS:String(delay),LINSUMI_MOCK_FAIL_TURN:fail?'1':'0'});
   return waitFor(async()=>{const h=await agentHealth();return h.supervisorPid===supervisor.pid&&h.agentPid?h:null;},'agent_start');
 }
 async function stopSupervisor(){

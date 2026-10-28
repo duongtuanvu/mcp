@@ -14,7 +14,11 @@ const installRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '
 if (installRoot.toLowerCase() === 'd:\\mcp') throw new Error('PROTECTED_PRODUCTION_ROOT');
 process.env.LINSUMI_MCP_ROOT = installRoot;
 const identity = await loadDeviceIdentity(installRoot);
-const transport = new CloudJobTransport({ monitorBaseUrl: monitorUrl, identity });
+const transport = new CloudJobTransport({
+  monitorBaseUrl: monitorUrl,
+  identity,
+  maxRequestsPerMinute: Number(process.env.LINSUMI_AGENT_HTTP_BUDGET_PER_MINUTE || 0),
+});
 const dataDir = process.env.LINSUMI_RUNNER_DATA_DIR || path.join(installRoot, 'runtime', 'v4-agent', 'runner');
 const useMock=process.env.LINSUMI_RUNNER_MOCK_CODEX === '1' || process.argv.includes('--mock');
 const smoke=useMock&&process.env.LINSUMI_MOCK_MCP_SMOKE==='1';
@@ -22,7 +26,7 @@ const delay=Number(process.env.LINSUMI_MOCK_DELAY_MS||0);
 if(useMock&&(!Number.isFinite(delay)||delay<0||delay>60000))throw Error('INVALID_MOCK_DELAY');
 const runner = new LocalJobRunner({ dataDir, installRoot, useMock, provisionSkillsInMock:smoke, mockProvider:useMock?new MockCodexProvider({delayMs:delay,failTurn:process.env.LINSUMI_MOCK_FAIL_TURN==='1',...(smoke?{toolExecutor:mockMcpSmokeExecutor(installRoot)}:{})}):undefined });
 await runner.init();
-setInterval(() => process.send?.({ kind: 'health' }), 15000).unref();
+setInterval(() => process.send?.({ kind: 'health', cloudRequests: transport.requestStats() }), 15000).unref();
 await new PcAgent({
   runner,
   transport,
@@ -31,6 +35,7 @@ await new PcAgent({
   updateChannel: process.env.LINSUMI_UPDATE_CHANNEL || 'stable',
   pollMs: Number(process.env.LINSUMI_AGENT_POLL_MS || 4000),
   heartbeatMs:Number(process.env.LINSUMI_AGENT_HEARTBEAT_MS||30000),
-  onHealth: () => process.send?.({ kind: 'health' }),
+  maxIdlePollMs:Number(process.env.LINSUMI_AGENT_MAX_IDLE_POLL_MS||60000),
+  onHealth: () => process.send?.({ kind: 'health', cloudRequests: transport.requestStats() }),
   onUpdateCommitted: () => process.exit(0),
 }).loop();

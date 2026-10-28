@@ -65,6 +65,7 @@ try {
     if (typeof settings.monitorUrl !== 'string' || !/^https:\/\//.test(settings.monitorUrl)) throw new Error('V4_MONITOR_URL_REQUIRED');
     const script = path.join(root, 'extensions', 'ai-runner-v4', 'client', 'pc-agent.mjs');
     let lastHealth = Date.now();
+    let latestCloudRequests = null;
     const childEnv = {
       ...process.env,
       MCP_V2_HYBRID_CORE: '0',
@@ -88,10 +89,15 @@ try {
       stdio: ['ignore', 'ignore', 'ignore', 'ipc'],
       env: childEnv,
     });
-    child.on('message', message => { if (message?.kind === 'health') lastHealth = Date.now(); });
+    child.on('message', message => {
+      if (message?.kind === 'health') {
+        lastHealth = Date.now();
+        if (message.cloudRequests) latestCloudRequests = message.cloudRequests;
+      }
+    });
     const exited = new Promise(resolve => child.once('exit', resolve));
     while (!stopping && child.exitCode === null) {
-      await fs.writeFile(healthFile, JSON.stringify({ supervisorPid: process.pid, agentPid: child.pid, at: new Date().toISOString(), healthy: Date.now() - lastHealth < 90_000 }), { mode: 0o600 });
+      await fs.writeFile(healthFile, JSON.stringify({ supervisorPid: process.pid, agentPid: child.pid, at: new Date().toISOString(), healthy: Date.now() - lastHealth < 90_000, cloudRequests: latestCloudRequests }), { mode: 0o600 });
       await Promise.race([exited, sleep(5000)]);
       if (!(await config()).enabled || Date.now() - lastHealth > 90_000) { child.kill(); break; }
     }

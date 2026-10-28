@@ -1,16 +1,45 @@
 import { signAgentRequest } from './agent-sign.mjs';
 
 export class CloudJobTransport {
-  constructor({ monitorBaseUrl, identity, fetchFn = fetch }) {
+  constructor({ monitorBaseUrl, identity, fetchFn = fetch, maxRequestsPerMinute = 0 }) {
     this.base = monitorBaseUrl.replace(/\/$/, '');
     this.identity = identity;
     this.fetch = fetchFn;
     this.sessionToken = null;
     this.sessionId = null;
     this.expiresAt = 0;
+    // Optional per-process staging safeguard. Disabled in normal production.
+    this.maxRequestsPerMinute = Number.isSafeInteger(maxRequestsPerMinute) && maxRequestsPerMinute > 0
+      ? maxRequestsPerMinute : 0;
+    this.windowStartedAt = Date.now();
+    this.windowCount = 0;
+    this.byEndpoint = new Map();
+  }
+
+  requestStats() {
+    return {
+      startedAt: new Date(this.windowStartedAt).toISOString(),
+      count: this.windowCount,
+      limit: this.maxRequestsPerMinute || null,
+      byEndpoint: Object.fromEntries(this.byEndpoint),
+    };
   }
 
   async post(path, body) {
+    const now = Date.now();
+    if (now - this.windowStartedAt >= 60_000) {
+      this.windowStartedAt = now;
+      this.windowCount = 0;
+      this.byEndpoint.clear();
+    }
+    if (this.maxRequestsPerMinute && this.windowCount >= this.maxRequestsPerMinute) {
+      const error = new Error('CLOUD_REQUEST_BUDGET_EXCEEDED');
+      error.code = 'CLOUD_REQUEST_BUDGET_EXCEEDED';
+      throw error;
+    }
+    this.windowCount++;
+    const endpoint = path.replace(/\/jobs\/[0-9a-f-]{36}\//gi, '/jobs/:jobId/');
+    this.byEndpoint.set(endpoint, (this.byEndpoint.get(endpoint) || 0) + 1);
     const res = await this.fetch(`${this.base}${path}`, {
       method: 'POST',
       headers: { 'content-type': 'application/json' },
