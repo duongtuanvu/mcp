@@ -161,7 +161,7 @@ test('full free Worker/D1 → signed PC Agent → Local Runner → MockCodex →
     assert.equal(duplicate.acknowledgedSourceSeq, 1);
     assert.equal((await (await request(env, 'GET', `/api/ai/jobs/${jobId}/events?after=0`, null, cookie)).json()).events.length, beforeDuplicate);
 
-    const cancelRunner = new LocalJobRunner({ dataDir, useMock: true, mockProvider: new MockCodexProvider({ delayMs: 150 }) });
+    const cancelRunner = new LocalJobRunner({ dataDir, useMock: true, mockProvider: new MockCodexProvider({ delayMs: 1600 }) });
     await cancelRunner.init();
     const cancelAgent = new PcAgent({ runner: cancelRunner, transport, heartbeatMs: 10, dataDir });
     const cancelId = await createJob(env, cookie, pc.deviceId, 'CANCEL_MARKER');
@@ -181,7 +181,7 @@ test('full free Worker/D1 → signed PC Agent → Local Runner → MockCodex →
       return fetchFn(url, options);
     };
     const cancelFlakyTransport = new CloudJobTransport({ monitorBaseUrl: origin, identity: pc.identity, fetchFn: cancelFlakyFetch });
-    const offlineCancelRunner = new LocalJobRunner({ dataDir, useMock: true, mockProvider: new MockCodexProvider({ delayMs: 250 }) });
+    const offlineCancelRunner = new LocalJobRunner({ dataDir, useMock: true, mockProvider: new MockCodexProvider({ delayMs: 1600 }) });
     await offlineCancelRunner.init();
     const offlineCancelAgent = new PcAgent({ runner: offlineCancelRunner, transport: cancelFlakyTransport, heartbeatMs: 10, dataDir });
     const offlineCancelId = await createJob(env, cookie, pc.deviceId, 'OFFLINE_CANCEL_MARKER');
@@ -189,7 +189,7 @@ test('full free Worker/D1 → signed PC Agent → Local Runner → MockCodex →
     await new Promise(resolve => setTimeout(resolve, 25));
     heartbeatOffline = true;
     assert.equal((await request(env, 'POST', `/api/ai/jobs/${offlineCancelId}/cancel`, {}, cookie)).status, 200);
-    await new Promise(resolve => setTimeout(resolve, 80));
+    await new Promise(resolve => setTimeout(resolve, 1100)); // Allow one 1s heartbeat to fail while offline.
     heartbeatOffline = false;
     await offlineRunning;
     assert.equal((await (await request(env, 'GET', `/api/ai/jobs/${offlineCancelId}`, null, cookie)).json()).job.status, 'cancelled');
