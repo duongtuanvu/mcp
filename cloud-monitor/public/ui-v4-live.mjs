@@ -1,0 +1,464 @@
+// LinSuMi V4 Cloud Monitor UI — same approved Liquid Glass markup, live backend adapter.
+// Never trust local browser storage as an authorization source.
+const $=selector=>document.querySelector(selector);
+const $$=selector=>[...document.querySelectorAll(selector)];
+const escapeTime=t=>new Date((Number(t)||Math.floor(Date.now()/1000))*1000).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
+const node=(tag,className='',value='')=>{const el=document.createElement(tag);if(className)el.className=className;el.textContent=value;return el;};
+const icon=(name)=>{const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');svg.setAttribute('class','icon');const use=document.createElementNS('http://www.w3.org/2000/svg','use');use.setAttribute('href','#i-'+name);svg.append(use);return svg;};
+const sleep=ms=>new Promise(done=>setTimeout(done,ms));
+const terminal=new Set(['completed','failed','cancelled','needs_review']);
+const authenticatedMessage='Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
+let devices=[],activeDevice='',sessionsOnline=new Map(),conversations=[],tabs=[],activeConversation=null;
+let activeJob=null,activeJobConversation=null,eventsAfter=0,events=new Map(),approvalId=null;
+let messagesVersion=0,refreshTimer=null,screenTimer=null,screenWatch=null,frameUrl=null,socket=null,socketGeneration=0,socketRetry=null;
+let initialized=false,runningJob=false,tab='desktop',socketOnline=false,changedAt=0,needsProfileSetup=false;
+let authResult={};
+const inFlight=new Set();
+function toast(text,error=false){
+  const el=$('#toast');el.textContent=text;el.classList.add('visible');el.classList.toggle('error',error);
+  clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('visible'),4000);
+}
+function errorLabel(e){
+ const labels={pc_offline:'PC đang offline. Prompt không được lưu chờ.',invalid_credentials:'Tên tài khoản hoặc mật khẩu không đúng.',too_many_attempts:'Thao tác quá nhiều lần, hãy thử lại sau.',conversation_busy_or_needs_review:'Cuộc trò chuyện có job chưa hoàn thành.',conversation_not_found:'Không tìm thấy cuộc trò chuyện.',invalid_session:authenticatedMessage,device_not_owned:'PC không thuộc tài khoản.',username_exists:'Tên đăng nhập đã có người sử dụng.',recovery_code_invalid:'Mã dự phòng không hợp lệ.'};
+ return labels[e.message]||e.message||'Có lỗi kết nối';
+}
+async function api(route,{method='GET',data,timeout=12000}={}){
+ const response=await fetch(route,{method,credentials:'same-origin',cache:'no-store',
+   headers:data===undefined?{}:{'content-type':'application/json'},
+   body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(timeout)});
+ let value;try{value=await response.json();}catch{value={};}
+ if(!response.ok){
+   const e=new Error(value.error||('HTTP_'+response.status));e.status=response.status;
+   if(response.status===401&&$('#linsumi-app')&&!$('#linsumi-app').hidden){void showLogin();}
+   throw e;
+ }
+ return value;
+}
+async function safe(promise){try{return await promise;}catch(e){toast(errorLabel(e),true);return null;}}
+const authMsg=message=>{$('#auth-message').textContent=message;};
+function showLogin(){
+ stopStream();closeSocket();clearTimeout(refreshTimer);refreshTimer=null;
+ $('#auth-screen').hidden=false;$('#linsumi-app').hidden=true;initialized=false;
+ $('body').classList.remove('signed-in');
+}
+function showDashboard(user){
+ $('#auth-screen').hidden=true;$('#linsumi-app').hidden=false;initialized=true;
+ $('body').classList.add('signed-in');
+ $('#account-name').textContent='Tài khoản: '+String(user.username||'');
+ navigate('desktop',{animate:false});
+}
+function showResult(title,details){
+ $('#auth-result-title').textContent=title;
+ $('#auth-result-content').textContent=details;
+ $('#auth-result').hidden=false;
+}
+function setupRedirect(message){
+ authMsg(message+' Mở giao diện quản lý tài khoản để hoàn tất.');
+ const a=node('a','auth-fallback-link','Tiếp tục thiết lập tài khoản');
+ a.href='/legacy-monitor.html';$('#auth-message').append(' ',a);
+}
+function navigate(target,{animate=true}={}){
+ if(!['desktop','chat','settings'].includes(target))return;
+ const leaving=$('#page-'+tab),arriving=$('#page-'+target);
+ if(leaving===arriving&&arriving?.classList.contains('is-current'))return;
+ tab=target;
+ $$('.page').forEach(page=>{page.hidden=page!==arriving;page.classList.toggle('is-current',page===arriving);page.classList.remove('is-leaving');});
+ $$('.bottom-tab').forEach(button=>{const yes=button.dataset.tab===target;button.classList.toggle('active',yes);if(yes)button.setAttribute('aria-current','page');else button.removeAttribute('aria-current');});
+ if(target!=='desktop')closePcOptions();
+ if(target==='chat'){$('#messages').scrollTop=$('#messages').scrollHeight;}
+}
+$$('.bottom-tab').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.tab)));
+$('#reveal').addEventListener('click',()=>{const field=$('#password'),visible=field.type==='password';field.type=visible?'text':'password';$('#reveal').textContent=visible?'Ẩn':'Hiện';});
+$('#open-recovery').addEventListener('click',event=>{event.preventDefault();$('#recover-panel').open=true;$('#recovery-username').focus();});
+$('#login-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ const username=$('#username').value.trim(),password=$('#password').value;
+ await api('/api/login',{method:'POST',data:{username,password}});
+ $('#password').value='';authMsg('');await boot();
+})());});
+$('#auth-result-continue').addEventListener('click',()=>{authResult={};$('#auth-result').hidden=true;$('#auth-screen').hidden=false;$('#username').focus();});
+$('#create-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ const r=await api('/api/accounts/from-device',{method:'POST',data:{code:$('#initial-code').value.trim().toLowerCase(),displayName:$('#initial-device-name').value.trim()}});
+ showResult('Lưu thông tin đăng nhập an toàn','Tài khoản: '+r.username+'\nMật khẩu tạm thời: '+r.temporaryPassword+'\nMã dự phòng: '+r.recoveryCode);
+ $('#create-form').reset();$('#create-panel').open=false;
+})());});
+$('#recovery-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ const r=await api('/api/recovery/reset',{method:'POST',data:{username:$('#recovery-username').value.trim(),recoveryCode:$('#recovery-code').value.trim().toLowerCase(),newPassword:$('#recovery-password').value}});
+ showResult('Mã dự phòng mới · Chỉ hiển thị một lần',r.recoveryCode);$('#recovery-form').reset();$('#recover-panel').open=false;
+})());});
+$('#logout').addEventListener('click',()=>{void safe((async()=>{
+ await api('/api/logout',{method:'POST',data:{}});
+ sessionStorage.removeItem('linsumi-ai-active-conversation');sessionStorage.removeItem('linsumi-ai-active-job');
+ conversations=[];tabs=[];activeConversation=null;activeJob=null;showLogin();toast('Đã đăng xuất.');
+})());});
+$('#password-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ await api('/api/password',{method:'POST',data:{oldPassword:$('#old-password').value,newPassword:$('#new-password-input').value}});
+ $('#password-form').reset();toast('Đã thay đổi mật khẩu. Đăng nhập lại.');showLogin();
+})());});
+$('#rotate-recovery-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ const r=await api('/api/recovery/rotate',{method:'POST',data:{password:$('#rotate-recovery-password').value}});
+ $('#rotate-recovery-form').reset();showResult('Mã dự phòng mới · Lưu lại trước khi đóng',r.recoveryCode);
+ $('#auth-screen').hidden=false;$('#linsumi-app').hidden=true;
+})());});
+$('#refresh-devices').addEventListener('click',()=>{void safe(loadDevices(true));});
+$('#claim-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ const data={code:$('#claim-code').value.trim().toLowerCase()};
+ if($('#recovery-device').value)data.recoverDeviceId=$('#recovery-device').value;
+ else data.displayName=$('#device-name').value.trim();
+ await api('/api/device-claims/approve',{method:'POST',data});
+ $('#claim-code').value='';await loadDevices();toast('Đã liên kết hoặc khôi phục PC.');
+})());});
+$$('[data-theme]').forEach(button=>button.addEventListener('click',()=>{
+ const theme=button.dataset.theme;document.body.dataset.theme=theme;
+ $$('.theme-switch button').forEach(x=>{const isSelected=x===button;x.classList.toggle('selected',isSelected);x.setAttribute('aria-pressed',String(isSelected));});
+ try{localStorage.setItem('linsumi-ui-theme',theme);}catch{}
+}));
+try{const theme=localStorage.getItem('linsumi-ui-theme');if(['light','dark'].includes(theme))document.body.dataset.theme=theme;}catch{}
+function renderDevices(){
+ const options=$('#pc-options'),settings=$('#settings-device-list'),recovery=$('#recovery-device');
+ options.replaceChildren();settings.replaceChildren();recovery.replaceChildren(new Option('Thêm PC mới',''));
+ for(const d of devices){
+  const id=d.id,selected=id===activeDevice,online=sessionsOnline.get(id)===true;
+  const button=node('button','pc-option'+(selected?' selected':''));button.type='button';button.dataset.pc=id;button.role='option';button.setAttribute('aria-selected',String(selected));
+  button.append(node('span','small-state'+(online?' online':' offline')),node('span','',d.display_name||'My PC'));
+  button.addEventListener('click',()=>{selectDevice(id);closePcOptions();});options.append(button);
+  const row=node('div','setting-inline');row.append(node('span','',d.display_name||'PC'),node('span',online?'● Online':'● Offline',online?'green-text':'dim-text'));settings.append(row);
+  recovery.add(new Option(d.display_name||'PC',id));
+ }
+ $('#pc-name').textContent=devices.find(d=>d.id===activeDevice)?.display_name||'Chọn PC';
+ $('#pc-status-dot').classList.toggle('offline',sessionsOnline.get(activeDevice)!==true);
+ $('#offline-mask').hidden=devices.length===0?false:sessionsOnline.get(activeDevice)===true;
+}
+function closePcOptions(){$('#pc-options').hidden=true;$('#pc-button').setAttribute('aria-expanded','false');}
+$('#pc-button').addEventListener('click',()=>{$('#pc-options').hidden=!$('#pc-options').hidden;$('#pc-button').setAttribute('aria-expanded',String(!$('#pc-options').hidden));});
+document.addEventListener('pointerdown',event=>{if(!event.target.closest('.pc-dropdown-container'))closePcOptions();});
+document.addEventListener('keydown',event=>{if(event.key==='Escape')closePcOptions();});
+function selectDevice(id){
+ if(!devices.some(d=>d.id===id))return;
+ if(activeDevice===id){renderDevices();return;}
+ stopStream();closeSocket();activeDevice=id;
+ try{sessionStorage.setItem('linsumi-selected-device',id);}catch{}
+ renderDevices();connectSocket();
+ // Jobs and conversations are pinned to their original PC. Switching the live PC does not silently retarget a conversation.
+}
+async function loadDevices(preserve=true){
+ const response=await api('/api/devices');devices=response.devices||[];
+ const wanted=preserve?(activeDevice||sessionStorage.getItem('linsumi-selected-device')):null;
+ if(!devices.some(d=>d.id===wanted))activeDevice=devices[0]?.id||'';
+ else activeDevice=wanted;
+ renderDevices();
+ if(activeDevice)connectSocket();
+}
+function keepAlive(){
+ clearTimeout(refreshTimer);
+ if(!initialized||document.hidden)return;
+ refreshTimer=setTimeout(async()=>{
+  try{await refreshActivity();}catch(e){if(e.status===401)return;}
+  keepAlive();
+ },6000);
+}
+async function refreshActivity(){
+ if(!initialized)return;
+ const [live,history]=await Promise.all([
+  api('/api/activity/live',{timeout:9000}),
+  api('/api/activity/events?limit=12'+(activeDevice?'&deviceId='+encodeURIComponent(activeDevice):''),{timeout:9000})
+ ]);
+ for(const d of live.devices||[])sessionsOnline.set(d.id,Boolean(d.online));
+ renderDevices();
+ const entries=history.events||[],calls=live.calls||[],list=$('.timeline');list.replaceChildren();
+ const items=calls.filter(c=>!activeDevice||c.device_id===activeDevice).map(c=>({
+   at:Number(c.started_at)||Math.floor(Date.now()/1000),description:'Đang xử lý: '+String(c.tool_name||'AI task').slice(0,60),running:true
+ }));
+ for(const e of entries)items.push({
+  at:Number(e.event_time)||Math.floor(Date.now()/1000),
+  description:String(e.tool_name||e.event_type||'Thao tác AI').slice(0,75),running:e.event_type==='started'
+ });
+ items.sort((a,b)=>b.at-a.at);
+ if(!items.length){const li=node('li','timeline-line', 'Chưa có hoạt động AI.');list.append(li);}
+ for(const item of items.slice(0,12)){
+  const li=node('li','timeline-line'+(item.running?' current':''));const p=node('span','timeline-point'),time=node('time','',escapeTime(item.at)),title=node('span','activity-text',item.description);
+  li.append(p,time,title);if(!item.running)li.append(icon('check'));else li.append(node('span','running-dot'));list.append(li);
+ }
+ $('#activity-hint').textContent='Cập nhật lúc '+new Date().toLocaleTimeString('vi-VN');
+}
+function closeSocket(){
+ socketGeneration++;if(socketRetry){clearTimeout(socketRetry);socketRetry=null;}
+ if(socket){const current=socket;socket=null;current.onclose=null;current.close();}
+ socketOnline=false;
+}
+function connectSocket(){
+ if(!initialized||!activeDevice)return;
+ if(socket&&socket.readyState<=1&&socket.deviceId===activeDevice)return;
+ closeSocket();const generation=socketGeneration;
+ const uri=new URL('/api/ai/ws/viewer',location.href);uri.protocol=uri.protocol==='https:'?'wss:':'ws:';uri.searchParams.set('deviceId',activeDevice);
+ const ws=new WebSocket(uri.href);ws.deviceId=activeDevice;socket=ws;
+ ws.onopen=()=>{if(generation!==socketGeneration)return;void loadHistory().catch(()=>{});if(activeJob)void refreshJob();};
+ ws.onmessage=event=>{
+  if(generation!==socketGeneration)return;
+  let msg;try{msg=JSON.parse(event.data);}catch{return;}
+  if(msg.type==='connected'||msg.type==='pc.presence'){socketOnline=Boolean(msg.online);sessionsOnline.set(activeDevice,socketOnline);renderDevices();return;}
+  if(msg.type==='job.logs'&&msg.jobId===activeJob&&Array.isArray(msg.events)){
+   for(const item of msg.events){if(item.seq)events.set('live-'+item.seq,item);}
+   renderTimeline();return;
+  }
+  if(msg.type?.startsWith('job.')){
+   if(msg.jobId===activeJob){void refreshJob();}
+   else if(['job.completed','job.failed','job.cancelled'].includes(msg.type))void loadHistory();
+  }
+ };
+ ws.onerror=()=>ws.close();
+ ws.onclose=()=>{
+  if(generation!==socketGeneration)return;
+  socket=null;socketOnline=false;sessionsOnline.set(activeDevice,false);renderDevices();
+  socketRetry=setTimeout(()=>{if(generation===socketGeneration&&initialized)connectSocket();},4000);
+ };
+}
+document.addEventListener('visibilitychange',()=>{
+ if(document.hidden){clearTimeout(refreshTimer);return;}
+ if(initialized){void refreshActivity().catch(()=>{});keepAlive();if(activeJob)void refreshJob();}
+});
+const screen=$('#desktop-card'),screenImg=$('#live-screen-frame');
+let previewReady=false;
+function stopStream(){
+ clearTimeout(screenTimer);screenTimer=null;const previous=screenWatch;screenWatch=null;previewReady=false;
+ if(frameUrl){URL.revokeObjectURL(frameUrl);frameUrl=null;}
+ screenImg.hidden=true;screenImg.removeAttribute('src');
+ $('#screen-play').textContent='▶';$('#screen-play').setAttribute('aria-label','Bắt đầu xem màn hình');
+ $('#screen-state-label').textContent='Nhấn Play để xem màn hình';
+ if(previous)fetch('/api/screen/'+encodeURIComponent(previous.deviceId)+'/stop',{
+   method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},
+   body:JSON.stringify({viewerId:previous.viewerId}),keepalive:true}).catch(()=>{});
+}
+async function screenTick(epoch){
+ if(!screenWatch||screenWatch.epoch!==epoch||document.hidden)return;
+ const {deviceId,viewerId}=screenWatch,options={cache:'no-store',credentials:'same-origin',headers:{'x-monitor-viewer':viewerId},signal:AbortSignal.timeout(7500)};
+ try{
+  const status=await fetch('/api/screen/'+deviceId+'/status',options);
+  if(!status.ok){if([401,403,404].includes(status.status)){stopStream();return;}throw Error('screen_status');}
+  const data=await status.json();
+  if(data.state==='stopped'){stopStream();return;}
+  if(['offline','locked','paused','unavailable'].includes(data.state)){
+   screenImg.hidden=true;$('#screen-state-label').textContent='PC '+({offline:'offline',locked:'đang khóa',paused:'tạm dừng',unavailable:'chưa cho phép chia sẻ'}[data.state]);
+  }else{
+   const frame=await fetch('/api/screen/'+deviceId+'/frame',options);
+   if(frame.ok){
+    const blob=await frame.blob();
+    if(blob.type==='image/jpeg'&&blob.size<=393216&&screenWatch?.epoch===epoch){
+     const next=URL.createObjectURL(blob),image=new Image();image.src=next;
+     try{await image.decode();}catch{URL.revokeObjectURL(next);throw Error('screen_decode');}
+     if(screenWatch?.epoch===epoch){
+      const old=frameUrl;frameUrl=next;screenImg.src=next;screenImg.hidden=false;$('#screen-state-label').textContent='';if(old)URL.revokeObjectURL(old);
+     }else URL.revokeObjectURL(next);
+    }
+   }
+  }
+ }catch{if(screenWatch?.epoch===epoch)$('#screen-state-label').textContent='Đang kết nối lại với PC';}
+ if(screenWatch?.epoch===epoch)screenTimer=setTimeout(()=>void screenTick(epoch),1000);
+}
+$('#screen-play').addEventListener('click',()=>void safe((async()=>{
+ if(screenWatch){stopStream();return;}
+ if(!activeDevice)throw Error('Chưa chọn PC.');
+ const viewerId=crypto.randomUUID(),epoch=++changedAt;
+ const response=await fetch('/api/screen/'+activeDevice+'/play',{
+  method:'POST',credentials:'same-origin',cache:'no-store',
+  headers:{'content-type':'application/json'},body:JSON.stringify({viewerId}),signal:AbortSignal.timeout(9000)});
+ if(!response.ok)throw Error('PC chưa thể chia sẻ màn hình.');
+ screenWatch={deviceId:activeDevice,viewerId,epoch};
+ $('#screen-play').textContent='Ⅱ';$('#screen-play').setAttribute('aria-label','Dừng xem màn hình');
+ void screenTick(epoch);
+})()));
+$('#fullscreen-control').addEventListener('click',()=>void safe((async()=>{
+ if(document.fullscreenElement)await document.exitFullscreen();
+ else if(screen.requestFullscreen)await screen.requestFullscreen();
+ else toast('Trình duyệt không hỗ trợ fullscreen.',true);
+})()));
+$('#desktop-info').addEventListener('click',()=>toast('PC: '+($('#pc-name').textContent||'Chưa chọn')+(socketOnline?' · Online':' · Offline')));
+window.addEventListener('pagehide',()=>stopStream());
+function selected(){return conversations.find(c=>c.id===activeConversation);}
+function persistTabs(){try{sessionStorage.setItem('linsumi-ui-open-tabs',JSON.stringify(tabs));}catch{}}
+function renderTabs(){
+ const list=$('#conversation-list');list.replaceChildren();
+ for(const id of tabs){
+  const c=conversations.find(x=>x.id===id);if(!c)continue;
+  const wrap=node('div','conversation-tab'+(id===activeConversation?' active':''));
+  const button=node('button','conversation-tab-select');button.type='button';button.role='tab';
+  button.title=c.title;button.setAttribute('aria-selected',String(id===activeConversation));
+  button.setAttribute('aria-label','Hội thoại: '+c.title);button.append(node('span','conversation-tab-title',c.title));
+  button.addEventListener('click',()=>void safe(openConversation(id)));
+  const close=node('button','conversation-tab-close');close.type='button';close.title='Đóng hội thoại';close.setAttribute('aria-label','Đóng hội thoại '+c.title);close.append(icon('x'));
+  close.addEventListener('click',()=>closeTab(id));
+  wrap.append(button,close);list.append(wrap);
+ }
+ const active=list.querySelector('.conversation-tab.active');active?.scrollIntoView({block:'nearest',inline:'nearest'});
+}
+function closeTab(id){
+ tabs=tabs.filter(t=>t!==id);
+ if(id===activeConversation){
+  activeConversation=null;const next=tabs.at(-1);
+  if(next)void safe(openConversation(next));
+  else newConversation();
+ }else renderTabs();
+ persistTabs();
+}
+function displayMessage(side,text,createdAt){
+ const container=node('div','chat-row '+side),content=node('div','message-content'),
+ bubble=node('div','message-bubble',text),stamp=node('span','chat-timestamp',createdAt?escapeTime(createdAt):'');
+ content.append(bubble,stamp);
+ if(side==='assistant'){const avatar=node('span','assistant-icon');avatar.append(icon('sparkles'));container.append(avatar,content);}
+ else container.append(content);
+ $('#messages').append(container);
+}
+function renderMessages(turns=[]){
+ const host=$('#messages');host.replaceChildren();
+ host.append(node('div','date-chip',''));
+ for(const turn of turns){
+  displayMessage('user',turn.prompt||'',turn.created_at);
+  if(turn.response!==null&&turn.response!==undefined)displayMessage('assistant',String(turn.response),turn.finished_at);
+  else displayMessage('assistant',turn.status==='failed'?'Không hoàn thành: '+(turn.error_code||''):'LinSuMi đang xử lý…',turn.created_at);
+ }
+ host.scrollTop=host.scrollHeight;
+}
+function newConversation(){
+ if(activeJob&&!terminal.has($('#job-actions-dialog').dataset.jobStatus||'')){
+  // Switching chat must never cancel Codex. Jobs are independent of the UI.
+ }
+ activeConversation=null;sessionStorage.removeItem('linsumi-ai-active-conversation');
+ const id='draft-'+crypto.randomUUID();
+ conversations.push({id,title:'Chat mới',device_id:activeDevice,draft:true});
+ tabs.push(id);persistTabs();renderTabs();renderMessages([]);
+ $('#chat-text').value='';$('#chat-text').focus();
+}
+$('#new-chat').addEventListener('click',newConversation);
+async function openConversation(id){
+ const c=conversations.find(item=>item.id===id);if(!c)return;
+ activeConversation=id;if(!tabs.includes(id))tabs.push(id);persistTabs();renderTabs();
+ $('#chat-text').value='';
+ if(c.draft){renderMessages([]);return;}
+ sessionStorage.setItem('linsumi-ai-active-conversation',id);
+ const current=++messagesVersion,response=await api('/api/ai/conversations/'+id);
+ if(current!==messagesVersion||activeConversation!==id)return;
+ renderMessages(response.turns||[]);
+ const last=response.turns?.at(-1);
+ if(last&&!terminal.has(last.status))trackJob(last.job_id,id);else if(last&&terminal.has(last.status))activeJob=null;
+}
+async function loadHistory(){
+ const response=await api('/api/ai/conversations');
+ const remote=response.conversations||[],drafts=conversations.filter(c=>c.draft);
+ conversations=[...remote,...drafts];
+ tabs=tabs.filter(id=>conversations.some(c=>c.id===id));
+ if(activeConversation&&!conversations.some(c=>c.id===activeConversation))activeConversation=null;
+ if(!tabs.length){
+  let saved=null;try{saved=sessionStorage.getItem('linsumi-ai-active-conversation');}catch{}
+  if(saved&&conversations.some(c=>c.id===saved))tabs=[saved];
+ }
+ if(!activeConversation&&tabs.length)activeConversation=tabs[0];
+ renderTabs();persistTabs();
+ if(activeConversation&&!selected()?.draft)await openConversation(activeConversation);
+ else if(!activeConversation)renderMessages([]);
+}
+function fitInput(){const input=$('#chat-text');input.style.height='auto';input.style.height=Math.min(104,input.scrollHeight)+'px';input.style.overflowY=input.scrollHeight>104?'auto':'hidden';}
+$('#chat-text').addEventListener('input',fitInput);
+$('#chat-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#composer').requestSubmit();}});
+$('#composer').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ if(runningJob)return;
+ const prompt=$('#chat-text').value.trim();if(!prompt)return;
+ const current=selected(),deviceId=current&&!current.draft?current.device_id:activeDevice;
+ if(!deviceId)throw Error('Chưa có PC để gửi prompt.');
+ if(current&&!current.draft&&current.device_id!==activeDevice)throw Error('Hội thoại thuộc PC khác. Chọn PC tương ứng hoặc Chat mới.');
+ runningJob=true;$('#composer button[type=submit]').disabled=true;
+ try{
+  const response=await api('/api/ai/jobs',{method:'POST',data:{deviceId,prompt,conversationId:current&&!current.draft?current.id:undefined,idempotencyKey:crypto.randomUUID()},timeout:14000});
+  const oldId=current?.draft?current.id:null;
+  if(oldId){conversations=conversations.filter(c=>c.id!==oldId);tabs=tabs.map(id=>id===oldId?response.conversationId:id);}
+  activeConversation=response.conversationId;
+  $('#chat-text').value='';fitInput();
+  sessionStorage.setItem('linsumi-ai-active-conversation',activeConversation);
+  await loadHistory();
+  trackJob(response.jobId,response.conversationId);
+  toast(response.idempotent?'Job đã tồn tại.':'Đã gửi yêu cầu tới PC.');
+ }finally{runningJob=false;$('#composer button[type=submit]').disabled=false;}
+})());});
+function trackJob(id,conversationId){
+ if(!id)return;
+ activeJob=id;activeJobConversation=conversationId;eventsAfter=0;events.clear();approvalId=null;
+ sessionStorage.setItem('linsumi-ai-active-job',id);
+ $('#job-actions-dialog').dataset.jobStatus='running';$('#chat-live-state').hidden=false;$('#chat-live-state').textContent='AI đang làm việc trên '+($('#pc-name').textContent||'PC')+' · Chạm để xem logs';
+ void refreshJob();
+}
+$('#chat-live-state').addEventListener('click',()=>{$('#job-actions-dialog').showModal();});
+function renderTimeline(){
+ const list=$('#job-event-timeline');list.replaceChildren();
+ for(const [_,e] of [...events].slice(-150)){
+  const row=node('div','job-event');
+  row.append(node('strong','',String(e.type||e.event_type||'AI event').slice(0,80)));
+  const detail=e.payload?.preview||e.payload?.tool||'';
+  if(detail)row.append(node('span','',String(detail).slice(0,300)));
+  list.append(row);
+ }
+}
+async function refreshJob(){
+ const id=activeJob;if(!id)return;
+ const [info,logs]=await Promise.all([
+  api('/api/ai/jobs/'+id),
+  api('/api/ai/jobs/'+id+'/events?after='+eventsAfter)
+ ]);
+ if(activeJob!==id)return;
+ const job=info.job;$('#job-actions-dialog').dataset.jobStatus=job.status;
+ $('#job-actions-state').textContent='Trạng thái: '+job.status+(job.error_code?' · '+job.error_code:'');
+ for(const event of logs.events||[]){events.set('persist-'+event.seq,event);if(event.sourceSeq)events.delete('live-'+event.sourceSeq);eventsAfter=Math.max(eventsAfter,event.seq);}
+ renderTimeline();
+ const done=terminal.has(job.status);
+ $('#job-cancel').hidden=done;
+ $('#job-resume-request').hidden=!(done&&['failed','needs_review'].includes(job.status)&&job.thread_id);
+ $('#job-approve').hidden=true;$('#job-resume').hidden=true;
+ if(!$('#job-resume-request').hidden){
+  const list=await api('/api/ai/jobs/'+id+'/approvals'),pending=(list.approvals||[]).find(a=>!a.used_at&&a.expires_at>Date.now()/1000&&['pending','approved'].includes(a.status));
+  if(pending){
+   approvalId=pending.id;$('#job-resume-request').hidden=true;
+   $('#job-approve').hidden=pending.status!=='pending';$('#job-resume').hidden=pending.status!=='approved';
+  }
+ }
+ if(done){
+  sessionStorage.removeItem('linsumi-ai-active-job');
+  $('#chat-live-state').hidden=true;
+  if(activeJobConversation===activeConversation){
+   await loadHistory().catch(()=>{});
+  }else await loadHistory().catch(()=>{});
+  activeJob=null;
+ }
+}
+$('#job-dialog-close').addEventListener('click',()=>$('#job-actions-dialog').close());
+$('#job-cancel').addEventListener('click',()=>void safe((async()=>{if(!activeJob)return;await api('/api/ai/jobs/'+activeJob+'/cancel',{method:'POST',data:{}});toast('Đã yêu cầu hủy tác vụ.');await refreshJob();})()));
+$('#job-resume-request').addEventListener('click',()=>void safe((async()=>{await api('/api/ai/jobs/'+activeJob+'/resume-request',{method:'POST',data:{}});await refreshJob();})()));
+$('#job-approve').addEventListener('click',()=>void safe((async()=>{await api('/api/ai/jobs/'+activeJob+'/approvals/'+approvalId,{method:'POST',data:{decision:'approve'}});await refreshJob();})()));
+$('#job-resume').addEventListener('click',()=>void safe((async()=>{await api('/api/ai/jobs/'+activeJob+'/resume',{method:'POST',data:{}});await refreshJob();})()));
+async function boot(){
+ try{
+  await api('/api/health');
+  const user=await api('/api/me');
+  if(user.mustChangeUsername){showLogin();setupRedirect('Cần đặt tên đăng nhập của bạn.');return;}
+  if(user.mustChangePassword){showLogin();setupRedirect('Cần đổi mật khẩu tạm thời.');return;}
+  showDashboard(user);
+  await loadDevices();
+  await loadHistory();
+  await refreshActivity().catch(()=>{});
+  keepAlive();
+  const active=sessionStorage.getItem('linsumi-ai-active-job');
+  if(active&&/^[a-f0-9-]{36}$/i.test(active)){
+   const status=await api('/api/ai/jobs/'+active).catch(()=>null);
+   if(status&&!terminal.has(status.job.status))trackJob(active,status.job.conversation_id);
+  }
+ }catch(e){
+  showLogin();
+  if(e.status!==401)authMsg('Chưa thể kết nối LinSuMi: '+errorLabel(e));
+ }
+}
+async function start(){
+ const match=/^#setup=([a-f0-9]{64})$/.exec(location.hash);
+ if(location.hash.startsWith('#setup='))history.replaceState(null,'',location.pathname+location.search);
+ if(match){
+  try{await api('/api/setup/session',{method:'POST',data:{ticket:match[1]}});}
+  catch(e){authMsg('Liên kết setup đã hết hạn hoặc được sử dụng. Mở lại setup.cmd để đăng nhập.');}
+ }
+ await boot();
+}
+void start();
