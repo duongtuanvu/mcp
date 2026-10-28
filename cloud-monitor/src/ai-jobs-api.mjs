@@ -23,7 +23,7 @@ async function expireUnclaimed(env, deviceId, t) {
 
 
 async function readAiBody(readBody, request) {
-  const max = /\/complete$/.test(new URL(request.url).pathname) ? MAX_COMPLETION_BYTES : 65536;
+  const max = /\/(?:recover-)?complete$/.test(new URL(request.url).pathname) ? MAX_COMPLETION_BYTES : 65536;
   if (Number(request.headers.get('content-length') || 0) > max) throw Error('too_large');
   const text = await request.text();
   if (new TextEncoder().encode(text).length > max) throw Error('too_large');
@@ -376,6 +376,45 @@ export async function routeAiJobsRequest(ctx) {
       .bind(generation, t + LEASE_SECONDS, job.id, job.lease_generation, verified.device.provision_device_id).run();
     if (!changed(renewed)) return json({ error: 'lease_mismatch' }, 409);
     return json({ ok: true, leaseGeneration: generation, status: job.status });
+  }
+
+  // Reconcile a final response already persisted on the original PC.
+  // This is NEVER an instruction to restart execution; only the signed device
+  // holding the same lease generation can commit after an offline interval.
+  const reconcileMatch=path.match(/^\/api\/ai\/agent\/jobs\/([0-9a-f-]{36})\/recover-complete$/);
+  if(reconcileMatch&&method==='POST'){
+    let body;try{body=await readAiBody(ctx.readBody,request);}catch{return json({error:'invalid_json'},400);}
+    body.jobId=reconcileMatch[1];
+    const verified=await verifyAiAgentBody(env,body,'recover-complete',t,{requireJobId:true});
+    if(!verified)return json({error:'device_auth_failed'},403);
+    const sess=await verifySessionToken(env,body,t);
+    if(!sess||sess.device_id!==verified.device.id)return json({error:'invalid_session'},403);
+    const job=await env.DB.prepare('SELECT * FROM ai_jobs WHERE id=? AND device_id=? AND provision_device_id=?')
+      .bind(body.jobId,verified.device.id,verified.device.provision_device_id).first();
+    if(!job)return json({error:'job_not_found'},404);
+    if(job.status==='completed')return json({ok:true,status:'completed',idempotent:true});
+    if(Number(body.leaseGeneration)!==job.lease_generation
+      ||job.leased_provision_device_id!==verified.device.provision_device_id
+      ||job.cancel_requested_at
+      ||!(['claimed','running'].includes(job.status)&&job.lease_expires_at<t
+          ||job.status==='needs_review'&&job.error_code==='lease_expired_execution_unknown'))
+      return json({error:'recovery_denied'},409);
+    if(typeof body.resultText!=='string'||body.resultText.length>900000)return json({error:'invalid_result'},413);
+    const preview=body.resultText.slice(0,2000);
+    const link=await env.DB.prepare('SELECT conversation_id FROM ai_conversation_jobs WHERE job_id=?').bind(job.id).first();
+    const statements=[
+      env.DB.prepare("UPDATE ai_jobs SET status='completed',error_code=NULL,result_preview=?,thread_id=COALESCE(?,thread_id),usage_json=?,estimated_cost=?,finished_at=?,lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND cancel_requested_at IS NULL AND ((status IN ('claimed','running') AND lease_expires_at<?) OR (status='needs_review' AND error_code='lease_expired_execution_unknown'))")
+        .bind(preview,body.threadId||null,body.usage?JSON.stringify(body.usage):null,body.estimatedCost??null,t,t+600,job.id,body.leaseGeneration,verified.device.provision_device_id,t),
+      ...(link?[
+        env.DB.prepare("INSERT INTO ai_chat_results(job_id,result_text) SELECT ?,? WHERE EXISTS (SELECT 1 FROM ai_jobs WHERE id=? AND status='completed') ON CONFLICT(job_id) DO UPDATE SET result_text=excluded.result_text").bind(job.id,body.resultText,job.id),
+        env.DB.prepare("UPDATE ai_conversations SET thread_id=COALESCE(?,thread_id),updated_at=? WHERE id=? AND EXISTS (SELECT 1 FROM ai_jobs WHERE id=? AND status='completed')").bind(body.threadId||null,t,link.conversation_id,job.id),
+      ]:[]),
+    ];
+    const results=await env.DB.batch(statements);
+    if(!changed(results[0]))return json({error:'recovery_denied'},409);
+    await appendEvent(env,job.id,'job.completed.recovered',{preview:preview.slice(0,500)},t);
+    await hubNotify(env,job.device_id,{type:'job.completed',jobId:job.id,recovered:true}).catch(()=>{});
+    return json({ok:true,status:'completed',recovered:true});
   }
 
   async function agentJobRoute(operation, handler) {
