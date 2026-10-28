@@ -192,11 +192,12 @@ export async function routeAiJobsRequest(ctx) {
     const url = new URL(request.url);
     const after = Number(url.searchParams.get('after') || 0);
     const rows = await env.DB.prepare(
-      'SELECT seq,event_type,payload_json,created_at FROM ai_job_events WHERE job_id=? AND seq>? ORDER BY seq ASC LIMIT 200',
+      'SELECT seq,event_type,payload_json,source_seq,created_at FROM ai_job_events WHERE job_id=? AND seq>? ORDER BY seq ASC LIMIT 200',
     ).bind(eventsMatch[1], after).all();
     return json({ events: (rows.results || []).map((r) => ({
       seq: r.seq,
       type: r.event_type,
+      sourceSeq:r.source_seq||null,
       at: r.created_at,
       payload: JSON.parse(r.payload_json),
     })) });
