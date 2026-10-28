@@ -80,7 +80,7 @@ function signAgent(privateKey, operation, provisionDeviceId, jobId = '') {
 
 test('AI jobs: create, claim, events, cross-user deny', async () => {
   const DB = new LocalD1();
-  const env = { DB, PROVISION_DB: DB, MONITOR_BOOTSTRAP_KEY: devKey };
+  const env = { DB, PROVISION_DB: DB, LINSUMI_TEST_LEGACY_DELIVERY: '1', MONITOR_BOOTSTRAP_KEY: devKey };
   const cookie = await setupUser(env, 'aiuser01');
   const provisionDeviceId = randomUUID();
   const kp = keypair();
