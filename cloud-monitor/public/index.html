@@ -86,6 +86,24 @@ body[data-theme=dark] .login-panel{background:#1d2940;border-color:#354661}body[
         <button type="submit">Tạo tài khoản</button>
       </form>
     </details>
+    <details id="account-setup-panel" class="auth-extra" hidden open>
+      <summary>Hoàn tất tài khoản sau khi setup PC</summary>
+      <p id="account-setup-prompt">Thiết lập tên đăng nhập và mật khẩu của bạn.</p>
+      <form id="account-setup-form" class="auth-extra-form">
+        <label>Tên đăng nhập mới<input id="setup-username" autocomplete="username" minlength="5" maxlength="40" required></label>
+        <label>Mật khẩu mới (18 ký tự trở lên)<input id="setup-password" autocomplete="new-password" type="password" minlength="18" required></label>
+        <label>Xác nhận mật khẩu<input id="setup-password-confirm" autocomplete="new-password" type="password" minlength="18" required></label>
+        <button type="submit">Hoàn tất thiết lập</button>
+      </form>
+    </details>
+    <details id="force-password-panel" class="auth-extra" hidden open>
+      <summary>Đổi mật khẩu tạm thời</summary>
+      <form id="force-password-form" class="auth-extra-form">
+        <label>Mật khẩu hiện tại<input id="force-old-password" type="password" autocomplete="current-password" required></label>
+        <label>Mật khẩu mới (18 ký tự trở lên)<input id="force-new-password" type="password" autocomplete="new-password" minlength="18" required></label>
+        <button type="submit">Đổi mật khẩu</button>
+      </form>
+    </details>
     <div id="auth-message" role="status" class="auth-message"></div>
     <div id="auth-result" hidden class="auth-result"><p id="auth-result-title"></p><pre id="auth-result-content"></pre><button type="button" id="auth-result-continue">Đăng nhập</button></div>
     </div>
