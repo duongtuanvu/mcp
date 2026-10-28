@@ -97,12 +97,17 @@
           </div>
         </section>
         <section class="panel ai-chat-panel" data-views="ai" hidden aria-label="AI Chat">
-          <div class="section-heading"><span class="section-icon"><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"/></svg></span><div><h2>AI Chat</h2><p>Gửi việc cho PC — Codex thực hiện qua MCP</p></div></div>
+          <div class="section-heading"><span class="section-icon"><svg class="icon" aria-hidden="true"><use href="#icon-sparkles"/></svg></span><div><h2>AI Chat</h2><p>Lịch sử luôn xem được; chỉ gửi prompt khi PC online</p></div><button id="ai-new-chat" type="button" class="outline small">+ Chat mới</button></div>
+          <div class="ai-history-toolbar"><strong>Hội thoại gần đây</strong><span class="minor">Lưu trên cloud</span></div>
+          <nav id="ai-history" class="ai-history" aria-label="Lịch sử trò chuyện"></nav>
+          <div class="ai-selected-bar"><strong id="ai-current-title">Cuộc trò chuyện mới</strong><div class="ai-selected-actions"><button id="ai-rename-chat" type="button" class="outline small" hidden>Đổi tên</button><button id="ai-delete-chat" type="button" class="outline small" hidden>Xóa</button></div></div>
+          <div id="ai-messages" class="ai-messages" role="log" aria-label="Nội dung hội thoại" aria-live="polite"><p class="minor">Chọn hội thoại cũ hoặc bắt đầu chat mới.</p></div>
           <label class="ai-field">PC<select id="ai-device" aria-label="Chọn PC"></select></label>
-          <form id="ai-prompt-form" class="ai-prompt-form"><label class="ai-field">Yêu cầu<textarea id="ai-prompt" rows="3" maxlength="8000" placeholder="Mô tả việc cần làm…" required></textarea></label><button type="submit" class="primary">Gửi</button></form>
+          <p id="ai-device-hint" class="minor" role="status">Chỉ thực thi khi PC kết nối và Agent sẵn sàng.</p>
+          <form id="ai-prompt-form" class="ai-prompt-form"><label class="ai-field">Yêu cầu<textarea id="ai-prompt" rows="3" maxlength="8000" placeholder="Nhập yêu cầu cho Codex…" required></textarea></label><button type="submit" class="primary">Gửi</button></form>
           <div id="ai-job-status" class="ai-job-status minor" role="status"></div>
-          <div id="ai-timeline" class="ai-timeline" aria-live="polite"></div>
-          <div id="ai-result" class="ai-result"></div>
+          <div id="ai-result" class="ai-result" aria-live="polite"></div>
+          <details class="ai-detail-logs"><summary>Nhật ký thực thi</summary><div id="ai-timeline" class="ai-timeline" aria-live="polite"></div></details>
           <button id="ai-cancel" type="button" class="outline small" hidden>Hủy job</button>
           <button id="ai-resume-request" type="button" class="outline small" hidden>Yêu cầu tiếp tục</button>
           <button id="ai-approve" type="button" class="outline small" hidden>Phê duyệt tiếp tục</button>
