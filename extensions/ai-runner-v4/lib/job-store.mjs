@@ -20,6 +20,7 @@ export class JobStore {
     this.dataDir = dataDir;
     this.jobsDir = path.join(dataDir, 'jobs');
     this.mutations = new Map();
+    this.eventSubscribers = new Set();
   }
 
   jobPath(jobId) {
@@ -115,8 +116,13 @@ export class JobStore {
     });
   }
 
+  subscribeEvents(listener) {
+    this.eventSubscribers.add(listener);
+    return () => this.eventSubscribers.delete(listener);
+  }
+
   async appendEvent(jobId, event) {
-    return this.mutateJob(jobId, async () => {
+    const stored = await this.mutateJob(jobId, async () => {
       const job = this.getJob(jobId);
       if (!job) throw new Error('JOB_NOT_FOUND');
       event.seq = (job.lastEventSeq || 0) + 1;
@@ -126,6 +132,11 @@ export class JobStore {
       await this._writeJob(job);
       return event;
     });
+    // Realtime observers are best-effort and must never block local persistence.
+    for(const listener of this.eventSubscribers) {
+      try{listener(stored);}catch{}
+    }
+    return stored;
   }
 
   listEvents(jobId) {
