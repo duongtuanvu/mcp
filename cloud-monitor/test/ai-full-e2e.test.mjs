@@ -106,6 +106,38 @@ test('full free Worker/D1 → signed PC Agent → Local Runner → MockCodex →
     assert.equal(job.status, 'completed');
     assert.match(job.result_preview, /E2E_MARKER/);
     assert.equal(job.thread_id, runner.getJob(jobId).threadId);
+    const conversationId=job.conversation_id;
+    assert.ok(conversationId);
+    const chats=await request(env,'GET','/api/ai/conversations',null,cookie);
+    assert.equal(chats.status,200);
+    assert.ok((await chats.json()).conversations.some(c=>c.id===conversationId));
+    const before=await request(env,'GET','/api/ai/conversations/'+conversationId,null,cookie);
+    assert.equal(before.status,200);
+    assert.deepEqual((await before.json()).turns.map(t=>t.prompt),['E2E_MARKER']);
+    assert.equal((await request(env,'GET','/api/ai/conversations/'+conversationId,null,otherCookie)).status,404);
+
+    const followup=await request(env,'POST','/api/ai/jobs',{
+      deviceId:pc.deviceId,prompt:'FOLLOWUP_MARKER',conversationId,idempotencyKey:randomUUID()
+    },cookie);
+    assert.equal(followup.status,201);
+    const secondId=(await followup.json()).jobId;
+    const oldStartThread=runner.mockProvider.startThread;
+    runner.mockProvider.startThread=()=>{throw Error('CONTINUATION_MUST_RESUME_CODEX_THREAD');};
+    await agent.pollOnce();
+    runner.mockProvider.startThread=oldStartThread;
+    const after=(await (await request(env,'GET','/api/ai/conversations/'+conversationId,null,cookie)).json()).turns;
+    assert.deepEqual(after.map(t=>t.prompt),['E2E_MARKER','FOLLOWUP_MARKER']);
+    assert.ok(after.every(t=>t.status==='completed'&&t.response.includes('MOCK:')));
+    assert.equal((await (await request(env,'GET','/api/ai/jobs/'+secondId,null,cookie)).json()).job.thread_id,job.thread_id);
+    assert.equal(runner.getJob(jobId).workspace,runner.getJob(secondId).workspace,'conversation uses one persistent workspace');
+
+    const renamed=await request(env,'POST','/api/ai/conversations/'+conversationId+'/rename',{title:'My saved chat'},cookie);
+    assert.equal(renamed.status,200);
+    assert.equal((await (await request(env,'GET','/api/ai/conversations/'+conversationId,null,cookie)).json()).conversation.title,'My saved chat');
+    DB.sqlite.prepare('UPDATE ai_agent_presence SET last_seen_at=0 WHERE device_id=?').run(pc.deviceId);
+    assert.equal((await request(env,'POST','/api/ai/jobs',{deviceId:pc.deviceId,prompt:'NEVER_QUEUE_OFFLINE'},cookie)).status,409);
+    assert.equal((await request(env,'GET','/api/ai/conversations/'+conversationId,null,cookie)).status,200,'chat remains readable when PC offline');
+    await transport.claimJob(); // Signed Agent reconnects and restores freshness.
     const eventsResponse = await request(env, 'GET', `/api/ai/jobs/${jobId}/events?after=0`, null, cookie);
     const { events } = await eventsResponse.json();
     assert.ok(events.some(e => e.type === 'tool.completed'));
