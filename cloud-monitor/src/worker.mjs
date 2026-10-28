@@ -6,6 +6,7 @@ import {readonlyRegistry} from './readonly-registry.mjs';
 import {routeSetupRequest} from './setup-api.mjs';
 import {routeScreenRequest} from './screen-api.mjs';
 import {routeAiJobsRequest} from './ai-jobs-api.mjs';
+import {routeChatHistoryRequest} from './chat-history-api.mjs';
 import {routeReleaseRequest,authorizeReleaseAdmin,isMonitorAdminUser} from './release-api.mjs';
 export {ScreenHub} from './screen-hub.mjs';
 const encoder = new TextEncoder();
@@ -109,6 +110,8 @@ export default {async fetch(request,env){
     if (deviceResponse) return deviceResponse;
     const activityResponse = await routeActivityRequest({request,env,path,readBody:body,getSession:session,json,now});
     if (activityResponse) return activityResponse;
+    const historyResponse = await routeChatHistoryRequest({request,env,path,readBody:body,getSession:session,json,now});
+    if(historyResponse)return historyResponse;
     const aiResponse = await routeAiJobsRequest({request,env,path,readBody:body,getSession:session,json,now});
     if (aiResponse) return aiResponse;
     const releaseResponse = await routeReleaseRequest({request,env,path,readBody:body,getSession:session,json,now});
