@@ -57,3 +57,11 @@ body[data-theme="dark"] .auth-extra-form input,body[data-theme="dark"] .live-for
  .auth-screen{align-items:start}
  .auth-screen .login-shell{min-height:0}
 }
+
+.auth-screen.needs-setup .login-panel,.auth-screen.needs-setup .login-note{display:none}
+.auth-screen.needs-setup .auth-extra:not([hidden]){background:var(--card);border:1px solid var(--outline);border-radius:17px;padding:12px 17px;box-shadow:0 10px 30px #203f7b17}
+.auth-screen.needs-setup .auth-extra:not([hidden]) summary{text-align:left;font-weight:700;color:var(--ink);font-size:15px}
+.history-library-row{display:flex;gap:6px;align-items:center;margin:6px 0;padding:3px 0;border-bottom:1px solid var(--outline)}
+.history-library-open{min-width:0;flex:1;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;border:0;background:transparent;color:var(--ink);font-size:12px;font-weight:650}
+.history-library-action{flex:none;padding:8px 9px;border-radius:9px;border:1px solid var(--outline);background:var(--blue-soft);color:var(--blue);font-size:11px}
+.history-library-delete{background:transparent;color:#c34e60}
