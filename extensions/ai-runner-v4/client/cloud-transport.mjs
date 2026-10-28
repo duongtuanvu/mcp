@@ -60,6 +60,31 @@ export class CloudJobTransport {
     });
   }
 
+  async updateCheck({ channel, currentVersion }) {
+    await this.ensureSession();
+    return this.withSession(async () => {
+      const signed = signAgentRequest(this.identity.privateKeyPem, 'update-check', this.identity.deviceId);
+      return this.post('/api/ai/agent/update/check', {
+        ...signed,
+        sessionToken: this.sessionToken,
+        channel,
+        currentVersion,
+      });
+    });
+  }
+
+  async reportHealth(report) {
+    await this.ensureSession();
+    return this.withSession(async () => {
+      const signed = signAgentRequest(this.identity.privateKeyPem, 'health', this.identity.deviceId);
+      return this.post('/api/ai/agent/health', {
+        ...signed,
+        sessionToken: this.sessionToken,
+        report,
+      });
+    });
+  }
+
   async withSession(send) {
     try { return await send(); } catch (error) {
       // The rejected request was not executed; a fresh proof and session make one retry safe.

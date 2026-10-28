@@ -39,6 +39,10 @@ try {
   $env:LINSUMI_ALLOW_RUNTIME_INSTALL='1'
   $env:LINSUMI_CODEX_HOME=Join-Path $Root 'runtime\codex-home'
   $env:LINSUMI_CODEX_WORKSPACE=Join-Path $Root 'runtime\codex-workspace'
+  $versionFile=Join-Path $Root 'runtime\linsumi-version.json'
+  if(-not(Test-Path -LiteralPath $versionFile)){
+    [IO.File]::WriteAllText($versionFile,(@{version='4.0.0';releaseId=$null;channel='stable'}|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
+  }
   & $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\provision-all.mjs') $Root
   if($LASTEXITCODE -ne 0){throw 'Skill/library provisioning failed'}
   & $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\capability-doctor.mjs') --check --json | Out-Null

@@ -50,7 +50,10 @@ Unchanged from prior delivery; validated on live staging D1/Worker for AI Jobs p
 | NOT_TESTED | Codex model auto-selects skills | `MODEL_SKILL_SELECTION_NOT_TESTED` — PENDING PAID E2E |
 | PASS | Offline wheelhouse inside V4 ZIP | `build-python-bundle.mjs`, 39 wheels, embed 3.12.7, `virtualenv` fallback; `bootstrap-venv.mjs` offline PASS |
 | PASS | Skill & library stabilization (Steps 1–6) | [SKILL-LIBRARY-STABILIZATION-REPORT.md](SKILL-LIBRARY-STABILIZATION-REPORT.md) |
-| PARTIAL | Dashboard PC capability readiness | Static catalog only; signed per-device doctor API **NOT_IMPLEMENTED** |
+| PARTIAL | Dashboard PC readiness | User status from `/api/devices/:id/status`; admin PC list when env configured |
+| PASS | Phase 7 auto-update (local) | `cloud-monitor/test/release-update-e2e.test.mjs` — sign, publish, device check, patch apply/rollback |
+| BLOCKED | R2 artifact hosting | Use external HTTPS `artifactUrl`; new R2 bucket needs approval |
+| NOT_TESTED | Staging Phase 7 E2E | Migration SQL ready; Worker deploy not run in this pass |
 
 Details: [SKILLS-AND-LIBRARIES.md](SKILLS-AND-LIBRARIES.md).
 

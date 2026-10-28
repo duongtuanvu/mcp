@@ -1,0 +1,14 @@
+{
+  "schemaVersion": 1,
+  "keys": [
+    {
+      "id": "linsumi-staging-test-ed25519",
+      "channels": ["staging", "stable"],
+      "publicJwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "XYje2aZt7rznabwMjwHvKh1N0DYo0pbMkn8ZIE4X1NQ"
+      }
+    }
+  ]
+}

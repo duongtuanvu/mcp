@@ -1,17 +1,39 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { UpdateAgent } from './update-agent.mjs';
+import { buildHealthReport, readInstallVersion } from './health-report.mjs';
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const terminal = new Set(['completed', 'failed', 'cancelled', 'needs_review']);
 
 export class PcAgent {
-  constructor({ runner, transport, pollMs = 4000, heartbeatMs = 30000, dataDir, onHealth = () => {} }) {
+  constructor({
+    runner,
+    transport,
+    pollMs = 4000,
+    heartbeatMs = 30000,
+    dataDir,
+    installRoot = null,
+    updateChannel = 'stable',
+    onHealth = () => {},
+  }) {
     this.runner = runner;
     this.transport = transport;
     this.pollMs = pollMs;
     this.heartbeatMs = heartbeatMs;
     this.dataDir = dataDir || runner.store.dataDir;
+    this.installRoot = installRoot;
+    this.updateChannel = updateChannel;
     this.onHealth = onHealth;
+    this.pollCount = 0;
+    this.updater = installRoot
+      ? new UpdateAgent({
+          installRoot,
+          stateDir: path.join(this.dataDir, 'update'),
+          channel: updateChannel,
+          isJobActive: () => this.runner.listJobs().some((j) => !terminal.has(j.state)),
+        })
+      : null;
   }
 
   deliveryPath(jobId) { return path.join(this.dataDir, 'jobs', jobId, 'cloud-delivery.json'); }
@@ -204,6 +226,39 @@ export class PcAgent {
     return Boolean(job?.jobId);
   }
 
+  async reportHealthToCloud() {
+    if (!this.transport.reportHealth || !this.installRoot) return;
+    const updateState = this.updater ? await this.updater.loadState() : { status: 'idle' };
+    const version = await readInstallVersion(this.installRoot);
+    const report = await buildHealthReport({
+      installRoot: this.installRoot,
+      updateState: {
+        status: updateState.status,
+        targetVersion: updateState.targetVersion,
+        lastSuccessAt: updateState.lastSuccessAt,
+        lastFailureAt: updateState.lastFailureAt,
+        lastErrorCode: updateState.lastErrorCode,
+        downloadBytes: updateState.downloadBytes,
+      },
+      supervisorHealthy: true,
+    });
+    report.currentVersion = version.version;
+    await this.transport.reportHealth(report);
+  }
+
+  async maybeCheckUpdate() {
+    if (!this.updater || !this.transport.updateCheck) return;
+    const version = await readInstallVersion(this.installRoot);
+    const check = await this.transport.updateCheck({
+      channel: this.updateChannel,
+      currentVersion: version.version,
+    });
+    if (check.updateAvailable) {
+      process.env.LINSUMI_SKIP_POST_UPDATE_DOCTOR = process.env.LINSUMI_SKIP_POST_UPDATE_DOCTOR || '';
+      await this.updater.maybeApplyFromCheck(this.transport, check);
+    }
+  }
+
   async loop() {
     await this.recover();
     let backoff = this.pollMs;
@@ -212,6 +267,15 @@ export class PcAgent {
       try {
         await this.recover();
         const claimed = await this.pollOnce();
+        this.pollCount += 1;
+        if (this.pollCount % 8 === 0) {
+          await this.maybeCheckUpdate().catch((e) => {
+            console.error(JSON.stringify({ updateError: e.message }));
+          });
+        }
+        if (this.pollCount % 4 === 0) {
+          await this.reportHealthToCloud().catch(() => {});
+        }
         backoff = claimed ? this.pollMs : Math.min(backoff * 1.5, 60_000);
       } catch (error) {
         console.error(JSON.stringify({ agentError: error.code || error.status || 'AGENT_ERROR' }));

@@ -2,7 +2,17 @@
 
 Status: **Phase 1 local runner MVP on branch `v4`** (2026-10-27). Cloud job API and Dashboard integration remain design targets.
 
-## 1. Decision
+## 1. Product rule — Admin managed, user setup-and-use only
+
+**Mandatory LinSuMi rule: Admin quản lý mọi thành phần kỹ thuật; user chỉ Setup và sử dụng.**
+
+- **Admin:** manages and publishes approved software releases, built-in Skills, libraries, Codex/runtime versions, technical configuration, security policies, rollout and rollback.
+- **End user:** installs LinSuMi once, signs in, selects an authorized PC and uses AI/remote functions; never manually installs Python/Node packages, edits Skills, maintains MCP settings or performs technical upgrades.
+- **Auto-update (Phase 7):** Admin publishes Ed25519-signed release manifests to Monitor D1; artifacts are hosted at HTTPS URLs (R2 or approved CDN — **BLOCKED** for new billable buckets without approval). The PC Agent checks rollout policy, downloads offline-verified patch/full ZIPs, applies via `update-helper.mjs` when no active job, runs Capability Doctor, rolls back on failure, and reports redacted health to D1. User Dashboard shows simple readiness; Admin sees per-PC version/update state when `MONITOR_ADMIN_USERNAMES` / release admin key is configured.
+- **UI/health:** users see only simple actionable status; admin sees detailed per-PC diagnostics. No technical Capability Doctor workflow for end users.
+- **Safety:** user consent for personal browser/desktop control and sensitive actions still applies. Never embed shared API secrets in a distributed installer.
+
+## 2. Decision
 
 Replace the experimental ChatGPT-Web/hidden-Chrome AI execution path with a **local Codex SDK provider**, while preserving existing MCP/GUI/Cloud Monitor infrastructure. The dashboard continues to be hosted on Cloudflare Workers; **a per-PC Cloudflare Tunnel is NOT needed for Codex-to-local-MCP calls**. Keep V2 tunnel, provisioning, OAuth, and provider-agnostic remote MCP as an independent optional legacy capability; do not remove or reconfigure them in V4.
 

@@ -31,6 +31,8 @@ Dashboard (HTTPS staging workers.dev)
 | NOT_TESTED | Physical phone on staging | Emulation only |
 | NOT_TESTED | Paid Codex turn, real model cancel/resume/budget | [AI-API-USAGE-POLICY.md](AI-API-USAGE-POLICY.md) |
 | PASS | Extracted V4 ZIP offline libraries + skills + doctor (Mock setup) | `packaging/test-v4.ps1`; SHA-256 `283add8d…` — [SKILL-LIBRARY-STABILIZATION-REPORT.md](SKILL-LIBRARY-STABILIZATION-REPORT.md) |
+| PASS | Phase 7 auto-update + health (local Worker/D1) | `test/release-update-e2e.test.mjs` — [AUTO-UPDATE-HEALTH-REPORT.md](AUTO-UPDATE-HEALTH-REPORT.md) |
+| NOT_TESTED | Staging Phase 7 rollout with live artifact URL | Apply `migration-release-health.sql` on staging D1 first |
 
 Local D1 adapter and remote staging are both real code paths but different runtimes; staging PASS is not inferred from local PASS alone.
 

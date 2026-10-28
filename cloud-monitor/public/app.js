@@ -74,6 +74,14 @@ function node(tag,text,className) {
   const e=document.createElement(tag);e.textContent=text??'';
   if(className)e.className=className;return e;
 }
+const deviceUserStatus=new Map();
+const userStatusLabel={ready:'Sẵn sàng',updating:'Đang cập nhật',offline:'Mất kết nối',error:'Cần hỗ trợ'};
+async function refreshDeviceUserStatus(){
+  deviceUserStatus.clear();
+  await Promise.all(devices.map(async d=>{
+    try{deviceUserStatus.set(d.id,await api('/api/devices/'+d.id+'/status'));}catch{}
+  }));
+}
 function renderDevices(){
   const list=el('devices');list.replaceChildren();
   if(!devices.length)list.appendChild(node('p','Chưa có PC nào liên kết.','empty'));
@@ -81,16 +89,19 @@ function renderDevices(){
   for(const d of devices){
     const p=presence.get(d.id),article=node('article','','device');
     const online=p?.online===true;
-    const badge=node('span',online?'Đang kết nối':p?.last_seen_at?'Mất kết nối':'Chưa bật Monitor trực tiếp','tag '+(online?'online-tag':'offline-tag'));
+    const st=deviceUserStatus.get(d.id);
+    const userLine=st?userStatusLabel[st.userStatus]||st.userStatus:null;
+    const badge=node('span',userLine||(online?'Đang kết nối':p?.last_seen_at?'Mất kết nối':'Chưa bật Monitor trực tiếp'),'tag '+(st?.userStatus==='ready'&&online?'online-tag':st?.userStatus==='error'?'offline-tag':online?'online-tag':'offline-tag'));
     article.append(node('strong',d.display_name),badge);
-    article.append(node('p',p?.last_seen_at?'Nhận dữ liệu gần nhất: '+timeLabel(p.last_seen_at):'Bật Monitor trên PC để gửi trạng thái.','minor'));
+    const minor=st?.currentVersion?('Phiên bản '+st.currentVersion+(st.lastSeenAt?(' · '+timeLabel(st.lastSeenAt)):'')):p?.last_seen_at?'Nhận dữ liệu gần nhất: '+timeLabel(p.last_seen_at):'Bật Monitor trên PC để gửi trạng thái.';
+    article.append(node('p',minor,'minor'));
     const view=node('button','Xem màn hình','outline small');view.type='button';view.addEventListener('click',()=>{page('home');el('screen-device').value=d.id;el('screen-device').dispatchEvent(new Event('change'));});article.append(view);
     list.appendChild(article);
   }
 }
 function toolDetails(name){const details=node('details','','tool-details');details.append(node('summary','Chi tiết kỹ thuật'),node('code',name));return details}
 async function loadDevices(){
-  const generation=refreshGeneration,result=await api('/api/devices');if(generation!==refreshGeneration)return;devices=result.devices||[];renderDevices();
+  const generation=refreshGeneration,result=await api('/api/devices');if(generation!==refreshGeneration)return;devices=result.devices||[];await refreshDeviceUserStatus();if(generation!==refreshGeneration)return;renderDevices();
   const recovery=el('recovery-device'),filter=el('device-filter');
   const selectedRecovery=recovery.value,selectedFilter=filter.value;
   recovery.replaceChildren(new Option('Thêm thiết bị mới',''));filter.replaceChildren(new Option('Tất cả PC',''));
@@ -393,19 +404,25 @@ el('ai-resume')?.addEventListener('click',()=>task(async()=>{
 async function loadCapabilitiesCatalog(){
   const host=el('capabilities-readiness'); if(!host) return;
   try{
-    const catalog=await fetch('capabilities-catalog.json',{cache:'no-store'}).then(r=>r.json());
+    const me=await api('/api/me').catch(()=>null);
     host.replaceChildren();
-    const intro=document.createElement('p'); intro.className='minor'; intro.textContent=catalog.notes||'';
-    host.append(intro);
-    const list=document.createElement('ul'); list.className='capability-list';
-    for(const skill of catalog.skills||[]){
-      const li=document.createElement('li'); li.textContent=skill; list.append(li);
+    host.append(node('p','LinSuMi tự cập nhật phần mềm do Admin phát hành. Bạn chỉ cần cài một lần và sử dụng.','minor'));
+    if(me?.isAdmin){
+      const admin=await api('/api/admin/pcs').catch(()=>({devices:[]}));
+      const table=node('div','','capability-list');
+      for(const pc of admin.devices||[]){
+        table.append(node('p',`${pc.display_name||pc.id} · v${pc.current_version||'?'} · ${pc.update_status||'idle'} · doctor=${pc.doctor_ok===1?'ok':pc.doctor_ok===0?'fail':'?'}`));
+      }
+      host.append(table);
+    }else{
+      await refreshDeviceUserStatus();
+      for(const d of devices){
+        const st=deviceUserStatus.get(d.id);
+        if(st)host.append(node('p',`${d.display_name}: ${userStatusLabel[st.userStatus]||st.userStatus}`));
+      }
     }
-    host.append(list);
-    const cmd=document.createElement('p'); cmd.className='minor'; cmd.textContent='PC: '+ (catalog.doctorCommand||'npm run capabilities:doctor');
-    host.append(cmd);
   }catch{
-    host.textContent='Không tải được danh mục capability.';
+    host.textContent='Không tải được trạng thái PC.';
   }
 }
 for(const button of document.querySelectorAll('[data-view]'))button.addEventListener('click',()=>{

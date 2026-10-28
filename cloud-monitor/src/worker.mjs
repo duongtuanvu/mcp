@@ -6,6 +6,7 @@ import {readonlyRegistry} from './readonly-registry.mjs';
 import {routeSetupRequest} from './setup-api.mjs';
 import {routeScreenRequest} from './screen-api.mjs';
 import {routeAiJobsRequest} from './ai-jobs-api.mjs';
+import {routeReleaseRequest,authorizeReleaseAdmin,isMonitorAdminUser} from './release-api.mjs';
 export {ScreenHub} from './screen-hub.mjs';
 const encoder = new TextEncoder();
 import {PASSWORD_ITERATIONS as ITERATIONS} from './auth-policy.mjs';
@@ -54,7 +55,8 @@ export default {async fetch(request,env){
     const path=new URL(request.url).pathname;
     if(path==='/api/health'&&request.method==='GET')return json({service:'linsumi-monitor',ready:Boolean(env.DB)});
     if(!env.DB)return json({error:'database_unconfigured'},503);
-    if(request.method==='POST'&&!sameOrigin(request))return json({error:'invalid_origin'},403);
+    const adminReleasePost=request.method==='POST'&&path.startsWith('/api/admin/releases')&&authorizeReleaseAdmin(env,request);
+    if(request.method==='POST'&&!sameOrigin(request)&&!adminReleasePost)return json({error:'invalid_origin'},403);
     // Signed device clients have no browser cookie. Authenticated browser writes require an
     // exact Origin even when the caller comes from another subdomain of the same site.
     if(request.method==='POST'&&parseCookie(request)&&request.headers.get('origin')!==corsOrigin(request))
@@ -85,7 +87,7 @@ export default {async fetch(request,env){
       return createSession(env,user);
     }
     if(path==='/api/me'&&request.method==='GET'){
-      const user=await session(env,request);return user?json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username)}):json({error:'unauthorized'},401);
+      const user=await session(env,request);return user?json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username),isAdmin:isMonitorAdminUser(env,user)}):json({error:'unauthorized'},401);
     }
     if(path==='/api/password'&&request.method==='POST'){
       const user=await session(env,request);if(!user)return json({error:'unauthorized'},401);
@@ -109,6 +111,8 @@ export default {async fetch(request,env){
     if (activityResponse) return activityResponse;
     const aiResponse = await routeAiJobsRequest({request,env,path,readBody:body,getSession:session,json,now});
     if (aiResponse) return aiResponse;
+    const releaseResponse = await routeReleaseRequest({request,env,path,readBody:body,getSession:session,json,now});
+    if (releaseResponse) return releaseResponse;
     return json({error:'not_found'},404);
   } catch(e){ if(e instanceof SyntaxError)return json({error:'invalid_json'},400);if(e.message==='too_large')return json({error:'too_large'},413);console.error('Cloud Monitor request failed',e?.name||'error');return json({error:'internal_error'},500); }
 },

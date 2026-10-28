@@ -15,4 +15,13 @@ const identity = await loadDeviceIdentity(installRoot);
 const transport = new CloudJobTransport({ monitorBaseUrl: monitorUrl, identity });
 const runner = new LocalJobRunner({ useMock: process.env.LINSUMI_RUNNER_MOCK_CODEX === '1' || process.argv.includes('--mock') });
 await runner.init();
-await new PcAgent({ runner, transport, pollMs: Number(process.env.LINSUMI_AGENT_POLL_MS || 4000), onHealth: () => process.send?.({ kind: 'health' }) }).loop();
+const dataDir = process.env.LINSUMI_RUNNER_DATA_DIR || path.join(installRoot, 'runtime', 'v4-agent', 'runner');
+await new PcAgent({
+  runner,
+  transport,
+  dataDir,
+  installRoot,
+  updateChannel: process.env.LINSUMI_UPDATE_CHANNEL || 'stable',
+  pollMs: Number(process.env.LINSUMI_AGENT_POLL_MS || 4000),
+  onHealth: () => process.send?.({ kind: 'health' }),
+}).loop();
