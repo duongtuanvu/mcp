@@ -15,7 +15,7 @@
 body[data-theme=dark] .login-panel{background:#1d2940;border-color:#354661}body[data-theme=dark] .login-form input{background:#23334b;border-color:#40516a;color:#f0f4fb}
 @media(min-width:560px){.login-shell{padding-bottom:18px}}
 </style></head><body>
-<div class="environment"><div class="device"><div class="app">
+<main class="app login-app">
 <div class="login-shell">
 <div class="login-brand"><span class="brand-symbol">L</span><span class="wordmark">Lin<span class="brand-accent">Sumi</span></span></div>
 <section class="login-panel"><h1>Chào mừng trở lại</h1><p class="login-subtitle">Đăng nhập để trò chuyện với LinSumi và theo dõi máy tính của bạn mọi lúc.</p>
@@ -25,7 +25,7 @@ body[data-theme=dark] .login-panel{background:#1d2940;border-color:#354661}body[
 <button class="login-submit" type="submit">Đăng nhập</button>
 </form><div class="login-links"><span>Quên mật khẩu?</span><a href="#" id="recover">Khôi phục</a></div>
 </section><p class="login-note">Bản duyệt giao diện · Chưa kết nối API xác thực. Đăng nhập sẽ mở Dashboard UI mẫu.</p>
-</div></div></div></div>
+</div></main>
 <script>
 document.getElementById('reveal').addEventListener('click',()=>{const p=document.getElementById('password');p.type=p.type==='password'?'text':'password';document.getElementById('reveal').textContent=p.type==='password'?'Hiện':'Ẩn'});
 document.getElementById('login-form').addEventListener('submit',e=>{e.preventDefault();location.href='/ui-v4.html'});
