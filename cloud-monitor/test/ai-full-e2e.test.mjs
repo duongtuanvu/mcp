@@ -181,7 +181,7 @@ test('full free Worker/D1 → signed PC Agent → Local Runner → MockCodex →
       return fetchFn(url, options);
     };
     const cancelFlakyTransport = new CloudJobTransport({ monitorBaseUrl: origin, identity: pc.identity, fetchFn: cancelFlakyFetch });
-    const offlineCancelRunner = new LocalJobRunner({ dataDir, useMock: true, mockProvider: new MockCodexProvider({ delayMs: 1600 }) });
+    const offlineCancelRunner = new LocalJobRunner({ dataDir, useMock: true, mockProvider: new MockCodexProvider({ delayMs: 2800 }) });
     await offlineCancelRunner.init();
     const offlineCancelAgent = new PcAgent({ runner: offlineCancelRunner, transport: cancelFlakyTransport, heartbeatMs: 10, dataDir });
     const offlineCancelId = await createJob(env, cookie, pc.deviceId, 'OFFLINE_CANCEL_MARKER');
