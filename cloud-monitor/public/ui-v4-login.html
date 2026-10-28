@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="vi"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>LinSumi · Đăng nhập (UI Review)</title>
+<link rel="stylesheet" href="/ui-v4-styles.css"><link rel="stylesheet" href="/ui-v4-ios26.css">
+<style>
+.login-shell{height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:24px 24px 74px;position:relative;z-index:1}
+.login-brand{display:flex;align-items:center;gap:12px;margin-bottom:43px}.login-brand .brand-symbol{display:grid;place-items:center;width:48px;height:48px;font-size:25px;font-weight:800;color:white}.login-brand .wordmark{font-size:27px}
+.login-panel{width:100%;max-width:360px;background:rgba(255,255,255,.86);border:1px solid #fff;border-radius:25px;padding:29px 25px;box-shadow:0 17px 40px #3b609f19,inset 0 1px #fff}
+.login-panel h1{font-size:25px;letter-spacing:-.8px;line-height:1.2;margin:0 0 10px;color:var(--ink)}.login-subtitle{font-size:12px;line-height:1.65;color:var(--muted);margin:0 0 28px}
+.login-form{display:grid;gap:18px}.login-form label{display:grid;gap:9px;font-size:11.5px;font-weight:680;color:#687b9a}
+.login-form input{width:100%;height:49px;border:1px solid #e7edf7;background:#fcfdff;border-radius:14px;padding:0 14px;font-size:13px;color:var(--ink);outline:0}.login-form input:focus{border-color:#7caafa;box-shadow:0 0 0 4px #2d7df212}
+.password-wrap{position:relative}.password-wrap input{padding-right:65px}.password-wrap button{position:absolute;right:6px;top:7px;height:35px;border:0;border-radius:9px;background:transparent;color:#4a7cdf;font-weight:650;font-size:11px;padding:0 9px}
+.login-submit{margin-top:5px;min-height:49px;width:100%;border:0;border-radius:15px;background:linear-gradient(145deg,#4c9bff,#236aff);color:white;font-size:13px;font-weight:730;box-shadow:0 8px 20px #367bfa36}
+.login-links{margin-top:19px;text-align:center;display:flex;justify-content:center;gap:8px;color:#8190a7;font-size:11px}.login-links a{color:#347af5;text-decoration:none;font-weight:680}
+.login-note{font-size:10px;line-height:1.5;color:#9caac0;text-align:center;max-width:280px;margin:24px auto 0}
+body[data-theme=dark] .login-panel{background:#1d2940;border-color:#354661}body[data-theme=dark] .login-form input{background:#23334b;border-color:#40516a;color:#f0f4fb}
+@media(min-width:560px){.login-shell{padding-bottom:18px}}
+</style></head><body>
+<div class="environment"><div class="device"><div class="app">
+<div class="login-shell">
+<div class="login-brand"><span class="brand-symbol">L</span><span class="wordmark">Lin<span class="brand-accent">Sumi</span></span></div>
+<section class="login-panel"><h1>Chào mừng trở lại</h1><p class="login-subtitle">Đăng nhập để trò chuyện với LinSumi và theo dõi máy tính của bạn mọi lúc.</p>
+<form class="login-form" id="login-form">
+<label>Tên tài khoản<input name="username" placeholder="Nhập tên tài khoản" autocomplete="username" required></label>
+<label>Mật khẩu<span class="password-wrap"><input id="password" name="password" type="password" placeholder="Nhập mật khẩu" autocomplete="current-password" required><button type="button" id="reveal">Hiện</button></span></label>
+<button class="login-submit" type="submit">Đăng nhập</button>
+</form><div class="login-links"><span>Quên mật khẩu?</span><a href="#" id="recover">Khôi phục</a></div>
+</section><p class="login-note">Bản duyệt giao diện · Chưa kết nối API xác thực. Đăng nhập sẽ mở Dashboard UI mẫu.</p>
+</div></div></div></div>
+<script>
+document.getElementById('reveal').addEventListener('click',()=>{const p=document.getElementById('password');p.type=p.type==='password'?'text':'password';document.getElementById('reveal').textContent=p.type==='password'?'Hiện':'Ẩn'});
+document.getElementById('login-form').addEventListener('submit',e=>{e.preventDefault();location.href='/ui-v4.html'});
+document.getElementById('recover').addEventListener('click',e=>{e.preventDefault();alert('Mục khôi phục sẽ kết nối logic sau khi duyệt UI.')});
+</script></body></html>
