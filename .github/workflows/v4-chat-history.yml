@@ -34,9 +34,12 @@ jobs:
           node --check cloud-monitor/src/chat-history-api.mjs
           node --check cloud-monitor/src/worker.mjs
           node --check cloud-monitor/public/app.js
+          node --check cloud-monitor/public/ui-v4-live.mjs
           node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
           node --check extensions/ai-runner-v4/lib/job-store.mjs
           node --check extensions/ai-runner-v4/lib/job-runner.mjs
+      - name: Liquid Glass live integration regression
+        run: node --test cloud-monitor/test/ui-v4-integration.test.mjs
       - name: Chat history and signed-agent end-to-end regression
         run: node --test cloud-monitor/test/ai-jobs-flow.test.mjs cloud-monitor/test/ai-full-e2e.test.mjs cloud-monitor/test/ai-websocket.test.mjs
       - name: Complete Cloud Monitor regression
