@@ -6,7 +6,7 @@ on:
     paths:
       - ".github/workflows/v4-chat-history.yml"
       - "cloud-monitor/src/**"
-      - "cloud-monitor/test/ai-*.test.mjs"
+      - "cloud-monitor/test/**"
       - "cloud-monitor/migration-chat-history.sql"
       - "cloud-monitor/public/**"
       - "extensions/ai-runner-v4/client/**"
