@@ -39,10 +39,13 @@ const authMsg=message=>{$('#auth-message').textContent=message;};
 function showLogin(){
  stopStream();closeSocket();clearTimeout(refreshTimer);refreshTimer=null;
  $('#auth-screen').hidden=false;$('#linsumi-app').hidden=true;initialized=false;
+ $('#auth-screen').classList.remove('needs-setup');
+ $('#account-setup-panel').hidden=true;$('#force-password-panel').hidden=true;
  $('body').classList.remove('signed-in');
 }
 function showDashboard(user){
  $('#auth-screen').hidden=true;$('#linsumi-app').hidden=false;initialized=true;
+ $('#auth-screen').classList.remove('needs-setup');
  $('body').classList.add('signed-in');
  $('#account-name').textContent='Tài khoản: '+String(user.username||'');
  navigate('desktop',{animate:false});
@@ -52,10 +55,11 @@ function showResult(title,details){
  $('#auth-result-content').textContent=details;
  $('#auth-result').hidden=false;
 }
-function setupRedirect(message){
- authMsg(message+' Mở giao diện quản lý tài khoản để hoàn tất.');
- const a=node('a','auth-fallback-link','Tiếp tục thiết lập tài khoản');
- a.href='/legacy-monitor.html';$('#auth-message').append(' ',a);
+function setupRedirect(message,kind='username',username=''){
+ authMsg(message);
+ $('#auth-screen').classList.add('needs-setup');
+ $('#account-setup-panel').hidden=kind!=='username';$('#force-password-panel').hidden=kind!=='password';
+ if(kind==='username'){$('#account-setup-prompt').textContent=message;$('#setup-username').value=username.startsWith('pc_')?'':username;}
 }
 function navigate(target,{animate=true}={}){
  if(!['desktop','chat','settings'].includes(target))return;
@@ -70,12 +74,23 @@ function navigate(target,{animate=true}={}){
 $$('.bottom-tab').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.tab)));
 $('#reveal').addEventListener('click',()=>{const field=$('#password'),visible=field.type==='password';field.type=visible?'text':'password';$('#reveal').textContent=visible?'Ẩn':'Hiện';});
 $('#open-recovery').addEventListener('click',event=>{event.preventDefault();$('#recover-panel').open=true;$('#recovery-username').focus();});
+
+$('#account-setup-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ const username=$('#setup-username').value.trim(),password=$('#setup-password').value;
+ if(password!==$('#setup-password-confirm').value)throw Error('Hai mật khẩu chưa trùng nhau.');
+ await api('/api/setup/credentials',{method:'POST',data:{username,password}});
+ $('#account-setup-form').reset();await boot();
+})());});
+$('#force-password-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ await api('/api/password',{method:'POST',data:{oldPassword:$('#force-old-password').value,newPassword:$('#force-new-password').value}});
+ $('#force-password-form').reset();showLogin();authMsg('Đã đổi mật khẩu. Vui lòng đăng nhập lại.');
+})());});
 $('#login-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
  const username=$('#username').value.trim(),password=$('#password').value;
  await api('/api/login',{method:'POST',data:{username,password}});
  $('#password').value='';authMsg('');await boot();
 })());});
-$('#auth-result-continue').addEventListener('click',()=>{authResult={};$('#auth-result').hidden=true;$('#auth-screen').hidden=false;$('#username').focus();});
+$('#auth-result-continue').addEventListener('click',()=>{authResult={};$('#auth-result').hidden=true;if(initialized){$('#auth-screen').hidden=true;$('#linsumi-app').hidden=false;}else{$('#auth-screen').hidden=false;$('#username').focus();}});
 $('#create-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
  const r=await api('/api/accounts/from-device',{method:'POST',data:{code:$('#initial-code').value.trim().toLowerCase(),displayName:$('#initial-device-name').value.trim()}});
  showResult('Lưu thông tin đăng nhập an toàn','Tài khoản: '+r.username+'\nMật khẩu tạm thời: '+r.temporaryPassword+'\nMã dự phòng: '+r.recoveryCode);
@@ -435,8 +450,8 @@ async function boot(){
  try{
   await api('/api/health');
   const user=await api('/api/me');
-  if(user.mustChangeUsername){showLogin();setupRedirect('Cần đặt tên đăng nhập của bạn.');return;}
-  if(user.mustChangePassword){showLogin();setupRedirect('Cần đổi mật khẩu tạm thời.');return;}
+  if(user.mustChangeUsername){showLogin();setupRedirect('Đặt tên đăng nhập và mật khẩu mới để bắt đầu sử dụng LinSuMi.','username',user.username);return;}
+  if(user.mustChangePassword){showLogin();setupRedirect('Đổi mật khẩu tạm thời để tiếp tục.','password');return;}
   showDashboard(user);
   await loadDevices();
   await loadHistory();
