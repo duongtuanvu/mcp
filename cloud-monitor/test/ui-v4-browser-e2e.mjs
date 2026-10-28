@@ -1,0 +1,86 @@
+// Real Chromium visual/interaction smoke using localhost-only preview backend.
+// Run after npm install --no-save playwright && npx playwright install chromium.
+// This is NOT Cloudflare production E2E; it validates rendered Login/Dashboard + mock API.
+import assert from 'node:assert/strict';
+import {spawn} from 'node:child_process';
+import {createServer} from 'node:net';
+import {createRequire} from 'node:module';
+import {fileURLToPath} from 'node:url';
+import path from 'node:path';
+const require=createRequire(import.meta.url);
+const {chromium}=require('playwright');
+const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
+const portServer=createServer();
+await new Promise(resolve=>portServer.listen(0,'127.0.0.1',resolve));
+const port=portServer.address().port;
+await new Promise(resolve=>portServer.close(resolve));
+const base='http://127.0.0.1:'+port;
+const preview=spawn(process.execPath,[path.join(root,'cloud-monitor/test/local-ui-preview.mjs')],{
+  cwd:root,env:{...process.env,LINSUMI_UI_PREVIEW_PORT:String(port)},
+  stdio:['ignore','pipe','pipe']
+});
+let browser,output='',errors=[];
+preview.stdout.on('data',d=>{output+=String(d);});
+preview.stderr.on('data',d=>{output+=String(d);});
+async function ready(){
+ for(let i=0;i<120;i++){
+  if(preview.exitCode!==null)throw Error('Preview exited '+preview.exitCode+'\n'+output);
+  try{if((await fetch(base+'/api/health')).ok)return;}
+  catch{}
+  await new Promise(resolve=>setTimeout(resolve,100));
+ }
+ throw Error('Preview start timeout: '+output);
+}
+const check=async(page,label)=>{
+ const width=await page.evaluate(()=>({viewport:innerWidth,scroll:document.documentElement.scrollWidth}));
+ assert.equal(width.scroll,width.viewport,label+': horizontal page overflow at 375px');
+};
+try{
+ await ready();
+ browser=await chromium.launch({headless:true});
+ const context=await browser.newContext({viewport:{width:375,height:667},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ const page=await context.newPage();
+ page.on('pageerror',e=>errors.push(e.message));
+ await page.goto(base,{waitUntil:'domcontentloaded'});
+ await page.locator('#auth-screen').waitFor({state:'visible'});
+ await check(page,'Login iPhone SE');
+ await page.locator('#username').fill('demo-user');
+ await page.locator('#password').fill('demo-only');
+ await page.locator('#login-form button[type=submit]').click();
+ await page.locator('#linsumi-app').waitFor({state:'visible',timeout:15000});
+ assert.equal(await page.locator('#pc-name').textContent(),'My Work PC');
+ await check(page,'Desktop iPhone SE');
+ await page.locator('[data-tab=chat]').click();
+ await page.locator('#page-chat').waitFor({state:'visible'});
+ const dimension=await page.locator('#conversation-list').evaluate(el=>el.getBoundingClientRect().height);
+ assert.ok(dimension>33&&dimension<37,'35px chat tabs');
+ await page.locator('#new-chat').click();
+ await page.locator('#chat-text').fill('E2E_APPROVED_LIQUID_GLASS');
+ await page.locator('#composer button[type=submit]').click();
+ await page.getByText('Đã nhận yêu cầu: E2E_APPROVED_LIQUID_GLASS').waitFor({timeout:15000});
+ assert.equal(await page.locator('#chat-text').inputValue(),'');
+ await check(page,'Chat iPhone SE');
+ const overlay=await page.evaluate(()=>{
+  const composer=document.querySelector('.composer').getBoundingClientRect();
+  const dock=document.querySelector('.bottom-bar').getBoundingClientRect();
+  return {composerBottom:composer.bottom,dockTop:dock.top};
+ });
+ assert.ok(overlay.composerBottom<=overlay.dockTop,'dock must not cover Chat composer');
+ await page.reload({waitUntil:'domcontentloaded'});
+ await page.locator('#linsumi-app').waitFor({state:'visible'});
+ await page.locator('[data-tab=chat]').click();
+ await page.getByText('Đã nhận yêu cầu: E2E_APPROVED_LIQUID_GLASS').waitFor({timeout:15000});
+ await page.locator('[data-tab=settings]').click();
+ await page.locator('#page-settings').waitFor({state:'visible'});
+ await page.locator('#conversation-library-card summary').click();
+ await page.getByRole('button',{name:/E2E_APPROVED_LIQUID_GLASS/}).first().waitFor({timeout:10000});
+ await check(page,'Settings iPhone SE');
+ await page.locator('#logout').click();
+ await page.locator('#auth-screen').waitFor({state:'visible'});
+ await check(page,'Logout iPhone SE');
+ assert.deepEqual(errors,[],'No uncaught client JavaScript errors');
+ console.log(JSON.stringify({status:'PASS',viewport:'iPhone SE 375x667',checks:['login','D1-style mock history','send job','WS result','reload','Settings history','logout','no overflow','dock spacing'],chrome:'headless Chromium'}));
+}finally{
+ await browser?.close().catch(()=>{});
+ preview.kill();
+}
