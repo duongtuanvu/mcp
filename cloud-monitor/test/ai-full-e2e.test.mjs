@@ -20,7 +20,7 @@ const pass = 'initial-password-strong-2026';
 class LocalD1 {
   constructor() {
     this.sqlite = new DatabaseSync(':memory:');
-    for (const f of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-release-health.sql']) {
+    for (const f of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-chat-history.sql', 'migration-release-health.sql']) {
       this.sqlite.exec(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'));
     }
     this.sqlite.exec('CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY, public_key TEXT, key_hash TEXT, phase TEXT)');
@@ -89,6 +89,9 @@ test('full free Worker/D1 → signed PC Agent → Local Runner → MockCodex →
   const fetchFn = (url, options) => worker.fetch(new Request(url, { ...options, headers: { ...options.headers, origin } }), env);
   const transport = new CloudJobTransport({ monitorBaseUrl: origin, identity: pc.identity, fetchFn });
   const otherTransport = new CloudJobTransport({ monitorBaseUrl: origin, identity: otherPc.identity, fetchFn });
+  await transport.ensureSession(); // Signed Agent proves it is online before any user prompt.
+  const offlineRejected=await request(env,'POST','/api/ai/jobs',{deviceId:otherPc.deviceId,prompt:'offline'},otherCookie);
+  assert.equal(offlineRejected.status,409);
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'linsumi-full-e2e-'));
   try {
     const runner = new LocalJobRunner({ dataDir, useMock: true });
