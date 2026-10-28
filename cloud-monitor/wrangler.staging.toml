@@ -27,6 +27,14 @@ run_worker_first = ["/api/*"]
 name = "SCREEN_HUB"
 class_name = "ScreenHub"
 
+[[durable_objects.bindings]]
+name = "AI_CONNECTION_HUB"
+class_name = "AiConnectionHub"
+
 [[migrations]]
 tag = "screen-v1"
 new_sqlite_classes = ["ScreenHub"]
+
+[[migrations]]
+tag = "ai-ws-v1"
+new_sqlite_classes = ["AiConnectionHub"]
