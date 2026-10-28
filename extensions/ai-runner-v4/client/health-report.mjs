@@ -7,7 +7,8 @@ export async function readInstallVersion(installRoot) {
   const file = path.join(installRoot, 'runtime', 'linsumi-version.json');
   try {
     return JSON.parse(await fs.readFile(file, 'utf8'));
-  } catch {
+  } catch (e) {
+    if (e.code !== 'ENOENT') throw e;
     return { version: '4.0.0', releaseId: null };
   }
 }
@@ -26,7 +27,7 @@ export async function buildHealthReport({
   dataRoot = null,
   updateState,
   doctorSummary = null,
-  supervisorHealthy = true,
+  supervisorHealthy = null,
   gatewayStatus = 'not_tested',
 }) {
   const version = await readInstallVersion(installRoot);
@@ -44,17 +45,20 @@ export async function buildHealthReport({
       phase: updateState?.status,
       downloadBytes: updateState?.downloadBytes || 0,
     },
-    doctorOk: doctorSummary ? Boolean(doctorSummary.ok) : null,
+    doctorOk: doctorSummary?.healthStatus === 'unknown' ? null : typeof doctorSummary?.ok === 'boolean' ? doctorSummary.ok : null,
+    healthStatus: doctorSummary?.healthStatus || (doctorSummary?.ok === true ? 'healthy' : doctorSummary?.ok === false ? 'failed' : 'unknown'),
     doctorRequiredMissing: doctorSummary?.requiredMissing?.slice(0, 20) || [],
     gatewayStatus,
     supervisorHealthy,
     codexSdk: '0.164.0',
     skillPackVersion: skillState?.packVersion || null,
     installedSkillsCount: skillState?.skills ? Object.keys(skillState.skills).length : null,
-    skillIntegrityStatus: doctorSummary?.skillsInvalid?.length ? 'degraded' : skillState ? 'ok' : 'unknown',
+    skillIntegrityStatus: doctorSummary?.skillsInvalid?.length ? 'degraded' : doctorSummary?.skillPack?.integrity?.length && doctorSummary.skillPack.integrity.every(s => ['READY', 'DISABLED'].includes(s.status)) ? 'ok' : 'unknown',
     lastSkillUpdateAt: skillState?.installedAt || null,
     lastSkillErrorCode: updateState?.lastErrorCode || null,
     reportedAt: Math.floor(Date.now() / 1000),
   };
+  if (supervisorHealthy === false || updateState?.status === 'needs_attention') report.healthStatus = 'failed';
+  else if (supervisorHealthy === null && report.healthStatus === 'healthy') report.healthStatus = 'unknown';
   return report;
 }

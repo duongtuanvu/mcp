@@ -6,13 +6,14 @@ import { fileURLToPath } from 'node:url';
 import { parseFrontmatter } from './skill-validator.mjs';
 import { resolvePackRoot, resolveRunnerRoot } from './paths.mjs';
 import { compareSemver } from '../lib/release-protocol.mjs';
+import { validSemver } from '../lib/release-protocol.mjs';
+import { safeRelativePath, noLinks, within } from '../lib/safe-files.mjs';
 
 export { compareSemver };
 
 export const MASTER_SCHEMA_VERSION = 1;
 export const CODEX_SDK_PIN = '0.164.0';
 const MANIFEST_FILE = 'manifest.json';
-const IGNORE_DIRS = new Set(['node_modules', '.git']);
 
 /** Admin-defined capability dependencies per built-in skill. */
 export const SKILL_CAPABILITY_MAP = {
@@ -41,13 +42,13 @@ function safeRelative(base, target) {
 }
 
 export async function listSkillFiles(skillDir) {
+  await noLinks(skillDir);
   const files = [];
   async function walk(dir) {
     for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
       if (entry.isSymbolicLink()) throw new Error(`SYMLINK:${path.join(dir, entry.name)}`);
       const full = path.join(dir, entry.name);
       if (entry.isDirectory()) {
-        if (IGNORE_DIRS.has(entry.name)) continue;
         await walk(full);
       } else if (entry.isFile()) {
         files.push(full);
@@ -89,12 +90,15 @@ export async function scanSkill(packRoot, skillId, version = '1.0.0') {
   };
 }
 
-export async function buildMasterManifest(packRoot, { previous = null } = {}) {
+export async function buildMasterManifest(packRoot, { previous = null, packVersion = previous?.packVersion || '1.0.0', skillVersions = {} } = {}) {
+  if (!validSemver(packVersion)) throw Error('INVALID_PACK_VERSION');
   packRoot = path.resolve(packRoot);
   const skills = [];
   for (const id of BUILTIN_SKILL_IDS) {
     const prevSkill = previous?.skills?.find((s) => s.id === id);
-    const version = prevSkill?.version || '1.0.0';
+    const version = skillVersions[id] || prevSkill?.version || '1.0.0';
+    if (!validSemver(version)) throw Error(`INVALID_SKILL_VERSION:${id}`);
+    if (prevSkill && compareSemver(version, prevSkill.version) < 0) throw Error(`SKILL_DOWNGRADE:${id}`);
     const skill = await scanSkill(packRoot, id, version);
     if (prevSkill && prevSkill.contentHash && prevSkill.contentHash !== skill.contentHash) {
       if (!prevSkill.version || compareSemver(skill.version, prevSkill.version) <= 0) {
@@ -105,7 +109,7 @@ export async function buildMasterManifest(packRoot, { previous = null } = {}) {
   }
   const manifest = {
     schemaVersion: MASTER_SCHEMA_VERSION,
-    packVersion: previous?.packVersion || '1.0.0',
+    packVersion,
     managedBy: 'linsumi-admin',
     generatedAt: new Date().toISOString(),
     manifestContentHash: '',
@@ -114,6 +118,7 @@ export async function buildMasterManifest(packRoot, { previous = null } = {}) {
   manifest.manifestContentHash = sha256Buffer(
     Buffer.from(JSON.stringify({ schemaVersion: manifest.schemaVersion, packVersion: manifest.packVersion, skills }), 'utf8'),
   );
+  if (previous && manifest.manifestContentHash !== previous.manifestContentHash && compareSemver(packVersion, previous.packVersion) <= 0) throw Error('PACK_VERSION_BUMP_REQUIRED');
   return manifest;
 }
 
@@ -123,28 +128,37 @@ export async function loadMasterManifest(packRoot) {
 }
 
 export function validateSemver(v) {
-  return /^\d+\.\d+\.\d+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$/.test(String(v));
+  return validSemver(v);
 }
 
 export async function validateMasterManifest(manifest, packRoot, libraryManifest = null) {
   const errors = [];
+  if (!manifest || !Array.isArray(manifest.skills)) return { ok: false, errors: ['invalid_skills'] };
   if (!manifest || manifest.schemaVersion !== MASTER_SCHEMA_VERSION) errors.push('invalid_schema');
   if (!manifest?.managedBy || manifest.managedBy !== 'linsumi-admin') errors.push('invalid_managed_by');
   if (!validateSemver(manifest?.packVersion)) errors.push('invalid_pack_version');
+  try {
+    await noLinks(packRoot);
+    for (const entry of await fs.readdir(packRoot)) if (entry !== MANIFEST_FILE && !BUILTIN_SKILL_IDS.includes(entry)) errors.push(`extra_pack_entry:${entry}`);
+  } catch { errors.push('pack_scan_failed'); }
   const ids = new Set();
   const libIds = libraryManifest
     ? new Set(libraryManifest.capabilities.map((c) => c.id))
-    : null;
+    : new Set(Object.values(SKILL_CAPABILITY_MAP).flatMap(c => [...c.required, ...c.optional]));
 
   for (const skill of manifest?.skills || []) {
+    if (!skill || !BUILTIN_SKILL_IDS.includes(skill.id) || skill.path !== skill.id) { errors.push('invalid_skill_path'); continue; }
     if (ids.has(skill.id)) errors.push(`duplicate_id:${skill.id}`);
     ids.add(skill.id);
     if (!validateSemver(skill.version)) errors.push(`invalid_semver:${skill.id}`);
+    if (typeof skill.enabled !== 'boolean') errors.push(`invalid_enabled:${skill.id}`);
+    if (!Array.isArray(skill.platforms) || !skill.platforms.includes('win32-x64')) errors.push(`invalid_platform:${skill.id}`);
+    if (!Array.isArray(skill.requiredCapabilities) || !Array.isArray(skill.optionalCapabilities)) errors.push(`invalid_dependencies:${skill.id}`);
     if (skill.path !== skill.id) errors.push(`path_mismatch:${skill.id}`);
-    for (const cap of skill.requiredCapabilities || []) {
+    for (const cap of [...(Array.isArray(skill.requiredCapabilities) ? skill.requiredCapabilities : []), ...(Array.isArray(skill.optionalCapabilities) ? skill.optionalCapabilities : [])]) {
       if (libIds && !libIds.has(cap)) errors.push(`unknown_capability:${skill.id}:${cap}`);
     }
-    if (compareSemver(CODEX_SDK_PIN, skill.minCodexVersion) < 0) {
+    if (!validSemver(skill.minCodexVersion) || compareSemver(CODEX_SDK_PIN, skill.minCodexVersion) < 0) {
       errors.push(`incompatible_codex:${skill.id}`);
     }
     const skillDir = path.join(packRoot, skill.path);
@@ -155,14 +169,19 @@ export async function validateMasterManifest(manifest, packRoot, libraryManifest
       errors.push(`scan_failed:${skill.id}:${e.message}`);
       continue;
     }
-    const manifestPaths = new Set((skill.files || []).map((f) => f.path));
+    if (!Array.isArray(skill.files) || !skill.files.length || !skill.files.some(f => f?.path === 'SKILL.md')) { errors.push(`invalid_files:${skill.id}`); continue; }
+    const manifestPaths = new Set(skill.files.map((f) => f?.path));
+    const uniquePaths = new Set();
     for (const abs of diskFiles) {
       const rel = safeRelative(skillDir, abs);
       if (!manifestPaths.has(rel)) errors.push(`extra_file:${skill.id}:${rel}`);
     }
     for (const f of skill.files || []) {
-      if (f.path.includes('..')) errors.push(`traversal:${skill.id}:${f.path}`);
-      const target = path.join(skillDir, f.path);
+      try { safeRelativePath(f?.path); } catch { errors.push(`traversal:${skill.id}:${f?.path}`); continue; }
+      if (uniquePaths.has(f.path.toLowerCase())) errors.push(`duplicate_file:${skill.id}:${f.path}`);
+      uniquePaths.add(f.path.toLowerCase());
+      if (!/^[a-f0-9]{64}$/.test(f.sha256)) errors.push(`invalid_hash:${skill.id}:${f.path}`);
+      const target = within(skillDir, f.path);
       try {
         const hash = sha256Buffer(await fs.readFile(target));
         if (hash !== f.sha256) errors.push(`hash_mismatch:${skill.id}:${f.path}`);
@@ -170,7 +189,10 @@ export async function validateMasterManifest(manifest, packRoot, libraryManifest
         errors.push(`missing_file:${skill.id}:${f.path}`);
       }
     }
-    const parsed = parseFrontmatter(await fs.readFile(path.join(skillDir, 'SKILL.md'), 'utf8'));
+    if (skill.files.some(f => !f || typeof f.path !== 'string' || typeof f.sha256 !== 'string') || skill.contentHash !== skillContentHash(skill.files)) errors.push(`content_hash_mismatch:${skill.id}`);
+    let text;
+    try { text = await fs.readFile(path.join(skillDir, 'SKILL.md'), 'utf8'); } catch { errors.push(`missing_skill_md:${skill.id}`); continue; }
+    const parsed = parseFrontmatter(text);
     if (parsed.error) errors.push(`skill_md:${skill.id}:${parsed.error}`);
     else if (parsed.meta.name !== skill.id) errors.push(`skill_name_mismatch:${skill.id}`);
   }
@@ -182,7 +204,7 @@ export async function validateMasterManifest(manifest, packRoot, libraryManifest
   const expectedHash = sha256Buffer(
     Buffer.from(JSON.stringify({ schemaVersion: manifest.schemaVersion, packVersion: manifest.packVersion, skills: manifest.skills }), 'utf8'),
   );
-  if (manifest.manifestContentHash && manifest.manifestContentHash !== expectedHash) {
+  if (manifest.manifestContentHash !== expectedHash) {
     errors.push('manifest_content_hash_mismatch');
   }
 
@@ -191,10 +213,16 @@ export async function validateMasterManifest(manifest, packRoot, libraryManifest
 
 export async function verifyInstalledSkill(skill, installDir) {
   const issues = [];
+  try { await noLinks(installDir); } catch { return { status: 'CORRUPT', issues: ['symlink'] }; }
   if (!(await fs.stat(installDir).catch(() => null))) return { status: 'MISSING', issues: ['dir_missing'] };
+  try {
+    const expected = new Set(skill.files.map(f => f.path));
+    expected.add('.linsumi-skill-owner');
+    for (const file of await listSkillFiles(installDir)) if (!expected.has(safeRelative(installDir, file))) issues.push(`corrupt:extra:${safeRelative(installDir, file)}`);
+  } catch { issues.push('corrupt:scan'); }
   for (const f of skill.files) {
-    const target = path.join(installDir, f.path);
     try {
+      const target = await noLinks(within(installDir, f.path));
       const hash = sha256Buffer(await fs.readFile(target));
       if (hash !== f.sha256) issues.push(`corrupt:${f.path}`);
     } catch {
@@ -221,7 +249,7 @@ export async function verifySkillInstallations(manifest, workspace, codexHome) {
     for (const root of roots) {
       const r = await verifyInstalledSkill(skill, path.join(root, skill.id));
       details.push({ root, ...r });
-      if (r.status === 'MISSING' || r.status === 'CORRUPT') worst = r.status;
+      if (r.status === 'CORRUPT' || (r.status === 'MISSING' && worst !== 'CORRUPT')) worst = r.status;
     }
     results.push({ id: skill.id, status: worst, version: skill.version, details });
   }
@@ -239,7 +267,9 @@ async function main() {
     try {
       previous = await loadMasterManifest(packRoot);
     } catch {}
-    const manifest = await buildMasterManifest(packRoot, { previous });
+    const packVersion = process.argv.find(a => a.startsWith('--pack-version='))?.split('=')[1];
+    const skillVersions = Object.fromEntries(process.argv.filter(a => a.startsWith('--skill-version=')).map(a => a.slice(16).split('=')));
+    const manifest = await buildMasterManifest(packRoot, { previous, ...(packVersion ? { packVersion } : {}), skillVersions });
     const outPath = path.join(packRoot, MANIFEST_FILE);
     await fs.writeFile(outPath, `${JSON.stringify(manifest, null, 2)}\n`);
     console.log(JSON.stringify({ ok: true, outPath, packVersion: manifest.packVersion, skills: manifest.skills.length }));

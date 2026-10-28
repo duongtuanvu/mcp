@@ -17,10 +17,10 @@ export function resolveRuntimeRoot(root = runnerRoot) {
 }
 
 export function defaultLinSuMiDataRoot(linsumiInstallRoot) {
+  if (process.env.LINSUMI_V4_LIBRARY_DIR) return path.resolve(process.env.LINSUMI_V4_LIBRARY_DIR);
   if (linsumiInstallRoot) {
     return path.join(path.resolve(linsumiInstallRoot), 'runtime', 'library-runtime');
   }
-  if (process.env.LINSUMI_V4_LIBRARY_DIR) return path.resolve(process.env.LINSUMI_V4_LIBRARY_DIR);
   return path.join('C:', 'LinSuMi-Test', 'library-runtime-v4');
 }
 
@@ -61,4 +61,14 @@ export function masterSkillManifestPath(packRoot) {
 
 export function resolveInstallRoot() {
   return process.env.LINSUMI_MCP_ROOT ? path.resolve(process.env.LINSUMI_MCP_ROOT) : null;
+}
+
+export function resolveInstallationPaths(options = {}) {
+  const installRoot = path.resolve(options.installRoot || process.env.LINSUMI_MCP_ROOT || path.join(runnerRoot, '../..'));
+  return {
+    installRoot,
+    dataRoot: path.resolve(options.dataRoot || process.env.LINSUMI_V4_LIBRARY_DIR || defaultLinSuMiDataRoot(installRoot)),
+    workspace: path.resolve(options.workspace || process.env.LINSUMI_CODEX_WORKSPACE || path.join(installRoot, 'runtime', 'codex-workspace')),
+    codexHome: path.resolve(options.codexHome || process.env.LINSUMI_CODEX_HOME || path.join(installRoot, 'runtime', 'codex-home')),
+  };
 }

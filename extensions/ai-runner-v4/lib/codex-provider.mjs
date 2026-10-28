@@ -27,6 +27,7 @@ export class CodexProvider {
       gatewayToken,
       toolProfile,
       extraTools,
+      provisionSkills: false,
     });
     return ctx;
   }

@@ -60,15 +60,17 @@ export class CloudJobTransport {
     });
   }
 
-  async updateCheck({ channel, currentVersion }) {
+  async updateCheck({ channel, currentVersion, currentPackVersion = '0.0.0' }) {
     await this.ensureSession();
     return this.withSession(async () => {
-      const signed = signAgentRequest(this.identity.privateKeyPem, 'update-check', this.identity.deviceId);
+      const payload = { channel, currentVersion, currentPackVersion };
+      const signed = signAgentRequest(this.identity.privateKeyPem, 'update-check', this.identity.deviceId, '', payload);
       return this.post('/api/ai/agent/update/check', {
         ...signed,
         sessionToken: this.sessionToken,
         channel,
         currentVersion,
+        currentPackVersion,
       });
     });
   }
@@ -76,7 +78,7 @@ export class CloudJobTransport {
   async reportHealth(report) {
     await this.ensureSession();
     return this.withSession(async () => {
-      const signed = signAgentRequest(this.identity.privateKeyPem, 'health', this.identity.deviceId);
+      const signed = signAgentRequest(this.identity.privateKeyPem, 'health', this.identity.deviceId, '', { report });
       return this.post('/api/ai/agent/health', {
         ...signed,
         sessionToken: this.sessionToken,

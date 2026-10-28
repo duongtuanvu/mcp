@@ -27,7 +27,11 @@ const passReport = {
   ],
   skills: [{ id: 'excel', ok: true }],
 };
+const unknown = evaluateDoctorReport(passReport, manifest);
+assert.equal(unknown.ok, false, 'a required check that did not run cannot certify health');
+assert.equal(unknown.healthStatus, 'unknown');
+passReport.capabilities[1].status = 'READY';
 const pass = evaluateDoctorReport(passReport, manifest);
 assert.equal(pass.ok, true);
 
-console.log(JSON.stringify({ ok: true, tests: 2 }));
+console.log(JSON.stringify({ ok: true, tests: 3 }));

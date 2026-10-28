@@ -3,6 +3,8 @@ import {
   validateManifestShape,
   compareSemver,
   rolloutBucket,
+  validSemver,
+  releaseKeyAllowed,
 } from '../../extensions/ai-runner-v4/lib/release-protocol.mjs';
 import { verifyAiAgentBody, verifySessionToken, sanitizeEventPayload } from './ai-agent-protocol.mjs';
 import { sha, UUID } from './monitor-security.mjs';
@@ -28,15 +30,17 @@ export function isMonitorAdminUser(env, user) {
   return list.includes(String(user.username || '').toLowerCase());
 }
 
-async function trustedPublicJwk(env, signingKeyId) {
+async function trustedPublicJwk(env, signingKeyId, channel) {
+  if (channel === 'stable' && /staging|test/i.test(signingKeyId)) return null;
   if (env.RELEASE_TRUSTED_PUBLIC_JWKS) {
     try {
       const parsed = JSON.parse(env.RELEASE_TRUSTED_PUBLIC_JWKS);
       const hit = (parsed.keys || []).find((k) => k.id === signingKeyId);
-      if (hit?.publicJwk) return hit.publicJwk;
-    } catch { /* fall through */ }
+      if (releaseKeyAllowed(hit, channel, parsed.keys)) return hit.publicJwk;
+      return null;
+    } catch { return null; }
   }
-  if (signingKeyId === 'linsumi-staging-test-ed25519') {
+  if (channel === 'staging' && signingKeyId === 'linsumi-staging-test-ed25519') {
     return {
       kty: 'OKP',
       crv: 'Ed25519',
@@ -58,7 +62,7 @@ async function verifyStoredRelease(env, manifest) {
   const row = await env.DB.prepare('SELECT revoked_at FROM linsumi_releases WHERE id=?').bind(manifest.releaseId).first();
   if (!row) return 'unknown_release';
   if (row.revoked_at) return 'revoked_release';
-  const jwk = await trustedPublicJwk(env, manifest.signingKeyId);
+  const jwk = await trustedPublicJwk(env, manifest.signingKeyId, manifest.channel);
   if (!jwk) return 'unknown_signing_key';
   const verified = await verifyReleaseSignature(manifest, jwk);
   return verified.ok ? null : verified.reason;
@@ -78,7 +82,7 @@ function rolloutEligible(manifest, rollout, deviceRow) {
 
 async function readReleaseBody(request) {
   const text = await request.text();
-  if (text.length > 65536) throw Error('too_large');
+  if (new TextEncoder().encode(text).length > 65536) throw Error('too_large');
   return JSON.parse(text);
 }
 
@@ -87,7 +91,7 @@ export async function routeReleaseRequest(ctx) {
   const method = request.method;
   const t = now();
 
-  if (path.startsWith('/api/admin/releases')) {
+  if (path.startsWith('/api/admin/releases') || path === '/api/admin/pcs' || path.startsWith('/api/admin/pcs/')) {
     const user = await getSession(env, request);
     const adminKey = authorizeReleaseAdmin(env, request);
     const adminUser = user && isMonitorAdminUser(env, user);
@@ -107,13 +111,14 @@ export async function routeReleaseRequest(ctx) {
       const manifest = body?.manifest;
       const shape = validateManifestShape(manifest);
       if (shape) return json({ error: shape }, 400);
-      const jwk = await trustedPublicJwk(env, manifest.signingKeyId);
+      const jwk = await trustedPublicJwk(env, manifest.signingKeyId, manifest.channel);
       if (!jwk) return json({ error: 'unknown_signing_key' }, 400);
       const verified = await verifyReleaseSignature(manifest, jwk);
       if (!verified.ok) return json({ error: verified.reason }, 400);
 
-      const existing = await env.DB.prepare('SELECT id,sha256 FROM linsumi_releases WHERE id=?').bind(manifest.releaseId).first();
-      if (existing && existing.sha256 !== manifest.sha256) return json({ error: 'release_id_reuse' }, 409);
+      const existing = await env.DB.prepare('SELECT id,manifest_json,revoked_at FROM linsumi_releases WHERE id=?').bind(manifest.releaseId).first();
+      if (existing?.revoked_at) return json({ error: 'revoked_release' }, 409);
+      if (existing) return existing.manifest_json === JSON.stringify(manifest) ? json({ ok: true, releaseId: manifest.releaseId }) : json({ error: 'release_id_reuse' }, 409);
 
       await env.DB.prepare(
         'INSERT INTO linsumi_releases(id,version,channel,platform,architecture,published_at,minimum_supported_version,artifact_url,artifact_size,sha256,signature,signing_key_id,update_type,manifest_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?) ON CONFLICT(id) DO UPDATE SET manifest_json=excluded.manifest_json, artifact_url=excluded.artifact_url, artifact_size=excluded.artifact_size, sha256=excluded.sha256, signature=excluded.signature',
@@ -156,7 +161,10 @@ export async function routeReleaseRequest(ctx) {
     if (pauseMatch && method === 'POST') {
       if (!adminKey) return json({ error: 'admin_key_required' }, 403);
       let body = {};
-      try { body = await readReleaseBody(request); } catch { /* optional body */ }
+      try { body = await readReleaseBody(request); } catch { return json({ error: 'invalid_json' }, 400); }
+      const release = await env.DB.prepare('SELECT id,revoked_at FROM linsumi_releases WHERE id=?').bind(pauseMatch[1]).first();
+      if (!release) return json({ error: 'release_not_found' }, 404);
+      if (release.revoked_at) return json({ error: 'revoked_release' }, 409);
       await env.DB.prepare('UPDATE linsumi_release_rollouts SET paused=?, updated_at=? WHERE release_id=?').bind(body.paused === false ? 0 : 1, t, pauseMatch[1]).run();
       await audit(env, 'pause', pauseMatch[1], 'release_admin_key', { paused: body.paused !== false }, t);
       return json({ ok: true });
@@ -165,8 +173,23 @@ export async function routeReleaseRequest(ctx) {
     const revokeMatch = path.match(/^\/api\/admin\/releases\/([0-9a-f-]{36})\/revoke$/);
     if (revokeMatch && method === 'POST') {
       if (!adminKey) return json({ error: 'admin_key_required' }, 403);
+      if (!await env.DB.prepare('SELECT id FROM linsumi_releases WHERE id=?').bind(revokeMatch[1]).first()) return json({ error: 'release_not_found' }, 404);
       await env.DB.prepare('UPDATE linsumi_releases SET revoked_at=? WHERE id=?').bind(t, revokeMatch[1]).run();
       await audit(env, 'revoke', revokeMatch[1], 'release_admin_key', {}, t);
+      return json({ ok: true });
+    }
+
+    const rolloutMatch = path.match(/^\/api\/admin\/releases\/([0-9a-f-]{36})\/rollout$/);
+    if (rolloutMatch && method === 'POST') {
+      if (!adminKey) return json({ error: 'admin_key_required' }, 403);
+      let body;
+      try { body = await readReleaseBody(request); } catch { return json({ error: 'invalid_json' }, 400); }
+      if (!Number.isInteger(body.percent) || body.percent < 0 || body.percent > 100 || !Array.isArray(body.pilotDeviceIds) || body.pilotDeviceIds.some(id => !UUID.test(id))) return json({ error: 'invalid_rollout' }, 400);
+      const release = await env.DB.prepare('SELECT id,revoked_at FROM linsumi_releases WHERE id=?').bind(rolloutMatch[1]).first();
+      if (!release) return json({ error: 'release_not_found' }, 404);
+      if (release.revoked_at) return json({ error: 'revoked_release' }, 409);
+      await env.DB.prepare('UPDATE linsumi_release_rollouts SET rollout_percent=?,pilot_device_ids_json=?,updated_at=? WHERE release_id=?').bind(body.percent, JSON.stringify(body.pilotDeviceIds), t, rolloutMatch[1]).run();
+      await audit(env, 'rollout', rolloutMatch[1], 'release_admin_key', body, t);
       return json({ ok: true });
     }
 
@@ -176,6 +199,14 @@ export async function routeReleaseRequest(ctx) {
         'SELECT d.id,d.display_name,d.provision_device_id,(SELECT username FROM users WHERE id=d.owner_user_id) AS owner,p.update_status,p.current_version,p.target_version,p.last_success_at,p.last_failure_at,p.last_error_code,(SELECT reported_at FROM pc_health_reports WHERE device_id=d.id ORDER BY reported_at DESC LIMIT 1) AS last_health_at,(SELECT doctor_ok FROM pc_health_reports WHERE device_id=d.id ORDER BY reported_at DESC LIMIT 1) AS doctor_ok FROM monitor_devices d LEFT JOIN pc_update_state p ON p.device_id=d.id ORDER BY d.created_at DESC LIMIT 200',
       ).all();
       return json({ devices: rows.results || [] });
+    }
+    const pcDetail = path.match(/^\/api\/admin\/pcs\/([0-9a-f-]{36})$/);
+    if (pcDetail && method === 'GET') {
+      const device = await env.DB.prepare('SELECT id,display_name,owner_user_id,provision_device_id FROM monitor_devices WHERE id=?').bind(pcDetail[1]).first();
+      if (!device) return json({ error: 'device_not_found' }, 404);
+      const state = await env.DB.prepare('SELECT * FROM pc_update_state WHERE device_id=?').bind(device.id).first();
+      const history = await env.DB.prepare('SELECT reported_at,payload_json,current_version,update_status,doctor_ok FROM pc_health_reports WHERE device_id=? ORDER BY reported_at DESC LIMIT 20').bind(device.id).all();
+      return json({ device, updateState: state, healthHistory: (history.results || []).map(r => ({ ...r, report: JSON.parse(r.payload_json), payload_json: undefined })) });
     }
   }
 
@@ -189,11 +220,18 @@ export async function routeReleaseRequest(ctx) {
 
     const channel = typeof body.channel === 'string' ? body.channel : 'stable';
     const currentVersion = typeof body.currentVersion === 'string' ? body.currentVersion : '0.0.0';
+    const currentPackVersion = body.currentPackVersion || '0.0.0';
+    if (!['stable', 'staging'].includes(channel) || !validSemver(currentVersion) || !validSemver(currentPackVersion)) return json({ error: 'invalid_update_request' }, 400);
     const stateRow = await env.DB.prepare('SELECT * FROM pc_update_state WHERE device_id=?').bind(verified.device.id).first();
 
-    const release = await env.DB.prepare(
-      'SELECT r.*, ro.paused, ro.rollout_percent, ro.pilot_device_ids_json FROM linsumi_releases r JOIN linsumi_release_rollouts ro ON ro.release_id=r.id WHERE r.channel=? AND r.revoked_at IS NULL ORDER BY r.published_at DESC LIMIT 1',
-    ).bind(channel).first();
+    const candidates = await env.DB.prepare(
+      'SELECT r.*, ro.paused, ro.rollout_percent, ro.pilot_device_ids_json FROM linsumi_releases r JOIN linsumi_release_rollouts ro ON ro.release_id=r.id WHERE r.channel=? AND r.revoked_at IS NULL ORDER BY r.published_at DESC LIMIT 100',
+    ).bind(channel).all();
+    const release = (candidates.results || []).find(r => {
+      const m = JSON.parse(r.manifest_json);
+      const newer = m.updateType === 'skills' ? compareSemver(currentVersion, m.version) === 0 && compareSemver(currentPackVersion, m.packVersion) < 0 : compareSemver(currentVersion, m.version) < 0;
+      return newer && (!m.packVersion || compareSemver(currentPackVersion, m.packVersion) <= 0);
+    });
 
     if (!release) {
       await env.DB.prepare(
@@ -206,7 +244,7 @@ export async function routeReleaseRequest(ctx) {
     const verifyErr = await verifyStoredRelease(env, manifest);
     if (verifyErr) return json({ error: verifyErr }, 403);
 
-    if (compareSemver(currentVersion, manifest.version) >= 0) {
+    if (manifest.updateType !== 'skills' && compareSemver(currentVersion, manifest.version) >= 0) {
       return json({ updateAvailable: false, currentVersion });
     }
     if (manifest.minimumSupportedVersion && compareSemver(currentVersion, manifest.minimumSupportedVersion) < 0) {
@@ -255,8 +293,10 @@ export async function routeReleaseRequest(ctx) {
 
     const report = body.report;
     if (!report || report.schemaVersion !== HEALTH_SCHEMA) return json({ error: 'invalid_health_schema' }, 400);
-    const raw = JSON.stringify(sanitizeEventPayload(report));
-    if (raw.length > MAX_HEALTH_BYTES) return json({ error: 'health_too_large' }, 413);
+    if (new TextEncoder().encode(JSON.stringify(report)).length > MAX_HEALTH_BYTES) return json({ error: 'health_too_large' }, 413);
+    if (![true, false, null].includes(report.doctorOk) || (report.healthStatus && !['healthy', 'degraded', 'failed', 'unknown'].includes(report.healthStatus)) || (report.currentVersion && !validSemver(report.currentVersion))) return json({ error: 'invalid_health_report' }, 400);
+    if (report.healthStatus === 'healthy' && (report.doctorOk !== true || report.supervisorHealthy !== true)) return json({ error: 'inconsistent_health_report' }, 400);
+    const raw = JSON.stringify(sanitizeEventPayload(report, MAX_HEALTH_BYTES));
 
     const reportId = crypto.randomUUID();
     await env.DB.prepare(
@@ -270,8 +310,7 @@ export async function routeReleaseRequest(ctx) {
       raw,
       report.currentVersion || null,
       report.updateStatus || 'idle',
-      report.doctorOk ? 1 : 0,
-      t,
+      report.doctorOk === true ? 1 : report.doctorOk === false ? 0 : null,
     ).run();
 
     if (report.updateStatus) {
@@ -307,15 +346,18 @@ export async function routeReleaseRequest(ctx) {
     ).bind(device.id).first();
     const stale = !health || t - health.reported_at > 300;
     let userStatus = 'offline';
+    let healthStatus = 'offline';
     if (health && !stale) {
+      const payload = JSON.parse(health.payload_json);
+      healthStatus = payload.supervisorHealthy === false || health.update_status === 'needs_attention' ? 'failed' : payload.healthStatus === 'degraded' ? 'degraded' : health.doctor_ok === 0 ? 'failed' : health.doctor_ok === 1 && payload.healthStatus === 'healthy' && payload.supervisorHealthy === true ? 'healthy' : 'unknown';
       if (['downloading', 'applying', 'rolling_back', 'waiting_for_idle'].includes(health.update_status)) userStatus = 'updating';
-      else if (health.doctor_ok === 0 || health.update_status === 'needs_attention') userStatus = 'error';
-      else userStatus = 'ready';
+      else userStatus = { failed: 'error', degraded: 'degraded', healthy: 'ready', unknown: 'unknown' }[healthStatus];
     }
     return json({
       deviceId: device.id,
       displayName: device.display_name,
       userStatus,
+      healthStatus,
       lastSeenAt: health?.reported_at || null,
       currentVersion: health?.current_version || null,
     });

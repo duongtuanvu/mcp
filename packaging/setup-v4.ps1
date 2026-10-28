@@ -1,4 +1,4 @@
-param([string]$MonitorUrl,[string]$ProvisionUrl,[switch]$SkipBaseSetup,[switch]$Mock)
+param([string]$MonitorUrl,[string]$ProvisionUrl,[ValidateSet('stable','staging')][string]$UpdateChannel='stable',[switch]$SkipBaseSetup,[switch]$Mock)
 $ErrorActionPreference='Stop'
 $Root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')).TrimEnd('\')
 if($Root -ieq 'D:\mcp'){throw 'Production D:\mcp is protected'}
@@ -43,21 +43,28 @@ try {
   $env:LINSUMI_ALLOW_RUNTIME_INSTALL='1'
   $env:LINSUMI_CODEX_HOME=Join-Path $Root 'runtime\codex-home'
   $env:LINSUMI_CODEX_WORKSPACE=Join-Path $Root 'runtime\codex-workspace'
+  $env:LINSUMI_V4_LIBRARY_DIR=Join-Path $Root 'runtime\library-runtime'
   $versionFile=Join-Path $Root 'runtime\linsumi-version.json'
   if(-not(Test-Path -LiteralPath $versionFile)){
-    [IO.File]::WriteAllText($versionFile,(@{version='4.0.0';releaseId=$null;channel='stable'}|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
+    [IO.File]::WriteAllText($versionFile,(@{version='4.0.0';releaseId=$null;channel=$UpdateChannel}|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
   }
-  & $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\provision-all.mjs') $Root
+  $provisionArgs=@((Join-Path $Root 'extensions\ai-runner-v4\runtime\provision-all.mjs'),$Root)
+  if($SkipBaseSetup -and $Mock){$provisionArgs+='--offline'}
+  & $node @provisionArgs
   if($LASTEXITCODE -ne 0){throw 'Skill/library provisioning failed'}
-  & $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\capability-doctor.mjs') --check --json | Out-Null
-  if($LASTEXITCODE -ne 0){throw 'Capability doctor failed required checks after provisioning'}
+  $doctor=& $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\capability-doctor.mjs') --check --json | ConvertFrom-Json
+  if($SkipBaseSetup -and $Mock){
+    $unexpected=@($doctor.requiredUnknown|Where-Object {$_ -notin @('mcp.gateway','mcp.file_terminal')})
+    if($doctor.requiredMissing.Count -or $doctor.requiredDegraded.Count -or $doctor.skillsInvalid.Count -or $unexpected.Count){throw 'Offline package capability checks failed'}
+    Write-Host '[OFFLINE] Local libraries and skills verified; live MCP health is NOT_TESTED.'
+  }elseif($LASTEXITCODE -ne 0 -or -not $doctor.ok){throw 'Capability doctor failed required checks after provisioning'}
   if(-not $SkipBaseSetup){
     if(-not(Test-Path -LiteralPath (Join-Path $Root 'extensions\secrets\device.json'))){throw 'PC device enrollment missing'}
     & (Join-Path $Root 'extensions\hybrid\install-user-startup.ps1') -Root $Root
   }
   New-Item -ItemType Directory -Force -Path $agentDir|Out-Null
   if($previous){[IO.File]::WriteAllText((Join-Path $agentDir 'config.previous.json'),$previous,[Text.UTF8Encoding]::new($false))}
-  $next=@{version=1;enabled=$true;monitorUrl=$MonitorUrl;mock=[bool]$Mock}|ConvertTo-Json -Compress
+  $next=@{version=1;enabled=$true;monitorUrl=$MonitorUrl;updateChannel=$UpdateChannel;mock=[bool]$Mock}|ConvertTo-Json -Compress
   $tmp=Join-Path $agentDir ('config.'+[Guid]::NewGuid().ToString('N')+'.tmp')
   [IO.File]::WriteAllText($tmp,$next,[Text.UTF8Encoding]::new($false))
   Move-Item -LiteralPath $tmp -Destination $configFile -Force

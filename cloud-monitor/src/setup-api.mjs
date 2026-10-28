@@ -67,6 +67,7 @@ export async function routeSetupRequest({request,env,path,readBody,getSession,ha
   if(!user.must_change_username)return json({error:'initial_setup_only'},403);
   const b=await readBody(request),name=typeof b?.username==='string'?b.username.trim().toLowerCase():'';
   if(!usernameRE.test(name)||name===user.username||typeof b?.password!=='string'||b.password.length<18||b.password.length>128)return json({error:'invalid_new_credentials'},400);
+  if(String(env.MONITOR_ADMIN_USERNAMES||'').split(',').map(n=>n.trim().toLowerCase()).includes(name))return json({error:'reserved_username'},403);
   if(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(name).first())return json({error:'username_exists'},409);
   const salt=randomHex(16),pwHash=await hashPassword(b.password,salt),nonce=crypto.randomUUID(),token=randomHex(32);
   let results;

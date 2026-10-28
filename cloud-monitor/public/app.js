@@ -75,7 +75,7 @@ function node(tag,text,className) {
   if(className)e.className=className;return e;
 }
 const deviceUserStatus=new Map();
-const userStatusLabel={ready:'Sẵn sàng',updating:'Đang cập nhật',offline:'Mất kết nối',error:'Cần hỗ trợ'};
+const userStatusLabel={ready:'Sẵn sàng',updating:'Đang cập nhật',offline:'Mất kết nối',error:'Cần hỗ trợ',degraded:'Hoạt động hạn chế',unknown:'Đang kiểm tra'};
 async function refreshDeviceUserStatus(){
   deviceUserStatus.clear();
   await Promise.all(devices.map(async d=>{
@@ -411,7 +411,17 @@ async function loadCapabilitiesCatalog(){
       const admin=await api('/api/admin/pcs').catch(()=>({devices:[]}));
       const table=node('div','','capability-list');
       for(const pc of admin.devices||[]){
-        table.append(node('p',`${pc.display_name||pc.id} · v${pc.current_version||'?'} · ${pc.update_status||'idle'} · doctor=${pc.doctor_ok===1?'ok':pc.doctor_ok===0?'fail':'?'}`));
+        const detail=node('details');
+        detail.append(node('summary',`${pc.display_name||pc.id} · v${pc.current_version||'?'} · ${pc.update_status||'idle'} · doctor=${pc.doctor_ok===1?'ok':pc.doctor_ok===0?'fail':'?'}`));
+        detail.addEventListener('toggle',async()=>{
+          if(!detail.open||detail.dataset.loaded)return;
+          try{
+            const data=await api('/api/admin/pcs/'+pc.id);
+            detail.append(node('pre',JSON.stringify({update:data.updateState,healthAndHistory:data.healthHistory},null,2)));
+            detail.dataset.loaded='1';
+          }catch{detail.append(node('p','Không tải được chi tiết PC.'));}
+        });
+        table.append(detail);
       }
       host.append(table);
     }else{

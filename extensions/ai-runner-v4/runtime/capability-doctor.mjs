@@ -7,37 +7,32 @@ import { validateAllPacks } from './skill-validator.mjs';
 import { loadMasterManifest, validateMasterManifest, verifySkillInstallations } from './skill-manifest.mjs';
 import { provisionLinSuMiSkills, listInstalledSkillPaths } from './skill-installer.mjs';
 import { ensurePythonVenv } from './python/bootstrap-venv.mjs';
-import { defaultLinSuMiDataRoot, resolveRunnerRoot, resolvePackRoot } from './paths.mjs';
-import { DEFAULT_CODEX_HOME, DEFAULT_WORKSPACE } from '../spikes/lib/paths.mjs';
+import { resolveRunnerRoot, resolvePackRoot, resolveInstallationPaths } from './paths.mjs';
 import { evaluateDoctorReport, runLibrarySmokeSync } from './evaluate-report.mjs';
+import { acquireMaintenanceLock } from '../lib/safe-files.mjs';
 
-async function loadManifest() {
-  return JSON.parse(await fs.readFile(path.join(resolveRunnerRoot(), 'runtime', 'library-manifest.json'), 'utf8'));
+async function loadManifest(installRoot = null) {
+  return JSON.parse(await fs.readFile(path.join(installRoot ? path.join(installRoot, 'extensions/ai-runner-v4') : resolveRunnerRoot(), 'runtime', 'library-manifest.json'), 'utf8'));
 }
 
 export async function runCapabilityDoctor(options = {}) {
-  const installRoot = options.installRoot || process.env.LINSUMI_MCP_ROOT || null;
-  const dataRoot = options.dataRoot || defaultLinSuMiDataRoot(installRoot);
-  const workspace = options.workspace || process.env.LINSUMI_CODEX_WORKSPACE || DEFAULT_WORKSPACE;
-  const codexHome = options.codexHome || process.env.LINSUMI_CODEX_HOME || DEFAULT_CODEX_HOME;
+  const { installRoot, dataRoot, workspace, codexHome } = resolveInstallationPaths(options);
   const allowInstall = Boolean(options.allowInstall || process.env.LINSUMI_ALLOW_RUNTIME_INSTALL === '1');
   const checkOnly = Boolean(options.checkOnly);
-  const manifest = await loadManifest();
+  const manifest = await loadManifest(installRoot);
 
-  if (!checkOnly && options.provisionSkills !== false) {
-    await provisionLinSuMiSkills({
-      packRoot: resolvePackRoot(installRoot),
-      workspace,
-      codexHome,
-      dataRoot,
-      force: Boolean(options.forceSkills),
-      installRoot,
-      allowMutate: options.allowMutate !== false,
-    });
-  }
-  if (!checkOnly && allowInstall) {
-    await ensurePythonVenv({ dataRoot, allowInstall: true, installRoot });
-  }
+  let unlock;
+  try {
+    if (!checkOnly && (allowInstall || options.provisionSkills !== false)) unlock = await acquireMaintenanceLock(installRoot);
+    if (!checkOnly && options.provisionSkills !== false) {
+      await provisionLinSuMiSkills({
+        packRoot: resolvePackRoot(installRoot), workspace, codexHome, dataRoot,
+        force: Boolean(options.forceSkills), installRoot,
+        allowMutate: options.allowMutate !== false, maintenanceLockHeld: Boolean(unlock),
+      });
+    }
+    if (!checkOnly && allowInstall) await ensurePythonVenv({ dataRoot, allowInstall: true, installRoot });
+  } finally { await unlock?.(); }
 
   const packRoot = resolvePackRoot(installRoot);
   const skillValidation = await validateAllPacks(packRoot);
@@ -58,7 +53,7 @@ export async function runCapabilityDoctor(options = {}) {
   let librarySmoke = { status: 'NOT_TESTED', detail: 'venv missing' };
   const venv = await ensurePythonVenv({ dataRoot, allowInstall: false, installRoot });
   if (!venv.missing) {
-    const smoke = runLibrarySmokeSync(dataRoot);
+    const smoke = runLibrarySmokeSync(dataRoot, installRoot);
     librarySmoke = smoke.status === 0
       ? { status: 'READY', detail: 'library-smoke pass' }
       : { status: 'MISSING', detail: (smoke.stderr || smoke.stdout || '').slice(0, 200) };
@@ -76,6 +71,7 @@ export async function runCapabilityDoctor(options = {}) {
     expectedSkills,
     masterManifestValid: masterValidation.ok,
     skillPackVersion: masterManifest?.packVersion,
+    libraryManifest: manifest,
   });
 
   const report = {
@@ -101,6 +97,8 @@ export async function runCapabilityDoctor(options = {}) {
   report.ok = summary.ok;
   report.requiredMissing = summary.requiredMissing;
   report.requiredDegraded = summary.requiredDegraded;
+  report.requiredUnknown = summary.requiredUnknown;
+  report.healthStatus = summary.healthStatus;
   report.skillsInvalid = summary.skillsInvalid;
   return report;
 }

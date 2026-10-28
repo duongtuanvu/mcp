@@ -9,8 +9,10 @@ const HEARTBEAT_STALE_SECONDS = 180;
 
 export { MAX_PROMPT_LEN, LEASE_SECONDS, SESSION_SECONDS, HEARTBEAT_STALE_SECONDS };
 
-export function agentProofMessage(operation, provisionDeviceId, requestId, eventTime, jobId = '') {
-  return JSON.stringify(['linsumi-ai-agent-v1', operation, provisionDeviceId, requestId, eventTime, jobId]) + '\n';
+export function agentProofMessage(operation, provisionDeviceId, requestId, eventTime, jobId = '', payloadHash = null) {
+  const fields = ['linsumi-ai-agent-v1', operation, provisionDeviceId, requestId, eventTime, jobId];
+  if (payloadHash) fields.push(payloadHash);
+  return JSON.stringify(fields) + '\n';
 }
 
 export async function verifyAiAgentBody(env, body, operation, t, { requireJobId = false } = {}) {
@@ -30,7 +32,13 @@ export async function verifyAiAgentBody(env, body, operation, t, { requireJobId 
   if (!await attested(env, body.provisionDeviceId, key)) return null;
   if (d.key_fingerprint !== await sha(key.x + '.' + key.y)) return null;
 
-  const message = agentProofMessage(operation, body.provisionDeviceId, body.requestId, body.eventTime, body.jobId || '');
+  // Existing V4 PCs must still be able to obtain the hardened client. A v1 proof
+  // remains identity/session-bound; new clients additionally bind their payload.
+  if (['update-check', 'health'].includes(operation) && body.payloadHash !== undefined) {
+    const payload = operation === 'health' ? { report: body.report } : { channel: body.channel, currentVersion: body.currentVersion, currentPackVersion: body.currentPackVersion };
+    if (!/^[a-f0-9]{64}$/.test(body.payloadHash) || body.payloadHash !== await sha(JSON.stringify(payload))) return null;
+  }
+  const message = agentProofMessage(operation, body.provisionDeviceId, body.requestId, body.eventTime, body.jobId || '', body.payloadHash || null);
   if (!await verifyClaimProof(key, body.signature, message)) return null;
 
   const nonce = await env.DB.prepare(
@@ -48,16 +56,16 @@ export async function verifySessionToken(env, body, t) {
   }
   const hash = await sha(body.sessionToken);
   const row = await env.DB.prepare(
-    'SELECT id,device_id,provision_device_id,owner_user_id FROM ai_agent_sessions WHERE token_hash=? AND expires_at>=?',
+    'SELECT s.id,s.device_id,s.provision_device_id,s.owner_user_id FROM ai_agent_sessions s JOIN monitor_devices d ON d.id=s.device_id AND d.owner_user_id=s.owner_user_id AND d.provision_device_id=s.provision_device_id AND d.disabled_at IS NULL WHERE s.token_hash=? AND s.expires_at>=?',
   ).bind(hash, t).first();
   if (!row || row.provision_device_id !== body.provisionDeviceId) return null;
   return row;
 }
 
-export function sanitizeEventPayload(payload) {
+export function sanitizeEventPayload(payload, maxBytes = 4000) {
   if (payload == null) return {};
   try {
-    const raw = (typeof payload === 'string' ? payload : JSON.stringify(payload)).slice(0, 4000);
+    const raw = (typeof payload === 'string' ? payload : JSON.stringify(payload)).slice(0, maxBytes);
     const cleaned = raw.replace(/Bearer\s+\S+/gi, '[REDACTED]').replace(/sk-[A-Za-z0-9_-]+/g, '[REDACTED]');
     return JSON.parse(cleaned);
   } catch {

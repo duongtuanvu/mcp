@@ -70,8 +70,11 @@ try {
       MCP_V2_HYBRID_CORE: '0',
       LINSUMI_MCP_ROOT: root,
       LINSUMI_MONITOR_URL: settings.monitorUrl,
+      LINSUMI_UPDATE_CHANNEL: settings.updateChannel || 'stable',
       LINSUMI_RUNNER_DATA_DIR: path.join(dir, 'runner'),
-      LINSUMI_CODEX_HOME: path.join(dir, 'codex-home'),
+      LINSUMI_CODEX_HOME: path.join(root, 'runtime', 'codex-home'),
+      LINSUMI_CODEX_WORKSPACE: path.join(root, 'runtime', 'codex-workspace'),
+      LINSUMI_V4_LIBRARY_DIR: path.join(root, 'runtime', 'library-runtime'),
       LINSUMI_RUNNER_MOCK_CODEX: settings.mock ? '1' : '0',
     };
     if (settings.mock) {

@@ -1,4 +1,4 @@
-param([string]$Package=(Join-Path $PSScriptRoot 'dist\LinSuMi-V4-Standalone-Windows-x64.zip'))
+param([string]$Package=(Join-Path $PSScriptRoot 'dist\LinSuMi-V4-Standalone-Windows-x64.zip'),[switch]$UseTempDirectory)
 $ErrorActionPreference='Stop'
 $Root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')).TrimEnd('\')
 if($Root -ieq 'D:\mcp'){throw 'Production D:\mcp is protected'}
@@ -27,6 +27,17 @@ try{
   }
   $required+='extensions/ai-runner-v4/skill-packs/manifest.json'
   foreach($name in $required){if($names -notcontains $name){throw "Missing package component: $name"}}
+  foreach($entry in $zip.Entries){
+    $name=$entry.FullName.Replace('\','/')
+    if($name -match '(^/|(^|/)\.\.(/|$)|:|(^|/)[^/]*[. ](/|$))'){throw 'Unsafe ZIP path'}
+    if($name -match '\.(pem|key|pfx|p12)$'){
+      if($name -ne 'runtime/bundled/python-win64/embed/Lib/site-packages/pip/_vendor/certifi/cacert.pem'){throw 'Package contains signing/private key material'}
+      $reader=[IO.StreamReader]::new($entry.Open())
+      try{if($reader.ReadToEnd() -match '-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----'){throw 'Private key in certificate bundle'}}finally{$reader.Dispose()}
+    }
+    if(($entry.ExternalAttributes -shr 16 -band 61440) -eq 40960){throw 'Package contains symlink'}
+  }
+  if(@($names|ForEach-Object {$_.ToLowerInvariant()}|Select-Object -Unique).Count -ne $names.Count){throw 'Duplicate ZIP paths'}
   $private=$names|Where-Object {
     $_ -match '(^|/)(secrets|logs|profiles|browser-profile|\.env)(/|$)' -or $_ -match '(^|/)(device\.json|gateway-token|\.env)$' -or (
       $_ -match '(^|/)runtime(/|$)' -and $_ -notmatch '^extensions/ai-runner-v4/runtime/' -and $_ -notmatch '^runtime/bundled/'
@@ -35,20 +46,24 @@ try{
   if(@($private).Count){throw ('Package contains a private path: '+($private|Select-Object -First 3)-join ', ')}
 }finally{$zip.Dispose()}
 $parent=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot 'v4-acceptance'))
+if($UseTempDirectory){$parent=[IO.Path]::GetFullPath((Join-Path ([IO.Path]::GetTempPath()) 'LinSuMi-V4-Phase7-Acceptance'))}
 $target=[IO.Path]::GetFullPath((Join-Path $parent ([Guid]::NewGuid().ToString('N'))))
 if(-not $target.StartsWith(($parent+[IO.Path]::DirectorySeparatorChar),[StringComparison]::OrdinalIgnoreCase)){throw 'Unsafe extraction path'}
 New-Item -ItemType Directory -Force -Path $target|Out-Null
 Expand-Archive -LiteralPath $Package -DestinationPath $target
 $env:LINSUMI_V4_STATE_DIR=Join-Path $target 'runtime\v4-agent\state'
-& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target 'packaging\setup-v4.ps1') -MonitorUrl https://staging.example.invalid -SkipBaseSetup -Mock
+& powershell.exe -NoProfile -ExecutionPolicy Bypass -File (Join-Path $target 'packaging\setup-v4.ps1') -MonitorUrl https://staging.example.invalid -UpdateChannel staging -SkipBaseSetup -Mock
 if($LASTEXITCODE -ne 0){throw 'Extracted V4 setup failed'}
 $nodeT=Join-Path $target 'runtime\node\node.exe'
 if(-not(Test-Path -LiteralPath $nodeT)){$nodeT=(Get-Command node.exe -ErrorAction Stop).Source}
 $env:LINSUMI_MCP_ROOT=$target
 $env:LINSUMI_CODEX_HOME=Join-Path $target 'runtime\codex-home'
 $env:LINSUMI_CODEX_WORKSPACE=Join-Path $target 'runtime\codex-workspace'
+$env:LINSUMI_V4_LIBRARY_DIR=Join-Path $target 'runtime\library-runtime'
 $doctorJson=& $nodeT (Join-Path $target 'extensions\ai-runner-v4\runtime\capability-doctor.mjs') --check --json | ConvertFrom-Json
-if(-not $doctorJson.ok){throw ('Doctor failed after setup: '+($doctorJson.requiredMissing -join ', '))}
+if($doctorJson.requiredMissing.Count -or $doctorJson.requiredDegraded.Count -or $doctorJson.skillsInvalid.Count){throw ('Doctor local checks failed after setup: '+($doctorJson.requiredMissing -join ', '))}
+if(@($doctorJson.requiredUnknown|Where-Object {$_ -notin @('mcp.gateway','mcp.file_terminal')}).Count){throw 'Unexpected unchecked required capability'}
+if($doctorJson.healthStatus -ne 'unknown' -or $doctorJson.ok){throw 'Offline acceptance must not claim live installation is healthy'}
 if($doctorJson.requiredMissing.Count -gt 0){throw 'Doctor reported requiredMissing'}
 $cli=Join-Path $target 'extensions\ai-runner-v4\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex.exe'
 $version=& $cli --version

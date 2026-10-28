@@ -2,186 +2,208 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
-import { verifyManifestWithPinnedKeys } from './release-trust.mjs';
-import { compareSemver } from '../lib/release-protocol.mjs';
-import { readInstallVersion } from './health-report.mjs';
-
-const STATES = new Set([
-  'idle', 'checking', 'available', 'downloading', 'verified', 'waiting_for_idle',
-  'applying', 'health_check', 'completed', 'rolling_back', 'rolled_back', 'needs_attention',
-]);
+import { pathToFileURL } from 'node:url';
+import { verifyUpdateManifest, stageUpdate, activateUpdate, snapshotExternal, commitUpdate, recoverUpdate, rollbackUpdate, transactionState } from '../lib/update-transaction.mjs';
+import { checkedRoot, noLinks, writeJson, readJson, atomicWrite, acquireMaintenanceLock } from '../lib/safe-files.mjs';
+import { resolveInstallationPaths, skillInstallManifestPath } from '../runtime/paths.mjs';
+import { provisionLinSuMiSkills } from '../runtime/skill-installer.mjs';
 
 export class UpdateAgent {
-  constructor({ installRoot, stateDir, channel = 'stable', isJobActive = () => false, fetchFn = fetch }) {
-    this.installRoot = path.resolve(installRoot);
-    if (this.installRoot.toLowerCase() === 'd:\\mcp') throw new Error('PROTECTED_PRODUCTION_ROOT');
-    this.stateDir = stateDir;
+  constructor({ installRoot, stateDir, channel = 'stable', isJobActive = () => false, fetchFn = fetch, ...context }) {
+    this.context = resolveInstallationPaths({ ...context, installRoot });
+    this.installRoot = this.context.installRoot;
+    if (/^d:\\mcp(?:\\|$)/i.test(this.installRoot)) throw Error('PROTECTED_PRODUCTION_ROOT');
+    if (!['stable', 'staging'].includes(channel)) throw Error('INVALID_CHANNEL');
+    this.stateDir = path.resolve(stateDir);
     this.channel = channel;
     this.isJobActive = isJobActive;
     this.fetch = fetchFn;
-    this.stateFile = path.join(stateDir, 'update-state.json');
-    this.downloadDir = path.join(stateDir, 'downloads');
+    this.stateFile = path.join(this.stateDir, 'update-state.json');
+    this.downloadDir = path.join(this.stateDir, 'downloads');
+    this.inFlight = false;
   }
 
-  async loadState() {
-    try {
-      const s = JSON.parse(await fs.readFile(this.stateFile, 'utf8'));
-      return STATES.has(s.status) ? s : { status: 'idle' };
-    } catch {
-      return { status: 'idle' };
-    }
-  }
-
-  async saveState(state) {
-    await fs.mkdir(this.stateDir, { recursive: true });
-    const tmp = `${this.stateFile}.${process.pid}.tmp`;
-    await fs.writeFile(tmp, JSON.stringify(state, null, 2), { mode: 0o600 });
-    await fs.rename(tmp, this.stateFile);
-  }
-
-  async sha256File(file) {
-    const hash = createHash('sha256');
-    hash.update(await fs.readFile(file));
-    return hash.digest('hex');
-  }
+  async loadState() { return (await readJson(this.stateFile)) || { status: 'idle' }; }
+  async saveState(state) { await writeJson(this.stateFile, state); }
+  async sha256File(file) { return createHash('sha256').update(await fs.readFile(await noLinks(file))).digest('hex'); }
 
   async verifyDownload(file, manifest) {
-    const size = (await fs.stat(file)).size;
-    if (size !== manifest.artifactSize) throw new Error('ARTIFACT_SIZE_MISMATCH');
-    const digest = await this.sha256File(file);
-    if (digest !== manifest.sha256) throw new Error('ARTIFACT_HASH_MISMATCH');
-    const trusted = await verifyManifestWithPinnedKeys(manifest, this.installRoot);
-    if (!trusted.ok) throw new Error(trusted.reason || 'MANIFEST_UNTRUSTED');
+    await verifyUpdateManifest(manifest, this.installRoot, this.channel);
+    if ((await fs.stat(await noLinks(file))).size !== manifest.artifactSize) throw Error('ARTIFACT_SIZE_MISMATCH');
+    if (await this.sha256File(file) !== manifest.sha256) throw Error('ARTIFACT_HASH_MISMATCH');
   }
 
   async downloadArtifact(manifest, state) {
+    // Authenticate metadata BEFORE using its URL or release ID.
+    await verifyUpdateManifest(manifest, this.installRoot, this.channel);
+    await noLinks(this.downloadDir);
     await fs.mkdir(this.downloadDir, { recursive: true });
     const dest = path.join(this.downloadDir, `${manifest.releaseId}.zip`);
-    if (state.downloadPath === dest && state.status === 'verified') {
-      await this.verifyDownload(dest, manifest);
-      return dest;
+    if (state.downloadPath === dest) {
+      try { await this.verifyDownload(dest, manifest); return dest; } catch (e) { if (e.code !== 'ENOENT') throw e; }
     }
     state.status = 'downloading';
     state.downloadBytes = 0;
     await this.saveState(state);
-    const res = await this.fetch(manifest.artifactUrl, { signal: AbortSignal.timeout(120_000) });
-    if (!res.ok) throw new Error(`DOWNLOAD_HTTP_${res.status}`);
-    const buf = Buffer.from(await res.arrayBuffer());
-    if (buf.length !== manifest.artifactSize) throw new Error('ARTIFACT_SIZE_MISMATCH');
-    await fs.writeFile(dest, buf);
-    state.downloadPath = dest;
-    state.status = 'verified';
-    state.downloadBytes = buf.length;
+    const res = await this.fetch(manifest.artifactUrl, { signal: AbortSignal.timeout(120_000), redirect: 'error' });
+    if (!res.ok) throw Error(`DOWNLOAD_HTTP_${res.status}`);
+    if (!res.body) throw Error('DOWNLOAD_BODY_MISSING');
+    const reader = res.body.getReader(), chunks = [];
+    let size = 0;
+    try {
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        size += value.length;
+        if (size > manifest.artifactSize) throw Error('ARTIFACT_SIZE_MISMATCH');
+        chunks.push(value);
+      }
+    } finally { await reader.cancel().catch(() => {}); }
+    if (size !== manifest.artifactSize) throw Error('ARTIFACT_SIZE_MISMATCH');
+    await atomicWrite(dest, Buffer.concat(chunks, size));
     await this.verifyDownload(dest, manifest);
+    Object.assign(state, { downloadPath: dest, status: 'verified', downloadBytes: size });
     await this.saveState(state);
     return dest;
   }
 
-  async waitForIdle(state) {
-    state.status = 'waiting_for_idle';
-    await this.saveState(state);
-    for (let i = 0; i < 120; i++) {
-      if (!this.isJobActive()) return;
-      await new Promise((r) => setTimeout(r, 1000));
-    }
-    throw new Error('UPDATE_IDLE_TIMEOUT');
+  async runDoctor({ allowUnhealthy = false } = {}) {
+    const doctor = path.join(this.installRoot, 'extensions/ai-runner-v4/runtime/capability-doctor.mjs');
+    const c = this.context;
+    const result = await new Promise((resolve, reject) => {
+      const child = spawn(process.execPath, [doctor, '--check', '--json'], {
+        cwd: this.installRoot, windowsHide: true,
+        env: { ...process.env, LINSUMI_MCP_ROOT: c.installRoot, LINSUMI_V4_LIBRARY_DIR: c.dataRoot, LINSUMI_CODEX_WORKSPACE: c.workspace, LINSUMI_CODEX_HOME: c.codexHome, CODEX_HOME: c.codexHome },
+        stdio: ['ignore', 'pipe', 'pipe'],
+      });
+      let stdout = '';
+      child.stdout.on('data', bytes => { stdout += bytes; if (stdout.length > 1024 * 1024) child.kill(); });
+      child.stderr.resume();
+      const timer = setTimeout(() => child.kill(), 120_000);
+      child.on('error', e => { clearTimeout(timer); reject(e); });
+      child.on('close', code => { clearTimeout(timer); resolve({ code, stdout }); });
+    });
+    let report;
+    try { report = JSON.parse(result.stdout); } catch { throw Error('POST_UPDATE_DOCTOR_INVALID'); }
+    if (Object.entries(c).some(([key, value]) => path.resolve(report[key] || '.') !== value)) throw Error('POST_UPDATE_DOCTOR_CONTEXT_MISMATCH');
+    if (!allowUnhealthy && (result.code !== 0 || report.ok !== true || report.healthStatus !== 'healthy')) throw Error('POST_UPDATE_DOCTOR_FAILED');
+    return report;
   }
 
   async applyViaHelper(manifest, artifactPath, state) {
+    // Keep transaction code in memory so replacing helper files cannot break rollback.
     state.status = 'applying';
     state.targetVersion = manifest.version;
     state.targetReleaseId = manifest.releaseId;
     await this.saveState(state);
-    const helper = path.join(this.installRoot, 'extensions', 'hybrid', 'update-helper.mjs');
-    await fs.access(helper);
-    const code = await new Promise((resolve, reject) => {
-      const child = spawn(process.execPath, [helper, '--apply', artifactPath, this.installRoot], {
-        windowsHide: true,
-        stdio: 'ignore',
-      });
-      child.on('error', reject);
-      child.on('exit', resolve);
-    });
-    if (code !== 0) throw new Error(`APPLY_FAILED_${code}`);
-    if (manifest.updateType === 'skills') {
-      const provision = path.join(this.installRoot, 'extensions', 'ai-runner-v4', 'runtime', 'provision-all.mjs');
-      const provisionCode = await new Promise((resolve, reject) => {
-        const child = spawn(process.execPath, [provision, this.installRoot], {
-          cwd: this.installRoot,
-          windowsHide: true,
-          env: { ...process.env, LINSUMI_MCP_ROOT: this.installRoot, LINSUMI_ALLOW_RUNTIME_INSTALL: '1' },
-          stdio: 'ignore',
-        });
-        child.on('error', reject);
-        child.on('exit', resolve);
-      });
-      if (provisionCode !== 0) throw new Error('POST_SKILLS_PROVISION_FAILED');
+    const tx = await stageUpdate({ installRoot: this.installRoot, artifactPath, manifest, channel: this.channel });
+    const c = this.context;
+    const masters = await readJson(path.join(this.installRoot, 'extensions/ai-runner-v4/skill-packs/manifest.json'));
+    const external = [skillInstallManifestPath(c.dataRoot), path.join(c.dataRoot, 'skill-packs-lkg')];
+    const refreshRuntime = tx.entries.some(e => e.rel.startsWith('runtime/bundled/python-win64/') || e.rel === 'extensions/ai-runner-v4/runtime/python/requirements.txt');
+    if (refreshRuntime) external.push(path.join(c.dataRoot, 'python-venv'), path.join(this.installRoot, 'runtime/bundled/python-win64/embed'));
+    const ledger = await readJson(skillInstallManifestPath(c.dataRoot));
+    for (const root of [path.join(c.workspace, '.agents/skills'), path.join(c.codexHome, 'skills')]) {
+      for (const skill of masters?.skills || []) {
+        if (!/^[a-z][a-z-]*$/.test(skill.id)) throw Error('SKILL_ID_INVALID');
+        const dest = await noLinks(path.join(root, skill.id));
+        const marker = await fs.readFile(path.join(dest, '.linsumi-skill-owner'), 'utf8').catch(e => { if (e.code !== 'ENOENT') throw e; return null; });
+        const key = createHash('sha256').update(path.resolve(dest).toLowerCase()).digest('hex');
+        const owned = marker?.trim() === 'linsumi-v4-pack' || (!marker && ledger?.targets?.[key]?.owner === 'linsumi-v4-pack');
+        if (owned || !(await fs.lstat(dest).catch(() => null))) external.push(dest);
+      }
     }
+    await snapshotExternal(this.installRoot, [...new Set(external)]);
+    await activateUpdate(this.installRoot);
+    if (refreshRuntime) {
+      await fs.rm(await noLinks(path.join(c.dataRoot, 'python-venv/.linsumi-venv-ready')), { force: true });
+      const bootstrap = path.join(this.installRoot, 'extensions/ai-runner-v4/runtime/python/bootstrap-venv.mjs');
+      const code = await new Promise((resolve, reject) => {
+        const script = "const m=await import(process.argv[1]);await m.ensurePythonVenv({installRoot:process.argv[2],dataRoot:process.argv[3],allowInstall:true});";
+        const child = spawn(process.execPath, ['--input-type=module', '-e', script, pathToFileURL(bootstrap).href, this.installRoot, c.dataRoot], { cwd: this.installRoot, windowsHide: true, stdio: 'ignore', env: { ...process.env, LINSUMI_MCP_ROOT: this.installRoot, LINSUMI_V4_LIBRARY_DIR: c.dataRoot, LINSUMI_ALLOW_ONLINE_PIP: '0' } });
+        const timer = setTimeout(() => child.kill(), 300000);
+        child.on('error', e => { clearTimeout(timer); reject(e); });
+        child.on('close', code => { clearTimeout(timer); resolve(code); });
+      });
+      if (code !== 0) throw Error('OFFLINE_RUNTIME_PROVISION_FAILED');
+    }
+    if (masters) await provisionLinSuMiSkills({ ...c, maintenanceLockHeld: true });
     state.status = 'health_check';
     await this.saveState(state);
-    const doctor = path.join(this.installRoot, 'extensions', 'ai-runner-v4', 'runtime', 'capability-doctor.mjs');
-    const doctorCode = await new Promise((resolve, reject) => {
-      const child = spawn(process.execPath, [doctor, '--check'], {
-        cwd: this.installRoot,
-        windowsHide: true,
-        env: { ...process.env, LINSUMI_MCP_ROOT: this.installRoot },
-        stdio: 'ignore',
-      });
-      child.on('error', reject);
-      child.on('exit', resolve);
-    });
-    if (process.env.LINSUMI_SKIP_POST_UPDATE_DOCTOR !== '1' && doctorCode !== 0) {
-      throw new Error('POST_UPDATE_DOCTOR_FAILED');
-    }
-    state.status = 'completed';
-    state.lastSuccessAt = Math.floor(Date.now() / 1000);
-    state.lastErrorCode = null;
+    state.doctorSummary = await this.runDoctor();
+    await commitUpdate(this.installRoot);
+    Object.assign(state, { status: 'completed', lastSuccessAt: Math.floor(Date.now() / 1000), lastErrorCode: null });
     await this.saveState(state);
   }
 
-  async rollback(state, reason) {
-    state.status = 'rolling_back';
-    state.lastFailureAt = Math.floor(Date.now() / 1000);
-    state.lastErrorCode = reason;
-    await this.saveState(state);
-    const helper = path.join(this.installRoot, 'extensions', 'hybrid', 'update-helper.mjs');
-    const code = await new Promise((resolve, reject) => {
-      const child = spawn(process.execPath, [helper, '--rollback', this.installRoot], {
-        windowsHide: true,
-        stdio: 'ignore',
-      });
-      child.on('error', reject);
-      child.on('exit', resolve);
-    });
-    state.status = code === 0 ? 'rolled_back' : 'needs_attention';
-    await this.saveState(state);
-    return code === 0;
+  async rollback(state, reason, { maintenanceLockHeld = false } = {}) {
+    if (this.isJobActive()) throw Error('UPDATE_JOB_ACTIVE');
+    const unlock = maintenanceLockHeld ? null : await acquireMaintenanceLock(this.installRoot);
+    try {
+      Object.assign(state, { status: 'rolling_back', lastFailureAt: Math.floor(Date.now() / 1000), lastErrorCode: reason });
+      await this.saveState(state);
+      try {
+        await rollbackUpdate(this.installRoot);
+        state.status = 'rolled_back';
+      } catch (e) { state.status = 'needs_attention'; state.rollbackError = e.message; }
+      await this.saveState(state);
+      return state.status === 'rolled_back';
+    } finally { await unlock?.(); }
+  }
+
+  async recover() {
+    const unlock = await acquireMaintenanceLock(this.installRoot);
+    try {
+      const state = await this.loadState();
+      const journal = await transactionState(this.installRoot);
+      if (await recoverUpdate(this.installRoot)) {
+        Object.assign(state, { status: 'rolled_back', lastErrorCode: 'INTERRUPTED_UPDATE_RECOVERED', lastFailureAt: Math.floor(Date.now() / 1000) });
+        await this.saveState(state);
+      } else if (journal?.phase === 'committed' && state.targetReleaseId === journal.manifest.releaseId && ['applying', 'health_check'].includes(state.status)) {
+        Object.assign(state, { status: 'completed', lastErrorCode: null });
+        await this.saveState(state);
+      } else if (['checking', 'downloading', 'applying', 'health_check', 'rolling_back'].includes(state.status)) {
+        Object.assign(state, { status: 'idle', lastErrorCode: 'INTERRUPTED_BEFORE_ACTIVATION' });
+        await this.saveState(state);
+      }
+    } finally { await unlock(); }
   }
 
   async maybeApplyFromCheck(transport, checkResponse) {
-    if (!checkResponse?.updateAvailable || !checkResponse.manifest) return this.loadState();
-    let state = await this.loadState();
-    if (['downloading', 'applying', 'rolling_back'].includes(state.status)) return state;
-
-    const manifest = checkResponse.manifest;
-    const version = await readInstallVersion(this.installRoot);
-    if (compareSemver(version.version, manifest.version) >= 0) return state;
-
-    state.status = 'available';
-    state.manifest = manifest;
-    await this.saveState(state);
-
+    if (this.inFlight) return this.loadState();
+    this.inFlight = true;
+    let unlock;
     try {
+      await checkedRoot(this.installRoot);
+      if (this.isJobActive()) {
+        const state = await this.loadState();
+        if (checkResponse?.updateAvailable) { state.status = 'waiting_for_idle'; await this.saveState(state); }
+        return state;
+      }
+      await this.recover();
+      if (!checkResponse?.updateAvailable || !checkResponse.manifest) return this.loadState();
+      const manifest = checkResponse.manifest;
+      await verifyUpdateManifest(manifest, this.installRoot, this.channel);
+      const state = await this.loadState();
+      Object.assign(state, { status: 'available', manifest });
+      await this.saveState(state);
       const artifactPath = await this.downloadArtifact(manifest, state);
-      state = await this.loadState();
-      await this.waitForIdle(state);
-      state = await this.loadState();
+      unlock = await acquireMaintenanceLock(this.installRoot);
+      if (this.isJobActive()) { state.status = 'waiting_for_idle'; await this.saveState(state); return state; }
+      // Recheck approval after download, so pause/revoke/rollout changes take effect.
+      if (transport?.updateCheck) {
+        const { version, packVersion } = await import('./health-report.mjs').then(m => m.readInstallVersion(this.installRoot));
+        const fresh = await transport.updateCheck({ channel: this.channel, currentVersion: version, currentPackVersion: packVersion || '0.0.0' });
+        if (!fresh.updateAvailable || fresh.manifest?.releaseId !== manifest.releaseId || fresh.manifest?.signature !== manifest.signature) throw Error('RELEASE_NO_LONGER_APPROVED');
+      }
       await this.applyViaHelper(manifest, artifactPath, state);
+      return this.loadState();
     } catch (error) {
-      state = await this.loadState();
-      await this.rollback(state, error.message);
+      const state = await this.loadState();
+      const tx = await transactionState(this.installRoot);
+      if (unlock && tx && !['committed', 'rolled_back'].includes(tx.phase)) await this.rollback(state, error.message, { maintenanceLockHeld: true });
+      else { Object.assign(state, { status: error.message === 'MAINTENANCE_BUSY' ? 'waiting_for_idle' : 'needs_attention', lastErrorCode: error.message }); await this.saveState(state); }
       throw error;
-    }
-    return this.loadState();
+    } finally { await unlock?.(); this.inFlight = false; }
   }
 }

@@ -3,7 +3,7 @@
   "keys": [
     {
       "id": "linsumi-staging-test-ed25519",
-      "channels": ["staging", "stable"],
+      "channels": ["staging"],
       "publicJwk": {
         "kty": "OKP",
         "crv": "Ed25519",

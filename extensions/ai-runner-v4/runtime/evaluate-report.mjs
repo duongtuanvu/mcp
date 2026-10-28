@@ -13,10 +13,12 @@ export function evaluateDoctorReport(report, manifest) {
   }
   const requiredMissing = [];
   const requiredDegraded = [];
+  const requiredUnknown = [];
   for (const cap of report.capabilities) {
     if (!requiredIds.has(cap.id)) continue;
     if (cap.status === 'MISSING' || cap.status === 'UNSUPPORTED') requiredMissing.push(cap.id);
     if (cap.status === 'DEGRADED') requiredDegraded.push(cap.id);
+    if (!['READY', 'MISSING', 'UNSUPPORTED', 'DEGRADED'].includes(cap.status)) requiredUnknown.push(cap.id);
   }
   const skillsInvalid = (report.skills || []).filter((s) => !s.ok).map((s) => s.id);
   if (report.skillPack && !report.skillPack.manifestValid) {
@@ -25,13 +27,14 @@ export function evaluateDoctorReport(report, manifest) {
   for (const row of report.skillPack?.integrity || []) {
     if (row.status === 'MISSING' || row.status === 'CORRUPT') skillsInvalid.push(row.id);
   }
-  const ok = requiredMissing.length === 0 && skillsInvalid.length === 0;
-  return { ok, requiredMissing, requiredDegraded, skillsInvalid };
+  const healthStatus = requiredMissing.length || skillsInvalid.length ? 'failed' : requiredDegraded.length ? 'degraded' : requiredUnknown.length ? 'unknown' : 'healthy';
+  const ok = healthStatus === 'healthy';
+  return { ok, healthStatus, requiredMissing, requiredDegraded, requiredUnknown, skillsInvalid };
 }
 
-export function runLibrarySmokeSync(dataRoot) {
+export function runLibrarySmokeSync(dataRoot, installRoot = null) {
   const py = pythonExe(dataRoot);
-  const runnerRoot = resolveRunnerRoot();
+  const runnerRoot = installRoot ? path.join(installRoot, 'extensions/ai-runner-v4') : resolveRunnerRoot();
   const script = path.join(runnerRoot, 'runtime', 'python', 'smoke_runner.py');
   return spawnSync(py, [script], { encoding: 'utf8', windowsHide: true, cwd: runnerRoot });
 }

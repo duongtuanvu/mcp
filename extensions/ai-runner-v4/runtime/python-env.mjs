@@ -1,9 +1,9 @@
 import path from 'node:path';
-import { defaultLinSuMiDataRoot, pythonExe, pythonVenvDir } from './paths.mjs';
+import { resolveInstallationPaths, pythonExe, pythonVenvDir } from './paths.mjs';
 
 /** Codex/MCP-facing env fragment: isolated Python, no global PATH mutation. */
 export function buildLinSuMiPythonEnv({ installRoot, codexHome, baseEnv = process.env }) {
-  const dataRoot = defaultLinSuMiDataRoot(installRoot);
+  const { dataRoot } = resolveInstallationPaths({ installRoot, dataRoot: baseEnv.LINSUMI_V4_LIBRARY_DIR });
   const py = pythonExe(dataRoot);
   const scripts = path.join(pythonVenvDir(dataRoot), process.platform === 'win32' ? 'Scripts' : 'bin');
   const env = {

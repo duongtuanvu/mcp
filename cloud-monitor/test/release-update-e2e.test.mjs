@@ -15,6 +15,7 @@ import { CloudJobTransport } from '../../extensions/ai-runner-v4/client/cloud-tr
 import { UpdateAgent } from '../../extensions/ai-runner-v4/client/update-agent.mjs';
 import { sha } from '../src/monitor-security.mjs';
 import { deviceIdentity } from './live-fixture.mjs';
+import { installFixture } from '../../extensions/ai-runner-v4/tests/phase7-fixtures.mjs';
 
 const origin = 'https://monitor.linhsumi.io.vn';
 const adminKey = 'release-admin-secret-key-thirty-two-characters-min';
@@ -127,9 +128,9 @@ test('admin publish and signed device update check', async () => {
   assert.equal(tamper.status, 400);
 });
 
-test('local patch apply and rollback', async () => {
+test('local patch apply and rollback with an explicit unit-test Doctor fixture', async (t) => {
   const repoRoot = path.resolve(path.dirname(new URL(import.meta.url).pathname.replace(/^\/([A-Z]:)/, '$1')), '../..');
-  const tmpInstall = await fsp.mkdtemp(path.join(os.tmpdir(), 'linsumi-upd-'));
+  const tmpInstall = await installFixture();
   const stateDir = path.join(tmpInstall, 'state');
   await fsp.mkdir(path.join(tmpInstall, 'extensions', 'hybrid'), { recursive: true });
   await fsp.mkdir(path.join(tmpInstall, 'extensions', 'ai-runner-v4', 'runtime'), { recursive: true });
@@ -150,6 +151,7 @@ test('local patch apply and rollback', async () => {
   const sha256 = createHash('sha256').update(zipBuf).digest('hex');
 
   const server = http.createServer((_req, res) => { res.writeHead(200); res.end(zipBuf); });
+  t.after(() => new Promise(resolve => server.close(resolve)));
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const artifactUrl = `http://127.0.0.1:${server.address().port}/patch.zip`;
 
@@ -171,7 +173,6 @@ test('local patch apply and rollback', async () => {
     rollbackPolicy: { automatic: true },
   }, signingPem);
 
-  process.env.LINSUMI_SKIP_POST_UPDATE_DOCTOR = '1';
   const agent = new UpdateAgent({ installRoot: tmpInstall, stateDir, channel: 'staging' });
   await agent.maybeApplyFromCheck(null, { updateAvailable: true, manifest });
   let version = JSON.parse(await fsp.readFile(path.join(tmpInstall, 'runtime', 'linsumi-version.json'), 'utf8'));
@@ -181,5 +182,4 @@ test('local patch apply and rollback', async () => {
   await agent.rollback(state, 'SIMULATED_FAILURE');
   version = JSON.parse(await fsp.readFile(path.join(tmpInstall, 'runtime', 'linsumi-version.json'), 'utf8'));
   assert.equal(version.version, '4.0.0');
-  await new Promise((resolve) => server.close(resolve));
 });

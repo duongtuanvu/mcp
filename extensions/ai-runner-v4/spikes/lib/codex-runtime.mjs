@@ -8,7 +8,7 @@ import { resolveLinsumiRoot } from './paths.mjs';
 import { resolveAllowlist } from './tool-profiles.mjs';
 import { startMcpToolFilterProxy } from './mcp-tool-filter-proxy.mjs';
 import { provisionLinSuMiSkills } from '../../runtime/skill-installer.mjs';
-import { defaultLinSuMiDataRoot, resolveInstallRoot } from '../../runtime/paths.mjs';
+import { defaultLinSuMiDataRoot, resolveInstallRoot, resolveInstallationPaths } from '../../runtime/paths.mjs';
 import { buildLinSuMiPythonEnv } from '../../runtime/python-env.mjs';
 
 export const MCP_BEARER_ENV = 'LINSUMI_MCP_GATEWAY_BEARER';
@@ -46,9 +46,8 @@ export async function buildCodexClient(options = {}) {
     }
   }
   if (!gatewayToken) throw new Error('GATEWAY_TOKEN_UNAVAILABLE');
-  const codexHome = options.codexHome ?? DEFAULT_CODEX_HOME;
-  const workspace = options.workspace ?? DEFAULT_WORKSPACE;
   const installRoot = options.installRoot ?? resolveLinsumiRoot();
+  const { codexHome, workspace } = resolveInstallationPaths({ ...options, installRoot });
   await ensurePocLayout({ codexHome, workspace });
   if (options.provisionSkills !== false) {
     await provisionLinSuMiSkills({

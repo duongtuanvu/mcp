@@ -10,6 +10,10 @@ import { parseApprovalJson, ApiBudgetTracker, loadPricingConfig } from './api-bu
 import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gateway-resolver.mjs';
 import { isTerminal } from './state-machine.mjs';
 import { defaultThreadOptions } from './codex-provider.mjs';
+import { acquireMaintenanceLock } from './safe-files.mjs';
+import { recoverUpdate } from './update-transaction.mjs';
+import { provisionLinSuMiSkills } from '../runtime/skill-installer.mjs';
+import { resolveInstallationPaths } from '../runtime/paths.mjs';
 
 export class LocalJobRunner {
   constructor(options = {}) {
@@ -18,6 +22,7 @@ export class LocalJobRunner {
     this.useMock = options.useMock || process.env.LINSUMI_RUNNER_MOCK_CODEX === '1';
     this.mockProvider = options.mockProvider || new MockCodexProvider();
     this.activeControllers = new Map();
+    this.installRoot = options.installRoot || process.env.LINSUMI_MCP_ROOT || (this.useMock ? null : resolveInstallationPaths().installRoot);
   }
 
   async init() {
@@ -68,8 +73,14 @@ export class LocalJobRunner {
     }
 
     const executionToken = randomUUID();
-    const locked = await this.store.tryAcquireRunLock(jobId, executionToken);
-    if (!locked) throw new Error('JOB_ALREADY_RUNNING');
+    let releaseMaintenance;
+    if (this.installRoot) releaseMaintenance = await acquireMaintenanceLock(this.installRoot);
+    try {
+      if (this.installRoot) await recoverUpdate(this.installRoot);
+      if (!this.useMock) await provisionLinSuMiSkills({ ...resolveInstallationPaths({ installRoot: this.installRoot, workspace: job.workspace }), maintenanceLockHeld: Boolean(releaseMaintenance) });
+      const locked = await this.store.tryAcquireRunLock(jobId, executionToken);
+      if (!locked) throw new Error('JOB_ALREADY_RUNNING');
+    } catch (e) { await releaseMaintenance?.(); throw e; }
 
     const controller = new AbortController();
     this.activeControllers.set(jobId, controller);
@@ -218,6 +229,7 @@ export class LocalJobRunner {
     } finally {
       this.activeControllers.delete(jobId);
       await this.store.releaseRunLock(jobId, executionToken);
+      await releaseMaintenance?.();
     }
   }
 

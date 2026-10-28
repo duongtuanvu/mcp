@@ -3,18 +3,23 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { listInstalledSkillPaths } from './skill-installer.mjs';
 import { pythonExe, defaultLinSuMiDataRoot } from './paths.mjs';
+import { readJson } from '../lib/safe-files.mjs';
 
 function commandOk(cmd, args) {
   const r = spawnSync(cmd, args, { encoding: 'utf8', windowsHide: true });
   return r.status === 0 ? { ok: true, out: (r.stdout || '').trim() } : { ok: false, error: r.stderr || r.stdout };
 }
 
-export async function checkPythonImport(pythonPath, moduleName) {
-  const r = spawnSync(pythonPath, ['-c', `import ${moduleName}; print(${moduleName}.__name__)`], {
+export async function checkPythonImport(pythonPath, moduleName, expectedVersion = null) {
+  const distributions = { docx: 'python-docx', pptx: 'python-pptx', fitz: 'pymupdf', PIL: 'Pillow' };
+  const distribution = distributions[moduleName] || moduleName;
+  const r = spawnSync(pythonPath, ['-c', `import ${moduleName}; import importlib.metadata; print(importlib.metadata.version(${JSON.stringify(distribution)}))`], {
     encoding: 'utf8',
     windowsHide: true,
   });
-  return r.status === 0 ? { status: 'READY', detail: r.stdout.trim() } : { status: 'MISSING', detail: r.stderr?.trim() || 'import failed' };
+  if (r.status !== 0) return { status: 'MISSING', detail: r.stderr?.trim() || 'import failed' };
+  const actual = r.stdout.trim();
+  return expectedVersion && actual !== expectedVersion ? { status: 'DEGRADED', detail: `expected ${expectedVersion}, installed ${actual}` } : { status: 'READY', detail: actual };
 }
 
 const REQUIRED_IMPORTS = [
@@ -39,7 +44,7 @@ export async function runDependencyChecks(ctx) {
     workspace,
     codexHome,
     dataRoot,
-    gatewayPort,
+    gatewayPort: configuredPort,
     librarySmoke,
     provisionedSkills = 0,
     expectedSkills = 10,
@@ -48,6 +53,8 @@ export async function runDependencyChecks(ctx) {
   const data = dataRoot || defaultLinSuMiDataRoot(installRoot);
   const py = pythonExe(data);
   const pyExists = await fs.stat(py).then(() => true).catch(() => false);
+  const portConfig = installRoot ? await readJson(path.join(installRoot, 'mcp-gateway/gateway-port.json')) : null;
+  const gatewayPort = configuredPort || portConfig?.port;
 
   let bundledOk = false;
   if (installRoot) {
@@ -74,7 +81,8 @@ export async function runDependencyChecks(ctx) {
 
   if (pyExists) {
     for (const [id, mod] of REQUIRED_IMPORTS) {
-      const r = await checkPythonImport(py, mod);
+      const expectedVersion = ctx.libraryManifest?.capabilities?.find(c => c.id === id)?.version;
+      const r = await checkPythonImport(py, mod, expectedVersion);
       checks.push({ id, ...r });
     }
     const cv2 = await checkPythonImport(py, 'cv2');
@@ -137,7 +145,27 @@ export async function runDependencyChecks(ctx) {
     checks.push({ id: 'mcp.gateway', status: 'NOT_TESTED', detail: 'no gateway port' });
   }
 
-  checks.push({ id: 'mcp.file_terminal', status: 'NOT_TESTED', detail: 'use runtime:smoke MCP section' });
+  let toolStatus = { status: 'NOT_TESTED', detail: 'installation gateway not configured' };
+  if (gatewayPort && installRoot) {
+    let sessionId;
+    let token;
+    const url = `http://127.0.0.1:${gatewayPort}/mcp`;
+    try {
+      token = ctx.gatewayToken || (await fs.readFile(path.join(installRoot, 'mcp-gateway/secrets/gateway-token'), 'utf8')).trim();
+      const headers = { authorization: `Bearer ${token}`, 'content-type': 'application/json', accept: 'application/json, text/event-stream' };
+      const rpc = (method, params, id) => fetch(url, { method: 'POST', headers: { ...headers, ...(sessionId ? { 'mcp-session-id': sessionId } : {}) }, body: JSON.stringify({ jsonrpc: '2.0', id, method, params }), signal: AbortSignal.timeout(5000) });
+      const init = await rpc('initialize', { protocolVersion: '2025-03-26', clientInfo: { name: 'linsumi-doctor', version: '4.0.0' }, capabilities: {} }, 1);
+      sessionId = init.headers.get('mcp-session-id');
+      if (!init.ok || !sessionId) throw Error('gateway authentication failed');
+      await rpc('notifications/initialized', {}, null);
+      const res = await rpc('tools/list', {}, 2);
+      const body = await res.json();
+      const names = (body.result?.tools || []).map(t => t.name);
+      toolStatus = res.ok && names.includes('terminal_preview') && names.some(n => /^(file_|read_file)/.test(n)) ? { status: 'READY', detail: 'authenticated installation MCP tool discovery verified' } : { status: 'MISSING', detail: 'required file/terminal tools missing' };
+    } catch (e) { toolStatus = { status: 'MISSING', detail: e.message }; }
+    finally { if (sessionId) await fetch(url, { method: 'DELETE', headers: { authorization: `Bearer ${token}`, 'mcp-session-id': sessionId }, signal: AbortSignal.timeout(3000) }).catch(() => {}); }
+  }
+  checks.push({ id: 'mcp.file_terminal', ...toolStatus });
   checks.push({ id: 'mcp.desktop_browser', status: 'NOT_TESTED', detail: 'requires signed-in GUI session' });
   checks.push({ id: 'mcp.postgres', status: 'NOT_TESTED', detail: 'requires databases.json configuration' });
   checks.push({ id: 'office.excel_com', status: 'UNSUPPORTED', detail: 'optional; probe via desktop-mcp when Excel installed' });
