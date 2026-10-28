@@ -274,11 +274,6 @@
   $('#new-chat').addEventListener('click',createConversation);
   renderConversation();
 
-  $('#file-attachment').addEventListener('change', event => {
-    const file = event.target.files?.[0];
-    if (file) announce(`Đã chọn ${file.name}. Tải tệp cần tích hợp API.`);
-    event.target.value = '';
-  });
   $$('[data-theme]').forEach(button => button.addEventListener('click', () => {
     document.body.dataset.theme = button.dataset.theme;
     $$('[data-theme]').forEach(item => {
