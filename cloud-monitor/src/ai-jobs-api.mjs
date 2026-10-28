@@ -5,11 +5,26 @@ import { verifyClaimProof } from './device-api.mjs';
 
 const TERMINAL = new Set(['completed', 'failed', 'cancelled', 'needs_review']);
 const ACTIVE = new Set(['queued', 'claimed', 'running', 'waiting_approval', 'verifying']);
+const PRESENCE_TTL_SECONDS = 75;
+const QUEUED_TTL_SECONDS = 75;
+const MAX_COMPLETION_BYTES = 1024 * 1024;
+async function touchPresence(env, deviceId, t) {
+  await env.DB.prepare('INSERT INTO ai_agent_presence(device_id,last_seen_at) VALUES(?,?) '
+    + 'ON CONFLICT(device_id) DO UPDATE SET last_seen_at=excluded.last_seen_at '
+    + 'WHERE ai_agent_presence.last_seen_at<excluded.last_seen_at-10').bind(deviceId,t).run();
+}
+async function expireUnclaimed(env, deviceId, t) {
+  await env.DB.prepare("UPDATE ai_jobs SET status='failed',error_code='pc_offline',finished_at=? "
+    + "WHERE device_id=? AND status='queued' AND created_at<?")
+    .bind(t,deviceId,t-QUEUED_TTL_SECONDS).run();
+}
+
 
 async function readAiBody(readBody, request) {
-  if (Number(request.headers.get('content-length') || 0) > 65536) throw Error('too_large');
+  const max = /\/complete$/.test(new URL(request.url).pathname) ? MAX_COMPLETION_BYTES : 65536;
+  if (Number(request.headers.get('content-length') || 0) > max) throw Error('too_large');
   const text = await request.text();
-  if (text.length > 65536) throw Error('too_large');
+  if (new TextEncoder().encode(text).length > max) throw Error('too_large');
   return JSON.parse(text);
 }
 
@@ -66,17 +81,43 @@ export async function routeAiJobsRequest(ctx) {
       const existing = await env.DB.prepare(
         'SELECT id,status,created_at FROM ai_jobs WHERE owner_user_id=? AND idempotency_key=?',
       ).bind(user.id, idempotencyKey).first();
-      if (existing) return json({ jobId: existing.id, status: existing.status, idempotent: true }, 200);
+      if (existing) {
+        const link=await env.DB.prepare('SELECT conversation_id FROM ai_conversation_jobs WHERE job_id=?').bind(existing.id).first();
+        return json({ jobId:existing.id, conversationId:link?.conversation_id||null, status:existing.status, idempotent:true },200);
+      }
     }
 
-    const jobId = crypto.randomUUID();
-    await env.DB.prepare(
-      'INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,tool_profile,idempotency_key,created_at) VALUES(?,?,?,?,?,?,?,?,?)',
-    ).bind(jobId, user.id, device.id, device.provision_device_id, 'queued', prompt,
-      typeof body.toolProfile === 'string' ? body.toolProfile.slice(0, 64) : 'file',
-      idempotencyKey, t).run();
-    await appendEvent(env, jobId, 'job.created', { status: 'queued' }, t);
-    return json({ jobId, status: 'queued' }, 201);
+    // No offline queue: a signed Agent must have checked in recently.
+    // The short-lived queued delivery is bounded until WebSocket ACK is implemented.
+    const presence=await env.DB.prepare('SELECT last_seen_at FROM ai_agent_presence WHERE device_id=?').bind(device.id).first();
+    if(!presence||t-presence.last_seen_at>PRESENCE_TTL_SECONDS)return json({error:'pc_offline'},409);
+    await expireUnclaimed(env,device.id,t);
+    const requested=body.conversationId||null;
+    if(requested!==null&&!UUID.test(requested))return json({error:'invalid_conversation'},400);
+    let conversation=null;
+    if(requested){
+      conversation=await env.DB.prepare('SELECT id,device_id,thread_id FROM ai_conversations WHERE id=? AND owner_user_id=? AND deleted_at IS NULL')
+        .bind(requested,user.id).first();
+      if(!conversation||conversation.device_id!==device.id)return json({error:'conversation_not_found'},404);
+      const latest=await env.DB.prepare(
+        'SELECT j.status FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id '
+        + 'WHERE cj.conversation_id=? ORDER BY cj.created_at DESC,j.rowid DESC LIMIT 1'
+      ).bind(requested).first();
+      if(latest&&latest.status!=='completed')return json({error:'conversation_busy_or_needs_review'},409);
+    }
+    const jobId=crypto.randomUUID(),conversationId=conversation?.id||crypto.randomUUID();
+    await env.DB.batch([
+      ...(!conversation?[env.DB.prepare('INSERT INTO ai_conversations(id,owner_user_id,device_id,title,created_at,updated_at) VALUES(?,?,?,?,?,?)')
+        .bind(conversationId,user.id,device.id,prompt.slice(0,72),t,t)]:[]),
+      env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,tool_profile,idempotency_key,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
+        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt,
+          typeof body.toolProfile==='string'?body.toolProfile.slice(0,64):'file',idempotencyKey,t),
+      env.DB.prepare('INSERT INTO ai_conversation_jobs(job_id,conversation_id,continuation_thread_id,created_at) VALUES(?,?,?,?)')
+        .bind(jobId,conversationId,conversation?.thread_id||null,t),
+      env.DB.prepare('UPDATE ai_conversations SET updated_at=? WHERE id=? AND owner_user_id=?').bind(t,conversationId,user.id),
+    ]);
+    await appendEvent(env,jobId,'job.created',{status:'queued'},t);
+    return json({jobId,conversationId,status:'queued'},201);
   }
 
   if (path === '/api/ai/jobs' && method === 'GET') {
@@ -104,7 +145,7 @@ export async function routeAiJobsRequest(ctx) {
     const user = await getSession(env, request);
     if (!user) return json({ error: 'unauthorized' }, 401);
     const job = await env.DB.prepare(
-      'SELECT id,device_id,status,prompt,thread_id,result_preview,error_code,usage_json,estimated_cost,event_sequence,created_at,started_at,finished_at,cancel_requested_at FROM ai_jobs WHERE id=? AND owner_user_id=?',
+      'SELECT j.id,j.device_id,j.status,j.prompt,j.thread_id,j.result_preview,j.error_code,j.usage_json,j.estimated_cost,j.event_sequence,j.created_at,j.started_at,j.finished_at,j.cancel_requested_at,cj.conversation_id FROM ai_jobs j LEFT JOIN ai_conversation_jobs cj ON cj.job_id=j.id WHERE j.id=? AND j.owner_user_id=?',
     ).bind(jobMatch[1], user.id).first();
     if (!job) return json({ error: 'not_found' }, 404);
     return json({
@@ -225,6 +266,7 @@ export async function routeAiJobsRequest(ctx) {
     await env.DB.prepare(
       'INSERT INTO ai_agent_sessions(id,device_id,provision_device_id,owner_user_id,token_hash,expires_at,created_at) VALUES(?,?,?,?,?,?,?)',
     ).bind(sessionId, verified.device.id, verified.device.provision_device_id, verified.device.owner_user_id, tokenHash, t + SESSION_SECONDS, t).run();
+    await touchPresence(env,verified.device.id,t);
     return json({ sessionId, sessionToken: token, expiresAt: t + SESSION_SECONDS }, 201);
   }
 
@@ -235,6 +277,8 @@ export async function routeAiJobsRequest(ctx) {
     if (!verified) return json({ error: 'device_auth_failed' }, 403);
     const session = await verifySessionToken(env, body, t);
     if (!session || session.device_id !== verified.device.id) return json({ error: 'invalid_session' }, 403);
+    await touchPresence(env,verified.device.id,t);
+    await expireUnclaimed(env,verified.device.id,t);
 
     // A lost executor may have completed side effects. Never silently replay it.
     await env.DB.prepare(
@@ -245,7 +289,7 @@ export async function routeAiJobsRequest(ctx) {
       'SELECT id,prompt,tool_profile,status,cancel_requested_at,lease_generation,resume_requested FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND (cancel_requested_at IS NULL) ORDER BY created_at ASC LIMIT 1',
     ).bind(verified.device.id, verified.device.provision_device_id).first();
     if (!job) return json({ job: null });
-
+    const link=await env.DB.prepare('SELECT conversation_id,continuation_thread_id FROM ai_conversation_jobs WHERE job_id=?').bind(job.id).first();
     const gen = (job.lease_generation || 0) + 1;
     const claimed = await env.DB.prepare(
       'UPDATE ai_jobs SET status=\'claimed\', lease_generation=?, leased_provision_device_id=?, lease_expires_at=?, last_heartbeat_at=?, started_at=COALESCE(started_at,?) WHERE id=? AND status=\'queued\' AND device_id=? AND provision_device_id=?',
@@ -260,6 +304,8 @@ export async function routeAiJobsRequest(ctx) {
         leaseGeneration: gen,
         cancelRequested: Boolean(job.cancel_requested_at),
         resumeRequested: Boolean(job.resume_requested),
+        conversationId:link?.conversation_id||null,
+        continuationThreadId:link?.continuation_thread_id||null,
       },
     });
   }
@@ -352,10 +398,19 @@ export async function routeAiJobsRequest(ctx) {
   const complete = await agentJobRoute('complete', async (job, body) => {
     if (job.cancel_requested_at || !['claimed', 'running'].includes(job.status)) return json({ error: 'job_not_active' }, 409);
     const preview = typeof body.resultPreview === 'string' ? body.resultPreview.slice(0, 2000) : '';
+    const fullText=typeof body.resultText==='string'?body.resultText:preview;
     const result = await env.DB.prepare(
       'UPDATE ai_jobs SET status=\'completed\', result_preview=?, thread_id=COALESCE(?,thread_id), usage_json=?, estimated_cost=?, finished_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND cancel_requested_at IS NULL AND status IN (\'claimed\',\'running\')',
     ).bind(preview, body.threadId || null, body.usage ? JSON.stringify(body.usage) : null, body.estimatedCost ?? null, t, t + 600, job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
     if (!changed(result)) return json({ error: 'lease_mismatch' }, 409);
+    const link=await env.DB.prepare('SELECT conversation_id FROM ai_conversation_jobs WHERE job_id=?').bind(job.id).first();
+    if(link){
+      await env.DB.batch([
+        env.DB.prepare('INSERT INTO ai_chat_results(job_id,result_text) VALUES(?,?) ON CONFLICT(job_id) DO UPDATE SET result_text=excluded.result_text').bind(job.id,fullText),
+        env.DB.prepare('UPDATE ai_conversations SET thread_id=COALESCE(?,thread_id),updated_at=? WHERE id=?')
+          .bind(body.threadId||null,t,link.conversation_id),
+      ]);
+    }
     await appendEvent(env, job.id, 'job.completed', { preview: preview.slice(0, 500) }, t);
     return json({ ok: true });
   });
