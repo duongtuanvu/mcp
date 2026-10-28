@@ -4,6 +4,7 @@ import {createScreenView,renderConnections} from './screen-view.mjs';
 const el = id => document.getElementById(id);
 let devices = [], createdCredentials = null, freshRecoveryCode = null;
 let aiActiveJobId = null, aiPollTimer = null, aiEventAfter = 0, aiEvents = new Map(), aiApprovalId = null;
+let activeConversationId = null, conversations = [], chatHistoryInitialized = false, chatReadGeneration = 0;
 let liveSnapshot=null, refreshTimer=null, refreshing=null, monitorVisible=false, refreshGeneration=0, activityRequest=0;
 let noticeTimer=null,monitorConnections=[];
 const clientLabels={chatgpt:'ChatGPT',claude:'Claude',codex:'Codex',cursor:'Cursor',other:'Ứng dụng khác',unknown:'Chưa xác định'};
@@ -63,7 +64,7 @@ async function api(path,{method='GET',data}={}) {
     cache:'no-store',signal:AbortSignal.timeout(8000)
   });
   const json=await res.json().catch(()=>({}));
-  if(!res.ok) { const messages={username_exists:'Tên tài khoản này đã được sử dụng. Hãy chọn tên khác.',invalid_new_credentials:'Tên mới gồm 5–40 ký tự a–z, số, dấu gạch; bắt đầu bằng chữ và khác tên ban đầu. Mật khẩu cần 18–128 ký tự.',password_recovery_required:'Tài khoản cần đặt lại mật khẩu bằng mã dự phòng để tiếp tục sử dụng.',invalid_credentials:'Tài khoản hoặc mật khẩu không đúng.',too_many_attempts:'Thử quá nhiều lần. Vui lòng chờ rồi thử lại.'};const e=new Error(messages[json.error]||json.error||'Lỗi kết nối');e.status=res.status;throw e; }
+  if(!res.ok) { const messages={pc_offline:'PC đang offline hoặc chưa có kết nối Agent. Không lưu prompt chờ.',conversation_busy_or_needs_review:'Hội thoại đang chạy hoặc cần kiểm tra trước khi tiếp tục.',conversation_not_found:'Không tìm thấy hội thoại của PC này.',username_exists:'Tên tài khoản này đã được sử dụng. Hãy chọn tên khác.',invalid_new_credentials:'Tên mới gồm 5–40 ký tự a–z, số, dấu gạch; bắt đầu bằng chữ và khác tên ban đầu. Mật khẩu cần 18–128 ký tự.',password_recovery_required:'Tài khoản cần đặt lại mật khẩu bằng mã dự phòng để tiếp tục sử dụng.',invalid_credentials:'Tài khoản hoặc mật khẩu không đúng.',too_many_attempts:'Thử quá nhiều lần. Vui lòng chờ rồi thử lại.'};const e=new Error(messages[json.error]||json.error||'Lỗi kết nối');e.status=res.status;throw e; }
   return json;
 }
 async function task(fn) {
@@ -197,6 +198,7 @@ async function initialize() {
     await loadDevices();const c=await api('/api/connections');renderConnections({items:c.connections||[],target:el('connections'),api,notice});monitorConnections=c.connections||[];updateGuideConfiguration();show('dashboard');
     const saved=sessionStorage.getItem('linsumi-ai-active-job');if(/^[0-9a-f-]{36}$/i.test(saved||''))startAiPoll(saved);
     startRefresh();screen.start(devices);
+    void loadChatHistory().catch(()=>{});
   }catch(e){
     if(e.status===401){show('auth');return;}
     el('connection').textContent='Chưa kết nối';
@@ -291,7 +293,9 @@ el('password-form').addEventListener('submit',e=>{
 });
 el('logout').addEventListener('click',()=>task(async()=>{
   await screen.stop();await api('/api/logout',{method:'POST',data:{}});
-  sessionStorage.removeItem('linsumi-ai-active-job');aiActiveJobId=null;clearInterval(aiPollTimer);aiPollTimer=null;aiEvents.clear();
+  sessionStorage.removeItem('linsumi-ai-active-job');sessionStorage.removeItem('linsumi-ai-active-conversation');
+  aiActiveJobId=null;clearInterval(aiPollTimer);aiPollTimer=null;aiEvents.clear();
+  activeConversationId=null;chatHistoryInitialized=false;conversations=[];chatReadGeneration++;renderConversationList();renderAiMessages([]);
   clearMonitor();show('auth');notice('Đã đăng xuất.');
 }));
 el('refresh').addEventListener('click',()=>task(async()=>{
@@ -321,6 +325,97 @@ async function bootstrap(){
 }
 void bootstrap();
 
+
+function renderConversationList(){
+  const host=el('ai-history');if(!host)return;host.replaceChildren();
+  if(!conversations.length){host.append(node('p','Chưa có cuộc trò chuyện nào.','minor'));return;}
+  for(const c of conversations){
+    const button=node('button','','ai-history-item'+(c.id===activeConversationId?' selected':''));
+    button.type='button';button.setAttribute('aria-current',c.id===activeConversationId?'true':'false');
+    button.append(node('strong',c.title||'Cuộc trò chuyện'),node('span',(c.turn_count||0)+' lượt · '+timeLabel(c.updated_at),'minor'));
+    button.addEventListener('click',()=>task(()=>openConversation(c.id)));
+    host.append(button);
+  }
+}
+function renderAiMessages(turns){
+  const host=el('ai-messages');if(!host)return;host.replaceChildren();
+  if(!turns.length){host.append(node('p','Chọn hội thoại cũ hoặc gửi prompt đầu tiên.','minor'));return;}
+  for(const turn of turns){
+    const user=node('article','','ai-message from-user');
+    user.append(node('span','Bạn','ai-message-role'),node('p',turn.prompt||''));host.append(user);
+    if(turn.response!==null&&turn.response!==undefined){
+      const bot=node('article','','ai-message from-ai');
+      bot.append(node('span','LinSuMi AI','ai-message-role'),node('p',turn.response));host.append(bot);
+    }else if(turn.status!=='completed'){
+      host.append(node('p',turn.status==='failed'?'Không hoàn thành: '+(turn.error_code||'Có lỗi'):turn.status==='needs_review'?'Cần kiểm tra trước khi tiếp tục.':'Đang xử lý…','minor ai-message-state'));
+    }
+  }
+  host.scrollTop=host.scrollHeight;
+}
+async function readConversation(id){
+  const generation=++chatReadGeneration;
+  const detail=await api('/api/ai/conversations/'+id);
+  if(generation!==chatReadGeneration||activeConversationId!==id)return null;
+  renderAiMessages(detail.turns||[]);
+  return detail;
+}
+async function openConversation(id){
+  if(!id)return;
+  const isSwitch=activeConversationId!==id;
+  if(isSwitch){
+    clearInterval(aiPollTimer);aiPollTimer=null;aiActiveJobId=null;
+    aiEvents.clear();aiEventAfter=0;el('ai-timeline').replaceChildren();
+    el('ai-job-status').textContent='';el('ai-result').textContent='';
+  }
+  activeConversationId=id;
+  sessionStorage.setItem('linsumi-ai-active-conversation',id);
+  const detail=await readConversation(id);
+  if(!detail)return;
+  el('ai-current-title').textContent=detail.conversation.title;
+  el('ai-rename-chat').hidden=false;el('ai-delete-chat').hidden=false;
+  if(devices.some(d=>d.id===detail.conversation.device_id))el('ai-device').value=detail.conversation.device_id;
+  renderConversationList();
+  const last=detail.turns?.at(-1);
+  if(last&&['queued','claimed','running','verifying'].includes(last.status)&&!aiPollTimer)startAiPoll(last.job_id);
+}
+async function loadChatHistory(){
+  const response=await api('/api/ai/conversations');
+  conversations=response.conversations||[];
+  renderConversationList();
+  if(!chatHistoryInitialized){
+    chatHistoryInitialized=true;
+    const saved=sessionStorage.getItem('linsumi-ai-active-conversation');
+    if(saved&&conversations.some(c=>c.id===saved))await openConversation(saved);
+  }
+}
+function newChat(){
+  chatHistoryInitialized=true;
+  chatReadGeneration++;
+  activeConversationId=null;
+  sessionStorage.removeItem('linsumi-ai-active-conversation');
+  clearInterval(aiPollTimer);aiPollTimer=null;aiActiveJobId=null;
+  el('ai-current-title').textContent='Cuộc trò chuyện mới';
+  el('ai-rename-chat').hidden=true;el('ai-delete-chat').hidden=true;
+  el('ai-job-status').textContent='';el('ai-result').textContent='';el('ai-timeline').replaceChildren();
+  renderAiMessages([]);renderConversationList();
+}
+el('ai-new-chat')?.addEventListener('click',newChat);
+el('ai-rename-chat')?.addEventListener('click',()=>task(async()=>{
+  if(!activeConversationId)return;
+  const current=conversations.find(c=>c.id===activeConversationId);
+  const title=window.prompt('Tên cuộc trò chuyện:',current?.title||'');
+  if(title===null||!title.trim())return;
+  await api('/api/ai/conversations/'+activeConversationId+'/rename',{method:'POST',data:{title:title.trim()}});
+  await loadChatHistory();await readConversation(activeConversationId);
+  el('ai-current-title').textContent=conversations.find(c=>c.id===activeConversationId)?.title||title.trim();
+}));
+el('ai-delete-chat')?.addEventListener('click',()=>task(async()=>{
+  if(!activeConversationId)return;
+  if(!window.confirm('Xóa cuộc trò chuyện khỏi lịch sử? File và công việc trên PC không bị xóa.'))return;
+  await api('/api/ai/conversations/'+activeConversationId+'/delete',{method:'POST',data:{}});
+  newChat();await loadChatHistory();
+}));
+
 function renderAiTimeline(events){
   const box=el('ai-timeline'); if(!box) return;
   box.replaceChildren();
@@ -341,6 +436,10 @@ async function pollAiJob(){
       api('/api/ai/jobs/'+aiActiveJobId+'/events?after='+aiEventAfter),
     ]);
     const job=jobRes.job;
+    if(job.conversation_id&&!activeConversationId){
+      activeConversationId=job.conversation_id;
+      sessionStorage.setItem('linsumi-ai-active-conversation',activeConversationId);
+    }
     const events=eventsRes.events;
     el('ai-job-status').textContent='Trạng thái: '+job.status;
     if(events?.length){
@@ -359,7 +458,14 @@ async function pollAiJob(){
       const current=approvals.find(a=>!a.used_at&&a.expires_at>=Date.now()/1000&&['pending','approved'].includes(a.status));
       if(current){aiApprovalId=current.id;el('ai-resume-request').hidden=true;el('ai-approve').hidden=current.status!=='pending';el('ai-resume').hidden=current.status!=='approved';}
     }
-    if(terminal){clearInterval(aiPollTimer);aiPollTimer=null;}
+    if(terminal){
+      clearInterval(aiPollTimer);aiPollTimer=null;
+      if(activeConversationId){
+        await readConversation(activeConversationId).catch(()=>{});
+        await loadChatHistory().catch(()=>{});
+        if(job.status==='completed')el('ai-result').textContent='';
+      }
+    }
   }catch(e){el('ai-job-status').textContent='Lỗi đồng bộ: '+e.message;}
 }
 function startAiPoll(jobId){
@@ -376,8 +482,17 @@ el('ai-prompt-form')?.addEventListener('submit',e=>{
     const deviceId=el('ai-device').value;
     const prompt=el('ai-prompt').value.trim();
     if(!deviceId) throw Error('Chọn PC trước khi gửi.');
-    const out=await api('/api/ai/jobs',{method:'POST',data:{deviceId,prompt,idempotencyKey:crypto.randomUUID()}});
+    if(!prompt)throw Error('Hãy nhập yêu cầu.');
+    if(activeConversationId){
+      const current=conversations.find(c=>c.id===activeConversationId);
+      if(current&&current.device_id!==deviceId)throw Error('Hội thoại đã gắn với PC khác. Chọn Chat mới để đổi PC.');
+    }
+    const out=await api('/api/ai/jobs',{method:'POST',data:{deviceId,prompt,conversationId:activeConversationId||undefined,idempotencyKey:crypto.randomUUID()}});
+    if(out.conversationId)activeConversationId=out.conversationId;
+    if(activeConversationId)sessionStorage.setItem('linsumi-ai-active-conversation',activeConversationId);
     el('ai-prompt').value='';
+    await loadChatHistory();
+    if(activeConversationId)await readConversation(activeConversationId);
     el('ai-result').textContent='';
     el('ai-timeline').replaceChildren();
     startAiPoll(out.jobId);
