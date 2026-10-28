@@ -15,8 +15,9 @@ async function touchPresence(env, deviceId, t) {
 }
 async function expireUnclaimed(env, deviceId, t) {
   await env.DB.prepare("UPDATE ai_jobs SET status='failed',error_code='pc_offline',finished_at=? "
-    + "WHERE device_id=? AND status='queued' AND resume_requested=0 AND created_at<?")
-    .bind(t,deviceId,t-QUEUED_TTL_SECONDS).run();
+    + "WHERE device_id=? AND status='queued' AND "
+    + "((resume_requested=0 AND created_at<?) OR (resume_requested=1 AND last_heartbeat_at<?))")
+    .bind(t,deviceId,t-QUEUED_TTL_SECONDS,t-QUEUED_TTL_SECONDS).run();
 }
 
 
@@ -145,9 +146,16 @@ export async function routeAiJobsRequest(ctx) {
     const user = await getSession(env, request);
     if (!user) return json({ error: 'unauthorized' }, 401);
     const job = await env.DB.prepare(
-      'SELECT j.id,j.device_id,j.status,j.prompt,j.thread_id,j.result_preview,j.error_code,j.usage_json,j.estimated_cost,j.event_sequence,j.created_at,j.started_at,j.finished_at,j.cancel_requested_at,cj.conversation_id FROM ai_jobs j LEFT JOIN ai_conversation_jobs cj ON cj.job_id=j.id WHERE j.id=? AND j.owner_user_id=?',
+      'SELECT j.id,j.device_id,j.status,j.prompt,j.thread_id,j.result_preview,j.error_code,j.usage_json,j.estimated_cost,j.event_sequence,j.created_at,j.started_at,j.finished_at,j.cancel_requested_at,j.resume_requested,j.last_heartbeat_at,cj.conversation_id FROM ai_jobs j LEFT JOIN ai_conversation_jobs cj ON cj.job_id=j.id WHERE j.id=? AND j.owner_user_id=?',
     ).bind(jobMatch[1], user.id).first();
     if (!job) return json({ error: 'not_found' }, 404);
+    const queuedSince=job.resume_requested ? job.last_heartbeat_at : job.created_at;
+    if(job.status==='queued'&&queuedSince&&t-queuedSince>QUEUED_TTL_SECONDS){
+      await expireUnclaimed(env,job.device_id,t);
+      const changedJob=await env.DB.prepare('SELECT status,error_code,finished_at FROM ai_jobs WHERE id=? AND owner_user_id=?')
+        .bind(job.id,user.id).first();
+      if(changedJob)Object.assign(job,changedJob);
+    }
     return json({
       job: {
         ...job,
@@ -229,8 +237,8 @@ export async function routeAiJobsRequest(ctx) {
       const presence=await env.DB.prepare('SELECT last_seen_at FROM ai_agent_presence WHERE device_id=?').bind(device.device_id).first();
       if(!presence||t-presence.last_seen_at>PRESENCE_TTL_SECONDS)return json({ error:'pc_offline' },409);
     }
-    const changedJob = await env.DB.prepare('UPDATE ai_jobs SET status=\'queued\', resume_requested=1, error_code=NULL, finished_at=NULL, leased_provision_device_id=NULL, lease_expires_at=NULL WHERE id=? AND status IN (\'failed\',\'needs_review\') AND thread_id IS NOT NULL AND cancel_requested_at IS NULL')
-      .bind(job.id).run();
+    const changedJob = await env.DB.prepare('UPDATE ai_jobs SET status=\'queued\', resume_requested=1, last_heartbeat_at=?, error_code=NULL, finished_at=NULL, leased_provision_device_id=NULL, lease_expires_at=NULL WHERE id=? AND status IN (\'failed\',\'needs_review\') AND thread_id IS NOT NULL AND cancel_requested_at IS NULL')
+      .bind(t,job.id).run();
     if (!changed(changedJob)) return json({ error: 'resume_unavailable' }, 409);
     await env.DB.prepare('UPDATE ai_job_approvals SET used_at=? WHERE id=? AND used_at IS NULL').bind(t, approved.id).run();
     await appendEvent(env, job.id, 'job.resume.requested', { approvalId: approved.id }, t);
