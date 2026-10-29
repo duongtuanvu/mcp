@@ -190,7 +190,7 @@ export async function routeAiJobsRequest(ctx) {
     }
     const rawPage = url.searchParams.get('page');
     if (rawPage !== null) {
-      if (!/^[1-9]\\d{0,7}$/.test(rawPage)) return json({ error: 'invalid_page' }, 400);
+      if (!/^[1-9]\d{0,7}$/.test(rawPage)) return json({ error: 'invalid_page' }, 400);
       const page = Number(rawPage);
       const offset = (page - 1) * limit;
       const count = await env.DB.prepare('SELECT COUNT(*) AS total FROM ai_jobs WHERE owner_user_id=?').bind(user.id).first();
