@@ -104,22 +104,46 @@ def find_dialog():
             return None, 'chrome_allow_invoke_not_supported'
     except Exception:
         return None, 'chrome_allow_validation_failed'
-    return {'pid': pid, 'hwnd': hwnd, 'button': allow}, 'verified'
+    # Use the actual UIA button rectangle to describe the expected action.
+    # The click is later performed by InvokePattern, not by raw coordinates.
+    try:
+        rect = allow.BoundingRectangle
+        left, top, right, bottom = (int(rect.left), int(rect.top),
+                                    int(rect.right), int(rect.bottom))
+        if right <= left or bottom <= top:
+            return None, 'chrome_allow_geometry_invalid'
+        loc = [(left + right) // 2, (top + bottom) // 2]
+    except Exception:
+        return None, 'chrome_allow_geometry_unavailable'
+    return {'pid': pid, 'hwnd': hwnd, 'button': allow, 'loc': loc}, 'verified'
 
 def main():
-    if len(sys.argv) != 2 or sys.argv[1] not in ('--probe', '--approve'):
+    probe = len(sys.argv) == 2 and sys.argv[1] == '--probe'
+    approve = len(sys.argv) == 6 and sys.argv[1] == '--approve'
+    if not (probe or approve):
         result('invalid_arguments')
         return
     try:
+        expected = None
+        if approve:
+            expected = {'pid': int(sys.argv[2]), 'hwnd': int(sys.argv[3]),
+                        'loc': [int(sys.argv[4]), int(sys.argv[5])]}
+            if expected['pid'] <= 0 or expected['hwnd'] <= 0:
+                result('invalid_expected_chrome_identity')
+                return
         first, status = find_dialog()
         if not first:
             result(status)
             return
-        if sys.argv[1] == '--probe':
-            result('verified', native=True, invoke_supported=True)
+        if probe:
+            result('verified', native=True, invoke_supported=True,
+                   pid=first['pid'], hwnd=first['hwnd'], loc=first['loc'])
+            return
+        if any(first[key] != expected[key] for key in ('pid', 'hwnd', 'loc')):
+            result('consent_dialog_changed_before_action')
             return
         second, status = find_dialog()
-        if not second or second['pid'] != first['pid'] or second['hwnd'] != first['hwnd']:
+        if not second or any(second[key] != expected[key] for key in ('pid', 'hwnd', 'loc')):
             result('dialog_changed_before_action')
             return
         # Re-check that Chrome still owns this exact visible native HWND.
@@ -133,7 +157,8 @@ def main():
             result('chrome_allow_invoke_not_supported')
             return
         clicked = invocation.Invoke(waitTime=0)
-        result('consent_clicked' if clicked else 'invoke_returned_false')
+        result('consent_clicked' if clicked else 'invoke_returned_false',
+               pid=second['pid'], hwnd=second['hwnd'])
     except Exception as exc:
         result('uia_error', error=type(exc).__name__)
 

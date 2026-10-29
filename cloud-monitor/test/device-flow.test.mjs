@@ -17,6 +17,7 @@ class LocalD1 {
     this.sqlite.exec(fs.readFileSync(new URL('../migration-device-ownership.sql', import.meta.url), 'utf8'));
     this.sqlite.exec(fs.readFileSync(new URL('../migration-device-proof.sql', import.meta.url), 'utf8'));
     this.sqlite.exec(fs.readFileSync(new URL('../migration-account-recovery.sql', import.meta.url), 'utf8'));
+    this.sqlite.exec(fs.readFileSync(new URL('../migration-authenticator-2fa.sql', import.meta.url), 'utf8'));
     for(const name of ['migration-activity-events.sql','migration-activity-live.sql','migration-oneclick.sql'])this.sqlite.exec(fs.readFileSync(new URL('../'+name,import.meta.url),'utf8'));
     // Local substitute for the separate provisioner D1, never production data.
     this.sqlite.exec('CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY, public_key TEXT, key_hash TEXT, phase TEXT)');

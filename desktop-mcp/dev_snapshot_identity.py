@@ -7,6 +7,7 @@ process every time a snapshot is rendered.
 """
 
 import psutil
+import time
 import win32gui
 import win32process
 
@@ -22,7 +23,15 @@ def install():
             # If UI Automation misses the window, query Win32 foreground identity.
             # Never synthesize an identity when Win32 does not validate it.
             try:
-                hwnd = int(win32gui.GetForegroundWindow())
+                hwnd = 0
+                # Win32 can briefly report NULL during a focus transition.
+                # Retry a few times; never invent PID/HWND values.
+                for attempt in range(4):
+                    hwnd = int(win32gui.GetForegroundWindow() or 0)
+                    if hwnd > 0 and win32gui.IsWindow(hwnd) and win32gui.IsWindowVisible(hwnd):
+                        break
+                    if attempt < 3:
+                        time.sleep(0.05)
                 if hwnd > 0 and win32gui.IsWindow(hwnd) and win32gui.IsWindowVisible(hwnd):
                     _, pid = win32process.GetWindowThreadProcessId(hwnd)
                     pid = int(pid)
@@ -44,7 +53,13 @@ def install():
             hwnd = int(window.handle)
             if hwnd <= 0 or not win32gui.IsWindow(hwnd):
                 return "No active window found (invalid HWND)"
-            actual_hwnd = int(win32gui.GetForegroundWindow())
+            actual_hwnd = int(win32gui.GetForegroundWindow() or 0)
+            if actual_hwnd != hwnd:
+                for _ in range(3):
+                    time.sleep(0.05)
+                    actual_hwnd = int(win32gui.GetForegroundWindow() or 0)
+                    if actual_hwnd == hwnd:
+                        break
             if actual_hwnd != hwnd:
                 return "No active window found (foreground changed)"
             _, pid = win32process.GetWindowThreadProcessId(hwnd)

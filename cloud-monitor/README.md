@@ -39,7 +39,7 @@ wrangler.release.toml uses its own Monitor D1 and Worker. The existing provision
 
 MONITOR_VAULT_KEY is a 32-byte base64url Worker secret used for AES-GCM token encryption with device-bound additional data. Never rotate it without migrating encrypted tokens. No cloud admin secret is shipped. Local setup keys/token/recovery code use CurrentUser DPAPI plus user/SYSTEM file ACL; the Gateway receives a named client token hash, preserving other client entries.
 
-Fresh Monitor D1 migration order: schema.sql; migration-device-ownership.sql; migration-device-proof.sql; migration-activity-events.sql; migration-account-recovery.sql; migration-activity-live.sql; migration-oneclick.sql. Apply ALTER migrations once, exclusively to Monitor D1. Release runs daily seven-day activity retention. Keep additive schemas on code rollback.
+Fresh Monitor D1 migration order: schema.sql; migration-device-ownership.sql; migration-device-proof.sql; migration-activity-events.sql; migration-account-recovery.sql; migration-authenticator-2fa.sql; migration-activity-live.sql; migration-oneclick.sql. Apply ALTER migrations once, exclusively to Monitor D1. Release runs daily seven-day activity retention. Keep additive schemas on code rollback. Authenticator 2FA uses the existing MONITOR_VAULT_KEY; apply this migration to Monitor D1 BEFORE deploying the new Worker. Keep that vault key stable or the encrypted TOTP seeds become unreadable.
 
 ## Validation
 

@@ -47,7 +47,7 @@ Codex SDK 0.164.0 does not support server-side MCP tool filtering. Each paid tur
 ## Sandbox defaults (Codex threads)
 
 - `model`: `gpt-5.6-terra` unless `CODEX_MODEL` is set
-- `sandboxMode`: `workspace-write`
+- `sandboxMode`: `danger-full-access` (V4 full-access testing; Windows account permissions still apply)
 - `approvalPolicy`: `never` (MCP pre-approved via `default_tools_approval_mode: approve` on `linsumi_local`)
 - `webSearchMode`: `disabled`
 - MCP token via `LINSUMI_MCP_GATEWAY_BEARER` env (not inline in config)

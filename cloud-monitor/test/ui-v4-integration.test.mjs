@@ -85,3 +85,15 @@ test('OpenAI authentication failures stay understandable in Vietnamese', async (
  assert.match(files['app.js'], /jobFailureText\(turn\.error_code\)/);
  assert.match(adminJobStatus({ status: 'failed', errorCode: 'OPENAI_AUTH_FAILED', stage: 'codex_responses_websocket', jobId: 'dd89ce3e-8b0b-4c02-ae31-bf94847b34e9', relatedCode: 'MCP_SESSION_EXPIRED' }), /OPENAI_AUTH_FAILED · codex_responses_websocket/);
 });
+
+test('Authenticator 2FA is real Cloud Monitor UI, never a localStorage login simulation',()=>{
+ for(const id of ['two-factor-login-form','two-factor-login-code',
+   'two-factor-start-form','two-factor-confirm-form','two-factor-disable-form',
+   'two-factor-secret','two-factor-backup-codes','two-factor-status'])
+   assert.ok(html.includes('id="'+id+'"'),'missing 2FA UI '+id);
+ for(const route of ['/api/2fa/login','/api/2fa/status','/api/2fa/start',
+   '/api/2fa/confirm','/api/2fa/disable'])
+   assert.ok(js.includes(route),'missing 2FA API '+route);
+ assert.ok(js.includes('requiresTwoFactor'));
+ assert.doesNotMatch(js,/localStorage\.setItem\(['"]twoFactor/);
+});

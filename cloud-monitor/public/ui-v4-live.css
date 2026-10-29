@@ -104,3 +104,12 @@ body[data-theme="dark"] .auth-extra-form input,body[data-theme="dark"] .live-for
 #page-logs .log-pagination button{padding:9px 14px;border:1px solid var(--outline);border-radius:10px;background:var(--card);color:var(--ink);font-size:12px}
 #page-logs .log-pagination button:disabled{opacity:.4;cursor:not-allowed}
 #page-chat .chat-topbar .pc-dropdown-container{display:none!important}
+.two-factor-settings{margin-top:18px;padding-top:16px;border-top:1px solid var(--outline);display:grid;gap:10px}
+.two-factor-settings h3{margin:0;font-size:15px;color:var(--ink)}
+.two-factor-settings p{margin:0;color:var(--muted);font-size:12px;line-height:1.6}
+.two-factor-settings #two-factor-setup,.two-factor-settings #two-factor-backups{display:grid;gap:10px;min-width:0}
+.two-factor-secret,.two-factor-backup-codes{display:block;max-width:100%;white-space:pre-wrap;word-break:break-all;padding:12px;border:1px solid var(--outline);background:var(--blue-soft);color:var(--ink);border-radius:11px;font-size:13px;user-select:text}
+.two-factor-settings a{color:var(--blue);font-size:12px;overflow-wrap:anywhere}
+.two-factor-settings button{width:100%}
+.auth-screen #two-factor-login-form{margin-top:12px}
+

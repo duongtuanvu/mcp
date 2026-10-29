@@ -11,7 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { localNodeLaunch } from './local-launch.mjs';
 import { RemoteBrowser } from './browser.mjs';
 import { checkPersonalCdpReady } from './cdp-consent-flow.mjs';
-import { dismissChromeAutomationInfobarNative, parseChromeConsentSnapshot } from './cdp-consent-approval.mjs';
+import { dismissChromeAutomationInfobarNative, parseChromeConsentSnapshot, approveChromeConsentNative } from './cdp-consent-approval.mjs';
 import { discoverPersonalBrowser } from './browser-preferences.mjs';
 import { RemoteOverlay } from './overlay.mjs';
 
@@ -27,8 +27,8 @@ const browsers=browserEnabled?{
   personal:new RemoteBrowser({root:ROOT,channel:'chrome',mode:'personal'}),
 }:null;
 let browser=browsers?.personal||null;
-// Native Windows focus is deliberately limited to the unique tab opened by
-// this user-requested personal-browser operation. It cannot click CDP consent.
+// Native Windows focus selects the foreground Chrome window, not a website
+// tab. CDP separately verifies the selected personal profile after consent.
 async function focusPersonalWindowNative({channel,targetUrl,executable}){
   const python=children?.desktop?.overlayPython||children?.desktop?.command;
   const helper=path.join(ROOT,'desktop-mcp','personal_browser_focus.py');
@@ -624,19 +624,63 @@ async function processRequest(message){
           const args=message.params?.arguments||{};
           result=await timedDesktop('Observe',async()=>{
             await children.desktop.ensureReady();
-            const state=requireToolSuccess(await children.desktop.request('tools/call',{name:'Snapshot',arguments:{use_vision:args.use_vision??true,use_ui_tree:args.use_ui_tree??true}},desktopCallTimeout('Snapshot')),'Snapshot');
-            const meta=saveObservation(state);
-            if(pendingPersonalConsent){
-               const consent=parseChromeConsentSnapshot(snapshotText(state),browser?.channel);
+             let state=null,meta=null,snapshotError=null;
+             try{
+               state=requireToolSuccess(await children.desktop.request('tools/call',{
+                 name:'Snapshot',arguments:{use_vision:args.use_vision??true,
+                   use_ui_tree:args.use_ui_tree??true}
+               },desktopCallTimeout('Snapshot')),'Snapshot');
+               meta=saveObservation(state);
+             }catch(error){
+               if(!pendingPersonalConsent||browser?.channel!=='chrome')throw error;
+               snapshotError=error;
+             }
+             if(pendingPersonalConsent){
+               let consent=meta
+                 ?parseChromeConsentSnapshot(snapshotText(state),browser?.channel)
+                 :{status:'foreground_unavailable'};
+               // Native Chrome dialogs may be visible even when Windows-MCP
+               // cannot identify a foreground window or describe a dialog.
+               // Probe is read-only: it never presses Allow.
+               if(browser?.channel==='chrome'){
+                 const native=await approveChromeConsentNative({
+                   executable:children.desktop?.overlayPython||children.desktop?.command,
+                   script:path.join(ROOT,'desktop-mcp','cdp_native_consent.py'),
+                   channel:browser?.channel,mode:'probe'
+                 });
+                 if(native.status==='verified'&&Number.isSafeInteger(native.pid)&&
+                    Number.isSafeInteger(native.hwnd)&&Array.isArray(native.loc)&&
+                    native.loc.length===2&&native.loc.every(Number.isSafeInteger)){
+                   if(meta?.observationId)observations.delete(meta.observationId);
+                   const observationId=randomUUID(),createdAt=Date.now();
+                   observations.set(observationId,{
+                     createdAt,generation:children.desktop.generation,
+                     nativeConsent:{pid:native.pid,hwnd:native.hwnd,loc:native.loc}
+                   });
+                   while(observations.size>16)observations.delete(observations.keys().next().value);
+                   meta={observationId,foreground:{pid:native.pid,hwnd:native.hwnd},
+                     expiresAt:new Date(createdAt+OBSERVATION_MAX_AGE_MS).toISOString(),
+                     observationSource:'native_chrome_uia'};
+                   consent=native;
+                 }else{
+                   if(consent.status!=='verified')consent={status:'native_'+native.status};
+                 }
+               }
+               if(!meta){
+                 throw Error('CDP_CONSENT_OBSERVE_UNAVAILABLE: '+
+                   consent.status+(snapshotError?' ('+snapshotError.message+')':''));
+               }
                pendingPersonalConsent.approval=consent.status==='verified'
-                 ?{observationId:meta.observationId,...consent}:null;
+                 ?{observationId:meta.observationId,...consent,
+                   native:meta.observationSource==='native_chrome_uia'}:null;
                meta.cdpConsentStatus=consent.status;
                meta.requiredNextTool=consent.status==='verified'?'desktop__Act':'desktop__Observe';
                if(consent.status==='verified')
                  meta.expectedAction={tool:'Click',observationId:meta.observationId,
                    arguments:{loc:consent.loc,button:'left',clicks:1}};
              }
-             return {content:[{type:'text',text:JSON.stringify(meta)},...state.content],structuredContent:meta,isError:false};
+             return {content:[{type:'text',text:JSON.stringify(meta)},...(state?.content||[])],
+               structuredContent:meta,isError:false};
           });
           break;
         }
@@ -665,6 +709,34 @@ async function processRequest(message){
             if(!['App','Click','Type','Shortcut','Move','Scroll'].includes(args.tool)||!args.arguments||typeof args.arguments!=='object'||Array.isArray(args.arguments))throw new Error('Invalid desktop action');
             await children.desktop.ensureReady();
             if(children.desktop.generation!==observed.generation)throw new Error('Desktop worker restarted; observe again');
+             if(observed.nativeConsent){
+               // Only CDP native Allow can bypass the generic foreground
+               // Snapshot. UIA independently verifies the SAME Chrome dialog
+               // twice before invoking its single Allow button.
+               const approved=pendingPersonalConsent?.approval;
+               const expected=observed.nativeConsent;
+               const click=args.arguments;
+               if(!approved?.native||approved.observationId!==args.observationId||
+                  approved.pid!==expected.pid||approved.hwnd!==expected.hwnd||
+                  args.tool!=='Click'||click.button!=='left'||click.clicks!==1||
+                  !Array.isArray(click.loc)||click.loc.join(',')!==expected.loc.join(',')){
+                 throw Error('CDP_CONSENT_ACTION_REQUIRED: use the exact verified Chrome Allow action');
+               }
+               const invoked=await approveChromeConsentNative({
+                 executable:children.desktop?.overlayPython||children.desktop?.command,
+                 script:path.join(ROOT,'desktop-mcp','cdp_native_consent.py'),
+                 channel:browser?.channel,mode:'approve',expected
+               });
+               if(invoked.status!=='consent_clicked'||
+                  invoked.pid!==expected.pid||invoked.hwnd!==expected.hwnd){
+                 pendingPersonalConsent.approval=null;
+                 throw Error('CDP_NATIVE_ALLOW_NOT_CONFIRMED: '+invoked.status);
+               }
+               pendingPersonalConsent.approval=null;
+               return browserResult({action:'Click',actionCompleted:true,
+                 observationSource:'native_chrome_uia',cdpConsentStatus:'consent_clicked',
+                 preActionForeground:{pid:expected.pid,hwnd:expected.hwnd}});
+             }
             const before=requireToolSuccess(await children.desktop.request('tools/call',{name:'Snapshot',arguments:{use_vision:false,use_ui_tree:false}},desktopCallTimeout('Snapshot')),'pre-action Snapshot');
             const foreground=foregroundFromSnapshot(before);
             if(foreground.pid!==observed.foreground.pid||foreground.hwnd!==observed.foreground.hwnd)throw new Error(`Foreground changed to PID ${foreground.pid}/HWND ${foreground.hwnd}; action not sent`);

@@ -11,6 +11,7 @@ class DB{
   if(sql.startsWith('SELECT id FROM users'))return this.users.get(v[0])?{id:this.users.get(v[0]).id}:null;
   if(sql.startsWith('SELECT * FROM users'))return this.users.get(v[0])||null;
   if(sql.startsWith('SELECT password_salt'))return [...this.users.values()].find(x=>x.id===v[0])||null;
+   if(sql.startsWith('SELECT enabled_at FROM account_totp'))return null;
   if(sql.startsWith('INSERT INTO login_attempts')){const key=v.join(':');const attempts=(this.counters.get(key)||0)+1;this.counters.set(key,attempts);return {attempts};}
   if(sql.startsWith('SELECT u.id')){const s=this.sessions.get(v[0]);if(!s||s.expires_at<=v[1]||s.revoked_at)return null;const u=[...this.users.values()].find(x=>x.id===s.user_id);return {...u,id_hash:v[0]};}
   throw Error('Unexpected query '+sql);

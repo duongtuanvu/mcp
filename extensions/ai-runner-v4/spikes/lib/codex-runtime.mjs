@@ -145,7 +145,7 @@ export function defaultThreadOptions(workspace, extra = {}) {
     model: resolveCodexModel(),
     workingDirectory: workspace,
     skipGitRepoCheck: true,
-    sandboxMode: 'workspace-write',
+    sandboxMode: 'danger-full-access',
     approvalPolicy: 'never',
     networkAccessEnabled: false,
     webSearchMode: 'disabled',

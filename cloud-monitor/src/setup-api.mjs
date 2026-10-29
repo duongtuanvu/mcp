@@ -53,6 +53,8 @@ export async function routeSetupRequest({request,env,path,readBody,getSession,ha
   const b=await readBody(request);if(!b||Object.keys(b).join(',')!=='ticket'||!/^[a-f0-9]{64}$/.test(b.ticket))return json({error:'invalid_setup_ticket'},400);
   const ticketHash=await sha(b.ticket),ticket=await env.DB.prepare('SELECT owner_user_id FROM setup_login_tickets WHERE id_hash=? AND used_nonce IS NULL AND expires_at>=?').bind(ticketHash,t).first();
   if(!ticket)return json({error:'setup_ticket_expired_or_used'},401);
+   const secondFactor=await env.DB.prepare('SELECT enabled_at FROM account_totp WHERE user_id=? AND enabled_at IS NOT NULL').bind(ticket.owner_user_id).first();
+   if(secondFactor)return json({error:'two_factor_login_required'},403);
   const current=await getSession(env,request);if(current&&current.id!==ticket.owner_user_id)return json({error:'another_account_signed_in'},409);
   const nonce=crypto.randomUUID(),token=randomHex(32),hash=await sha(token);
   const results=await env.DB.batch([

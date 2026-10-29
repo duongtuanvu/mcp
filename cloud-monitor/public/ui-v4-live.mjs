@@ -14,13 +14,14 @@ let activeJob=null,activeJobConversation=null,eventsAfter=0,events=new Map(),app
 let messagesVersion=0,refreshTimer=null,screenTimer=null,screenKeep=null,screenWatch=null,frameUrl=null,socket=null,socketGeneration=0,socketRetry=null;
 let initialized=false,runningJob=false,tab='desktop',socketOnline=false,changedAt=0,needsProfileSetup=false;
 let authResult={};
+let twoFactorChallenge=null;
 const inFlight=new Set();
 function toast(text,error=false){
   const el=$('#toast');el.textContent=text;el.classList.add('visible');el.classList.toggle('error',error);
   clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('visible'),4000);
 }
 function errorLabel(e){
- const labels={pc_offline:'PC Agent chưa kết nối WebSocket với Cloudflare. Yêu cầu chưa được chạy.',pc_agent_rejected:'PC Agent đang kết nối nhưng không nhận được job. Vui lòng kiểm tra Agent.',pc_delivery_unconfirmed:'Cloudflare chưa xác nhận PC Agent đã nhận job. Vui lòng kiểm tra trạng thái trước khi gửi lại.',invalid_credentials:'Tên tài khoản hoặc mật khẩu không đúng.',too_many_attempts:'Thao tác quá nhiều lần, hãy thử lại sau.',conversation_busy_or_needs_review:'Cuộc trò chuyện có job chưa hoàn thành.',conversation_not_found:'Không tìm thấy cuộc trò chuyện.',invalid_session:authenticatedMessage,device_not_owned:'PC không thuộc tài khoản.',username_exists:'Tên đăng nhập đã có người sử dụng.',recovery_code_invalid:'Mã dự phòng không hợp lệ.'};
+ const labels={pc_offline:'PC Agent chưa kết nối WebSocket với Cloudflare. Yêu cầu chưa được chạy.',pc_agent_rejected:'PC Agent đang kết nối nhưng không nhận được job. Vui lòng kiểm tra Agent.',pc_delivery_unconfirmed:'Cloudflare chưa xác nhận PC Agent đã nhận job. Vui lòng kiểm tra trạng thái trước khi gửi lại.',invalid_credentials:'Tên tài khoản hoặc mật khẩu không đúng.',too_many_attempts:'Thao tác quá nhiều lần, hãy thử lại sau.',conversation_busy_or_needs_review:'Cuộc trò chuyện có job chưa hoàn thành.',conversation_not_found:'Không tìm thấy cuộc trò chuyện.',invalid_session:authenticatedMessage,device_not_owned:'PC không thuộc tài khoản.',username_exists:'Tên đăng nhập đã có người sử dụng.',recovery_code_invalid:'Mã dự phòng không hợp lệ.',invalid_two_factor_code:'Mã Authenticator không đúng, đã dùng hoặc hết hạn.',invalid_two_factor_challenge:'Phiên xác thực đã hết hạn. Đăng nhập lại.',two_factor_setup_expired:'Thiết lập đã hết hạn. Vui lòng bắt đầu lại.',two_factor_login_required:'Tài khoản đã bật 2FA. Vui lòng đăng nhập bằng mật khẩu và Authenticator.'};
  return labels[e.message]||e.message||'Có lỗi kết nối';
 }
 async function api(route,{method='GET',data,timeout=12000}={}){
@@ -30,7 +31,7 @@ async function api(route,{method='GET',data,timeout=12000}={}){
  let value;try{value=await response.json();}catch{value={};}
  if(!response.ok){
    const e=new Error(value.error||('HTTP_'+response.status));e.status=response.status;
-   if(response.status===401&&$('#linsumi-app')&&!$('#linsumi-app').hidden){void showLogin();}
+   if(response.status===401&&value.error==='unauthorized'&&$('#linsumi-app')&&!$('#linsumi-app').hidden){void showLogin();}
    throw e;
  }
  return value;
@@ -42,6 +43,10 @@ function showLogin(){
  $('#auth-screen').hidden=false;$('#linsumi-app').hidden=true;initialized=false;
  $('#auth-screen').classList.remove('needs-setup');
  $('#account-setup-panel').hidden=true;$('#force-password-panel').hidden=true;
+  twoFactorChallenge=null;$('#two-factor-login-form').hidden=true;$('#login-form').hidden=false;$('#two-factor-login-form').reset();
+  $('#two-factor-setup').hidden=true;$('#two-factor-backups').hidden=true;
+  $('#two-factor-secret').textContent='';$('#two-factor-backup-codes').textContent='';
+  $('#two-factor-uri').removeAttribute('href');
  $('body').classList.remove('signed-in');
 }
 function showDashboard(user){
@@ -49,6 +54,7 @@ function showDashboard(user){
  $('#auth-screen').classList.remove('needs-setup');
  $('body').classList.add('signed-in');
  $('#account-name').textContent='Tài khoản: '+String(user.username||'');
+  void refreshTwoFactorStatus().catch(()=>{});
  navigate('chat',{animate:false});
 }
 function showResult(title,details){
@@ -124,9 +130,28 @@ $('#force-password-form').addEventListener('submit',event=>{event.preventDefault
 })());});
 $('#login-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
  const username=$('#username').value.trim(),password=$('#password').value;
- await api('/api/login',{method:'POST',data:{username,password}});
- $('#password').value='';authMsg('');await boot();
+ const response=await api('/api/login',{method:'POST',data:{username,password}});
+ $('#password').value='';authMsg('');
+ if(response.requiresTwoFactor){
+   twoFactorChallenge=response.challenge;
+   $('#login-form').hidden=true;$('#two-factor-login-form').hidden=false;
+   $('#two-factor-login-code').focus();
+   authMsg('Nhập mã từ ứng dụng Authenticator hoặc mã dự phòng.');
+   return;
+ }
+ await boot();
 })());});
+$('#two-factor-login-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ if(!twoFactorChallenge)throw Error('Phiên xác minh đã hết hạn. Hãy đăng nhập lại.');
+ const code=$('#two-factor-login-code').value.trim().toLowerCase();
+ await api('/api/2fa/login',{method:'POST',data:{challenge:twoFactorChallenge,code}});
+ twoFactorChallenge=null;$('#two-factor-login-form').reset();$('#two-factor-login-form').hidden=true;
+ $('#login-form').hidden=false;authMsg('');await boot();
+})());});
+$('#two-factor-login-back').addEventListener('click',()=>{
+ twoFactorChallenge=null;$('#two-factor-login-form').reset();
+ $('#two-factor-login-form').hidden=true;$('#login-form').hidden=false;authMsg('');
+});
 $('#auth-result-continue').addEventListener('click',()=>{authResult={};$('#auth-result').hidden=true;if(initialized){$('#auth-screen').hidden=true;$('#linsumi-app').hidden=false;}else{$('#auth-screen').hidden=false;$('#username').focus();}});
 $('#create-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
  const r=await api('/api/accounts/from-device',{method:'POST',data:{code:$('#initial-code').value.trim().toLowerCase(),displayName:$('#initial-device-name').value.trim()}});
@@ -150,6 +175,47 @@ $('#rotate-recovery-form').addEventListener('submit',event=>{event.preventDefaul
  const r=await api('/api/recovery/rotate',{method:'POST',data:{password:$('#rotate-recovery-password').value}});
  $('#rotate-recovery-form').reset();showResult('Mã dự phòng mới · Lưu lại trước khi đóng',r.recoveryCode);
  $('#auth-screen').hidden=false;$('#linsumi-app').hidden=true;
+})());});
+async function refreshTwoFactorStatus(){
+ const status=await api('/api/2fa/status');
+ $('#two-factor-start-form').hidden=status.enabled;
+ $('#two-factor-disable-form').hidden=!status.enabled;
+ $('#two-factor-status').textContent=status.enabled
+   ?'Đã bật xác thực hai bước · còn '+status.backupRemaining+' mã dự phòng chưa dùng.'
+   :status.pending?'Chưa hoàn tất thiết lập. Vui lòng bắt đầu lại để nhận khóa mới.'
+   :'Chưa bật xác thực hai bước.';
+ if(!status.enabled)$('#two-factor-backups').hidden=true;
+}
+$('#two-factor-start-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ const out=await api('/api/2fa/start',{method:'POST',data:{password:$('#two-factor-start-password').value}});
+ $('#two-factor-start-form').reset();
+ $('#two-factor-secret').textContent=out.secret;
+ $('#two-factor-uri').href=out.uri;
+ $('#two-factor-setup').hidden=false;
+ $('#two-factor-confirm-code').focus();
+ toast('Đã tạo khóa. Hãy lưu vào ứng dụng Authenticator.');
+})());});
+$('#two-factor-confirm-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ const out=await api('/api/2fa/confirm',{method:'POST',data:{code:$('#two-factor-confirm-code').value.trim()}});
+ $('#two-factor-confirm-form').reset();
+ $('#two-factor-secret').textContent='';$('#two-factor-uri').removeAttribute('href');
+ $('#two-factor-setup').hidden=true;
+ $('#two-factor-backup-codes').textContent=out.backupCodes.join('\n');
+ $('#two-factor-backups').hidden=false;
+ await refreshTwoFactorStatus();
+ $('#two-factor-backups').hidden=false;
+ toast('Đã bật 2FA. Hãy lưu mã dự phòng ngay.');
+})());});
+$('#two-factor-backups-done').addEventListener('click',()=>{
+ $('#two-factor-backup-codes').textContent='';$('#two-factor-backups').hidden=true;
+ toast('Đã ẩn mã dự phòng.');
+});
+$('#two-factor-disable-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
+ const password=$('#two-factor-disable-password').value,code=$('#two-factor-disable-code').value.trim().toLowerCase();
+ await api('/api/2fa/disable',{method:'POST',data:{password,code}});
+ $('#two-factor-disable-form').reset();$('#two-factor-setup').hidden=true;
+ $('#two-factor-secret').textContent='';$('#two-factor-backup-codes').textContent='';
+ await refreshTwoFactorStatus();toast('Đã tắt xác thực hai bước.');
 })());});
 $('#refresh-devices').addEventListener('click',()=>{void safe(loadDevices(true));});
 $('#claim-form').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{

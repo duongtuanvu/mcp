@@ -124,26 +124,28 @@ def main():
         if not windows:
             time.sleep(.15)
             continue
-        if len(windows) > 1:
-            # A selected-profile launch may share the same browser process
-            # across several windows. Never focus a guessed profile/window.
-            host = urlsplit(target_url).hostname or ''
-            matches = [item for item in windows if host and host.lower() in item[2].lower()]
-            if len(matches) != 1:
-                emit('ambiguous_browser_windows')
-                return
-            windows = matches
-        hwnd, pid, _ = windows[0]
+        # Chrome's window title is the PAGE TITLE, not the URL hostname.
+        # When multiple windows exist, prefer the currently active Chrome
+        # window (including its modal), otherwise the topmost Chrome window
+        # in Win32 z-order. The selected personal profile is validated by CDP
+        # AFTER consent; do not guess a tab/profile from window titles here.
+        foreground = int(user32.GetForegroundWindow() or 0)
+        active = [item for item in windows
+                  if item[0] == foreground
+                  or win32gui.GetWindow(item[0], win32con.GW_ENABLEDPOPUP) == foreground]
+        hwnd, pid, _ = (active or windows)[0]
         if activate(hwnd):
-            fg = user32.GetForegroundWindow()
-            _, focused_pid = win32process.GetWindowThreadProcessId(fg)
-            if focused_pid == pid and expected_process(pid, executable):
-                emit('focused')
-                return
-        emit('windows_refused_foreground')
-        return
-    emit('browser_window_not_visible')
-
+            fg = int(user32.GetForegroundWindow() or 0)
+            if fg and win32gui.IsWindow(fg):
+                _, focused_pid = win32process.GetWindowThreadProcessId(fg)
+                if expected_process(focused_pid, executable):
+                    emit('focused')
+                    return
+        # Foreground transitions can temporarily return NULL, especially
+        # while Chrome is displaying a native permission modal.
+        time.sleep(.15)
+    emit('windows_refused_foreground' if matching_windows(executable)
+         else 'browser_window_not_visible')
 
 if __name__ == '__main__':
     try:

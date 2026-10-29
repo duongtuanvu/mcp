@@ -7,6 +7,7 @@ import {routeSetupRequest} from './setup-api.mjs';
 import {routeScreenRequest} from './screen-api.mjs';
 import {routeAiJobsRequest} from './ai-jobs-api.mjs';
 import {routeChatHistoryRequest} from './chat-history-api.mjs';
+import {routeTwoFactorRequest,startTwoFactorLogin} from './two-factor-api.mjs';
 import {routeAiWebsocketRequest} from './ai-websocket-api.mjs';
 export {AiConnectionHub} from './ai-connection-hub.mjs';
 import {routeReleaseRequest,authorizeReleaseAdmin,isMonitorAdminUser} from './release-api.mjs';
@@ -87,8 +88,11 @@ export default {async fetch(request,env){
       if(user&&user.password_iterations>ITERATIONS)return json({error:'password_recovery_required'},401);
       const hash=await passwordHash(password,user?.password_salt||'a'.repeat(32),user?.password_iterations||ITERATIONS);
       if(!user||!equal(hash,user.password_hash))return json({error:'invalid_credentials'},401);
-      return createSession(env,user);
+      const secondFactor=await env.DB.prepare('SELECT enabled_at FROM account_totp WHERE user_id=? AND enabled_at IS NOT NULL').bind(user.id).first();
+      return secondFactor?startTwoFactorLogin(env,user,json,now):createSession(env,user);
     }
+    const twoFactorResponse=await routeTwoFactorRequest({request,env,path,readBody:body,getSession:session,hashPassword:passwordHash,json,now,rateLimit:limit,issueSession:createSession});
+    if(twoFactorResponse)return twoFactorResponse;
     if(path==='/api/me'&&request.method==='GET'){
       const user=await session(env,request);return user?json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username),isAdmin:isMonitorAdminUser(env,user)}):json({error:'unauthorized'},401);
     }
