@@ -181,8 +181,9 @@ body[data-theme=dark] .login-panel{background:#1d2940;border-color:#354661}body[
         <section class="page" id="page-logs" aria-labelledby="logs-page-name" hidden>
           <header class="app-topbar settings-topbar"><div class="wordmark"><span class="brand-symbol"><span class="brand-inner">L</span></span><span>Lin<span class="brand-accent">Sumi</span></span></div></header>
           <div class="page-scroll settings-content"><div class="settings-title"><h1 id="logs-page-name">Log</h1><p>Token của từng yêu cầu</p></div>
-            <div id="log-list" class="log-list"></div>
-            <button type="button" id="log-more" class="live-action" hidden>Xem thêm</button>
+            <div class="log-toolbar"><label for="log-page-size">Số dòng/trang <select id="log-page-size"><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option></select></label></div>
+            <div class="log-table-scroll"><table class="log-table"><thead><tr><th>Thời gian</th><th>PC</th><th>Prompt</th><th>Trạng thái</th><th>Input</th><th>Output</th><th>Cache</th></tr></thead><tbody id="log-list"></tbody></table></div>
+            <div class="log-pagination"><button id="log-prev" type="button" disabled>Trước</button><span id="log-page-info" aria-live="polite">Trang 1 / 1</span><button id="log-next" type="button" disabled>Sau</button></div>
           </div>
         </section>
 
@@ -202,14 +203,15 @@ body[data-theme=dark] .login-panel{background:#1d2940;border-color:#354661}body[
         </section>
       </div>
       <nav class="bottom-bar" aria-label="Điều hướng chính">
-        <button class="bottom-tab active" data-tab="desktop" type="button" aria-label="Desktop" title="Desktop" aria-current="page"><span class="tab-icon"><svg class="icon" data-lucide="monitor"><use href="#i-monitor"/></svg></span></button>
-        <button class="bottom-tab" data-tab="chat" type="button" aria-label="Chat" title="Chat"><span class="tab-icon"><svg class="icon" data-lucide="message-circle"><use href="#i-message-circle"/></svg></span></button>
+        <button class="bottom-tab" data-tab="desktop" type="button" aria-label="Desktop" title="Desktop"><span class="tab-icon"><svg class="icon" data-lucide="monitor"><use href="#i-monitor"/></svg></span></button>
+        <button class="bottom-tab active" data-tab="chat" type="button" aria-label="Chat" title="Chat" aria-current="page"><span class="tab-icon"><svg class="icon" data-lucide="message-circle"><use href="#i-message-circle"/></svg></span></button>
         <button class="bottom-tab" data-tab="logs" type="button" aria-label="Log" title="Log"><span class="tab-icon"><svg class="icon" data-lucide="file"><use href="#i-file"/></svg></span></button>
         <button class="bottom-tab" data-tab="settings" type="button" aria-label="Settings" title="Settings"><span class="tab-icon"><svg class="icon" data-lucide="settings"><use href="#i-settings"/></svg></span></button>
       </nav>
   </main>
   <div class="toast" role="status" aria-live="polite" id="toast"></div>
   <div id="chat-live-state" class="chat-live-state" hidden role="status"></div>
+  <dialog id="log-detail-dialog" class="log-detail-dialog" aria-labelledby="log-detail-title"><div class="log-detail-heading"><h2 id="log-detail-title">Prompt gửi tới Codex SDK</h2><button type="button" id="log-detail-close" aria-label="Đóng">Đóng</button></div><p class="log-detail-caption">Nội dung prompt của user được LinSuMi chuyển tới Codex. System instructions, tool schemas và lịch sử thread do Codex tự quản lý không nằm trong bản ghi này.</p><pre id="log-detail-prompt" class="log-detail-prompt"></pre></dialog>
   <dialog id="job-actions-dialog" class="job-actions-dialog">
     <p id="job-actions-state"></p><div id="job-event-timeline" class="job-event-timeline"></div>
     <menu><button id="job-cancel" type="button">Hủy job</button><button id="job-resume-request" type="button" hidden>Yêu cầu tiếp tục</button><button id="job-approve" type="button" hidden>Phê duyệt</button><button id="job-resume" type="button" hidden>Tiếp tục</button><button id="job-dialog-close" type="button">Đóng</button></menu>
