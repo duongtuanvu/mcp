@@ -68,7 +68,7 @@ body[data-theme="dark"] .auth-extra-form input,body[data-theme="dark"] .live-for
 
 /* V4: screen viewing disabled, AI activity belongs inside each chat. */
 #page-desktop,.bottom-tab[data-tab="desktop"]{display:none!important}
-#page-logs .log-list{display:grid;gap:10px}
+#page-logs .log-list{display:table-row-group}
 #page-logs .log-card{background:var(--card);color:var(--ink);border:1px solid var(--outline);border-radius:16px;padding:12px 14px}
 #page-logs .log-meta{display:flex;flex-wrap:wrap;gap:8px 12px;color:var(--muted);font-size:12px}
 #page-logs .log-prompt{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
