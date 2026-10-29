@@ -132,9 +132,8 @@ export async function routeAiJobsRequest(ctx) {
     await env.DB.batch([
       ...(!conversation?[env.DB.prepare('INSERT INTO ai_conversations(id,owner_user_id,device_id,title,created_at,updated_at) VALUES(?,?,?,?,?,?)')
         .bind(conversationId,user.id,device.id,prompt.slice(0,72),t,t)]:[]),
-      env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,tool_profile,idempotency_key,created_at) VALUES(?,?,?,?,?,?,?,?,?)')
-        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt,
-          typeof body.toolProfile==='string'?body.toolProfile.slice(0,64):'file',idempotencyKey,t),
+      env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,idempotency_key,created_at) VALUES(?,?,?,?,?,?,?,?)')
+        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt,idempotencyKey,t),
       env.DB.prepare('INSERT INTO ai_conversation_jobs(job_id,conversation_id,continuation_thread_id,created_at) VALUES(?,?,?,?)')
         .bind(jobId,conversationId,conversation?.thread_id||null,t),
       env.DB.prepare('UPDATE ai_conversations SET updated_at=? WHERE id=? AND owner_user_id=?').bind(t,conversationId,user.id),
@@ -257,7 +256,7 @@ export async function routeAiJobsRequest(ctx) {
     const user = await getSession(env, request);
     if (!user) return json({ error: 'unauthorized' }, 401);
     const row = await env.DB.prepare(
-      'SELECT id,prompt,tool_profile,resume_requested FROM ai_jobs WHERE id=? AND owner_user_id=?'
+      'SELECT id,prompt,resume_requested FROM ai_jobs WHERE id=? AND owner_user_id=?'
     ).bind(logDetail[1],user.id).first();
     if (!row) return json({ error: 'not_found' }, 404);
     // Snapshot produced on the PC immediately before Codex SDK runStreamed.
@@ -267,7 +266,7 @@ export async function routeAiJobsRequest(ctx) {
     ).bind(row.id).first();
     let sdkInput=null;
     if(snapshotRow?.payload_json){try{sdkInput=JSON.parse(snapshotRow.payload_json);}catch{sdkInput=null;}}
-    return json({jobId:row.id,prompt:row.prompt,toolProfile:row.tool_profile,
+    return json({jobId:row.id,prompt:row.prompt,
       resumeRequested:Boolean(row.resume_requested),sdkInput});
   }
 
@@ -459,7 +458,7 @@ export async function routeAiJobsRequest(ctx) {
 
     const specificJob=UUID.test(body.jobId||'')?body.jobId:null;
     const job = await env.DB.prepare(
-      'SELECT id,prompt,tool_profile,status,cancel_requested_at,lease_generation,resume_requested FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND cancel_requested_at IS NULL '
+      'SELECT id,prompt,status,cancel_requested_at,lease_generation,resume_requested FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND cancel_requested_at IS NULL '
       + (specificJob?'AND id=? ':'')
       + 'ORDER BY created_at ASC LIMIT 1',
     ).bind(...(specificJob?[verified.device.id,verified.device.provision_device_id,specificJob]:[verified.device.id,verified.device.provision_device_id])).first();
@@ -475,7 +474,6 @@ export async function routeAiJobsRequest(ctx) {
       job: {
         jobId: job.id,
         prompt: job.prompt,
-        toolProfile: job.tool_profile || 'file',
         leaseGeneration: gen,
         cancelRequested: Boolean(job.cancel_requested_at),
         resumeRequested: Boolean(job.resume_requested),

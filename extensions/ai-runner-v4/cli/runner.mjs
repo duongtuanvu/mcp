@@ -18,7 +18,7 @@ function usage() {
   console.log(`LinSuMi V4 Local Runner
   runner status
   runner jobs
-  runner run "<prompt>" [--mock] [--profile file]
+  runner run "<prompt>" [--mock]
   runner show <jobId>
   runner events <jobId>
   runner cancel <jobId>
@@ -82,9 +82,7 @@ async function main() {
   if (cmd === 'run') {
     const mock = rest.includes('--mock');
     if (mock) runner.useMock = true;
-    const profileIdx = rest.indexOf('--profile');
-    const toolProfile = profileIdx >= 0 ? rest[profileIdx + 1] : 'file';
-    const promptParts = rest.filter((x, i) => x !== '--mock' && x !== '--profile' && (profileIdx < 0 || i !== profileIdx + 1));
+    const promptParts = rest.filter((x) => x !== '--mock');
     const prompt = promptParts.join(' ').trim();
     if (!prompt) {
       usage();
@@ -95,7 +93,6 @@ async function main() {
     const job = await runner.createJob({
       prompt,
       workspace,
-      toolProfile,
     });
     console.log(JSON.stringify({ jobId: job.jobId, state: job.state }, null, 2));
     for (const event of runner.getEvents(job.jobId)) {

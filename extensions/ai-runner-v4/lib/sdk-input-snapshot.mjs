@@ -3,7 +3,6 @@
 // built-in tool schemas and previously compacted thread context are SDK-owned.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { resolveAllowlist } from '../spikes/lib/tool-profiles.mjs';
 import { listInstalledSkillPaths } from '../runtime/skill-installer.mjs';
 import { defaultThreadOptions } from './codex-provider.mjs';
 
@@ -25,7 +24,6 @@ async function installedSkillMetadata(workspace, codexHome) {
 
 export async function snapshotSdkInput({ job, context, prompt, resumeThreadId }) {
   const options = defaultThreadOptions(job.workspace);
-  const tools = resolveAllowlist(job.toolProfile || 'file');
   const skills = await installedSkillMetadata(job.workspace, context.codexHome);
   // Keep this event below the Cloud Monitor 4 KB per-event sanitizer limit.
   const snapshot = {
@@ -49,8 +47,8 @@ export async function snapshotSdkInput({ job, context, prompt, resumeThreadId })
       mcpEnabled: true,
       mcpDefaultToolsApprovalMode: 'approve',
     },
-    toolProfile: job.toolProfile || 'file',
-    mcpToolAllowlist: tools,
+    mcpToolMode: 'gateway_auto',
+    mcpToolListCaptured: false,
     installedSkills: skills,
     sdkInternalInstructionsCaptured: false,
     sdkInternalToolSchemasCaptured: false,

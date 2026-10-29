@@ -69,42 +69,12 @@ function tokenCell(usage,field){
 }
 function renderLog(row){
  const tr=node('tr','log-row');
- tr.tabIndex=0;tr.setAttribute('role','button');tr.setAttribute('aria-label','Xem prompt: '+(row.promptPreview||''));
  const when=Number(row.createdAt)?new Date(row.createdAt*1000).toLocaleString('vi-VN'):'—';
  const values=[when,row.deviceName||'—',row.promptPreview||'—',logStatus[row.status]||row.status||'—',
    tokenCell(row.usage,'input_tokens'),tokenCell(row.usage,'output_tokens'),tokenCell(row.usage,'cached_input_tokens')];
  for(const value of values)tr.append(node('td','',String(value)));
- tr.addEventListener('click',()=>void safe(showLogDetail(row.id)));
- tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();void safe(showLogDetail(row.id));}});
  return tr;
 }
-async function showLogDetail(id){
- const dialog=$('#log-detail-dialog'),content=$('#log-detail-prompt');
- content.textContent='Đang tải prompt…';dialog.showModal();
- try{
-  const data=await api('/api/ai/logs/'+encodeURIComponent(id));
-  if(dialog.open){
-   const s=data.sdkInput;
-   if(!s){
-    content.textContent='PROMPT USER\n'+(data.prompt||'(Prompt trống)')+'\n\n[Job cũ: chưa ghi snapshot đầu vào Codex SDK. Không thể khôi phục chính xác cấu hình đã dùng.]';
-   }else{
-    const sections=[
-     'PROMPT GỬI QUA runStreamed(prompt)\n'+(s.promptKind==='resume_instruction'?'[Lượt tiếp tục thread; nội dung prompt khi resume có thể khác prompt user]\n':'')+(s.promptKind==='resume_instruction'?'Continue the existing thread. Inspect prior actions and do not repeat completed side effects. Report any uncertain action for review.':(data.prompt||'')),
-     'MODEL\n'+(s.model||'Không xác định'),
-     'THREAD OPTIONS\n'+JSON.stringify(s.threadOptions||{},null,2),
-     'MCP TOOL PROFILE\n'+(s.toolProfile||data.toolProfile||'Không xác định'),
-     'MCP TOOLS ĐƯỢC CHO PHÉP\n'+(s.mcpToolAllowlist||[]).map(t=>'• '+t).join('\n'),
-     'MCP SDK CONFIG\n'+JSON.stringify(s.sdkConfig||{},null,2),
-     'SKILLS ĐÃ CÀI (không có nghĩa đã đọc toàn bộ nội dung)\n'+(s.installedSkills||[]).map(t=>'• '+t.name+(t.description?' — '+t.description:'')).join('\n'),
-     'GIỚI HẠN GHI NHẬN\nCodex SDK quản lý system/developer instructions, built-in tool schemas, lịch sử và compaction của thread. LinSuMi chưa truy xuất được payload nội bộ đó, nên dữ liệu này là cấu hình đầu vào quan sát được chứ không phải toàn bộ request tới model.'
-    ];
-    content.textContent=sections.join('\n\n────────────────────\n\n');
-   }
-  }
- }catch(e){if(dialog.open)content.textContent='Không tải được prompt: '+errorLabel(e);}
-}
-$('#log-detail-close').addEventListener('click',()=>$('#log-detail-dialog').close());
-$('#log-detail-dialog').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close();});
 let logPage=1,logPageSize=10,logRequestSeq=0;
 async function loadLogs(page=logPage){
  const current=++logRequestSeq;
@@ -448,9 +418,10 @@ function newConversation(){
  if(activeJob&&!terminal.has($('#job-actions-dialog').dataset.jobStatus||'')){
   // Switching chat must never cancel Codex. Jobs are independent of the UI.
  }
- activeConversation=null;sessionStorage.removeItem('linsumi-ai-active-conversation');
+ sessionStorage.removeItem('linsumi-ai-active-conversation');
  const id='draft-'+crypto.randomUUID();
  conversations.push({id,title:'Chat mới',device_id:activeDevice,draft:true});
+ activeConversation=id;
  tabs.push(id);persistTabs();renderTabs();renderMessages([]);
  $('#chat-text').value='';$('#chat-text').focus();
 }

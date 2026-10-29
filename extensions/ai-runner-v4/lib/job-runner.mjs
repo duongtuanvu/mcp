@@ -57,7 +57,7 @@ export class LocalJobRunner {
   async createJob(input) {
     const job = await this.store.createJob({ ...input, jobId: input.jobId });
     const { emit } = createEventEmitter(job.jobId, this.store);
-    await emit('job.created', { state: job.state, toolProfile: job.toolProfile });
+    await emit('job.created', { state: job.state });
     return job;
   }
 
@@ -137,7 +137,6 @@ export class LocalJobRunner {
 
         const ctx = await this.provider.createContext({
           workspace: job.workspace,
-          toolProfile: job.toolProfile,
           gatewayPort: port,
           gatewayToken: token,
         });
