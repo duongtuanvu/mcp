@@ -334,6 +334,7 @@ $('#desktop-info').addEventListener('click',()=>toast('PC: '+($('#pc-name').text
 window.addEventListener('pagehide',()=>stopStream());
 function selected(){return conversations.find(c=>c.id===activeConversation);}
 function persistTabs(){try{sessionStorage.setItem('linsumi-ui-open-tabs',JSON.stringify(tabs));}catch{}}
+try{const saved=JSON.parse(sessionStorage.getItem('linsumi-ui-open-tabs')||'[]');if(Array.isArray(saved))tabs=saved.filter(id=>typeof id==='string'&&/^[0-9a-f-]{36}$/i.test(id)).slice(0,20);}catch{}
 function renderHistoryLibrary(){
  const host=$('#conversation-library');if(!host)return;
  host.replaceChildren();
@@ -430,7 +431,8 @@ async function openConversation(id){
  if(current!==messagesVersion||activeConversation!==id)return;
  renderMessages(response.turns||[]);
  const last=response.turns?.at(-1);
- if(last&&!terminal.has(last.status))trackJob(last.job_id,id);else if(last&&terminal.has(last.status))activeJob=null;
+ if(last&&!terminal.has(last.status)&&activeJob!==last.job_id)trackJob(last.job_id,id);
+ else if(last&&terminal.has(last.status)&&activeJob===last.job_id)activeJob=null;
 }
 async function loadHistory(){
  const response=await api('/api/ai/conversations');
@@ -441,6 +443,7 @@ async function loadHistory(){
  if(!tabs.length){
   let saved=null;try{saved=sessionStorage.getItem('linsumi-ai-active-conversation');}catch{}
   if(saved&&conversations.some(c=>c.id===saved))tabs=[saved];
+  else if(remote.length)tabs=[remote[0].id];
  }
  if(!activeConversation&&tabs.length)activeConversation=tabs[0];
  renderTabs();renderHistoryLibrary();persistTabs();
@@ -450,23 +453,71 @@ async function loadHistory(){
 function fitInput(){const input=$('#chat-text');input.style.height='auto';input.style.height=Math.min(104,input.scrollHeight)+'px';input.style.overflowY=input.scrollHeight>104?'auto':'hidden';}
 $('#chat-text').addEventListener('input',fitInput);
 $('#chat-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#composer').requestSubmit();}});
+const pendingSubmissionKey='linsumi-pending-chat-submission';
+async function receiptFor(key){
+ const r=await api('/api/ai/jobs/receipt?key='+encodeURIComponent(key),{timeout:10000});
+ return r.jobId?r:null;
+}
+async function recoverSubmission(submission){
+ for(let i=0;i<8;i++){
+  try{const receipt=await receiptFor(submission.idempotencyKey);if(receipt)return receipt;}catch(e){if(e.status===401||e.status===403)throw e;}
+  await sleep(i<3?700:1500);
+ }
+ return null;
+}
+async function acceptSubmission(receipt,submission){
+ const oldId=submission.draftId;
+ if(oldId){conversations=conversations.filter(c=>c.id!==oldId);tabs=tabs.map(id=>id===oldId?receipt.conversationId:id);}
+ activeConversation=receipt.conversationId;
+ if(!tabs.includes(activeConversation))tabs.push(activeConversation);
+ sessionStorage.setItem('linsumi-ai-active-conversation',activeConversation);
+ sessionStorage.removeItem(pendingSubmissionKey);
+ persistTabs();
+ if(!terminal.has(receipt.status))trackJob(receipt.jobId,receipt.conversationId);
+ await loadHistory();
+ if(terminal.has(receipt.status))await openConversation(receipt.conversationId);
+}
+async function restorePendingSubmission(){
+ let pending;try{pending=JSON.parse(sessionStorage.getItem(pendingSubmissionKey)||'null');}catch{return;}
+ if(!pending||!pending.idempotencyKey)return;
+ const receipt=await recoverSubmission(pending);
+ if(receipt){await acceptSubmission(receipt,pending);return;}
+ // Preserve input for recovery, but do not automatically submit a duplicate paid job.
+ if(!$('#chat-text').value)$('#chat-text').value=pending.prompt||'';
+ fitInput();
+ toast('Chưa xác nhận được yêu cầu trước. Giữ nguyên nội dung để kiểm tra lại.',true);
+}
 $('#composer').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
  if(runningJob)return;
+ if(sessionStorage.getItem(pendingSubmissionKey)){await restorePendingSubmission();if(sessionStorage.getItem(pendingSubmissionKey))return;}
  const prompt=$('#chat-text').value.trim();if(!prompt)return;
  const current=selected(),deviceId=current&&!current.draft?current.device_id:activeDevice;
  if(!deviceId)throw Error('Chưa có PC để gửi prompt.');
  if(current&&!current.draft&&current.device_id!==activeDevice)throw Error('Hội thoại thuộc PC khác. Chọn PC tương ứng hoặc Chat mới.');
  runningJob=true;$('#composer button[type=submit]').disabled=true;
+ const submission={idempotencyKey:crypto.randomUUID(),prompt,deviceId,conversationId:current&&!current.draft?current.id:null,draftId:current?.draft?current.id:null};
+ sessionStorage.setItem(pendingSubmissionKey,JSON.stringify(submission));
+ $('#chat-text').value='';fitInput();
+ displayMessage('user',prompt,Math.floor(Date.now()/1000));
+ displayMessage('assistant','Đang tiếp nhận yêu cầu…',Math.floor(Date.now()/1000));
  try{
-  const response=await api('/api/ai/jobs',{method:'POST',data:{deviceId,prompt,conversationId:current&&!current.draft?current.id:undefined,idempotencyKey:crypto.randomUUID()},timeout:14000});
-  const oldId=current?.draft?current.id:null;
-  if(oldId){conversations=conversations.filter(c=>c.id!==oldId);tabs=tabs.map(id=>id===oldId?response.conversationId:id);}
-  activeConversation=response.conversationId;
-  $('#chat-text').value='';fitInput();
-  sessionStorage.setItem('linsumi-ai-active-conversation',activeConversation);
-  await loadHistory();
-  trackJob(response.jobId,response.conversationId);
-  toast(response.idempotent?'Job đã tồn tại.':'Đã gửi yêu cầu tới PC.');
+  let receipt=null;
+  try{
+   receipt=await api('/api/ai/jobs',{method:'POST',data:{deviceId,prompt,conversationId:submission.conversationId||undefined,idempotencyKey:submission.idempotencyKey},timeout:14000});
+  }catch(error){
+   // A timeout does not prove the request failed; check its durable receipt.
+   if(error.status&&error.status!==408&&error.status!==429&&error.status<500){
+    sessionStorage.removeItem(pendingSubmissionKey);
+    $('#chat-text').value=prompt;fitInput();await loadHistory().catch(()=>{});
+    throw error;
+   }
+   receipt=await recoverSubmission(submission);
+   if(!receipt){
+    toast('Đang xác minh yêu cầu đã gửi. Không gửi lại để tránh chạy trùng.',true);
+    return;
+   }
+  }
+  await acceptSubmission(receipt,submission);
  }finally{runningJob=false;$('#composer button[type=submit]').disabled=false;}
 })());});
 function trackJob(id,conversationId){
@@ -571,6 +622,7 @@ async function boot(){
   showDashboard(user);
   await loadDevices();
   await loadHistory();
+  await restorePendingSubmission().catch(()=>{});
   /* Activity polling removed; WS is authoritative for job and PC presence. */
   const active=sessionStorage.getItem('linsumi-ai-active-job');
   if(active&&/^[a-f0-9-]{36}$/i.test(active)){
