@@ -1,17 +1,18 @@
 # LinSuMi V4 — Local AI Runner (Codex SDK)
 
-Branch `v4`: local job runner around **Codex SDK 0.164.0** and LinSuMi MCP Gateway. Codex is the only agent loop; the runner handles jobs, permissions, budget, events, and recovery.
+Branch `v4`: local job runner around **Codex SDK 0.164.0** and LinSuMi MCP Gateway. Codex is the only agent loop; the runner handles jobs, permissions, token usage, events, and recovery.
 
 ## Policy
 
-Read **[docs/v4/AI-API-USAGE-POLICY.md](../../docs/v4/AI-API-USAGE-POLICY.md)**. Paid model calls require explicit approval JSON, model **`gpt-5.6-terra` only**, and verified pricing. API keys in `.env` are not spend authorization.
+Read **[docs/v4/AI-API-USAGE-POLICY.md](../../docs/v4/AI-API-USAGE-POLICY.md)**. Product Chat and Resume use **`gpt-5.6-terra` only** and start without a budget approval id. Developer spikes still require explicit approval JSON. API keys in `.env` are not spend authorization for scripts or coding agents.
 
 ## Layout
 
 | Path | Role |
 |------|------|
 | `lib/mcp-tool-filter-proxy.mjs` | Loopback MCP allowlist proxy (auth + pre-call enforcement) |
-| `lib/api-budget.mjs` | Approval, reservations, streaming turn budget hooks |
+| `lib/usage-tracker.mjs` | Product token totals from `turn.completed` |
+| `lib/api-budget.mjs` | Spike-only approval, reservations, streaming turn budget hooks |
 | `lib/codex-provider.mjs` | Production Codex thread/stream wrapper |
 | `lib/mock-codex-provider.mjs` | Free job lifecycle tests |
 | `lib/job-store.mjs` / `lib/job-runner.mjs` | Persistent jobs + state machine |
@@ -53,13 +54,13 @@ User prompt → LocalJobRunner → CodexProvider → OpenAI (gpt-5.6-terra)
             → MCP filter proxy (allowlist) → Gateway → tools → verification → events
 ```
 
-## Budget enforcement note
+## Usage note
 
-The real runner requires a paid approval whose `approvalId` equals the job UUID. Resume reuses the saved thread and cumulative usage/API call count. A project `.env` key alone cannot authorize execution. Mock tests do not call OpenAI.
+Product Chat and Resume do not require a budget approval id, a token cap, or a USD cap. Resume reuses the saved thread and adds any new `turn.completed` counts to the stored totals. Counts the SDK omits stay absent. A project `.env` key alone cannot authorize a coding agent or `p0:ai` spike. Mock tests do not call OpenAI.
 
 The Windows V4 package and its isolated acceptance command are described in [packaging/README-V4.md](../../packaging/README-V4.md). The local Worker/D1 emulator test is free; it does not establish staging or real Codex readiness.
 
-Codex SDK **0.164.0** exposes usage on `turn.completed` only. The runner enforces limits at **turn boundaries**, with **preflight reservations** and **AbortSignal** — not hard caps on internal model hops inside one turn.
+Codex SDK **0.164.0** exposes usage on `turn.completed` only. Spike scripts still enforce their own approved limits at turn boundaries. Product Chat does not.
 
 ## Real Codex E2E
 

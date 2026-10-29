@@ -6,8 +6,8 @@ import { createEventEmitter } from './runner-events.mjs';
 import { CodexProvider } from './codex-provider.mjs';
 import { MockCodexProvider } from './mock-codex-provider.mjs';
 import { runPostVerify } from './verification.mjs';
-import { parseApprovalJson, ApiBudgetTracker, loadPricingConfig } from './api-budget.mjs';
 import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gateway-resolver.mjs';
+import { accumulateUsage, usageSnapshot } from './usage-tracker.mjs';
 import { isTerminal } from './state-machine.mjs';
 import { defaultThreadOptions } from './codex-provider.mjs';
 import { acquireMaintenanceLock } from './safe-files.mjs';
@@ -59,13 +59,7 @@ export class LocalJobRunner {
     return job;
   }
 
-  resolvePaidApproval(approval) {
-    if (!approval) return null;
-    if (typeof approval === 'string') return parseApprovalJson(approval);
-    return approval;
-  }
-
-  async runJob(jobId, { approval = null, gatewayPort = null, gatewayToken = null } = {}) {
+  async runJob(jobId, { gatewayPort = null, gatewayToken = null } = {}) {
     const job = this.store.getJob(jobId);
     if (!job) throw new Error('JOB_NOT_FOUND');
     if (isTerminal(job.state)) throw new Error(`JOB_ALREADY_TERMINAL:${job.state}`);
@@ -87,18 +81,15 @@ export class LocalJobRunner {
     this.activeControllers.set(jobId, controller);
     const { emit } = createEventEmitter(jobId, this.store);
 
-    let budgetTracker = null;
+    let usage = usageSnapshot(job.usage);
+    const rememberUsage = async (event) => {
+      if (event?.type !== 'turn.completed') return;
+      const next = accumulateUsage(usage, event.usage);
+      if (next === usage) return;
+      usage = next;
+      await this.store.updateJob(jobId, { usage });
+    };
     try {
-      const paidApproval = this.resolvePaidApproval(approval || job.approval);
-      if (!this.useMock) {
-        if (!paidApproval) throw new Error('APPROVAL_REQUIRED_FOR_CODEX');
-        if (paidApproval.approvalId !== jobId) throw new Error('JOB_APPROVAL_MISMATCH');
-        budgetTracker = new ApiBudgetTracker(paidApproval, { pricing: loadPricingConfig() });
-        budgetTracker.totals = job.usage || budgetTracker.totals;
-        budgetTracker.apiCalls = job.apiCalls || 0;
-        budgetTracker.assertCanStart();
-      }
-
       if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
       await this.store.transition(jobId, 'starting', { startedAt: new Date().toISOString(), executionToken });
       await emit('job.started', {});
@@ -124,6 +115,7 @@ export class LocalJobRunner {
         const mockCalls = [];
         for await (const event of events) {
           if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
+          await rememberUsage(event);
           await this._mapCodexEvent(emit, event);
           if (event.type === 'turn.failed') mockFailed = event.error?.message || 'MOCK_FAIL';
           if (event.type === 'turn.completed') mockCompleted = true;
@@ -154,10 +146,10 @@ export class LocalJobRunner {
             workspace: job.workspace,
             prompt: turnPrompt,
             thread: codexThread,
-            budgetTracker,
             signal: controller.signal,
             onEvent: async (event) => {
               if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
+              await rememberUsage(event);
               if (event.type === 'thread.started' && event.thread_id) {
                 await this.store.updateJob(jobId, { threadId: event.thread_id });
               }
@@ -173,9 +165,8 @@ export class LocalJobRunner {
 
       await this.store.updateJob(jobId, {
         threadId,
-        usage: budgetTracker?.totals || null,
-        estimatedCost: budgetTracker?.toReportSection()?.estimatedUsd ?? null,
-        apiCalls: budgetTracker?.apiCalls || 0,
+        usage,
+        estimatedCost: null,
       });
 
       if (controller.signal.aborted || this.store.getJob(jobId).state === 'cancelled') {
@@ -222,6 +213,7 @@ export class LocalJobRunner {
     } catch (error) {
       const msg = String(error.message || error);
       const state = msg.includes('VERIFY') ? 'needs_review' : (controller.signal.aborted ? 'cancelled' : 'failed');
+      if (usage) await this.store.updateJob(jobId, { usage }).catch(() => {});
       if (this.store.getJob(jobId)?.state !== 'cancelled') {
         await this.store.transition(jobId, state, { error: msg }).catch(() => {});
         await emit(state === 'cancelled' ? 'job.cancelled' : 'job.failed', { error: msg });
@@ -279,24 +271,14 @@ export class LocalJobRunner {
     return this.store.getJob(jobId);
   }
 
-  async resumeJob(jobId, { approval = null } = {}) {
+  async resumeJob(jobId) {
     const job = this.store.getJob(jobId);
     if (!job) throw new Error('JOB_NOT_FOUND');
     if (!job.threadId) throw new Error('NO_THREAD_TO_RESUME');
     if (job.state !== 'needs_review' && job.state !== 'failed') {
       throw new Error(`RESUME_NOT_ALLOWED:${job.state}`);
     }
-    const paidApproval = this.resolvePaidApproval(approval || job.approval);
-    if (!this.useMock && !paidApproval) throw new Error('APPROVAL_REQUIRED_FOR_CODEX');
-    if (!this.useMock) {
-      if (paidApproval.approvalId !== jobId) throw new Error('JOB_APPROVAL_MISMATCH');
-      const tracker = new ApiBudgetTracker(paidApproval, { pricing: loadPricingConfig() });
-      tracker.totals = job.usage || tracker.totals;
-      tracker.apiCalls = job.apiCalls || 0;
-      tracker.assertCanStart();
-      tracker.assertCanResume();
-    }
     await this.store.transition(jobId, 'queued', { error: null, resumeRequested: true });
-    return this.runJob(jobId, { approval: paidApproval });
+    return this.runJob(jobId);
   }
 }

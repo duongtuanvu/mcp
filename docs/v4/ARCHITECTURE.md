@@ -71,7 +71,9 @@ Codex SDK runs locally. On Windows it launches the Codex CLI runtime subprocess,
 - `extensions/ai-runner-v4/lib/codex-provider.mjs` — Codex SDK threads/streams; single agent loop.
 - `extensions/ai-runner-v4/lib/job-store.mjs` — JSON persistence, events, run lock.
 - `extensions/ai-runner-v4/lib/mcp-tool-filter-proxy.mjs` — MCP allowlist enforcement before upstream calls.
-- `extensions/ai-runner-v4/lib/api-budget.mjs` — approval + turn budget enforcement.
+- `extensions/ai-runner-v4/lib/usage-tracker.mjs` — product Chat/Resume token totals from `turn.completed`. No budget gate and no invented zeros.
+- `extensions/ai-runner-v4/lib/api-budget.mjs` — developer spike approval and turn budget enforcement only (`p0:ai`).
+- `GET /api/ai/logs` — authenticated, current-account job log with pagination. Usage is `ai_jobs.usage_json`.
 - `extensions/ai-runner-v4/cli/runner.mjs` — local CLI.
 - `extensions/ai-runner-v4/client/pc-agent.mjs` + `cloud-transport.mjs`: device-signed outbound claim/heartbeat/events.
 - Still planned: richer approval UX, Excel validators.

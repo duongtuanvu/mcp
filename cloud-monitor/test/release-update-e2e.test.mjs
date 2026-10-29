@@ -7,8 +7,8 @@ import path from 'node:path';
 import http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
 import { randomUUID, createHash } from 'node:crypto';
-import { spawnSync } from 'node:child_process';
 import worker from '../src/worker.mjs';
+import { crc32 } from '../../extensions/ai-runner-v4/lib/update-archive.mjs';
 import { signReleaseManifest } from '../../extensions/ai-runner-v4/lib/release-sign-node.mjs';
 import { verifyReleaseSignature } from '../../extensions/ai-runner-v4/lib/release-protocol.mjs';
 import { CloudJobTransport } from '../../extensions/ai-runner-v4/client/cloud-transport.mjs';
@@ -16,6 +16,49 @@ import { UpdateAgent } from '../../extensions/ai-runner-v4/client/update-agent.m
 import { sha } from '../src/monitor-security.mjs';
 import { deviceIdentity } from './live-fixture.mjs';
 import { installFixture } from '../../extensions/ai-runner-v4/tests/phase7-fixtures.mjs';
+
+function storedZip(entries) {
+  const locals = [];
+  const centrals = [];
+  let offset = 0;
+  for (const entry of entries) {
+    const name = Buffer.from(entry.name, 'utf8');
+    const data = Buffer.isBuffer(entry.data) ? entry.data : Buffer.from(entry.data);
+    const crc = crc32(data);
+    const local = Buffer.alloc(30 + name.length + data.length);
+    local.writeUInt32LE(0x04034b50, 0);
+    local.writeUInt16LE(20, 4);
+    local.writeUInt16LE(0, 6);
+    local.writeUInt16LE(0, 8);
+    local.writeUInt32LE(crc, 14);
+    local.writeUInt32LE(data.length, 18);
+    local.writeUInt32LE(data.length, 22);
+    local.writeUInt16LE(name.length, 26);
+    name.copy(local, 30);
+    data.copy(local, 30 + name.length);
+    const central = Buffer.alloc(46 + name.length);
+    central.writeUInt32LE(0x02014b50, 0);
+    central.writeUInt16LE(20, 4);
+    central.writeUInt16LE(20, 6);
+    central.writeUInt32LE(crc, 16);
+    central.writeUInt32LE(data.length, 20);
+    central.writeUInt32LE(data.length, 24);
+    central.writeUInt16LE(name.length, 28);
+    central.writeUInt32LE(offset, 42);
+    name.copy(central, 46);
+    locals.push(local);
+    centrals.push(central);
+    offset += local.length;
+  }
+  const directory = Buffer.concat(centrals);
+  const end = Buffer.alloc(22);
+  end.writeUInt32LE(0x06054b50, 0);
+  end.writeUInt16LE(entries.length, 8);
+  end.writeUInt16LE(entries.length, 10);
+  end.writeUInt32LE(directory.length, 12);
+  end.writeUInt32LE(offset, 16);
+  return Buffer.concat([...locals, directory, end]);
+}
 
 const origin = 'https://monitor.linhsumi.io.vn';
 const adminKey = 'release-admin-secret-key-thirty-two-characters-min';
@@ -144,10 +187,10 @@ test('local patch apply and rollback with an explicit unit-test Doctor fixture',
   await fsp.mkdir(path.join(patchDir, 'runtime'), { recursive: true });
   await fsp.writeFile(path.join(patchDir, 'patch-manifest.json'), JSON.stringify({ version: '4.0.1', releaseId, files: ['runtime/linsumi-version.json'] }));
   await fsp.writeFile(path.join(patchDir, 'runtime', 'linsumi-version.json'), JSON.stringify({ version: '4.0.1', releaseId }));
-  const zipPath = path.join(tmpInstall, 'patch.zip');
-  const zipRun = spawnSync('powershell.exe', ['-NoProfile', '-Command', `Set-Location '${patchDir.replace(/'/g, "''")}'; Compress-Archive -Path patch-manifest.json,runtime -DestinationPath '${zipPath.replace(/'/g, "''")}' -Force`]);
-  assert.equal(zipRun.status, 0);
-  const zipBuf = await fsp.readFile(zipPath);
+  const zipBuf = storedZip([
+    { name: 'patch-manifest.json', data: await fsp.readFile(path.join(patchDir, 'patch-manifest.json')) },
+    { name: 'runtime/linsumi-version.json', data: await fsp.readFile(path.join(patchDir, 'runtime', 'linsumi-version.json')) },
+  ]);
   const sha256 = createHash('sha256').update(zipBuf).digest('hex');
 
   const server = http.createServer((_req, res) => { res.writeHead(200); res.end(zipBuf); });

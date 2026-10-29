@@ -79,13 +79,63 @@ async function main() {
     assert.equal((await badToolRunner.runJob(badTool.jobId)).state, 'needs_review');
     assert.equal(badToolRunner.getEvents(badTool.jobId).some(e => e.type === 'tool.completed'), false);
 
-    const invalid = new LocalJobRunner({ dataDir, useMock: false });
-    const refused = await invalid.createJob({ prompt: 'must not call API', workspace: ws });
-    await invalid.store.transition(refused.jobId, 'failed', { threadId: 'existing-thread' });
-    await assert.rejects(() => invalid.resumeJob(refused.jobId), /APPROVAL_REQUIRED/);
-    assert.equal(invalid.getJob(refused.jobId).state, 'failed');
-    await assert.rejects(() => invalid.resumeJob(refused.jobId, { approval: { budget: { maxApiCalls: 0 } } }), /MAX_API_CALLS|APPROVAL|PRICING|Invalid/);
-    assert.equal(invalid.getJob(refused.jobId).state, 'failed');
+    const turns = [
+      { usage: { input_tokens: 4, output_tokens: 2, cache_write_input_tokens: 9 }, fail: true },
+      { usage: { input_tokens: 1, output_tokens: 1, cached_input_tokens: 0 }, fail: false },
+    ];
+    let turnIndex = 0;
+    const counted = {
+      startThread() { return this.thread('thread-usage'); },
+      resumeThread(id) { return this.thread(id); },
+      thread(id) {
+        const turn = turns[turnIndex++] || turns.at(-1);
+        return {
+          id,
+          async runStreamed() {
+            return { events: (async function* () {
+              yield { type: 'thread.started', thread_id: id };
+              yield { type: 'turn.completed', usage: turn.usage };
+              if (turn.fail) yield { type: 'turn.failed', error: { message: 'SCRIPT_FAIL' } };
+            })() };
+          },
+        };
+      },
+    };
+    const usageRunner = new LocalJobRunner({ dataDir, useMock: true, mockProvider: counted });
+    const countedJob = await usageRunner.createJob({ prompt: 'count tokens', workspace: ws });
+    const countedResult = await usageRunner.runJob(countedJob.jobId);
+    assert.equal(countedResult.state, 'failed');
+    assert.deepEqual(countedResult.usage, { input_tokens: 4, output_tokens: 2 });
+    assert.equal(Object.hasOwn(countedResult.usage, 'cached_input_tokens'), false);
+    const resumedUsage = await usageRunner.resumeJob(countedJob.jobId);
+    assert.equal(resumedUsage.state, 'completed');
+    assert.deepEqual(resumedUsage.usage, { input_tokens: 5, output_tokens: 3, cached_input_tokens: 0 });
+
+    const missingUsage = new MockCodexProvider({ failTurn: true, usagePerTurn: null });
+    const missingRunner = new LocalJobRunner({ dataDir, useMock: true, mockProvider: missingUsage });
+    const missingJob = await missingRunner.createJob({ prompt: 'no usage', workspace: ws });
+    assert.equal((await missingRunner.runJob(missingJob.jobId)).usage, null);
+
+    const lateFail = {
+      startThread() {
+        return {
+          id: 'thread-usage-then-fail',
+          async runStreamed() {
+            return { events: (async function* () {
+              yield { type: 'thread.started', thread_id: 'thread-usage-then-fail' };
+              yield { type: 'turn.completed', usage: { input_tokens: 7, output_tokens: 3 } };
+              throw new Error('AFTER_USAGE');
+            })() };
+          },
+        };
+      },
+    };
+    const lateRunner = new LocalJobRunner({ dataDir, useMock: true, mockProvider: lateFail });
+    const lateJob = await lateRunner.createJob({ prompt: 'fail after usage', workspace: ws });
+    await assert.rejects(() => lateRunner.runJob(lateJob.jobId), /AFTER_USAGE/);
+    const persisted = lateRunner.getJob(lateJob.jobId);
+    assert.equal(persisted.state, 'failed');
+    assert.deepEqual(persisted.usage, { input_tokens: 7, output_tokens: 3 });
 
     const owned = await store.createJob({ prompt: 'lock', workspace: ws });
     assert.equal(await store.tryAcquireRunLock(owned.jobId, 'mine'), true);

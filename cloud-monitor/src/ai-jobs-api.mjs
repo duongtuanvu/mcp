@@ -3,6 +3,7 @@ import { verifyAiAgentBody, verifySessionToken, sanitizeEventPayload, MAX_PROMPT
 import { randomHex, sha, changed, UUID } from './monitor-security.mjs';
 import { verifyClaimProof } from './device-api.mjs';
 import { hubOnline, hubCall, hubNotify } from './ai-websocket-api.mjs';
+import { usageJson, sanitizeUsage } from './ai-usage.mjs';
 
 const TERMINAL = new Set(['completed', 'failed', 'cancelled', 'needs_review']);
 const ACTIVE = new Set(['queued', 'claimed', 'running', 'waiting_approval', 'verifying']);
@@ -157,6 +158,59 @@ export async function routeAiJobsRequest(ctx) {
       ).bind(user.id).all();
     }
     return json({ jobs: rows.results || [] });
+  }
+
+  if (path === '/api/ai/logs' && method === 'GET') {
+    const user = await getSession(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    const url = new URL(request.url);
+    const rawLimit = url.searchParams.get('limit');
+    let limit = 20;
+    if (rawLimit !== null) {
+      if (!/^\d+$/.test(rawLimit)) return json({ error: 'invalid_limit' }, 400);
+      limit = Number(rawLimit);
+      if (limit < 1 || limit > 50) return json({ error: 'invalid_limit' }, 400);
+    }
+    const rawCursor = url.searchParams.get('cursor');
+    let cursorCreated = null;
+    let cursorId = null;
+    if (rawCursor) {
+      let decoded = '';
+      const padded = rawCursor.replaceAll('-', '+').replaceAll('_', '/');
+      try { decoded = atob(padded + '='.repeat((4 - padded.length % 4) % 4)); } catch { return json({ error: 'invalid_cursor' }, 400); }
+      const match = decoded.match(/^(\d+):([0-9a-f-]{36})$/i);
+      if (!match) return json({ error: 'invalid_cursor' }, 400);
+      cursorCreated = Number(match[1]);
+      cursorId = match[2].toLowerCase();
+      if (!Number.isSafeInteger(cursorCreated)) return json({ error: 'invalid_cursor' }, 400);
+    }
+    const rows = await env.DB.prepare(
+      'SELECT j.id,j.prompt,j.status,j.created_at,j.finished_at,j.device_id,d.display_name AS device_name,j.usage_json '
+      + 'FROM ai_jobs j LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id '
+      + 'WHERE j.owner_user_id=? AND (? IS NULL OR j.created_at<? OR (j.created_at=? AND j.id<?)) '
+      + 'ORDER BY j.created_at DESC, j.id DESC LIMIT ?',
+    ).bind(user.id, cursorCreated, cursorCreated, cursorCreated, cursorId, limit).all();
+    const logs = (rows.results || []).map((row) => {
+      let usage = null;
+      if (row.usage_json) {
+        try { usage = sanitizeUsage(JSON.parse(row.usage_json)); } catch { usage = null; }
+      }
+      return {
+        id: row.id,
+        prompt: row.prompt,
+        status: row.status,
+        createdAt: row.created_at,
+        finishedAt: row.finished_at,
+        deviceId: row.device_id,
+        deviceName: row.device_name || null,
+        usage,
+      };
+    });
+    const last = logs.at(-1);
+    const nextCursor = logs.length === limit && last
+      ? btoa(`${last.createdAt}:${last.id}`).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/g, '')
+      : null;
+    return json({ logs, nextCursor });
   }
 
   const jobMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})$/);
@@ -405,7 +459,7 @@ export async function routeAiJobsRequest(ctx) {
     const link=await env.DB.prepare('SELECT conversation_id FROM ai_conversation_jobs WHERE job_id=?').bind(job.id).first();
     const statements=[
       env.DB.prepare("UPDATE ai_jobs SET status='completed',error_code=NULL,result_preview=?,thread_id=COALESCE(?,thread_id),usage_json=?,estimated_cost=?,finished_at=?,lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND cancel_requested_at IS NULL AND ((status IN ('claimed','running') AND lease_expires_at<?) OR (status='needs_review' AND error_code='lease_expired_execution_unknown'))")
-        .bind(preview,body.threadId||null,body.usage?JSON.stringify(body.usage):null,body.estimatedCost??null,t,t+600,job.id,body.leaseGeneration,verified.device.provision_device_id,t),
+        .bind(preview,body.threadId||null,usageJson(body.usage),body.estimatedCost??null,t,t+600,job.id,body.leaseGeneration,verified.device.provision_device_id,t),
       ...(link?[
         env.DB.prepare("INSERT INTO ai_chat_results(job_id,result_text) SELECT ?,? WHERE EXISTS (SELECT 1 FROM ai_jobs WHERE id=? AND status='completed') ON CONFLICT(job_id) DO UPDATE SET result_text=excluded.result_text").bind(job.id,body.resultText,job.id),
         env.DB.prepare("UPDATE ai_conversations SET thread_id=COALESCE(?,thread_id),updated_at=? WHERE id=? AND EXISTS (SELECT 1 FROM ai_jobs WHERE id=? AND status='completed')").bind(body.threadId||null,t,link.conversation_id,job.id),
@@ -489,7 +543,7 @@ export async function routeAiJobsRequest(ctx) {
     const statements=[
       env.DB.prepare(
         'UPDATE ai_jobs SET status=\'completed\', result_preview=?, thread_id=COALESCE(?,thread_id), usage_json=?, estimated_cost=?, finished_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND cancel_requested_at IS NULL AND status IN (\'claimed\',\'running\')',
-      ).bind(preview,body.threadId||null,body.usage?JSON.stringify(body.usage):null,body.estimatedCost??null,t,t+600,job.id,body.leaseGeneration,job.leased_provision_device_id,t),
+      ).bind(preview,body.threadId||null,usageJson(body.usage),body.estimatedCost??null,t,t+600,job.id,body.leaseGeneration,job.leased_provision_device_id,t),
       ...(link?[
         env.DB.prepare('INSERT INTO ai_chat_results(job_id,result_text) SELECT ?,? WHERE EXISTS (SELECT 1 FROM ai_jobs WHERE id=? AND status=\'completed\') ON CONFLICT(job_id) DO UPDATE SET result_text=excluded.result_text')
           .bind(job.id,fullText,job.id),
@@ -509,8 +563,8 @@ export async function routeAiJobsRequest(ctx) {
     const code = typeof body.errorCode === 'string' ? body.errorCode.slice(0, 128) : 'agent_failed';
     const status = job.cancel_requested_at || code === 'cancelled' ? 'cancelled' : body.needsReview ? 'needs_review' : 'failed';
     const result = await env.DB.prepare(
-      'UPDATE ai_jobs SET status=?, error_code=?, thread_id=COALESCE(?,thread_id), finished_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND status IN (\'claimed\',\'running\')',
-    ).bind(status, code, body.threadId || null, t, t + 600, job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
+      'UPDATE ai_jobs SET status=?, error_code=?, thread_id=COALESCE(?,thread_id), usage_json=?, finished_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND status IN (\'claimed\',\'running\')',
+    ).bind(status, code, body.threadId || null, usageJson(body.usage), t, t + 600, job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
     if (!changed(result)) return json({ error: 'lease_mismatch' }, 409);
     await appendEvent(env,job.id,status==='cancelled'?'job.cancelled':'job.failed',{errorCode:code},t);
     await hubNotify(env,job.device_id,{type:'job.'+status,jobId:job.id}).catch(()=>{});

@@ -23,8 +23,8 @@ function usage() {
   runner cancel <jobId>
   runner resume <jobId> [--mock]
 
-Paid Codex requires LINSUMI_API_BUDGET_APPROVAL JSON (gpt-5.6-terra only).
-Use --mock or LINSUMI_RUNNER_MOCK_CODEX=1 for free lifecycle tests.`);
+Product Chat and Resume run gpt-5.6-terra without a budget approval id.
+Developer spikes still require LINSUMI_P0_AI_APPROVAL. Use --mock for free tests.`);
 }
 
 async function main() {
@@ -73,8 +73,7 @@ async function main() {
 
   if (cmd === 'resume') {
     const jobId = rest[0];
-    const approval = process.env.LINSUMI_API_BUDGET_APPROVAL;
-    const job = await runner.resumeJob(jobId, { approval });
+    const job = await runner.resumeJob(jobId);
     console.log(JSON.stringify(job, null, 2));
     return;
   }
@@ -96,16 +95,13 @@ async function main() {
       prompt,
       workspace,
       toolProfile,
-      approval: process.env.LINSUMI_API_BUDGET_APPROVAL || null,
     });
     console.log(JSON.stringify({ jobId: job.jobId, state: job.state }, null, 2));
     for (const event of runner.getEvents(job.jobId)) {
       console.log(JSON.stringify({ stream: event.type, seq: event.seq, payload: event.payload }));
     }
     try {
-      const final = await runner.runJob(job.jobId, {
-        approval: process.env.LINSUMI_API_BUDGET_APPROVAL,
-      });
+      const final = await runner.runJob(job.jobId);
       console.log(JSON.stringify({ done: final.state, result: final.result, usage: final.usage }, null, 2));
     } catch (error) {
       console.error(JSON.stringify({ error: String(error.message || error) }));

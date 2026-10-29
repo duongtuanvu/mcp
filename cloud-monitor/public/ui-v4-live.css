@@ -68,6 +68,13 @@ body[data-theme="dark"] .auth-extra-form input,body[data-theme="dark"] .live-for
 
 /* V4: screen viewing disabled, AI activity belongs inside each chat. */
 #page-desktop,.bottom-tab[data-tab="desktop"]{display:none!important}
+#page-logs .log-list{display:grid;gap:10px}
+#page-logs .log-card{background:var(--card);color:var(--ink);border:1px solid var(--outline);border-radius:16px;padding:12px 14px}
+#page-logs .log-meta{display:flex;flex-wrap:wrap;gap:8px 12px;color:var(--muted);font-size:12px}
+#page-logs .log-prompt{margin:8px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+#page-logs .log-tokens{display:flex;flex-wrap:wrap;gap:8px 14px;color:var(--muted);font-size:12px}
+#page-logs .log-empty{color:var(--muted)}
+#page-logs #log-more{margin-top:12px}
 #page-chat .chat-topbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
 #page-chat .chat-topbar .pc-dropdown-container{position:relative;flex:none;max-width:53%;z-index:12}
 #page-chat .chat-topbar #pc-button{max-width:100%;min-width:0;color:var(--ink);background:var(--card);border:1px solid var(--outline);padding:7px 10px;border-radius:12px}

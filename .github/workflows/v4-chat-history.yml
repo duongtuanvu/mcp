@@ -48,7 +48,7 @@ jobs:
       - name: Liquid Glass live integration regression
         run: node --test cloud-monitor/test/ui-v4-integration.test.mjs
       - name: Chat history and signed-agent end-to-end regression
-        run: node --test cloud-monitor/test/ai-jobs-flow.test.mjs cloud-monitor/test/ai-full-e2e.test.mjs cloud-monitor/test/ai-websocket.test.mjs
+        run: node --test cloud-monitor/test/ai-jobs-flow.test.mjs cloud-monitor/test/ai-logs.test.mjs cloud-monitor/test/ai-full-e2e.test.mjs cloud-monitor/test/ai-websocket.test.mjs
       - name: Complete Cloud Monitor regression
         run: npm test --prefix cloud-monitor
       - name: Local Codex runner regression

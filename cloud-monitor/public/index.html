@@ -178,6 +178,14 @@ body[data-theme=dark] .login-panel{background:#1d2940;border-color:#354661}body[
           </div>
         </section>
 
+        <section class="page" id="page-logs" aria-labelledby="logs-page-name" hidden>
+          <header class="app-topbar settings-topbar"><div class="wordmark"><span class="brand-symbol"><span class="brand-inner">L</span></span><span>Lin<span class="brand-accent">Sumi</span></span></div></header>
+          <div class="page-scroll settings-content"><div class="settings-title"><h1 id="logs-page-name">Log</h1><p>Token của từng yêu cầu</p></div>
+            <div id="log-list" class="log-list"></div>
+            <button type="button" id="log-more" class="live-action" hidden>Xem thêm</button>
+          </div>
+        </section>
+
         <section class="page" id="page-settings" aria-labelledby="settings-page-name" hidden>
           <header class="app-topbar settings-topbar"><div class="wordmark"><span class="brand-symbol"><span class="brand-inner">L</span></span><span>Lin<span class="brand-accent">Sumi</span></span></div><span class="topbar-avatar">LS</span></header>
           <div class="page-scroll settings-content"><div class="settings-title"><h1 id="settings-page-name">Cài đặt</h1><p>Tùy chỉnh trải nghiệm của bạn</p></div>
@@ -196,6 +204,7 @@ body[data-theme=dark] .login-panel{background:#1d2940;border-color:#354661}body[
       <nav class="bottom-bar" aria-label="Điều hướng chính">
         <button class="bottom-tab active" data-tab="desktop" type="button" aria-label="Desktop" title="Desktop" aria-current="page"><span class="tab-icon"><svg class="icon" data-lucide="monitor"><use href="#i-monitor"/></svg></span></button>
         <button class="bottom-tab" data-tab="chat" type="button" aria-label="Chat" title="Chat"><span class="tab-icon"><svg class="icon" data-lucide="message-circle"><use href="#i-message-circle"/></svg></span></button>
+        <button class="bottom-tab" data-tab="logs" type="button" aria-label="Log" title="Log"><span class="tab-icon"><svg class="icon" data-lucide="file"><use href="#i-file"/></svg></span></button>
         <button class="bottom-tab" data-tab="settings" type="button" aria-label="Settings" title="Settings"><span class="tab-icon"><svg class="icon" data-lucide="settings"><use href="#i-settings"/></svg></span></button>
       </nav>
   </main>

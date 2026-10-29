@@ -24,6 +24,7 @@ export class CloudJobTransport {
       count: this.windowCount,
       limit: this.maxRequestsPerMinute || null,
       byEndpoint: Object.fromEntries(this.byEndpoint),
+      websocketConnected: this.liveSocket?.readyState === 1,
     };
   }
 

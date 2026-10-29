@@ -107,13 +107,14 @@ export class PcAgent {
       resultPreview: String(final.result || '').slice(0, 2000),
       resultText: String(final.result || ''),
       threadId: final.threadId,
-      usage: final.usage,
-      estimatedCost: final.estimatedCost,
+      usage: final.usage ?? null,
+      estimatedCost: null,
     } : {
       leaseGeneration: generation,
       errorCode: final.state === 'cancelled' ? 'cancelled' : final.state === 'needs_review' ? 'needs_review' : 'runner_failed',
       needsReview: final.state === 'needs_review',
       threadId: final.threadId,
+      usage: final.usage ?? null,
     };
     let response;
     try {
@@ -211,8 +212,8 @@ export class PcAgent {
     try {
       try {
         local = cloudJob.resumeRequested
-          ? await this.runner.resumeJob(jobId, { approval: process.env.LINSUMI_API_BUDGET_APPROVAL || null })
-          : await this.runner.runJob(jobId, { approval: process.env.LINSUMI_API_BUDGET_APPROVAL || null });
+          ? await this.runner.resumeJob(jobId)
+          : await this.runner.runJob(jobId);
       } catch {
         local = this.runner.getJob(jobId);
       }

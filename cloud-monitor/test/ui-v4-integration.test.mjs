@@ -65,9 +65,12 @@ test('iPhone SE retained: dock, 35px tabs, no simulator wrappers',()=>{
  assert.match(files['ui-v4-ios26.css'],/35px/);
  assert.match(files['ui-v4-responsive.css'],/@media\(max-width:559px\)/);
  assert.match(files['ui-v4-responsive.css'],/100dvh/);
- for(const id of ['page-desktop','page-chat','page-settings'])
+ for(const id of ['page-desktop','page-chat','page-logs','page-settings'])
   assert.ok(html.includes('id="'+id+'"'));
- const buttons=[...html.matchAll(/data-tab="(desktop|chat|settings)"/g)].map(v=>v[1]);
- assert.deepEqual(buttons,['desktop','chat','settings']);
+ const buttons=[...html.matchAll(/data-tab="(desktop|chat|logs|settings)"/g)].map(v=>v[1]);
+ assert.deepEqual(buttons,['desktop','chat','logs','settings']);
+ assert.match(files['ui-v4-live.mjs'],/\/api\/ai\/logs/);
+ assert.match(files['ui-v4-live.mjs'],/tokenCell/);
+ assert.match(files['ui-v4-live.css'],/#page-logs \.log-card/);
  assert.ok(html.includes('id="fullscreen-control"'));
 });

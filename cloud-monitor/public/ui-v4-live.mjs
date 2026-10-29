@@ -61,9 +61,36 @@ function setupRedirect(message,kind='username',username=''){
  $('#account-setup-panel').hidden=kind!=='username';$('#force-password-panel').hidden=kind!=='password';
  if(kind==='username'){$('#account-setup-prompt').textContent=message;$('#setup-username').value=username.startsWith('pc_')?'':username;}
 }
+const logStatus={queued:'Đang chờ',claimed:'Đã nhận',running:'Đang chạy',verifying:'Đang kiểm tra',completed:'Hoàn thành',failed:'Lỗi',cancelled:'Đã hủy',needs_review:'Cần xem lại',waiting_approval:'Chờ quyền'};
+function tokenCell(usage,field){
+ if(!usage||typeof usage!=='object'||!Object.hasOwn(usage,field)||typeof usage[field]!=='number')return '—';
+ return String(usage[field]);
+}
+function renderLog(row){
+ const card=node('article','log-card');
+ const meta=node('div','log-meta');
+ const when=Number(row.createdAt)?new Date(row.createdAt*1000).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
+ meta.append(node('time','',when),node('span','',row.deviceName||'—'),node('span','log-status',logStatus[row.status]||row.status||'—'));
+ const tokens=node('div','log-tokens');
+ tokens.append(node('span','','Vào '+tokenCell(row.usage,'input_tokens')),node('span','','Ra '+tokenCell(row.usage,'output_tokens')),node('span','','Cache '+tokenCell(row.usage,'cached_input_tokens')));
+ card.append(meta,node('p','log-prompt',row.prompt||''),tokens);
+ return card;
+}
+let logCursor=null;
+async function loadLogs(append=false){
+ const data=await api('/api/ai/logs?limit=20'+(append&&logCursor?'&cursor='+encodeURIComponent(logCursor):''));
+ const host=$('#log-list');
+ if(!append)host.replaceChildren();
+ logCursor=data.nextCursor||null;
+ for(const row of data.logs||[])host.append(renderLog(row));
+ if(!host.childElementCount)host.append(node('p','log-empty','Chưa có yêu cầu nào.'));
+ const more=$('#log-more');
+ if(more)more.hidden=!logCursor;
+}
 function navigate(target,{animate=true}={}){
  if(target==='desktop')target='chat'; // Temporarily disabled Live Desktop.
- if(!['chat','settings'].includes(target))return;
+ if(!['chat','settings','logs'].includes(target))return;
+ if(target==='logs')void safe(loadLogs(false));
  const leaving=$('#page-'+tab),arriving=$('#page-'+target);
  if(leaving===arriving&&arriving?.classList.contains('is-current'))return;
  tab=target;
@@ -76,6 +103,7 @@ function navigate(target,{animate=true}={}){
 const pcPicker=$('#page-desktop .pc-dropdown-container');
 if(pcPicker)$('#page-chat .chat-topbar').append(pcPicker);
 document.querySelectorAll('.bottom-tab').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.tab)));
+$('#log-more')?.addEventListener('click',()=>void safe(loadLogs(true)));
 $('#reveal').addEventListener('click',()=>{const field=$('#password'),visible=field.type==='password';field.type=visible?'text':'password';$('#reveal').textContent=visible?'Ẩn':'Hiện';});
 $('#open-recovery').addEventListener('click',event=>{event.preventDefault();$('#recover-panel').open=true;$('#recovery-username').focus();});
 
