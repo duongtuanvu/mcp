@@ -1,7 +1,7 @@
-"""Bring only a browser window with a unique LinSuMi-owned tab to foreground.
+"""Focus the Chrome/Edge window after the real requested URL was opened.
 
-This helper never opens profiles, injects input, approves dialogs, or switches
-to an unrelated Chrome/Edge window. Called after the user requests Browser Open.
+No temporary localhost page, no generic dialog click, no profile switching.
+Never choose arbitrarily between several browser windows.
 """
 import ctypes
 from ctypes import wintypes
@@ -9,6 +9,7 @@ import json
 import os
 import sys
 import time
+from urllib.parse import urlsplit
 
 import psutil
 import win32con
@@ -21,7 +22,6 @@ user32.GetForegroundWindow.restype = wintypes.HWND
 user32.AttachThreadInput.argtypes = [wintypes.DWORD, wintypes.DWORD, wintypes.BOOL]
 user32.AttachThreadInput.restype = wintypes.BOOL
 kernel32.GetCurrentThreadId.restype = wintypes.DWORD
-MARKER_PREFIX = 'linsumi-'
 WAIT_SECONDS = 9.0
 
 
@@ -38,23 +38,19 @@ def expected_process(pid, executable):
         return False
 
 
-def matching_windows(marker, executable):
+def matching_windows(executable):
     found = []
-
     def inspect(hwnd, unused):
         try:
             if not win32gui.IsWindowVisible(hwnd):
-                return
-            if marker.lower() not in win32gui.GetWindowText(hwnd).lower():
                 return
             if win32gui.GetWindow(hwnd, win32con.GW_OWNER):
                 return
             _, pid = win32process.GetWindowThreadProcessId(hwnd)
             if expected_process(pid, executable):
-                found.append((hwnd, pid))
+                found.append((hwnd, pid, win32gui.GetWindowText(hwnd)))
         except Exception:
             pass
-
     win32gui.EnumWindows(inspect, None)
     return found
 
@@ -106,35 +102,47 @@ def main():
     if len(sys.argv) != 4:
         emit('invalid_arguments')
         return
-    channel, marker, executable = sys.argv[1:]
+    channel, target_url, executable = sys.argv[1:]
     expected_name = 'chrome.exe' if channel == 'chrome' else 'msedge.exe'
-    if (channel not in ('chrome', 'msedge')
-            or not marker.startswith(MARKER_PREFIX)
-            or len(marker) != len(MARKER_PREFIX) + 32
-            or any(ch not in '0123456789abcdef' for ch in marker[len(MARKER_PREFIX):])
+    try:
+        parsed = urlsplit(target_url)
+        valid_url = ((parsed.scheme in ('http', 'https') and parsed.hostname
+                      and not parsed.username and not parsed.password)
+                     or target_url == 'about:blank')
+    except (ValueError, TypeError):
+        valid_url = False
+    if (channel not in ('chrome', 'msedge') or not valid_url
+            or len(target_url) > 4096
             or os.path.basename(executable).lower() != expected_name
             or not os.path.isfile(executable)):
         emit('invalid_target')
         return
 
-    until = time.monotonic() + WAIT_SECONDS
-    while time.monotonic() < until:
-        matches = matching_windows(marker, executable)
-        if len(matches) > 1:
-            emit('ambiguous_browser_window')
-            return
-        if matches:
-            hwnd, pid = matches[0]
-            if activate(hwnd):
-                foreground = user32.GetForegroundWindow()
-                _, focused_pid = win32process.GetWindowThreadProcessId(foreground)
-                if focused_pid == pid and expected_process(pid, executable):
-                    emit('focused')
-                    return
-            emit('windows_refused_foreground')
-            return
-        time.sleep(.15)
-    emit('verification_tab_not_visible')
+    deadline = time.monotonic() + WAIT_SECONDS
+    while time.monotonic() < deadline:
+        windows = matching_windows(executable)
+        if not windows:
+            time.sleep(.15)
+            continue
+        if len(windows) > 1:
+            # A selected-profile launch may share the same browser process
+            # across several windows. Never focus a guessed profile/window.
+            host = urlsplit(target_url).hostname or ''
+            matches = [item for item in windows if host and host.lower() in item[2].lower()]
+            if len(matches) != 1:
+                emit('ambiguous_browser_windows')
+                return
+            windows = matches
+        hwnd, pid, _ = windows[0]
+        if activate(hwnd):
+            fg = user32.GetForegroundWindow()
+            _, focused_pid = win32process.GetWindowThreadProcessId(fg)
+            if focused_pid == pid and expected_process(pid, executable):
+                emit('focused')
+                return
+        emit('windows_refused_foreground')
+        return
+    emit('browser_window_not_visible')
 
 
 if __name__ == '__main__':

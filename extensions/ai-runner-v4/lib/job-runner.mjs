@@ -4,6 +4,7 @@ import path from 'node:path';
 import { JobStore, defaultDataDir } from './job-store.mjs';
 import { createEventEmitter } from './runner-events.mjs';
 import { describeToolActivity } from './tool-activity.mjs';
+import { MAX_CDP_RECOVERY_TURNS, newCdpRecoveryState, recordCdpEvent, cdpRecoveryPrompt } from './cdp-recovery.mjs';
 import { appendCodexToolTrace } from './tool-trace.mjs';
 import { CodexProvider } from './codex-provider.mjs';
 import { MockCodexProvider } from './mock-codex-provider.mjs';
@@ -102,6 +103,7 @@ export class LocalJobRunner {
 
       let log;
       let threadId;
+      let cdpRecovery = null;
 
       const resumeThreadId = job.resumeRequested ? job.threadId : job.continuationThreadId;
       const turnPrompt = job.resumeRequested
@@ -159,23 +161,55 @@ export class LocalJobRunner {
           const codexThread = resumeThreadId
             ? ctx.codex.resumeThread(resumeThreadId, defaultThreadOptions(job.workspace))
             : null;
-          const result = await this.provider.runTurn({
+          cdpRecovery = newCdpRecoveryState();
+          const onCodexEvent = async (event) => {
+            if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
+            await rememberUsage(event);
+            if (event.type === 'thread.started' && event.thread_id) {
+              await this.store.updateJob(jobId, { threadId: event.thread_id });
+            }
+            // Track the actual SDK tool result; never infer consent from prose.
+            recordCdpEvent(cdpRecovery, event);
+            await appendCodexToolTrace(this.store,jobId,event);
+            await this._mapCodexEvent(emit, event);
+          };
+          let result = await this.provider.runTurn({
             codex: ctx.codex,
             workspace: job.workspace,
             prompt: sdkPrompt,
             thread: codexThread,
             signal: controller.signal,
-            onEvent: async (event) => {
-              if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
-              await rememberUsage(event);
-              if (event.type === 'thread.started' && event.thread_id) {
-                await this.store.updateJob(jobId, { threadId: event.thread_id });
-              }
-              await appendCodexToolTrace(this.store,jobId,event);
-              await this._mapCodexEvent(emit, event);
-            },
+            onEvent: onCodexEvent,
           });
-          log = result.log;
+          const allMcpCalls = [...(result.log?.mcpToolCalls || [])];
+          // Continue the SAME SDK thread, not the whole job, if browser CDP
+          // consent was left unfinished. Retries are limited and cancellable.
+          for (let attempt = 1;
+            cdpRecovery.pending && attempt <= MAX_CDP_RECOVERY_TURNS &&
+            result.log?.turnCompleted && !result.log?.turnFailed;
+            attempt++) {
+            if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
+            await emit('cdp.recovery.attempt', {
+              attempt, maxAttempts: MAX_CDP_RECOVERY_TURNS, stage: cdpRecovery.stage,
+            });
+            const resumed = await this.provider.runTurn({
+              codex: ctx.codex,
+              workspace: job.workspace,
+              thread: result.thread,
+              prompt: cdpRecoveryPrompt(cdpRecovery, attempt),
+              signal: controller.signal,
+              onEvent: onCodexEvent,
+            });
+            allMcpCalls.push(...(resumed.log?.mcpToolCalls || []));
+            result = resumed;
+          }
+          if (cdpRecovery.hadPending) {
+            await emit(cdpRecovery.pending ? 'cdp.recovery.blocked' : 'cdp.recovery.completed', {
+              attemptsExhausted: Boolean(cdpRecovery.pending),
+              stage: cdpRecovery.stage || 'completed',
+            });
+          }
+          log = { ...result.log, mcpToolCalls: allMcpCalls };
           threadId = result.threadId;
         } finally {
           await ctx.close?.();
@@ -211,19 +245,35 @@ export class LocalJobRunner {
         return this.store.getJob(jobId);
       }
 
+      if (cdpRecovery?.pending) {
+        // The model may have ended its turn without the required native Allow
+        // action, or without a successful retry of the original browser call.
+        // Never promote that run to completed, regardless of the final prose.
+        await this.store.transition(jobId, 'needs_review', {
+          threadId,
+          error: 'Chrome CDP consent or browser retry was not completed.',
+          errorCode: 'CDP_CONSENT_UNRESOLVED',
+          errorStage: 'cdp_recovery',
+          result: log.finalResponse || null,
+        });
+        await emit('job.failed', { errorCode: 'CDP_CONSENT_UNRESOLVED', errorStage: 'cdp_recovery' });
+        return this.store.getJob(jobId);
+      }
+
       // Codex may recover from a transient MCP "Unknown tool" or CDP attach
       // failure by selecting another working tool. Only an unrecovered failure
       // may override an otherwise completed turn; keep the original safeguards
       // when no later successful MCP tool call is observed.
       const mcpCalls = log.mcpToolCalls || [];
-      const unavailable = call => /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(call.error || call.result || ''));
+      const unavailable = call => /Unknown tool|CDP_ATTACH_PENDING|CDP_CONSENT_UNRESOLVED|CDP_CONSENT_REQUIRED/i.test(JSON.stringify(call.error || call.result || ''));
       const lastUnavailable = mcpCalls.findLastIndex(unavailable);
       const lastCdpPending = mcpCalls.findLastIndex(call => /CDP_ATTACH_PENDING/i.test(JSON.stringify(call.error || call.result || '')));
       // A desktop observation/click is not proof that CDP attached. Require a
       // successful browser call AFTER the pending response before marking recovery.
-      const cdpRecovered = lastCdpPending < 0 || mcpCalls.slice(lastCdpPending + 1).some(call =>
-        /^browser__(?:Open|Tabs|Focus|Observe|Act)$/.test(call.tool)
-        && call.status === 'completed' && !unavailable(call));
+      // A browser tool alone is not proof that the CDP Allow sequence ran.
+      // Require the tracked Observe -> verified Act -> original browser retry.
+      const cdpRecovered = lastCdpPending < 0 ||
+        (cdpRecovery?.hadPending === true && cdpRecovery.recovered === true);
       const recovered = lastUnavailable >= 0
         && mcpCalls.slice(lastUnavailable + 1).some(call => call.status === 'completed' && !unavailable(call))
         && cdpRecovered;
