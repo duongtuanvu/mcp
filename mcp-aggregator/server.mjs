@@ -11,8 +11,7 @@ import { randomUUID } from 'node:crypto';
 import { localNodeLaunch } from './local-launch.mjs';
 import { RemoteBrowser } from './browser.mjs';
 import { checkPersonalCdpReady } from './cdp-consent-flow.mjs';
-import { approveChromeConsentIfVisible, approveChromeConsentNative,
-  dismissChromeAutomationInfobarNative } from './cdp-consent-approval.mjs';
+import { dismissChromeAutomationInfobarNative } from './cdp-consent-approval.mjs';
 import { discoverPersonalBrowser } from './browser-preferences.mjs';
 import { RemoteOverlay } from './overlay.mjs';
 
@@ -456,8 +455,8 @@ async function toolsList(){
   }
   if(browser){
     out.push({name:'browser__Profile',description:'Get or select the browser backend. Personal follows the Windows HTTPS default browser (Chrome/Edge) and its largest retained-data profile via consented CDP; isolated uses the original separate Playwright profile. Mode changes are explicit, never automatic. Call this when the user asks for isolated/private automation.',inputSchema:{type:'object',properties:{mode:{type:'string',enum:['personal','isolated']}},additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
-    out.push({name:'browser__Tabs',description:'Use Browser tools for websites (not Desktop screenshot control). List exact tabs in the selected browser; by default attach to the Windows HTTPS default personal browser (Chrome/Edge). If Chrome is closed, open it normally; requires Chrome 144+ Remote Debugging enabled and user consent. If CDP_ATTACH_PENDING is returned, inspect the desktop for Chrome consent as described in that response before retrying. Never silently fall back to isolated.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
-    out.push({name:'browser__Open',description:'Preferred tool for opening websites. Automatically selects the Windows HTTPS default (Chrome/Edge) and its largest retained-data personal profile with existing logins via consented CDP; if closed, starts that browser. Call browser__Profile with mode isolated only if the user requests separate browser. Return a tab ID, accessibility snapshot and one-use observation ID. Pass tabId to navigate an existing tab. Set includeScreenshot=true to include the viewport. CDP_ATTACH_PENDING means no target tab was opened: the GUI Agent first checks a genuine native Chrome debugging dialog, and if safe invokes its exact Allow button once; if consent remains pending, inspect via desktop__Observe and use desktop__Act only after verifying Chrome identity, then retry browser__Open.',inputSchema:{type:'object',properties:{url:{type:'string'},tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['url'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:true}});
+    out.push({name:'browser__Tabs',description:'Use Browser tools for websites (not Desktop screenshot control). List exact tabs in the selected browser; by default attach to the Windows HTTPS default personal browser (Chrome/Edge). If Chrome is closed, open it normally; requires Chrome 144+ Remote Debugging enabled and user consent. On CDP_ATTACH_PENDING, Codex MUST call desktop__Observe with screenshot/UI tree, verify the native Chrome Allow remote debugging dialog and use desktop__Act to click its genuine Allow button, then retry browser__Tabs once. Never assume the pending attachment succeeded or silently fall back to isolated.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
+    out.push({name:'browser__Open',description:'Preferred tool for opening websites. Automatically selects the Windows HTTPS default (Chrome/Edge) and its largest retained-data personal profile with existing logins via consented CDP; if closed, starts that browser. Call browser__Profile with mode isolated only if the user requests separate browser. Return a tab ID, accessibility snapshot and one-use observation ID. Pass tabId to navigate an existing tab. Set includeScreenshot=true to include the viewport. CDP_ATTACH_PENDING means the requested page was NOT opened: Codex MUST call desktop__Observe({use_vision:true,use_ui_tree:true}), verify the native Chrome Allow remote debugging dialog and unique Allow button, call desktop__Act using the fresh observationId and actual Allow coordinates, then retry browser__Open once with unchanged arguments. If no verified dialog exists, stop and report blocked.',inputSchema:{type:'object',properties:{url:{type:'string'},tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['url'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:true}});
     out.push({name:'browser__Focus',description:'Focus an exact personal/isolated browser tab by tabId and return a fresh accessibility snapshot and observation ID. Set includeScreenshot=true to include the viewport.',inputSchema:{type:'object',properties:{tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['tabId'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
     out.push({name:'browser__Observe',description:'Preferred for reading websites: read the current browser tab URL, title and accessibility snapshot; return a one-use observation ID. Set includeScreenshot=true to include the visible viewport in this response. Omit tabId for the last focused tab.',inputSchema:{type:'object',properties:{tabId:{type:'string'},includeScreenshot:{type:'boolean'}},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
     out.push({name:'browser__Act',description:'Preferred for website interactions: use a one-use observation ID to click, fill or press an exact role and accessible name, or close the observed tab. Reject changed tabs and navigation; Playwright checks visibility and actionability. Set includeScreenshot=true for post-action visual verification. Never retries uncertain actions.',inputSchema:{type:'object',properties:{observationId:{type:'string'},action:{type:'string',enum:['click','fill','press','close']},role:{type:'string'},name:{type:'string'},value:{type:'string'},includeScreenshot:{type:'boolean'}},required:['observationId','action'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:true}});
@@ -478,7 +477,7 @@ async function processRequest(message){
       case 'initialize':
         await setup(message.params||{});
         clientProtocol=message.params?.protocolVersion||clientProtocol;
-        result={protocolVersion:clientProtocol,capabilities:{tools:{listChanged:true}},serverInfo:{name:'mcp-all-in-one',version:VERSION},instructions:'Combined local source/DB/Git/terminal tools plus Windows Desktop and Browser tools. For website browsing, reading, clicking and forms ALWAYS prefer browser__Tabs/browser__Open/browser__Observe/browser__Act over desktop tools. Personal uses the Windows HTTPS default (Chrome/Edge) and largest retained-data profile; detect it each new browser workflow and never switch mid-workflow. Consented remote debugging must be enabled; no auto fallback to another profile. Use browser__Profile to select isolated mode only on request. For desktop apps use desktop__ tools. When browser__Open or browser__Tabs returns CDP_ATTACH_PENDING, the GUI Agent is waiting for the CDP handshake. Call desktop__Observe to inspect the actual Chrome prompt; if the user authorized this browser action and the legitimate Chrome Allow remote debugging dialog is visibly confirmed, use desktop__Act with the fresh observation, then retry the original browser call. Do not approve unrelated prompts or assume a pending connection proves the popup exists. Call remote__Finish after the final remote action.'};
+        result={protocolVersion:clientProtocol,capabilities:{tools:{listChanged:true}},serverInfo:{name:'mcp-all-in-one',version:VERSION},instructions:'Combined local source/DB/Git/terminal tools plus Windows Desktop and Browser tools. For website browsing, reading, clicking and forms ALWAYS prefer browser__Tabs/browser__Open/browser__Observe/browser__Act over desktop tools. Personal uses the Windows HTTPS default (Chrome/Edge) and largest retained-data profile; detect it each new browser workflow and never switch mid-workflow. Consented remote debugging must be enabled; no auto fallback to another profile. Use browser__Profile to select isolated mode only on request. For desktop apps use desktop__ tools. On CDP_ATTACH_PENDING from browser__Open or browser__Tabs, do not abandon the task or claim browser success: Codex MUST immediately call desktop__Observe with use_vision=true,use_ui_tree=true, verify the REAL native Chrome Allow remote debugging dialog and its exact Allow button, use desktop__Act with its fresh observationId and observed Allow coordinates, then retry the same browser tool once. If the dialog is missing or unsafe or the retry stays pending, explain the blocker; never approve unrelated prompts. Call remote__Finish after the final remote action.'};
         break;
       case 'ping':result={};break;
       case 'tools/list':
@@ -538,28 +537,8 @@ async function processRequest(message){
                    // A pending CDP handshake must not occupy the Desktop queue:
                    // the ChatGPT workflow can inspect Chrome's consent dialog.
                    const pending=await checkPersonalCdpReady(browser);
-                   if(pending){
-                      // Explicit user-initiated navigation: never click a generic
-                      // prompt and never assume CDP pending implies consent.
-                      const native=await approveChromeConsentNative({
-                        executable:children.desktop?.command,
-                        script:path.join(ROOT,'desktop-mcp','cdp_native_consent.py'),
-                        channel:browser.channel
-                      });
-                      const consent=native.status==='consent_clicked'?
-                        native:await approveChromeConsentIfVisible({
-                          desktop:children.desktop,channel:browser.channel,
-                          clickWithGuards:desktopClickSupportsForegroundGuards,
-                          timeoutMs:desktopCallTimeout('Snapshot'),
-                          snapshotText,foregroundFromSnapshot
-                        });
-                      if(consent.status==='consent_clicked'){
-                        const after=await checkPersonalCdpReady(browser,12000);
-                        if(!after)return browserOpenWithInfobarCleanup(args.url,args.tabId,args.includeScreenshot);
-                        return browserPendingResult({...after,consent});
-                      }
-                      return browserPendingResult({...pending,consent,nativeConsentStatus:native.status});
-                    }
+                   // Codex handles the verified Chrome consent via Desktop Observe/Act.
+                   if(pending)return browserPendingResult(pending);
                  }
                  return browserOpenWithInfobarCleanup(args.url,args.tabId,args.includeScreenshot);
                }

@@ -143,8 +143,14 @@ export class LocalJobRunner {
 
         try {
           await this.store.transition(jobId, 'running');
+          // Give Codex an explicit recovery procedure for Chrome CDP consent.
+          // MCP server instructions and tool descriptions alone may be skipped.
+          const sdkPrompt = [
+            'LinSuMi Browser recovery rule, only if browser__Open or browser__Tabs returns CDP_ATTACH_PENDING: the browser request has NOT succeeded. In this same turn, immediately call desktop__Observe with {use_vision:true,use_ui_tree:true}. Inspect the actual screenshot and UI tree. ONLY if a genuine native Chrome "Allow remote debugging?" prompt is shown for chrome.exe with a verified PID/HWND and exactly one Allow button, call desktop__Act with {observationId:<fresh observation ID>,tool:"Click",arguments:{loc:[observed x,observed y],button:"left",clicks:1}}. Use the observed Allow coordinates, never guess coordinates or click another prompt. Then retry the SAME browser tool with the SAME arguments ONCE. If no verified prompt exists or the retry still fails, report browser access blocked; never claim the browser action succeeded or switch browser profiles silently.',
+            `User task:\n${turnPrompt}`,
+          ].join('\n\n');
           // Persist pre-SDK metadata before the model turn; never capture credentials.
-          const sdkInput = await snapshotSdkInput({ job, context: ctx, prompt: turnPrompt, resumeThreadId });
+          const sdkInput = await snapshotSdkInput({ job, context: ctx, prompt: sdkPrompt, resumeThreadId });
           await emit('sdk.input', sdkInput);
           const codexThread = resumeThreadId
             ? ctx.codex.resumeThread(resumeThreadId, defaultThreadOptions(job.workspace))
@@ -152,7 +158,7 @@ export class LocalJobRunner {
           const result = await this.provider.runTurn({
             codex: ctx.codex,
             workspace: job.workspace,
-            prompt: turnPrompt,
+            prompt: sdkPrompt,
             thread: codexThread,
             signal: controller.signal,
             onEvent: async (event) => {
@@ -200,11 +206,28 @@ export class LocalJobRunner {
         return this.store.getJob(jobId);
       }
 
-      if ((log.mcpToolCalls || []).some(call => /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(call.error || call.result || '')))) {
+      // Codex may recover from a transient MCP "Unknown tool" or CDP attach
+      // failure by selecting another working tool. Only an unrecovered failure
+      // may override an otherwise completed turn; keep the original safeguards
+      // when no later successful MCP tool call is observed.
+      const mcpCalls = log.mcpToolCalls || [];
+      const unavailable = call => /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(call.error || call.result || ''));
+      const lastUnavailable = mcpCalls.findLastIndex(unavailable);
+      const lastCdpPending = mcpCalls.findLastIndex(call => /CDP_ATTACH_PENDING/i.test(JSON.stringify(call.error || call.result || '')));
+      // A desktop observation/click is not proof that CDP attached. Require a
+      // successful browser call AFTER the pending response before marking recovery.
+      const cdpRecovered = lastCdpPending < 0 || mcpCalls.slice(lastCdpPending + 1).some(call =>
+        /^browser__(?:Open|Tabs|Focus|Observe|Act)$/.test(call.tool)
+        && call.status === 'completed' && !unavailable(call));
+      const recovered = lastUnavailable >= 0
+        && mcpCalls.slice(lastUnavailable + 1).some(call => call.status === 'completed' && !unavailable(call))
+        && cdpRecovered;
+      if (lastUnavailable >= 0 && !recovered) {
         await this.store.transition(jobId, 'needs_review', { threadId, error: 'TOOL_RESULT_UNAVAILABLE', errorCode: 'TOOL_RESULT_UNAVAILABLE', errorStage: 'tool_result', result: log.finalResponse || null });
         await emit('job.failed', { errorCode: 'TOOL_RESULT_UNAVAILABLE', errorStage: 'tool_result' });
         return this.store.getJob(jobId);
       }
+      if (recovered) await emit('tool.recovered', { recoveredToolErrors: mcpCalls.filter(unavailable).length });
 
       await this.store.transition(jobId, 'verifying');
       await emit('job.verifying', {});
