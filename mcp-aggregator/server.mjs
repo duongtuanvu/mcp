@@ -27,6 +27,46 @@ const browsers=browserEnabled?{
   personal:new RemoteBrowser({root:ROOT,channel:'chrome',mode:'personal'}),
 }:null;
 let browser=browsers?.personal||null;
+// Native Windows focus is deliberately limited to the unique tab opened by
+// this user-requested personal-browser operation. It cannot click CDP consent.
+async function focusPersonalWindowNative({channel,marker,executable}){
+  const python=children?.desktop?.overlayPython||children?.desktop?.command;
+  const helper=path.join(ROOT,'desktop-mcp','personal_browser_focus.py');
+  if(!python||!fs.existsSync(python)||!fs.existsSync(helper)){
+    throw Error('PERSONAL_BROWSER_FOCUS_UNAVAILABLE: Desktop Python helper is not configured');
+  }
+  return new Promise((resolve,reject)=>{
+    let stdout='',done=false,child;
+    const finish=(error,status)=>{
+      if(done)return;
+      done=true;clearTimeout(timer);
+      if(error)reject(error);else resolve(status);
+    };
+    try{
+      child=spawn(python,[helper,channel,marker,executable],{
+        cwd:ROOT,windowsHide:true,stdio:['ignore','pipe','ignore'],shell:false
+      });
+    }catch(error){
+      reject(Error('PERSONAL_BROWSER_FOCUS_LAUNCH_FAILED: '+error.message));return;
+    }
+    const timer=setTimeout(()=>{
+      try{child.kill('SIGKILL');}catch{}
+      finish(Error('PERSONAL_BROWSER_FOREGROUND_FAILED: focus helper timeout'));
+    },12000);
+    timer.unref?.();
+    child.stdout.on('data',buffer=>{if(stdout.length<2048)stdout+=buffer.toString('utf8').slice(0,2048-stdout.length);});
+    child.on('error',error=>finish(Error('PERSONAL_BROWSER_FOCUS_LAUNCH_FAILED: '+error.message)));
+    child.on('close',code=>{
+      let answer;
+      try{answer=JSON.parse(stdout.trim());}catch{}
+      if(code!==0||answer?.status!=='focused'){
+        finish(Error('PERSONAL_BROWSER_FOREGROUND_FAILED: '+(answer?.status||'helper_exit_'+code)));
+        return;
+      }
+      finish(null,'focused');
+    });
+  });
+}
 const personalCache=new Map();
 let personalTaskActive=false;
 let personalTaskLastAt=0;
@@ -35,7 +75,8 @@ function syncPersonalBrowser(){
   const key=JSON.stringify([choice.channel,choice.personalUserDataDir,choice.personalProfile]);
   let selected=personalCache.get(key);
   if(!selected){
-    selected=new RemoteBrowser({root:ROOT,mode:'personal',...choice});
+    selected=new RemoteBrowser({root:ROOT,mode:'personal',...choice,
+      focusPersonalWindow:focusPersonalWindowNative});
     personalCache.set(key,selected);
   }
   browsers.personal=selected;
@@ -528,6 +569,7 @@ async function processRequest(message){
                  }else{
                    // A pending CDP handshake must not occupy the Desktop queue:
                    // the ChatGPT workflow can inspect Chrome's consent dialog.
+                   if(!browser.context&&browser.focusPersonalWindow)await browser.preparePersonalTab();
                    const pending=await checkPersonalCdpReady(browser);
                    // Codex handles the verified Chrome consent via Desktop Observe/Act.
                    if(pending)return browserPendingResult(pending);

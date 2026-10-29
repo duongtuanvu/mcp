@@ -1,11 +1,11 @@
 {
-  "_comment": "Verify against https://developers.openai.com/api/docs/models/gpt-5.6-terra before paid runs. Set LINSUMI_API_PRICING_VERIFIED=1 after review.",
+  "_comment": "Verified from https://developers.openai.com/api/docs/models/gpt-5.6-terra on 2026-10-29. Enable LINSUMI_API_PRICING_VERIFIED=1 only after administrator confirms budget policy.",
   "models": {
     "gpt-5.6-terra": {
-      "inputUsdPer1M": null,
-      "cachedInputUsdPer1M": null,
-      "outputUsdPer1M": null,
-      "reasoningOutputUsdPer1M": null
+      "inputUsdPer1M": 2,
+      "cachedInputUsdPer1M": 0.2,
+      "outputUsdPer1M": 12,
+      "reasoningOutputUsdPer1M": 12
     }
   }
 }

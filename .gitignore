@@ -64,3 +64,4 @@ packaging/stage-manifest.json
 **/oauth-clients.json
 **/oauth-refresh.json
 **/tunnel.pid.json
+extensions/ai-runner-v4/lib/api-pricing.json
