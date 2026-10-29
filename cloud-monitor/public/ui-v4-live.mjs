@@ -68,30 +68,49 @@ function tokenCell(usage,field){
  return String(usage[field]);
 }
 function renderLog(row){
- const card=node('article','log-card');
- const meta=node('div','log-meta');
- const when=Number(row.createdAt)?new Date(row.createdAt*1000).toLocaleString('vi-VN',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'}):'—';
- meta.append(node('time','',when),node('span','',row.deviceName||'—'),node('span','log-status',logStatus[row.status]||row.status||'—'));
- const tokens=node('div','log-tokens');
- tokens.append(node('span','','Vào '+tokenCell(row.usage,'input_tokens')),node('span','','Ra '+tokenCell(row.usage,'output_tokens')),node('span','','Cache '+tokenCell(row.usage,'cached_input_tokens')));
- card.append(meta,node('p','log-prompt',row.prompt||''),tokens);
- return card;
+ const tr=node('tr','log-row');
+ tr.tabIndex=0;tr.setAttribute('role','button');tr.setAttribute('aria-label','Xem prompt: '+(row.promptPreview||''));
+ const when=Number(row.createdAt)?new Date(row.createdAt*1000).toLocaleString('vi-VN'):'—';
+ const values=[when,row.deviceName||'—',row.promptPreview||'—',logStatus[row.status]||row.status||'—',
+   tokenCell(row.usage,'input_tokens'),tokenCell(row.usage,'output_tokens'),tokenCell(row.usage,'cached_input_tokens')];
+ for(const value of values)tr.append(node('td','',String(value)));
+ tr.addEventListener('click',()=>void safe(showLogDetail(row.id)));
+ tr.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();void safe(showLogDetail(row.id));}});
+ return tr;
 }
-let logCursor=null;
-async function loadLogs(append=false){
- const data=await api('/api/ai/logs?limit=20'+(append&&logCursor?'&cursor='+encodeURIComponent(logCursor):''));
- const host=$('#log-list');
- if(!append)host.replaceChildren();
- logCursor=data.nextCursor||null;
+async function showLogDetail(id){
+ const dialog=$('#log-detail-dialog'),content=$('#log-detail-prompt');
+ content.textContent='Đang tải prompt…';dialog.showModal();
+ try{
+  const data=await api('/api/ai/logs/'+encodeURIComponent(id));
+  if(dialog.open)content.textContent=data.prompt||'(Prompt trống)';
+ }catch(e){if(dialog.open)content.textContent='Không tải được prompt: '+errorLabel(e);}
+}
+$('#log-detail-close').addEventListener('click',()=>$('#log-detail-dialog').close());
+$('#log-detail-dialog').addEventListener('click',e=>{if(e.target===e.currentTarget)e.currentTarget.close();});
+let logPage=1,logPageSize=10,logRequestSeq=0;
+async function loadLogs(page=logPage){
+ const current=++logRequestSeq;
+ const data=await api('/api/ai/logs?page='+page+'&limit='+logPageSize);
+ if(current!==logRequestSeq)return;
+ logPage=data.page||page;
+ const host=$('#log-list');host.replaceChildren();
  for(const row of data.logs||[])host.append(renderLog(row));
- if(!host.childElementCount)host.append(node('p','log-empty','Chưa có yêu cầu nào.'));
- const more=$('#log-more');
- if(more)more.hidden=!logCursor;
+ if(!host.childElementCount){
+  const empty=node('tr','');const cell=node('td','log-empty','Chưa có yêu cầu nào.');cell.colSpan=7;empty.append(cell);host.append(empty);
+ }
+ const total=Number(data.total)||0,pages=Math.max(1,Number(data.totalPages)||1);
+ $('#log-page-info').textContent='Trang '+logPage+' / '+pages+' · '+total+' yêu cầu';
+ $('#log-prev').disabled=logPage<=1;
+ $('#log-next').disabled=logPage>=pages;
 }
+$('#log-page-size').addEventListener('change',e=>{logPageSize=Number(e.target.value)||10;void safe(loadLogs(1));});
+$('#log-prev').addEventListener('click',()=>{if(logPage>1)void safe(loadLogs(logPage-1));});
+$('#log-next').addEventListener('click',()=>void safe(loadLogs(logPage+1));});
 function navigate(target,{animate=true}={}){
  if(target==='desktop')target='chat'; // Temporarily disabled Live Desktop.
  if(!['chat','settings','logs'].includes(target))return;
- if(target==='logs')void safe(loadLogs(false));
+ if(target==='logs')void safe(loadLogs(1));
  const leaving=$('#page-'+tab),arriving=$('#page-'+target);
  if(leaving===arriving&&arriving?.classList.contains('is-current'))return;
  tab=target;
@@ -100,11 +119,9 @@ function navigate(target,{animate=true}={}){
  if(target!=='desktop')closePcOptions();
  if(target==='chat'){$('#messages').scrollTop=$('#messages').scrollHeight;}
 }
-// Keep the existing selected-PC dropdown accessible from Chat.
-const pcPicker=$('#page-desktop .pc-dropdown-container');
-if(pcPicker)$('#page-chat .chat-topbar').append(pcPicker);
+// PC selection remains in device settings; no selector in Chat header.
 document.querySelectorAll('.bottom-tab').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.tab)));
-$('#log-more')?.addEventListener('click',()=>void safe(loadLogs(true)));
+
 $('#reveal').addEventListener('click',()=>{const field=$('#password'),visible=field.type==='password';field.type=visible?'text':'password';$('#reveal').textContent=visible?'Ẩn':'Hiện';});
 $('#open-recovery').addEventListener('click',event=>{event.preventDefault();$('#recover-panel').open=true;$('#recovery-username').focus();});
 
