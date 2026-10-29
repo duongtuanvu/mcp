@@ -13,6 +13,7 @@ import { defaultThreadOptions } from './codex-provider.mjs';
 import { acquireMaintenanceLock } from './safe-files.mjs';
 import { recoverUpdate } from './update-transaction.mjs';
 import { provisionLinSuMiSkills } from '../runtime/skill-installer.mjs';
+import { snapshotSdkInput } from './sdk-input-snapshot.mjs';
 import { resolveInstallationPaths } from '../runtime/paths.mjs';
 import { applyResolvedAuth, cloudFailureFields, describeRunnerError, loadOpenAiAuth, preflightOpenAiAuth } from './openai-auth.mjs';
 
@@ -143,6 +144,9 @@ export class LocalJobRunner {
 
         try {
           await this.store.transition(jobId, 'running');
+          // Persist pre-SDK metadata before the model turn; never capture credentials.
+          const sdkInput = await snapshotSdkInput({ job, context: ctx, prompt: turnPrompt, resumeThreadId });
+          await emit('sdk.input', sdkInput);
           const codexThread = resumeThreadId
             ? ctx.codex.resumeThread(resumeThreadId, defaultThreadOptions(job.workspace))
             : null;
