@@ -260,8 +260,15 @@ export async function routeAiJobsRequest(ctx) {
       'SELECT id,prompt,tool_profile,resume_requested FROM ai_jobs WHERE id=? AND owner_user_id=?'
     ).bind(logDetail[1],user.id).first();
     if (!row) return json({ error: 'not_found' }, 404);
+    // Snapshot produced on the PC immediately before Codex SDK runStreamed.
+    // Older jobs legitimately have no snapshot: never fabricate their settings.
+    const snapshotRow = await env.DB.prepare(
+      "SELECT payload_json FROM ai_job_events WHERE job_id=? AND event_type='sdk.input' ORDER BY seq DESC LIMIT 1"
+    ).bind(row.id).first();
+    let sdkInput=null;
+    if(snapshotRow?.payload_json){try{sdkInput=JSON.parse(snapshotRow.payload_json);}catch{sdkInput=null;}}
     return json({jobId:row.id,prompt:row.prompt,toolProfile:row.tool_profile,
-      resumeRequested:Boolean(row.resume_requested)});
+      resumeRequested:Boolean(row.resume_requested),sdkInput});
   }
 
   const jobMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})$/);
