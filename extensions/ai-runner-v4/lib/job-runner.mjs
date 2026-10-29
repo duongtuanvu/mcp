@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { JobStore, defaultDataDir } from './job-store.mjs';
 import { createEventEmitter } from './runner-events.mjs';
+import { appendCodexToolTrace } from './tool-trace.mjs';
 import { CodexProvider } from './codex-provider.mjs';
 import { MockCodexProvider } from './mock-codex-provider.mjs';
 import { runPostVerify } from './verification.mjs';
@@ -118,6 +119,7 @@ export class LocalJobRunner {
         for await (const event of events) {
           if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
           await rememberUsage(event);
+          await appendCodexToolTrace(this.store,jobId,event);
           await this._mapCodexEvent(emit, event);
           if (event.type === 'turn.failed') mockFailed = event.error?.message || 'MOCK_FAIL';
           if (event.type === 'turn.completed') mockCompleted = true;
@@ -146,6 +148,7 @@ export class LocalJobRunner {
           // Give Codex an explicit recovery procedure for Chrome CDP consent.
           // MCP server instructions and tool descriptions alone may be skipped.
           const sdkPrompt = [
+            'LinSuMi browser policy: ALWAYS use the existing personal Chrome/Edge profile, even if a prompt requests another browser mode. NEVER select isolated mode, create a Playwright profile, or switch to another profile. If personal browser access fails, report PERSONAL_BROWSER_UNAVAILABLE instead of opening a separate profile.',
             'LinSuMi Browser recovery rule, only if browser__Open or browser__Tabs returns CDP_ATTACH_PENDING: the browser request has NOT succeeded. In this same turn, immediately call desktop__Observe with {use_vision:true,use_ui_tree:true}. Inspect the actual screenshot and UI tree. ONLY if a genuine native Chrome "Allow remote debugging?" prompt is shown for chrome.exe with a verified PID/HWND and exactly one Allow button, call desktop__Act with {observationId:<fresh observation ID>,tool:"Click",arguments:{loc:[observed x,observed y],button:"left",clicks:1}}. Use the observed Allow coordinates, never guess coordinates or click another prompt. Then retry the SAME browser tool with the SAME arguments ONCE. If no verified prompt exists or the retry still fails, report browser access blocked; never claim the browser action succeeded or switch browser profiles silently.',
             `User task:\n${turnPrompt}`,
           ].join('\n\n');
@@ -167,6 +170,7 @@ export class LocalJobRunner {
               if (event.type === 'thread.started' && event.thread_id) {
                 await this.store.updateJob(jobId, { threadId: event.thread_id });
               }
+              await appendCodexToolTrace(this.store,jobId,event);
               await this._mapCodexEvent(emit, event);
             },
           });

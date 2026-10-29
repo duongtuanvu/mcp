@@ -37,6 +37,8 @@ export const TOOL_PROFILES = {
     'browser__Open',
     'browser__Observe',
     'browser__Act',
+    'desktop__Observe',
+    'desktop__Act',
     'remote__Finish',
     'gateway_desktop_acquire',
     'gateway_desktop_release',
