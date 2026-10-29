@@ -10,6 +10,15 @@ const ACTIVE = new Set(['queued', 'claimed', 'running', 'waiting_approval', 'ver
 const PRESENCE_TTL_SECONDS = 75;
 const QUEUED_TTL_SECONDS = 75;
 const MAX_COMPLETION_BYTES = 1024 * 1024;
+// Short, bounded grace period for an Agent WebSocket that is reconnecting.
+// This is not an offline job queue: if the Agent remains offline, reject without creating a job.
+async function awaitOnlineAgent(env, deviceId) {
+  for (const delayMs of [0, 600, 1100, 1500, 1800]) {
+    if (delayMs) await new Promise(resolve => setTimeout(resolve, delayMs));
+    try { if (await hubOnline(env, deviceId)) return true; } catch { /* Transient Durable Object failure. */ }
+  }
+  return false;
+}
 async function touchPresence(env, deviceId, t) {
   await env.DB.prepare('INSERT INTO ai_agent_presence(device_id,last_seen_at) VALUES(?,?) '
     + 'ON CONFLICT(device_id) DO UPDATE SET last_seen_at=excluded.last_seen_at '
@@ -113,7 +122,7 @@ export async function routeAiJobsRequest(ctx) {
     if(fixtureMode){
       const presence=await env.DB.prepare('SELECT last_seen_at FROM ai_agent_presence WHERE device_id=?').bind(device.id).first();
       if(!presence||t-presence.last_seen_at>PRESENCE_TTL_SECONDS)return json({error:'pc_offline'},409);
-    }else if(!await hubOnline(env,device.id))return json({error:'pc_offline'},409);
+    }else if(!await awaitOnlineAgent(env,device.id))return json({error:'pc_offline'},409);
     await expireUnclaimed(env,device.id,t);
     const requested=body.conversationId||null;
     if(requested!==null&&!UUID.test(requested))return json({error:'invalid_conversation'},400);
@@ -141,16 +150,22 @@ export async function routeAiJobsRequest(ctx) {
     await appendEvent(env,jobId,'job.created',{status:'queued'},t);
     if(!fixtureMode){
       let delivered=false;
+      let deliveryError='pc_offline';
       try{
         const outcome=await hubCall(env,device.id,'/dispatch',{jobId});
         delivered=outcome.ok;
+        if(!delivered){
+          const detail=await outcome.json().catch(()=>({}));
+          if(detail.error==='pc_rejected')deliveryError='pc_agent_rejected';
+          else if(detail.error==='delivery_unconfirmed')deliveryError='pc_delivery_unconfirmed';
+        }
       }catch{ /* A lost ACK is reconciled against the claimed state below. */ }
       if(!delivered){
         // Do not leave an offline queue, and never mark a job that PC already claimed as failed.
-        await env.DB.prepare("UPDATE ai_jobs SET status='failed',error_code='pc_offline',finished_at=? WHERE id=? AND status='queued'")
-          .bind(now(),jobId).run();
+        await env.DB.prepare("UPDATE ai_jobs SET status='failed',error_code=?,finished_at=? WHERE id=? AND status='queued'")
+          .bind(deliveryError,now(),jobId).run();
         const current=await env.DB.prepare('SELECT status FROM ai_jobs WHERE id=?').bind(jobId).first();
-        if(current?.status==='failed')return json({error:'pc_offline'},409);
+        if(current?.status==='failed')return json({error:deliveryError},409);
       }
     }
     return json({jobId,conversationId,status:'queued'},201);

@@ -2,7 +2,9 @@
 // No timers or persistent state while idle: connection and screen-session metadata live in WS attachments.
 import {MAX_SCREEN_SESSIONS,MAX_SCREEN_SESSIONS_PER_VIEWER,SCREEN_SESSION_TTL_MS,SCREEN_SIGNAL_LIMIT,SCREEN_SIGNAL_WINDOW_MS,relayCommand,screenCommand} from './screen-signal.mjs';
 const response = (body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
-const TIMEOUT_MS = 5000;
+// Allow the signed PC Agent to claim and durably persist a job before ACK.
+// A 5s deadline can reject a healthy PC during temporary disk/HTTPS latency.
+const TIMEOUT_MS = 10000;
 export class AiConnectionHub {
   constructor(state) { this.state=state; this.pending=new Map(); this.localSessions=new Map(); this.nowMs=()=>Date.now(); }
   agent() {return this.state.getWebSockets('agent').find(ws=>ws.readyState===1)||null;}
@@ -151,6 +153,8 @@ export class AiConnectionHub {
       return;
     }
     if(role!=='agent')return;
+    // Application-level keepalive: no extra HTTP polling and no job side effects.
+    if(msg.type==='agent.ping'){this.send(ws,{type:'agent.pong'});return;}
     const screen=screenCommand(msg,'agent');
     if(screen?.kind==='ready'||screen?.kind==='error'){this.forwardScreenStatus(screen);return;}
     if((msg.type==='job.ack'||msg.type==='job.nack')&&typeof msg.jobId==='string'){

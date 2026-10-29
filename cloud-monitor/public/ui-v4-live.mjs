@@ -20,7 +20,7 @@ function toast(text,error=false){
   clearTimeout(toast.timer);toast.timer=setTimeout(()=>el.classList.remove('visible'),4000);
 }
 function errorLabel(e){
- const labels={pc_offline:'PC đang offline. Prompt không được lưu chờ.',invalid_credentials:'Tên tài khoản hoặc mật khẩu không đúng.',too_many_attempts:'Thao tác quá nhiều lần, hãy thử lại sau.',conversation_busy_or_needs_review:'Cuộc trò chuyện có job chưa hoàn thành.',conversation_not_found:'Không tìm thấy cuộc trò chuyện.',invalid_session:authenticatedMessage,device_not_owned:'PC không thuộc tài khoản.',username_exists:'Tên đăng nhập đã có người sử dụng.',recovery_code_invalid:'Mã dự phòng không hợp lệ.'};
+ const labels={pc_offline:'PC Agent chưa kết nối WebSocket với Cloudflare. Yêu cầu chưa được chạy.',pc_agent_rejected:'PC Agent đang kết nối nhưng không nhận được job. Vui lòng kiểm tra Agent.',pc_delivery_unconfirmed:'Cloudflare chưa xác nhận PC Agent đã nhận job. Vui lòng kiểm tra trạng thái trước khi gửi lại.',invalid_credentials:'Tên tài khoản hoặc mật khẩu không đúng.',too_many_attempts:'Thao tác quá nhiều lần, hãy thử lại sau.',conversation_busy_or_needs_review:'Cuộc trò chuyện có job chưa hoàn thành.',conversation_not_found:'Không tìm thấy cuộc trò chuyện.',invalid_session:authenticatedMessage,device_not_owned:'PC không thuộc tài khoản.',username_exists:'Tên đăng nhập đã có người sử dụng.',recovery_code_invalid:'Mã dự phòng không hợp lệ.'};
  return labels[e.message]||e.message||'Có lỗi kết nối';
 }
 async function api(route,{method='GET',data,timeout=12000}={}){
@@ -508,7 +508,7 @@ $('#composer').addEventListener('submit',event=>{event.preventDefault();void saf
  try{
   let receipt=null;
   try{
-   receipt=await api('/api/ai/jobs',{method:'POST',data:{deviceId,prompt,conversationId:submission.conversationId||undefined,idempotencyKey:submission.idempotencyKey},timeout:14000});
+   receipt=await api('/api/ai/jobs',{method:'POST',data:{deviceId,prompt,conversationId:submission.conversationId||undefined,idempotencyKey:submission.idempotencyKey},timeout:25000});
   }catch(error){
    // A timeout does not prove the request failed; check its durable receipt.
    if(error.status&&error.status!==408&&error.status!==429&&error.status<500){

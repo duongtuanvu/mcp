@@ -9,6 +9,7 @@ export class CloudJobTransport {
     this.sessionId = null;
     this.liveSocket=null;
     this.liveViewerCount=0;
+    this.wsLastEvent=null;
     this.expiresAt = 0;
     // Optional per-process staging safeguard. Disabled in normal production.
     this.maxRequestsPerMinute = Number.isSafeInteger(maxRequestsPerMinute) && maxRequestsPerMinute > 0
@@ -25,6 +26,7 @@ export class CloudJobTransport {
       limit: this.maxRequestsPerMinute || null,
       byEndpoint: Object.fromEntries(this.byEndpoint),
       websocketConnected: this.liveSocket?.readyState === 1,
+      wsLastEvent: this.wsLastEvent,
     };
   }
 
@@ -106,13 +108,22 @@ export class CloudJobTransport {
     const ws=new WebSocket(url.href);
     return new Promise((resolve,reject)=>{
       let opened=false;
-      const timeout=setTimeout(()=>{if(!opened){ws.close();reject(Error('WEBSOCKET_CONNECT_TIMEOUT'));}},12000);
+      let keepalive=null;
+      const timeout=setTimeout(()=>{if(!opened){this.wsLastEvent={kind:'connect_timeout',at:new Date().toISOString()};ws.close();reject(Error('WEBSOCKET_CONNECT_TIMEOUT'));}},12000);
       ws.addEventListener('open',()=>{
-        opened=true;clearTimeout(timeout);this.liveSocket=ws;this.liveViewerCount=0;onConnected();
+        opened=true;clearTimeout(timeout);this.liveSocket=ws;this.liveViewerCount=0;
+        this.wsLastEvent=null;
+        // Keep the long-lived socket active through proxies/NAT; no HTTP polling.
+        keepalive=setInterval(()=>{
+          if(ws.readyState===WebSocket.OPEN){try{ws.send(JSON.stringify({type:'agent.ping'}));}catch{ws.close();}}
+        },25000);
+        keepalive.unref?.();
+        onConnected();
       });
       ws.addEventListener('message',event=>{
         let message;try{message=JSON.parse(String(event.data));}catch{return;}
         if(message.type==='connected'){onSignal(message);return;}
+        if(message.type==='agent.pong')return;
         if(message.type==='viewer.presence'){
           this.liveViewerCount=Math.max(0,Number(message.count)||0);
           return;
@@ -130,9 +141,14 @@ export class CloudJobTransport {
           if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'job.nack',jobId:message.jobId}));
         });
       });
-      ws.addEventListener('error',()=>{if(!opened){clearTimeout(timeout);reject(Error('WEBSOCKET_CONNECT_FAILED'));}});
-      ws.addEventListener('close',()=>{
+      ws.addEventListener('error',()=>{
+        this.wsLastEvent={kind:opened?'connection_error':'connect_error',at:new Date().toISOString()};
+        if(!opened){clearTimeout(timeout);reject(Error('WEBSOCKET_CONNECT_FAILED'));}
+      });
+      ws.addEventListener('close',event=>{
         if(this.liveSocket===ws){this.liveSocket=null;this.liveViewerCount=0;}
+        if(keepalive)clearInterval(keepalive);
+        this.wsLastEvent={kind:opened?'disconnected':'handshake_failed',code:Number(event.code)||null,at:new Date().toISOString()};
         clearTimeout(timeout);
         if(opened)resolve();
         else reject(Error('WEBSOCKET_DISCONNECTED'));
