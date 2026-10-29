@@ -48,7 +48,7 @@ function showDashboard(user){
  $('#auth-screen').classList.remove('needs-setup');
  $('body').classList.add('signed-in');
  $('#account-name').textContent='Tài khoản: '+String(user.username||'');
- navigate('desktop',{animate:false});
+ navigate('chat',{animate:false});
 }
 function showResult(title,details){
  $('#auth-result-title').textContent=title;
@@ -62,7 +62,8 @@ function setupRedirect(message,kind='username',username=''){
  if(kind==='username'){$('#account-setup-prompt').textContent=message;$('#setup-username').value=username.startsWith('pc_')?'':username;}
 }
 function navigate(target,{animate=true}={}){
- if(!['desktop','chat','settings'].includes(target))return;
+ if(target==='desktop')target='chat'; // Temporarily disabled Live Desktop.
+ if(!['chat','settings'].includes(target))return;
  const leaving=$('#page-'+tab),arriving=$('#page-'+target);
  if(leaving===arriving&&arriving?.classList.contains('is-current'))return;
  tab=target;
@@ -71,7 +72,10 @@ function navigate(target,{animate=true}={}){
  if(target!=='desktop')closePcOptions();
  if(target==='chat'){$('#messages').scrollTop=$('#messages').scrollHeight;}
 }
-$$('.bottom-tab').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.tab)));
+// Keep the existing selected-PC dropdown accessible from Chat.
+const pcPicker=$('#page-desktop .pc-dropdown-container');
+if(pcPicker)$('#page-chat .chat-topbar').append(pcPicker);
+document.querySelectorAll('.bottom-tab').forEach(button=>button.addEventListener('click',()=>navigate(button.dataset.tab)));
 $('#reveal').addEventListener('click',()=>{const field=$('#password'),visible=field.type==='password';field.type=visible?'text':'password';$('#reveal').textContent=visible?'Ẩn':'Hiện';});
 $('#open-recovery').addEventListener('click',event=>{event.preventDefault();$('#recover-panel').open=true;$('#recovery-username').focus();});
 
@@ -163,14 +167,7 @@ async function loadDevices(preserve=true){
  renderDevices();
  if(activeDevice)connectSocket();
 }
-function keepAlive(){
- clearTimeout(refreshTimer);
- if(!initialized||document.hidden)return;
- refreshTimer=setTimeout(async()=>{
-  try{await refreshActivity();}catch(e){if(e.status===401)return;}
-  keepAlive();
- },6000);
-}
+function keepAlive(){clearTimeout(refreshTimer);refreshTimer=null; /* No idle HTTP activity polling. */}
 async function refreshActivity(){
  if(!initialized)return;
  const [live,history]=await Promise.all([
@@ -220,6 +217,7 @@ function connectSocket(){
    for(const item of msg.events){if(item.seq)events.set('live-'+item.seq,item);}
    renderTimeline();return;
   }
+  if(msg.type==='job.events')return; // Streaming logs via WS; never refetch for each batch.
   if(msg.type?.startsWith('job.')){
    if(msg.jobId===activeJob){void refreshJob();}
    else if(['job.completed','job.failed','job.cancelled'].includes(msg.type))void loadHistory();
@@ -234,7 +232,7 @@ function connectSocket(){
 }
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){clearTimeout(refreshTimer);return;}
- if(initialized){void refreshActivity().catch(()=>{});keepAlive();if(activeJob)void refreshJob();}
+ if(initialized&&activeJob)void refreshJob();
 });
 const screen=$('#desktop-card'),screenImg=$('#live-screen-frame');
 let previewReady=false;
@@ -379,6 +377,7 @@ function renderMessages(turns=[]){
   if(turn.response!==null&&turn.response!==undefined)displayMessage('assistant',String(turn.response),turn.finished_at);
   else displayMessage('assistant',turn.status==='failed'?'Không hoàn thành: '+(turn.error_code||''):'LinSuMi đang xử lý…',turn.created_at);
  }
+ renderTimeline();
  host.scrollTop=host.scrollHeight;
 }
 function newConversation(){
@@ -445,19 +444,51 @@ function trackJob(id,conversationId){
  if(!id)return;
  activeJob=id;activeJobConversation=conversationId;eventsAfter=0;events.clear();approvalId=null;
  sessionStorage.setItem('linsumi-ai-active-job',id);
- $('#job-actions-dialog').dataset.jobStatus='running';$('#chat-live-state').hidden=false;$('#chat-live-state').textContent='AI đang làm việc trên '+($('#pc-name').textContent||'PC')+' · Chạm để xem logs';
+ $('#job-actions-dialog').dataset.jobStatus='running';$('#chat-live-state').hidden=true;renderTimeline();
  void refreshJob();
 }
 $('#chat-live-state').addEventListener('click',()=>{$('#job-actions-dialog').showModal();});
+function friendlyActivity(e){
+ const type=String(e.type||e.event_type||'');
+ const tool=String(e.payload?.tool||'').toLowerCase();
+ const verb=type==='tool.failed'?'Không thực hiện được':type==='tool.completed'?'Đã hoàn tất':'Đang thực hiện';
+ if(type==='job.created')return 'Đã tiếp nhận yêu cầu';
+ if(type==='job.started'||type==='thread.started')return 'Đang phân tích yêu cầu';
+ if(type==='job.verifying')return 'Đang kiểm tra kết quả';
+ if(type==='job.completed')return 'Đã hoàn thành yêu cầu';
+ if(type==='job.cancelled')return 'Đã dừng xử lý';
+ if(type==='job.failed')return 'Có bước cần kiểm tra lại';
+ if(type==='tool.started'||type==='tool.completed'||type==='tool.failed'){
+  if(/excel|spreadsheet|worksheet|sheet/.test(tool))return verb+' xử lý bảng tính';
+  if(/read|open|list|search|find|grep/.test(tool))return verb+' đọc hoặc tìm dữ liệu';
+  if(/write|create|save|edit|modify|patch|transform|insert|update/.test(tool))return verb+' cập nhật file và dữ liệu';
+  if(/browser|navigate|click|page/.test(tool))return verb+' thao tác trên trình duyệt';
+  if(/desktop|screenshot|screen/.test(tool))return verb+' thao tác trên máy tính';
+  if(/terminal|shell|command|exec/.test(tool))return verb+' chạy công cụ';
+  return verb+' công việc trên PC';
+ }
+ return null;
+}
 function renderTimeline(){
  const list=$('#job-event-timeline');list.replaceChildren();
- for(const [_,e] of [...events].slice(-150)){
-  const row=node('div','job-event');
-  row.append(node('strong','',String(e.type||e.event_type||'AI event').slice(0,80)));
-  const detail=e.payload?.preview||e.payload?.tool||'';
-  if(detail)row.append(node('span','',String(detail).slice(0,300)));
-  list.append(row);
+ document.getElementById('chat-job-progress')?.remove();
+ if(!activeJob||activeJobConversation!==activeConversation)return;
+ const pane=node('section','chat-job-progress');pane.id='chat-job-progress';pane.setAttribute('aria-label','Tiến trình công việc AI');
+ const title=node('div','chat-progress-heading','Hoạt động của AI');
+ const body=node('ol','chat-progress-list');
+ const unique=new Map();
+ for(const event of events.values()){
+  const label=friendlyActivity(event);if(!label)continue;
+  const key=String(event.sourceSeq||event.seq||event.at||'')+':'+String(event.type||event.event_type||'');
+  unique.set(key,label);
  }
+ const steps=[...unique.values()].slice(-24);
+ if(!steps.length)steps.push('Đang chuẩn bị xử lý yêu cầu');
+ for(const label of steps)body.append(node('li','chat-progress-step',label));
+ const controls=node('button','chat-progress-controls','Tùy chọn tác vụ');controls.type='button';
+ controls.addEventListener('click',()=>$('#job-actions-dialog').showModal());
+ pane.append(title,body,controls);$('#messages').append(pane);
+ const host=$('#messages');if(host.scrollHeight-host.scrollTop-host.clientHeight<160)host.scrollTop=host.scrollHeight;
 }
 async function refreshJob(){
  const id=activeJob;if(!id)return;
@@ -504,8 +535,7 @@ async function boot(){
   showDashboard(user);
   await loadDevices();
   await loadHistory();
-  await refreshActivity().catch(()=>{});
-  keepAlive();
+  /* Activity polling removed; WS is authoritative for job and PC presence. */
   const active=sessionStorage.getItem('linsumi-ai-active-job');
   if(active&&/^[a-f0-9-]{36}$/i.test(active)){
    const status=await api('/api/ai/jobs/'+active).catch(()=>null);

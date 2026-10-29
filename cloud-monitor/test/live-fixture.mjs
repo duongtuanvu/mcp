@@ -10,7 +10,7 @@ export function makeEnv(){
   for(const file of ['schema.sql','migration-device-ownership.sql','migration-device-proof.sql','migration-activity-events.sql','migration-account-recovery.sql','migration-activity-live.sql','migration-oneclick.sql','migration-ai-jobs.sql','migration-release-health.sql'])sqlite.exec(fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'));
   sqlite.exec('CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY,public_key TEXT,key_hash TEXT,phase TEXT)');
   const DB={sqlite,prepare(sql){const st=sqlite.prepare(sql);return {bind:(...args)=>({first:async()=>st.get(...args)||null,all:async()=>({results:st.all(...args)}),run:async()=>({meta:{changes:Number(st.run(...args).changes)}})})}},async batch(statements){sqlite.exec('BEGIN');try{const results=[];for(const s of statements)results.push(await s.run());sqlite.exec('COMMIT');return results}catch(e){sqlite.exec('ROLLBACK');throw e}}};
-  return {DB,PROVISION_DB:DB};
+  return {DB,PROVISION_DB:DB,LINSUMI_ENABLE_SCREEN_LIVE:'1'}; // Existing screen tests explicitly enable Live.
 }
 export function seedUser(env,name){
   const id=randomUUID(),token=randomUUID().replaceAll('-','')+randomUUID().replaceAll('-',''),t=Math.floor(Date.now()/1000);

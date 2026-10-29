@@ -45,7 +45,8 @@ export function createActivityTracker({root,readConsent=readActivityConsent,repo
     try{
       const c=await consent();if(!c.enabled||!c.live||closed)return false;
       const activeCallIds=[...active.values()].filter(s=>s.initial?.enabled&&s.initial.live&&s.initial.url===c.url).map(s=>s.callId);
-      return await getReporter(c.url).emitLive({eventType:'heartbeat',activeCallIds});
+      if(!activeCallIds.length)return false; // Avoid idle cloud traffic.
+       return await getReporter(c.url).emitLive({eventType:'heartbeat',activeCallIds});
     }catch{return false}finally{ticking=false}
   }
   function start(){if(closed||timer)return;timer=setInterval(()=>void heartbeat(),heartbeatMs);timer.unref?.();void heartbeat()}

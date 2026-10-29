@@ -65,3 +65,19 @@ body[data-theme="dark"] .auth-extra-form input,body[data-theme="dark"] .live-for
 .history-library-open{min-width:0;flex:1;max-width:100%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;text-align:left;border:0;background:transparent;color:var(--ink);font-size:12px;font-weight:650}
 .history-library-action{flex:none;padding:8px 9px;border-radius:9px;border:1px solid var(--outline);background:var(--blue-soft);color:var(--blue);font-size:11px}
 .history-library-delete{background:transparent;color:#c34e60}
+
+/* V4: screen viewing disabled, AI activity belongs inside each chat. */
+#page-desktop,.bottom-tab[data-tab="desktop"]{display:none!important}
+#page-chat .chat-topbar{display:flex;justify-content:space-between;align-items:center;gap:10px}
+#page-chat .chat-topbar .pc-dropdown-container{position:relative;flex:none;max-width:53%;z-index:12}
+#page-chat .chat-topbar #pc-button{max-width:100%;min-width:0;color:var(--ink);background:var(--card);border:1px solid var(--outline);padding:7px 10px;border-radius:12px}
+#page-chat .chat-topbar #pc-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-job-progress{margin:8px 0 16px 30px;max-width:min(90%,430px);font-size:12px;color:var(--ink);border:1px solid var(--outline);background:var(--card);border-radius:14px;padding:12px 14px}
+.chat-progress-heading{font-weight:700;margin-bottom:8px;display:flex;align-items:center;gap:6px}
+.chat-progress-heading:before{content:'✦';color:var(--blue)}
+.chat-progress-list{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.chat-progress-step{position:relative;color:var(--muted);padding-left:18px;line-height:1.5;overflow-wrap:anywhere}
+.chat-progress-step:before{content:'✓';position:absolute;left:0;color:var(--green);font-weight:bold}
+.chat-progress-step:last-child:not(:first-child):before{content:'•';color:var(--blue)}
+.chat-progress-controls{border:0;background:none;color:var(--blue);font-size:11px;font-weight:650;cursor:pointer;margin-top:10px;padding:0}
+@media(max-width:559px){.chat-job-progress{max-width:calc(100% - 38px);margin-left:30px;padding:11px 12px}}

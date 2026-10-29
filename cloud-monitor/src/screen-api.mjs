@@ -7,6 +7,7 @@ async function relayScreen(env,deviceId,message){
 }
 export async function routeScreenRequest({request,env,path,readBody,getSession,json,now}){
  if(!path.startsWith('/api/screen/'))return null;
+  if(env.LINSUMI_ENABLE_SCREEN_LIVE!=='1')return json({error:'screen_temporarily_disabled'},503);
  if(!env.SCREEN_HUB)return json({error:'screen_not_configured'},503);
  if(path==='/api/screen/lease'&&request.method==='POST'){
   const b=await readBody(request);

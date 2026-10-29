@@ -239,6 +239,14 @@ export class LocalJobRunner {
       case 'thread.started':
         await emit('thread.started', { threadId: event.thread_id });
         break;
+      case 'item.started':
+        if(event.item?.type==='mcp_tool_call'&&typeof event.item.tool==='string')
+          await emit('tool.started',{tool:event.item.tool,server:event.item.server});
+        else if(event.item?.type==='command_execution')
+          await emit('tool.started',{tool:'terminal'});
+        else if(event.item?.type==='file_change')
+          await emit('tool.started',{tool:'file_edit'});
+        break;
       case 'item.completed':
         if (event.item?.type === 'agent_message') {
           await emit('agent.message', { preview: String(event.item.text).slice(0, 300) });
@@ -246,6 +254,9 @@ export class LocalJobRunner {
           const unusable = /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(event.item.error || event.item.result || ''));
           const type = event.item.status === 'completed' && !unusable ? 'tool.completed' : 'tool.failed';
           await emit(type, { tool: event.item.tool, server: event.item.server, status: event.item.status });
+        } else if(event.item?.type==='command_execution'||event.item?.type==='file_change'){
+          await emit(event.item.status==='completed'?'tool.completed':'tool.failed',
+            {tool:event.item.type==='command_execution'?'terminal':'file_edit'});
         }
         break;
       case 'turn.completed':
