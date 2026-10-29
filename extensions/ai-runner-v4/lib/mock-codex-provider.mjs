@@ -4,6 +4,8 @@ export class MockCodexProvider {
   constructor(options = {}) {
     this.threads = new Map();
     this.failTurn = options.failTurn || false;
+    this.failMessage = options.failMessage || 'MOCK_FAIL';
+    this.usageBeforeFail = options.usageBeforeFail || null;
     this.delayMs = options.delayMs || 0;
     this.toolResult = options.toolResult || null;
     this.toolExecutor = options.toolExecutor || null;
@@ -69,7 +71,8 @@ class MockThread {
       item: { type: 'agent_message', text: typeof input === 'string' ? `MOCK:${input.slice(0, 80)}` : 'MOCK' },
     };
     if (this.provider.failTurn) {
-      yield { type: 'turn.failed', error: { message: 'MOCK_FAIL' } };
+      if (this.provider.usageBeforeFail) yield { type: 'turn.completed', usage: { ...this.provider.usageBeforeFail } };
+      yield { type: 'turn.failed', error: { message: this.provider.failMessage } };
       return;
     }
     yield { type: 'turn.completed', usage: { ...this.provider.usagePerTurn } };

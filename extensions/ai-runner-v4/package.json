@@ -8,7 +8,7 @@
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test tests/pc-agent-recovery.test.mjs && node tests/mcp-tool-filter-proxy.test.mjs && node tests/api-budget.test.mjs && node tests/assertions.test.mjs && node tests/job-lifecycle.test.mjs && node tests/skill-manifest.test.mjs && node tests/skill-manifest-extended.test.mjs && node tests/skill-update-rollback.test.mjs && node tests/skill-install-safety.test.mjs && node tests/doctor-evaluate.test.mjs && node --test tests/phase7-hardening.test.mjs",
+    "test": "node --test tests/pc-agent-recovery.test.mjs && node tests/mcp-tool-filter-proxy.test.mjs && node tests/api-budget.test.mjs && node tests/assertions.test.mjs && node tests/job-lifecycle.test.mjs && node tests/skill-manifest.test.mjs && node tests/skill-manifest-extended.test.mjs && node tests/skill-update-rollback.test.mjs && node tests/skill-install-safety.test.mjs && node tests/doctor-evaluate.test.mjs && node --test tests/phase7-hardening.test.mjs && node --test tests/openai-auth.test.mjs",
     "test:phase7": "node --test tests/phase7-hardening.test.mjs",
     "test:proxy": "node tests/mcp-tool-filter-proxy.test.mjs",
     "test:budget": "node tests/api-budget.test.mjs",

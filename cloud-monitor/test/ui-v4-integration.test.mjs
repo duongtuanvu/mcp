@@ -5,7 +5,7 @@ import {fileURLToPath} from 'node:url';
 import path from 'node:path';
 const dir=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../public');
 const files=Object.fromEntries(await Promise.all(
- ['index.html','ui-v4-live.mjs','ui-v4-live.css','ui-v4-styles.css','ui-v4-ios26.css','ui-v4-responsive.css','legacy-monitor.html']
+ ['index.html','ui-v4-live.mjs','ui-v4-live.css','ui-v4-styles.css','ui-v4-ios26.css','ui-v4-responsive.css','legacy-monitor.html','app.js','job-errors.mjs']
  .map(async name=>[name,await fs.readFile(path.join(dir,name),'utf8')])
 ));
 const html=files['index.html'],js=files['ui-v4-live.mjs'];
@@ -73,4 +73,15 @@ test('iPhone SE retained: dock, 35px tabs, no simulator wrappers',()=>{
  assert.match(files['ui-v4-live.mjs'],/tokenCell/);
  assert.match(files['ui-v4-live.css'],/#page-logs \.log-card/);
  assert.ok(html.includes('id="fullscreen-control"'));
+});
+test('OpenAI authentication failures stay understandable in Vietnamese', async () => {
+ const { jobFailureText, adminJobStatus } = await import('../public/job-errors.mjs');
+ assert.equal(jobFailureText('OPENAI_AUTH_FAILED'), 'Không thể xác thực OpenAI API key (401). Vui lòng kiểm tra cấu hình API key trên PC.');
+ assert.equal(jobFailureText('OPENAI_AUTH_FAILED', 403), 'Không thể xác thực OpenAI API key (403). Vui lòng kiểm tra cấu hình API key trên PC.');
+ assert.match(jobFailureText('OPENAI_API_KEY_MISSING'), /Chưa cấu hình OpenAI API key/);
+ assert.match(jobFailureText('MCP_SESSION_EXPIRED'), /404/);
+ assert.doesNotMatch(jobFailureText('MCP_SESSION_EXPIRED'), /xác thực OpenAI API key \(401\)/);
+ assert.match(files['ui-v4-live.mjs'], /jobFailureText\(turn\.error_code\)/);
+ assert.match(files['app.js'], /jobFailureText\(turn\.error_code\)/);
+ assert.match(adminJobStatus({ status: 'failed', errorCode: 'OPENAI_AUTH_FAILED', stage: 'codex_responses_websocket', jobId: 'dd89ce3e-8b0b-4c02-ae31-bf94847b34e9', relatedCode: 'MCP_SESSION_EXPIRED' }), /OPENAI_AUTH_FAILED · codex_responses_websocket/);
 });

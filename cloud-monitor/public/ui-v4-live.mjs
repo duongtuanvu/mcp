@@ -1,5 +1,6 @@
 // LinSuMi V4 Cloud Monitor UI — same approved Liquid Glass markup, live backend adapter.
 // Never trust local browser storage as an authorization source.
+import { adminJobStatus, jobFailureText } from './job-errors.mjs';
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
 const escapeTime=t=>new Date((Number(t)||Math.floor(Date.now()/1000))*1000).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
@@ -403,7 +404,7 @@ function renderMessages(turns=[]){
  for(const turn of turns){
   displayMessage('user',turn.prompt||'',turn.created_at);
   if(turn.response!==null&&turn.response!==undefined)displayMessage('assistant',String(turn.response),turn.finished_at);
-  else displayMessage('assistant',turn.status==='failed'?'Không hoàn thành: '+(turn.error_code||''):'LinSuMi đang xử lý…',turn.created_at);
+  else displayMessage('assistant',turn.status==='failed'?jobFailureText(turn.error_code):'LinSuMi đang xử lý…',turn.created_at);
  }
  renderTimeline();
  host.scrollTop=host.scrollHeight;
@@ -485,7 +486,7 @@ function friendlyActivity(e){
  if(type==='job.verifying')return 'Đang kiểm tra kết quả';
  if(type==='job.completed')return 'Đã hoàn thành yêu cầu';
  if(type==='job.cancelled')return 'Đã dừng xử lý';
- if(type==='job.failed')return 'Có bước cần kiểm tra lại';
+ if(type==='job.failed')return jobFailureText(e.payload?.errorCode, e.payload?.httpStatus);
  if(type==='tool.started'||type==='tool.completed'||type==='tool.failed'){
   if(/excel|spreadsheet|worksheet|sheet/.test(tool))return verb+' xử lý bảng tính';
   if(/read|open|list|search|find|grep/.test(tool))return verb+' đọc hoặc tìm dữ liệu';
@@ -526,8 +527,15 @@ async function refreshJob(){
  ]);
  if(activeJob!==id)return;
  const job=info.job;$('#job-actions-dialog').dataset.jobStatus=job.status;
- $('#job-actions-state').textContent='Trạng thái: '+job.status+(job.error_code?' · '+job.error_code:'');
  for(const event of logs.events||[]){events.set('persist-'+event.seq,event);if(event.sourceSeq)events.delete('live-'+event.sourceSeq);eventsAfter=Math.max(eventsAfter,event.seq);}
+ let stage=job.error_stage||'',httpStatus=job.error_http_status||null,related=job.related_code||'';
+ for(const event of events.values()){
+  const type=event.type||event.event_type;
+  if((type==='job.failed'||type==='job.cancelled')&&event.payload){
+   stage=event.payload.stage||event.payload.errorStage||stage;httpStatus=event.payload.httpStatus||httpStatus;related=event.payload.relatedCode||related;
+  }
+ }
+ $('#job-actions-state').textContent=adminJobStatus({status:job.status,errorCode:job.error_code,stage,finishedAt:job.finished_at,jobId:job.id,httpStatus,relatedCode:related});
  renderTimeline();
  const done=terminal.has(job.status);
  $('#job-cancel').hidden=done;

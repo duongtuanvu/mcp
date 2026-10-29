@@ -10,6 +10,14 @@ import { startMcpToolFilterProxy } from './mcp-tool-filter-proxy.mjs';
 import { provisionLinSuMiSkills } from '../../runtime/skill-installer.mjs';
 import { defaultLinSuMiDataRoot, resolveInstallRoot, resolveInstallationPaths } from '../../runtime/paths.mjs';
 import { buildLinSuMiPythonEnv } from '../../runtime/python-env.mjs';
+import {
+  applyResolvedAuth,
+  createCodexSdkOptions,
+  loadOpenAiAuth,
+  preflightOpenAiAuth,
+  resolveEndpoint,
+  selectApiKey,
+} from '../../lib/openai-auth.mjs';
 
 export const MCP_BEARER_ENV = 'LINSUMI_MCP_GATEWAY_BEARER';
 /** Default Phase 0 model (GPT-5.6 Terra — balanced cost/intelligence). Override via CODEX_MODEL. */
@@ -30,8 +38,9 @@ export async function ensurePocLayout({
   return { codexHome, workspace };
 }
 
-export function resolveApiKey() {
-  return process.env.CODEX_API_KEY || process.env.OPENAI_API_KEY || null;
+export function resolveApiKey(env = process.env) {
+  const selected = selectApiKey({ openai: env.OPENAI_API_KEY, codex: env.CODEX_API_KEY });
+  return selected.ok ? selected.apiKey : null;
 }
 
 export async function buildCodexClient(options = {}) {
@@ -60,11 +69,17 @@ export async function buildCodexClient(options = {}) {
     });
   }
 
-  const apiKey = options.apiKey ?? resolveApiKey();
   const model = resolveCodexModel();
   if (model !== DEFAULT_CODEX_MODEL) {
     throw new Error(`MODEL_NOT_ALLOWED:${model}; only ${DEFAULT_CODEX_MODEL} is permitted`);
   }
+  const resolved = options.apiKey
+    ? selectApiKey({ openai: options.apiKey })
+    : (options.auth || await loadOpenAiAuth({ installRoot, env: options.env || process.env }));
+  if (!options.apiKey && !options.auth && options.env == null) applyResolvedAuth(resolved, process.env);
+  const preflight = preflightOpenAiAuth(resolved, options.env || process.env);
+  if (!preflight.ok) throw Object.assign(new Error(preflight.code), preflight);
+  const endpoint = resolveEndpoint(options.env || process.env);
 
   let filterProxy = null;
   let port = upstreamPort;
@@ -88,9 +103,10 @@ export async function buildCodexClient(options = {}) {
   };
   await fsp.mkdir(env.TEMP, { recursive: true });
 
-  const codex = new Codex({
-    apiKey: apiKey || undefined,
+  const sdkOptions = createCodexSdkOptions({
+    apiKey: resolved.apiKey,
     env,
+    baseUrl: endpoint.explicit ? endpoint.apiBase : undefined,
     config: {
       model,
       approval_policy: 'never',
@@ -104,6 +120,8 @@ export async function buildCodexClient(options = {}) {
       },
     },
   });
+  const CodexCtor = options.Codex || Codex;
+  const codex = new CodexCtor(sdkOptions);
 
   return {
     codex,
@@ -112,7 +130,8 @@ export async function buildCodexClient(options = {}) {
     port,
     upstreamPort,
     mcpUrl,
-    hasApiKey: Boolean(apiKey),
+    hasApiKey: Boolean(resolved.apiKey),
+    authSource: resolved.source || null,
     toolProfile: options.toolProfile || null,
     toolAllowCount: filterProxy?.allowCount ?? null,
     async close() {

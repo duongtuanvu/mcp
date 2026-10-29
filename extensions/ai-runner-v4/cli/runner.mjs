@@ -2,9 +2,10 @@
 import path from 'node:path';
 import os from 'node:os';
 import { LocalJobRunner } from '../lib/job-runner.mjs';
-import { loadSpikeEnv } from '../spikes/lib/env.mjs';
+import { applyResolvedAuth, loadOpenAiAuth } from '../lib/openai-auth.mjs';
 
-loadSpikeEnv();
+const openAiAuth = await loadOpenAiAuth();
+applyResolvedAuth(openAiAuth, process.env);
 
 const runner = new LocalJobRunner({
   useMock: process.env.LINSUMI_RUNNER_MOCK_CODEX === '1' || process.argv.includes('--mock'),

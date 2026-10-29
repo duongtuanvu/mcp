@@ -14,6 +14,7 @@ import { acquireMaintenanceLock } from './safe-files.mjs';
 import { recoverUpdate } from './update-transaction.mjs';
 import { provisionLinSuMiSkills } from '../runtime/skill-installer.mjs';
 import { resolveInstallationPaths } from '../runtime/paths.mjs';
+import { applyResolvedAuth, cloudFailureFields, describeRunnerError, loadOpenAiAuth, preflightOpenAiAuth } from './openai-auth.mjs';
 
 export class LocalJobRunner {
   constructor(options = {}) {
@@ -124,6 +125,10 @@ export class LocalJobRunner {
         threadId = thread.id;
         log = { finalResponse: `MOCK:${turnPrompt.slice(0, 40)}`, turnCompleted: mockCompleted, turnFailed: mockFailed, mcpToolCalls: mockCalls };
       } else {
+        const resolved = await loadOpenAiAuth({ installRoot: this.installRoot, env: process.env });
+        applyResolvedAuth(resolved, process.env);
+        const preflight = preflightOpenAiAuth(resolved, process.env);
+        if (!preflight.ok) throw Object.assign(new Error(preflight.code), preflight);
         const port = gatewayPort ?? resolveGatewayPort();
         const token = gatewayToken ?? await readGatewayToken();
         const probe = await probeGatewayAuth(port, token);
@@ -174,19 +179,27 @@ export class LocalJobRunner {
       }
 
       if (log.turnFailed || !log.turnCompleted) {
-        const errMsg = log.turnFailed || 'CODEX_TURN_INCOMPLETE';
-        await this.store.transition(jobId, log.turnFailed ? 'failed' : 'needs_review', {
+        const described = log.turnFailed
+          ? describeRunnerError(log.turnFailed)
+          : { code: 'CODEX_TURN_INCOMPLETE', stage: 'codex_turn', httpStatus: null, relatedCode: null, safeMessage: 'Codex chưa trả kết quả hoàn chỉnh.', detail: null };
+        const state = log.turnFailed ? 'failed' : 'needs_review';
+        await this.store.transition(jobId, state, {
           threadId,
-          error: errMsg,
+          error: described.safeMessage,
+          errorCode: described.code,
+          errorStage: described.stage,
+          errorHttpStatus: described.httpStatus,
+          relatedCode: described.relatedCode,
+          errorDetail: described.detail,
           result: log.finalResponse || null,
         });
-        await emit('job.failed', { error: errMsg });
+        await emit('job.failed', cloudFailureFields(described));
         return this.store.getJob(jobId);
       }
 
       if ((log.mcpToolCalls || []).some(call => /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(call.error || call.result || '')))) {
-        await this.store.transition(jobId, 'needs_review', { threadId, error: 'TOOL_RESULT_UNAVAILABLE', result: log.finalResponse || null });
-        await emit('job.failed', { reason: 'TOOL_RESULT_UNAVAILABLE' });
+        await this.store.transition(jobId, 'needs_review', { threadId, error: 'TOOL_RESULT_UNAVAILABLE', errorCode: 'TOOL_RESULT_UNAVAILABLE', errorStage: 'tool_result', result: log.finalResponse || null });
+        await emit('job.failed', { errorCode: 'TOOL_RESULT_UNAVAILABLE', errorStage: 'tool_result' });
         return this.store.getJob(jobId);
       }
 
@@ -198,9 +211,11 @@ export class LocalJobRunner {
         await this.store.transition(jobId, 'needs_review', {
           result: log.finalResponse,
           error: 'VERIFY_FAILED',
+          errorCode: 'VERIFY_FAILED',
+          errorStage: 'verify',
           artifacts: verify.checks,
         });
-        await emit('job.failed', { reason: 'VERIFY_FAILED', checks: verify.checks });
+        await emit('job.failed', { errorCode: 'VERIFY_FAILED', errorStage: 'verify' });
         return this.store.getJob(jobId);
       }
 
@@ -211,12 +226,25 @@ export class LocalJobRunner {
       await emit('job.completed', { resultPreview: String(log.finalResponse).slice(0, 500) });
       return this.store.getJob(jobId);
     } catch (error) {
-      const msg = String(error.message || error);
-      const state = msg.includes('VERIFY') ? 'needs_review' : (controller.signal.aborted ? 'cancelled' : 'failed');
+      const described = describeRunnerError(error);
+      const raw = String(error?.message || error);
+      const state = controller.signal.aborted || described.code === 'cancelled'
+        ? 'cancelled'
+        : (described.stateHint === 'needs_review' || raw.includes('VERIFY') ? 'needs_review' : 'failed');
+      const fields = state === 'cancelled'
+        ? { code: 'cancelled', stage: 'runner', httpStatus: null, relatedCode: null, safeMessage: 'Đã hủy.', detail: null }
+        : described;
       if (usage) await this.store.updateJob(jobId, { usage }).catch(() => {});
       if (this.store.getJob(jobId)?.state !== 'cancelled') {
-        await this.store.transition(jobId, state, { error: msg }).catch(() => {});
-        await emit(state === 'cancelled' ? 'job.cancelled' : 'job.failed', { error: msg });
+        await this.store.transition(jobId, state, {
+          error: fields.safeMessage,
+          errorCode: fields.code,
+          errorStage: fields.stage,
+          errorHttpStatus: fields.httpStatus,
+          relatedCode: fields.relatedCode,
+          errorDetail: fields.detail,
+        }).catch(() => {});
+        await emit(state === 'cancelled' ? 'job.cancelled' : 'job.failed', cloudFailureFields(fields));
       }
       throw error;
     } finally {

@@ -228,11 +228,30 @@ export async function routeAiJobsRequest(ctx) {
         .bind(job.id,user.id).first();
       if(changedJob)Object.assign(job,changedJob);
     }
+    let errorStage = null;
+    let errorHttpStatus = null;
+    let relatedCode = null;
+    if (job.status === 'failed' || job.status === 'needs_review' || job.status === 'cancelled') {
+      const failedEvent = await env.DB.prepare(
+        "SELECT payload_json FROM ai_job_events WHERE job_id=? AND event_type IN ('job.failed','job.cancelled') ORDER BY seq DESC LIMIT 1",
+      ).bind(job.id).first();
+      if (failedEvent?.payload_json) {
+        try {
+          const payload = JSON.parse(failedEvent.payload_json);
+          if (typeof payload.stage === 'string') errorStage = payload.stage;
+          if (payload.httpStatus === 401 || payload.httpStatus === 403) errorHttpStatus = payload.httpStatus;
+          if (payload.relatedCode === 'MCP_SESSION_EXPIRED') relatedCode = payload.relatedCode;
+        } catch { /* Admin metadata stays empty when the event payload is unreadable. */ }
+      }
+    }
     return json({
       job: {
         ...job,
         prompt: undefined,
         promptPreview: String(job.prompt).slice(0, 280),
+        error_stage: errorStage,
+        error_http_status: errorHttpStatus,
+        related_code: relatedCode,
       },
     });
   }
@@ -560,13 +579,16 @@ export async function routeAiJobsRequest(ctx) {
   if (complete) return complete;
 
   const fail = await agentJobRoute('fail', async (job, body) => {
-    const code = typeof body.errorCode === 'string' ? body.errorCode.slice(0, 128) : 'agent_failed';
+    const code = typeof body.errorCode === 'string' && /^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(body.errorCode) ? body.errorCode : 'agent_failed';
+    const stage = typeof body.errorStage === 'string' && /^[a-z][a-z0-9_]{0,63}$/.test(body.errorStage) ? body.errorStage : null;
+    const httpStatus = body.httpStatus === 401 || body.httpStatus === 403 ? body.httpStatus : null;
+    const relatedCode = body.relatedCode === 'MCP_SESSION_EXPIRED' ? body.relatedCode : null;
     const status = job.cancel_requested_at || code === 'cancelled' ? 'cancelled' : body.needsReview ? 'needs_review' : 'failed';
     const result = await env.DB.prepare(
       'UPDATE ai_jobs SET status=?, error_code=?, thread_id=COALESCE(?,thread_id), usage_json=?, finished_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND status IN (\'claimed\',\'running\')',
     ).bind(status, code, body.threadId || null, usageJson(body.usage), t, t + 600, job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
     if (!changed(result)) return json({ error: 'lease_mismatch' }, 409);
-    await appendEvent(env,job.id,status==='cancelled'?'job.cancelled':'job.failed',{errorCode:code},t);
+    await appendEvent(env,job.id,status==='cancelled'?'job.cancelled':'job.failed',{errorCode:code,stage,httpStatus,relatedCode,at:t},t);
     await hubNotify(env,job.device_id,{type:'job.'+status,jobId:job.id}).catch(()=>{});
     return json({ok:true,status});
   });

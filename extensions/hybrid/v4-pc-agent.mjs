@@ -4,6 +4,7 @@ import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
+import { buildAgentChildEnv, loadOpenAiAuth, publicAuthView } from '../ai-runner-v4/lib/openai-auth.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 if (root.toLowerCase() === 'd:\\mcp') throw new Error('PROTECTED_PRODUCTION_ROOT');
@@ -66,23 +67,23 @@ try {
     const script = path.join(root, 'extensions', 'ai-runner-v4', 'client', 'pc-agent.mjs');
     let lastHealth = Date.now();
     let latestCloudRequests = null;
-    const childEnv = {
-      ...process.env,
-      MCP_V2_HYBRID_CORE: '0',
-      LINSUMI_MCP_ROOT: root,
-      LINSUMI_MONITOR_URL: settings.monitorUrl,
-      LINSUMI_UPDATE_CHANNEL: settings.updateChannel || 'stable',
-      LINSUMI_RUNNER_DATA_DIR: path.join(dir, 'runner'),
-      LINSUMI_CODEX_HOME: path.join(root, 'runtime', 'codex-home'),
-      LINSUMI_CODEX_WORKSPACE: path.join(root, 'runtime', 'codex-workspace'),
-      LINSUMI_V4_LIBRARY_DIR: path.join(root, 'runtime', 'library-runtime'),
-      LINSUMI_RUNNER_MOCK_CODEX: settings.mock ? '1' : '0',
-    };
-    if (settings.mock) {
-      delete childEnv.OPENAI_API_KEY;
-      delete childEnv.CODEX_API_KEY;
-      delete childEnv.LINSUMI_API_BUDGET_APPROVAL;
-    }
+    const openAiAuth = settings.mock ? { ok: false, source: 'mock' } : await loadOpenAiAuth({ installRoot: root, env: process.env });
+    const openAiStatus = publicAuthView(openAiAuth, process.env);
+    const childEnv = buildAgentChildEnv(process.env, {
+      mock: Boolean(settings.mock),
+      auth: openAiAuth,
+      extra: {
+        MCP_V2_HYBRID_CORE: '0',
+        LINSUMI_MCP_ROOT: root,
+        LINSUMI_MONITOR_URL: settings.monitorUrl,
+        LINSUMI_UPDATE_CHANNEL: settings.updateChannel || 'stable',
+        LINSUMI_RUNNER_DATA_DIR: path.join(dir, 'runner'),
+        LINSUMI_CODEX_HOME: path.join(root, 'runtime', 'codex-home'),
+        LINSUMI_CODEX_WORKSPACE: path.join(root, 'runtime', 'codex-workspace'),
+        LINSUMI_V4_LIBRARY_DIR: path.join(root, 'runtime', 'library-runtime'),
+        LINSUMI_RUNNER_MOCK_CODEX: settings.mock ? '1' : '0',
+      },
+    });
     child = spawn(process.execPath, [script, ...(settings.mock ? ['--mock'] : [])], {
       cwd: root,
       windowsHide: true,
@@ -97,7 +98,7 @@ try {
     });
     const exited = new Promise(resolve => child.once('exit', resolve));
     while (!stopping && child.exitCode === null) {
-      await fs.writeFile(healthFile, JSON.stringify({ supervisorPid: process.pid, agentPid: child.pid, at: new Date().toISOString(), healthy: Date.now() - lastHealth < 90_000, cloudRequests: latestCloudRequests }), { mode: 0o600 });
+      await fs.writeFile(healthFile, JSON.stringify({ supervisorPid: process.pid, agentPid: child.pid, at: new Date().toISOString(), healthy: Date.now() - lastHealth < 90_000, cloudRequests: latestCloudRequests, openAiConfigured: openAiStatus.configured, openAiSource: openAiStatus.source }), { mode: 0o600 });
       await Promise.race([exited, sleep(5000)]);
       if (!(await config()).enabled || Date.now() - lastHealth > 90_000) { child.kill(); break; }
     }

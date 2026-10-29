@@ -1,4 +1,5 @@
 import {describeAction} from './action-context.mjs';
+import {jobFailureText} from './job-errors.mjs';
 import {createScreenView,renderConnections} from './screen-view.mjs';
 'use strict';
 const el = id => document.getElementById(id);
@@ -449,7 +450,7 @@ function renderAiMessages(turns){
       const bot=node('article','','ai-message from-ai');
       bot.append(node('span','LinSuMi AI','ai-message-role'),node('p',turn.response));host.append(bot);
     }else if(turn.status!=='completed'){
-      host.append(node('p',turn.status==='failed'?'Không hoàn thành: '+(turn.error_code||'Có lỗi'):turn.status==='needs_review'?'Cần kiểm tra trước khi tiếp tục.':'Đang xử lý…','minor ai-message-state'));
+      host.append(node('p',turn.status==='failed'?jobFailureText(turn.error_code):turn.status==='needs_review'?'Cần kiểm tra trước khi tiếp tục.':'Đang xử lý…','minor ai-message-state'));
     }
   }
   host.scrollTop=host.scrollHeight;

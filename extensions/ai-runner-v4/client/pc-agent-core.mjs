@@ -5,6 +5,7 @@ import { buildHealthReport, readInstallVersion } from './health-report.mjs';
 import { resolveInstallationPaths } from '../runtime/paths.mjs';
 import { transactionState } from '../lib/update-transaction.mjs';
 import { forwardScreenCommand } from './screen-bridge.mjs';
+import { cloudFailureFields, safeErrorCode } from '../lib/openai-auth.mjs';
 const SCREEN_ERROR=new Set(['paused','locked','unavailable','consent_required','pc_offline','screen_unavailable','invalid_session','too_many_viewers']);
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
@@ -111,7 +112,12 @@ export class PcAgent {
       estimatedCost: null,
     } : {
       leaseGeneration: generation,
-      errorCode: final.state === 'cancelled' ? 'cancelled' : final.state === 'needs_review' ? 'needs_review' : 'runner_failed',
+      ...cloudFailureFields({
+        code: final.state === 'cancelled' ? 'cancelled' : safeErrorCode(final.errorCode, final.state === 'needs_review' ? 'needs_review' : 'runner_failed'),
+        stage: final.errorStage,
+        httpStatus: final.errorHttpStatus,
+        relatedCode: final.relatedCode,
+      }),
       needsReview: final.state === 'needs_review',
       threadId: final.threadId,
       usage: final.usage ?? null,
