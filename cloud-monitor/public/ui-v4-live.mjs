@@ -106,7 +106,7 @@ async function loadLogs(page=logPage){
 }
 $('#log-page-size').addEventListener('change',e=>{logPageSize=Number(e.target.value)||10;void safe(loadLogs(1));});
 $('#log-prev').addEventListener('click',()=>{if(logPage>1)void safe(loadLogs(logPage-1));});
-$('#log-next').addEventListener('click',()=>void safe(loadLogs(logPage+1));});
+$('#log-next').addEventListener('click',()=>void safe(loadLogs(logPage+1)));
 function navigate(target,{animate=true}={}){
  if(target==='desktop')target='chat'; // Temporarily disabled Live Desktop.
  if(!['chat','settings','logs'].includes(target))return;
