@@ -542,6 +542,7 @@ function friendlyActivity(e){
  if(type==='job.verifying')return 'Đang kiểm tra kết quả';
  if(type==='job.completed')return 'Đã hoàn thành yêu cầu';
  if(type==='job.cancelled')return 'Đã dừng xử lý';
+ if(type==='job.cancel.requested')return 'Đã yêu cầu dừng tác vụ; đang chờ PC xác nhận';
  if(type==='job.failed')return jobFailureText(e.payload?.errorCode, e.payload?.httpStatus);
  if(type==='tool.started'||type==='tool.completed'||type==='tool.failed'){
   if(/excel|spreadsheet|worksheet|sheet/.test(tool))return verb+' xử lý bảng tính';
@@ -591,10 +592,13 @@ async function refreshJob(){
    stage=event.payload.stage||event.payload.errorStage||stage;httpStatus=event.payload.httpStatus||httpStatus;related=event.payload.relatedCode||related;
   }
  }
- $('#job-actions-state').textContent=adminJobStatus({status:job.status,errorCode:job.error_code,stage,finishedAt:job.finished_at,jobId:job.id,httpStatus,relatedCode:related});
- renderTimeline();
  const done=terminal.has(job.status);
- $('#job-cancel').hidden=done;
+ const cancelling=Boolean(job.cancel_requested_at)&&!done;
+ $('#job-actions-state').textContent=cancelling
+  ? 'Trạng thái: đang hủy · chờ PC xác nhận · '+job.id
+  : adminJobStatus({status:job.status,errorCode:job.error_code,stage,finishedAt:job.finished_at,jobId:job.id,httpStatus,relatedCode:related});
+ renderTimeline();
+ $('#job-cancel').hidden=done||cancelling;
  $('#job-resume-request').hidden=!(done&&['failed','needs_review'].includes(job.status)&&job.thread_id);
  $('#job-approve').hidden=true;$('#job-resume').hidden=true;
  if(!$('#job-resume-request').hidden){
@@ -614,7 +618,20 @@ async function refreshJob(){
  }
 }
 $('#job-dialog-close').addEventListener('click',()=>$('#job-actions-dialog').close());
-$('#job-cancel').addEventListener('click',()=>void safe((async()=>{if(!activeJob)return;await api('/api/ai/jobs/'+activeJob+'/cancel',{method:'POST',data:{}});toast('Đã yêu cầu hủy tác vụ.');await refreshJob();})()));
+$('#job-cancel').addEventListener('click',()=>void safe((async()=>{
+ const id=activeJob;if(!id)return;
+ const button=$('#job-cancel');button.disabled=true;
+ try{
+  const result=await api('/api/ai/jobs/'+id+'/cancel',{method:'POST',data:{}});
+  if(activeJob===id){
+   button.hidden=true;
+   $('#job-actions-state').textContent=result.status==='cancelled'
+    ? 'Trạng thái: đã hủy · '+id : 'Trạng thái: đang hủy · chờ PC xác nhận · '+id;
+   await refreshJob();
+  }
+  toast(result.status==='cancelled'?'Đã hủy tác vụ.':'Đã gửi lệnh dừng; đang chờ PC xác nhận.');
+ }finally{button.disabled=false;}
+})()));
 $('#job-resume-request').addEventListener('click',()=>void safe((async()=>{await api('/api/ai/jobs/'+activeJob+'/resume-request',{method:'POST',data:{}});await refreshJob();})()));
 $('#job-approve').addEventListener('click',()=>void safe((async()=>{await api('/api/ai/jobs/'+activeJob+'/approvals/'+approvalId,{method:'POST',data:{decision:'approve'}});await refreshJob();})()));
 $('#job-resume').addEventListener('click',()=>void safe((async()=>{await api('/api/ai/jobs/'+activeJob+'/resume',{method:'POST',data:{}});await refreshJob();})()));

@@ -399,6 +399,7 @@ export class PcAgent {
         let connected=false;
         await this.transport.openJobSocket({
           onJob:id=>this.acceptPushedJob(id),
+          onCancel:id=>this.runner.cancelJob(id),
           onScreen:message=>this.forwardScreen(message),
           onConnected:()=>{
             connected=true;

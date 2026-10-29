@@ -94,7 +94,7 @@ export class CloudJobTransport {
     try{ws.send(frame);return true;}catch{return false;}
   }
 
-  async openJobSocket({ onJob, onSignal = () => {}, onConnected = () => {}, onScreen = () => {} }) {
+  async openJobSocket({ onJob, onCancel = () => {}, onSignal = () => {}, onConnected = () => {}, onScreen = () => {} }) {
     // No HTTP claim-polling: a signed one-use ticket upgrades to one persistent WS.
     if(typeof WebSocket!=='function')throw Error('WEBSOCKET_RUNTIME_REQUIRED_NODE_22');
     await this.ensureSession();
@@ -130,6 +130,12 @@ export class CloudJobTransport {
         }
         if(message.type==='screen.start'||message.type==='screen.stop'){
           void Promise.resolve(onScreen(message)).catch(()=>{});
+          return;
+        }
+        if(message.type==='job.cancel'&&/^[0-9a-f-]{36}$/i.test(message.jobId||'')){
+          void Promise.resolve().then(()=>onCancel(message.jobId)).catch(error=>{
+            console.error(JSON.stringify({cancelError:error?.code||error?.message||'CANCEL_FAILED',jobId:message.jobId}));
+          });
           return;
         }
         if(message.type!=='job.available'||typeof message.jobId!=='string')return;

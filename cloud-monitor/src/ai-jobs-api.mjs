@@ -352,13 +352,33 @@ export async function routeAiJobsRequest(ctx) {
   if (cancelMatch && method === 'POST') {
     const user = await getSession(env, request);
     if (!user) return json({ error: 'unauthorized' }, 401);
-    const job = await env.DB.prepare('SELECT id,status FROM ai_jobs WHERE id=? AND owner_user_id=?').bind(cancelMatch[1], user.id).first();
+    const job = await env.DB.prepare('SELECT id,status,device_id,cancel_requested_at FROM ai_jobs WHERE id=? AND owner_user_id=?').bind(cancelMatch[1], user.id).first();
     if (!job) return json({ error: 'not_found' }, 404);
     if (TERMINAL.has(job.status)) return json({ ok: true, status: job.status });
-    await env.DB.prepare('UPDATE ai_jobs SET cancel_requested_at=?, status=CASE WHEN status=\'queued\' THEN \'cancelled\' ELSE status END, finished_at=CASE WHEN status=\'queued\' THEN ? ELSE finished_at END WHERE id=?')
-      .bind(t, t, job.id).run();
-    await appendEvent(env, job.id, 'job.cancel.requested', { source: 'dashboard' }, t);
-    return json({ ok: true, cancelRequested: true });
+    let status = job.status;
+    if (!job.cancel_requested_at) {
+      // Fence terminal races; only a signed Agent result confirms a running job stopped.
+      const updated = await env.DB.prepare(
+        "UPDATE ai_jobs SET cancel_requested_at=?, status=CASE WHEN status='queued' THEN 'cancelled' ELSE status END, "
+        + "finished_at=CASE WHEN status='queued' THEN ? ELSE finished_at END "
+        + "WHERE id=? AND cancel_requested_at IS NULL AND status IN ('queued','claimed','running','waiting_approval','verifying') RETURNING status"
+      ).bind(t,t,job.id).first();
+      if (!updated) {
+        const current = await env.DB.prepare('SELECT status FROM ai_jobs WHERE id=?').bind(job.id).first();
+        status = current?.status || status;
+        if (TERMINAL.has(status)) return json({ ok:true,status });
+      } else {
+        status = updated.status;
+        const type = status === 'cancelled' ? 'job.cancelled' : 'job.cancel.requested';
+        await appendEvent(env,job.id,type,{source:'dashboard'},t);
+        await hubNotify(env,job.device_id,{type,jobId:job.id}).catch(()=>{});
+      }
+    }
+    // The authenticated Agent WS receives an immediate abort. Persisted cancel flag
+    // remains the fallback when WS is offline or delivery is uncertain.
+    if (status !== 'cancelled' && env.AI_CONNECTION_HUB)
+      await hubCall(env,job.device_id,'/cancel',{jobId:job.id}).catch(()=>{});
+    return json({ ok:true,status,cancelRequested:status !== 'cancelled' });
   }
 
   const resumeRequestMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})\/resume-request$/);

@@ -125,6 +125,24 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   const ev = await req(env, 'POST', `/api/ai/agent/jobs/${jobId}/events`, evBody);
   assert.equal(ev.status, 200);
 
+  const cancel=await req(env,'POST',`/api/ai/jobs/${jobId}/cancel`,{},cookie);
+  assert.equal(cancel.status,200);
+  assert.equal((await cancel.json()).cancelRequested,true);
+  assert.equal(DB.sqlite.prepare('SELECT status FROM ai_jobs WHERE id=?').get(jobId).status,'running',
+    'must not claim cancelled before the PC confirms its abort');
+  const heartbeat=await req(env,'POST',`/api/ai/agent/jobs/${jobId}/heartbeat`,{
+    ...signAgent(kp.privateKey,'heartbeat',provisionDeviceId,jobId),sessionToken,
+    leaseGeneration:claimed.job.leaseGeneration,
+  });
+  assert.equal((await heartbeat.json()).cancelRequested,true);
+  const failed=await req(env,'POST',`/api/ai/agent/jobs/${jobId}/fail`,{
+    ...signAgent(kp.privateKey,'fail',provisionDeviceId,jobId),sessionToken,
+    leaseGeneration:claimed.job.leaseGeneration,errorCode:'cancelled',
+  });
+  assert.equal((await failed.json()).status,'cancelled');
+  const retry=await req(env,'POST',`/api/ai/jobs/${jobId}/cancel`,{},cookie);
+  assert.equal((await retry.json()).status,'cancelled');
+
   const other = await setupUser(env, 'aiuser02');
   const deny = await req(env, 'GET', `/api/ai/jobs/${jobId}`, null, other);
   assert.equal(deny.status, 404);

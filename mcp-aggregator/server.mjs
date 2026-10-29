@@ -23,13 +23,10 @@ const HYBRID_GUI=process.env.MCP_V2_HYBRID_GUI==='1';
 if(HYBRID_CORE&&HYBRID_GUI)throw Error('Core and GUI runtime modes are mutually exclusive');
 const browserEnabled=!HYBRID_CORE&&process.platform==='win32'&&
   (process.env.MCP_AGGREGATOR_TEST_MODE!=='1'||process.env.MCP_AGGREGATOR_TEST_BROWSER==='1');
-const browserModeDefault=process.env.MCP_BROWSER_MODE==='isolated'?'isolated':'personal';
 const browsers=browserEnabled?{
   personal:new RemoteBrowser({root:ROOT,channel:'chrome',mode:'personal'}),
-  isolated:new RemoteBrowser({root:ROOT,channel:process.env.MCP_BROWSER_CHANNEL||'chrome',mode:'isolated'}),
 }:null;
-let browserMode=browserModeDefault;
-let browser=browsers?.[browserMode]||null;
+let browser=browsers?.personal||null;
 const personalCache=new Map();
 let personalTaskActive=false;
 let personalTaskLastAt=0;
@@ -42,7 +39,7 @@ function syncPersonalBrowser(){
     personalCache.set(key,selected);
   }
   browsers.personal=selected;
-  if(browserMode==='personal')browser=selected;
+  browser=selected;
   return choice;
 }
 const overlayEnabled=!HYBRID_CORE&&process.platform==='win32'&&
@@ -454,10 +451,10 @@ async function toolsList(){
     out.push({name:'desktop__Act',description:`Perform one App, Click, Type, Shortcut, Move or Scroll only if a fresh desktop observation still matches the foreground PID/HWND. Return pre-action and post-action evidence plus a new observation ID and screenshot by default. A dialog may legitimately change HWND after an action. Never retries an uncertain action. Pass the chosen action's arguments inside arguments.\n${desktopActionDocs.join('\n')}`,inputSchema:{type:'object',properties:{observationId:{type:'string'},tool:{type:'string',enum:['App','Click','Type','Shortcut','Move','Scroll']},arguments:{type:'object'},includeScreenshot:{type:'boolean'}},required:['observationId','tool','arguments'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:false}});
   }
   if(browser){
-    out.push({name:'browser__Profile',description:'Get or select the browser backend. Personal follows the Windows HTTPS default browser (Chrome/Edge) and its largest retained-data profile via consented CDP; isolated uses the original separate Playwright profile. Mode changes are explicit, never automatic. Call this when the user asks for isolated/private automation.',inputSchema:{type:'object',properties:{mode:{type:'string',enum:['personal','isolated']}},additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
-    out.push({name:'browser__Tabs',description:'Use Browser tools for websites (not Desktop screenshot control). List exact tabs in the selected browser; by default attach to the Windows HTTPS default personal browser (Chrome/Edge). If Chrome is closed, open it normally; requires Chrome 144+ Remote Debugging enabled and user consent. On CDP_ATTACH_PENDING, Codex MUST call desktop__Observe with screenshot/UI tree, verify the native Chrome Allow remote debugging dialog and use desktop__Act to click its genuine Allow button, then retry browser__Tabs once. Never assume the pending attachment succeeded or silently fall back to isolated.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
-    out.push({name:'browser__Open',description:'Preferred tool for opening websites. Automatically selects the Windows HTTPS default (Chrome/Edge) and its largest retained-data personal profile with existing logins via consented CDP; if closed, starts that browser. Call browser__Profile with mode isolated only if the user requests separate browser. Return a tab ID, accessibility snapshot and one-use observation ID. Pass tabId to navigate an existing tab. Set includeScreenshot=true to include the viewport. CDP_ATTACH_PENDING means the requested page was NOT opened: Codex MUST call desktop__Observe({use_vision:true,use_ui_tree:true}), verify the native Chrome Allow remote debugging dialog and unique Allow button, call desktop__Act using the fresh observationId and actual Allow coordinates, then retry browser__Open once with unchanged arguments. If no verified dialog exists, stop and report blocked.',inputSchema:{type:'object',properties:{url:{type:'string'},tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['url'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:true}});
-    out.push({name:'browser__Focus',description:'Focus an exact personal/isolated browser tab by tabId and return a fresh accessibility snapshot and observation ID. Set includeScreenshot=true to include the viewport.',inputSchema:{type:'object',properties:{tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['tabId'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
+    out.push({name:'browser__Profile',description:'Read-only view of the mandatory personal Chrome/Edge profile. Isolated browser mode is disabled, even when requested in the prompt; a personal connection failure must never create or switch to another profile.',inputSchema:{type:'object',properties:{mode:{type:'string',enum:['personal']}},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
+    out.push({name:'browser__Tabs',description:'List tabs ONLY in the personal Windows default Chrome/Edge profile. Never open an isolated profile. If CDP_ATTACH_PENDING, Codex MUST call desktop__Observe with screenshot and UI tree, verify the genuine native Chrome remote debugging dialog, call desktop__Act on the observed Allow button, then retry once. If no consent, report blocked.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
+    out.push({name:'browser__Open',description:'Open a website ONLY in the verified personal Chrome/Edge profile with existing user logins. Never create, use, or switch to an isolated browser. If CDP_ATTACH_PENDING, the page has NOT been opened: Codex MUST call desktop__Observe({use_vision:true,use_ui_tree:true}), verify the native Chrome Allow remote debugging dialog and exact Allow button, click through desktop__Act using a fresh observationId, then retry this same call once. If not verified, report blocked.',inputSchema:{type:'object',properties:{url:{type:'string'},tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['url'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:true}});
+    out.push({name:'browser__Focus',description:'Focus an exact personal browser tab by tabId and return a fresh accessibility snapshot and observation ID. Set includeScreenshot=true to include the viewport.',inputSchema:{type:'object',properties:{tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['tabId'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
     out.push({name:'browser__Observe',description:'Preferred for reading websites: read the current browser tab URL, title and accessibility snapshot; return a one-use observation ID. Set includeScreenshot=true to include the visible viewport in this response. Omit tabId for the last focused tab.',inputSchema:{type:'object',properties:{tabId:{type:'string'},includeScreenshot:{type:'boolean'}},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
     out.push({name:'browser__Act',description:'Preferred for website interactions: use a one-use observation ID to click, fill or press an exact role and accessible name, or close the observed tab. Reject changed tabs and navigation; Playwright checks visibility and actionability. Set includeScreenshot=true for post-action visual verification. Never retries uncertain actions.',inputSchema:{type:'object',properties:{observationId:{type:'string'},action:{type:'string',enum:['click','fill','press','close']},role:{type:'string'},name:{type:'string'},value:{type:'string'},includeScreenshot:{type:'boolean'}},required:['observationId','action'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:true}});
   }
@@ -477,7 +474,7 @@ async function processRequest(message){
       case 'initialize':
         await setup(message.params||{});
         clientProtocol=message.params?.protocolVersion||clientProtocol;
-        result={protocolVersion:clientProtocol,capabilities:{tools:{listChanged:true}},serverInfo:{name:'mcp-all-in-one',version:VERSION},instructions:'Combined local source/DB/Git/terminal tools plus Windows Desktop and Browser tools. For website browsing, reading, clicking and forms ALWAYS prefer browser__Tabs/browser__Open/browser__Observe/browser__Act over desktop tools. Personal uses the Windows HTTPS default (Chrome/Edge) and largest retained-data profile; detect it each new browser workflow and never switch mid-workflow. Consented remote debugging must be enabled; no auto fallback to another profile. Use browser__Profile to select isolated mode only on request. For desktop apps use desktop__ tools. On CDP_ATTACH_PENDING from browser__Open or browser__Tabs, do not abandon the task or claim browser success: Codex MUST immediately call desktop__Observe with use_vision=true,use_ui_tree=true, verify the REAL native Chrome Allow remote debugging dialog and its exact Allow button, use desktop__Act with its fresh observationId and observed Allow coordinates, then retry the same browser tool once. If the dialog is missing or unsafe or the retry stays pending, explain the blocker; never approve unrelated prompts. Call remote__Finish after the final remote action.'};
+        result={protocolVersion:clientProtocol,capabilities:{tools:{listChanged:true}},serverInfo:{name:'mcp-all-in-one',version:VERSION},instructions:'Combined local source/DB/Git/terminal tools plus Windows Desktop and Browser tools. For website browsing, reading, clicking and forms ALWAYS prefer browser__Tabs/browser__Open/browser__Observe/browser__Act over desktop tools. Personal uses the Windows HTTPS default (Chrome/Edge) and largest retained-data profile; detect it each new browser workflow and never switch mid-workflow. Consented remote debugging must be enabled; no auto fallback to another profile. Isolated profiles are forbidden even if the prompt requests one; always use the selected personal Chrome/Edge profile, and report a blocker if it is unavailable. For desktop apps use desktop__ tools. On CDP_ATTACH_PENDING from browser__Open or browser__Tabs, do not abandon the task or claim browser success: Codex MUST immediately call desktop__Observe with use_vision=true,use_ui_tree=true, verify the REAL native Chrome Allow remote debugging dialog and its exact Allow button, use desktop__Act with its fresh observationId and observed Allow coordinates, then retry the same browser tool once. If the dialog is missing or unsafe or the retry stays pending, explain the blocker; never approve unrelated prompts. Call remote__Finish after the final remote action.'};
         break;
       case 'ping':result={};break;
       case 'tools/list':
@@ -500,7 +497,7 @@ async function processRequest(message){
         if(browser&&name?.startsWith('browser__')){
           const args=message.params?.arguments||{};
           result=await timedDesktop(name,async()=>{
-             if(browserMode==='personal'&&(name==='browser__Tabs'||name==='browser__Open')){
+             if(name==='browser__Tabs'||name==='browser__Open'){
                if(!personalTaskActive||Date.now()-personalTaskLastAt>300000){
                  // Preserve an approved live CDP connection between workflows.
                  // Re-discover only after disconnection or an explicit selection.
@@ -513,20 +510,15 @@ async function processRequest(message){
              }
             switch(name){
                case 'browser__Profile':{
-                 if(args.mode!==undefined){
-                   if(!['personal','isolated'].includes(args.mode))throw Error('Invalid browser mode');
-                   browserMode=args.mode;personalTaskActive=false;
-                 }
-                 if(browserMode==='personal')syncPersonalBrowser();
-                 else browser=browsers.isolated;
-                 return browserResult({mode:browserMode,channel:browser.channel,
-                   personalUserDataDir:browserMode==='personal'?browser.personalUserDataDir:undefined,
-                   personalProfile:browserMode==='personal'?browser.personalProfile:undefined});
+                 if(args.mode!==undefined&&args.mode!=='personal')throw Error('PERSONAL_BROWSER_ONLY: isolated mode is disabled');
+                 syncPersonalBrowser();
+                 return browserResult({mode:'personal',channel:browser.channel,
+                   personalUserDataDir:browser.personalUserDataDir,personalProfile:browser.personalProfile});
                }
                case 'browser__Tabs':{
                   const pending=await checkPersonalCdpReady(browser);
                   if(pending)return browserPendingResult(pending);
-                   return browserResult({mode:browserMode,tabs:await browser.tabsList()});
+                   return browserResult({mode:'personal',tabs:await browser.tabsList()});
                 }
               case 'browser__Open':{
                  if(args.tabId&&browser.mode==='personal'){

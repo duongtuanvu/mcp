@@ -45,6 +45,18 @@ test('hibernating DO dispatches only to connected agent and requires its ACK',as
   f.sockets.viewer.pop();
   assert.deepEqual(await (await f.hub.fetch(new Request('https://hub.internal/status'))).json(),{online:true});
 });
+test('cancel is delivered to the signed device Agent, not falsely confirmed to viewers',async()=>{
+  const f=fakeHub(),jobId=randomUUID(),frames=[];
+  const request=()=>f.hub.fetch(new Request('https://hub.internal/cancel',{
+    method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify({jobId}),
+  }));
+  assert.deepEqual(await (await request()).json(),{ok:true,delivered:false});
+  f.agent.send=message=>frames.push(JSON.parse(message));
+  f.sockets.agent.push(f.agent);
+  assert.deepEqual(await (await request()).json(),{ok:true,delivered:true});
+  assert.deepEqual(frames,[{type:'job.cancel',jobId}]);
+  assert.deepEqual(f.received,[],'the viewer must not see an Agent-only control frame');
+});
 test('viewer cannot impersonate the signed agent ACK',async()=>{
   const f=fakeHub(),jobId=randomUUID();
   f.sockets.agent.push(f.agent);

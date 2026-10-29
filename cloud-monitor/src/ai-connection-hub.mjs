@@ -99,6 +99,13 @@ export class AiConnectionHub {
       this.pending.delete(b.jobId);
       return outcome==='ack'?response({acknowledged:true}):response({error:outcome==='nack'?'pc_rejected':'delivery_unconfirmed'},409);
     }
+    if(path==='/cancel'&&request.method==='POST'){
+      let body;try{body=await request.json();}catch{return response({error:'invalid_json'},400);}
+      if(typeof body?.jobId!=='string'||!/^[0-9a-f-]{36}$/i.test(body.jobId))return response({error:'invalid_job'},400);
+      // Parent Worker -> device Durable Object, forwarded only to the authenticated agent socket.
+      const delivered=this.sendAgent({type:'job.cancel',jobId:body.jobId});
+      return response({ok:true,delivered});
+    }
     if(path==='/broadcast'&&request.method==='POST'){
       let event;try{event=await request.json();}catch{return response({error:'invalid_json'},400);}
       if(event&&typeof event.type==='string'&&event.type.startsWith('job.'))this.broadcast(event);
