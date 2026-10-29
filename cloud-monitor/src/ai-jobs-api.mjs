@@ -62,6 +62,23 @@ export async function routeAiJobsRequest(ctx) {
 
   if (parts[0] !== 'api' || parts[1] !== 'ai') return null;
 
+  // Read-only reconciliation for a browser whose original POST timed out after D1 accepted it.
+  // A receipt lookup never dispatches a second job or invokes Codex.
+  if (path === '/api/ai/jobs/receipt' && method === 'GET') {
+    const user = await getSession(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    const key = new URL(request.url).searchParams.get('key');
+    if (!UUID.test(key || '')) return json({ error: 'invalid_idempotency_key' }, 400);
+    const row = await env.DB.prepare(
+      'SELECT j.id,j.status,cj.conversation_id FROM ai_jobs j '
+      + 'LEFT JOIN ai_conversation_jobs cj ON cj.job_id=j.id '
+      + 'WHERE j.owner_user_id=? AND j.idempotency_key=? LIMIT 1'
+    ).bind(user.id, key).first();
+    return json(row
+      ? { jobId: row.id, conversationId: row.conversation_id, status: row.status, idempotent: true }
+      : { jobId: null, conversationId: null });
+  }
+
   // POST /api/ai/jobs
   if (path === '/api/ai/jobs' && method === 'POST') {
     const user = await getSession(env, request);
