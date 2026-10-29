@@ -4,6 +4,8 @@ import { UpdateAgent } from './update-agent.mjs';
 import { buildHealthReport, readInstallVersion } from './health-report.mjs';
 import { resolveInstallationPaths } from '../runtime/paths.mjs';
 import { transactionState } from '../lib/update-transaction.mjs';
+import { forwardScreenCommand } from './screen-bridge.mjs';
+const SCREEN_ERROR=new Set(['paused','locked','unavailable','consent_required','pc_offline','screen_unavailable','invalid_session','too_many_viewers']);
 
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const terminal = new Set(['completed', 'failed', 'cancelled', 'needs_review']);
@@ -360,6 +362,19 @@ export class PcAgent {
     return true;
   }
 
+  async forwardScreen(message){
+    if(!this.installRoot||typeof this.transport.sendControl!=='function')return;
+    if(message?.type!=='screen.start'&&message?.type!=='screen.stop')return;
+    try{
+      const result=await forwardScreenCommand({root:this.installRoot,message});
+      if(message.type==='screen.stop')return;
+      this.transport.sendControl({type:'screen.ready',sessionId:message.sessionId,viewerId:message.viewerId,state:result.state||'ready'});
+    }catch(error){
+      const code=SCREEN_ERROR.has(error.code)?error.code:'screen_unavailable';
+      this.transport.sendControl({type:'screen.error',sessionId:message.sessionId,viewerId:message.viewerId,code});
+    }
+  }
+
   async loop(){
     if(!this.transport.openJobSocket)throw Error('WEBSOCKET_TRANSPORT_REQUIRED');
     if(this.updater)await this.updater.recover();
@@ -378,6 +393,7 @@ export class PcAgent {
         let connected=false;
         await this.transport.openJobSocket({
           onJob:id=>this.acceptPushedJob(id),
+          onScreen:message=>this.forwardScreen(message),
           onConnected:()=>{
             connected=true;
             this.onHealth();

@@ -1,16 +1,64 @@
 // One hibernatable Durable Object per PC. Only the parent Worker may reach this object.
-// No timers or persistent state while idle: all connection metadata lives in WS attachments.
+// No timers or persistent state while idle: connection and screen-session metadata live in WS attachments.
+import {MAX_SCREEN_SESSIONS,MAX_SCREEN_SESSIONS_PER_VIEWER,SCREEN_SESSION_TTL_MS,SCREEN_SIGNAL_LIMIT,SCREEN_SIGNAL_WINDOW_MS,relayCommand,screenCommand} from './screen-signal.mjs';
 const response = (body,status=200)=>new Response(JSON.stringify(body),{status,headers:{'content-type':'application/json','cache-control':'no-store'}});
 const TIMEOUT_MS = 5000;
 export class AiConnectionHub {
-  constructor(state) { this.state=state; this.pending=new Map(); }
+  constructor(state) { this.state=state; this.pending=new Map(); this.localSessions=new Map(); this.nowMs=()=>Date.now(); }
   agent() {return this.state.getWebSockets('agent').find(ws=>ws.readyState===1)||null;}
   viewers(){return this.state.getWebSockets('viewer').filter(ws=>ws.readyState===1);}
   broadcast(message){const payload=JSON.stringify(message);for(const ws of this.viewers()){try{ws.send(payload);}catch{}}}
   notifyViewerCount(){const agent=this.agent();if(agent)try{agent.send(JSON.stringify({type:'viewer.presence',count:this.viewers().length}));}catch{}}
+  load(ws){try{const value=ws.deserializeAttachment?.();return value&&typeof value==='object'?{...value}:{};}catch{return {};}}
+  readSessions(ws){
+    const attached=this.load(ws).screenSessions;
+    const source=Array.isArray(attached)?attached:(this.localSessions.get(ws)||[]);
+    const now=this.nowMs();
+    return source.filter(item=>item&&typeof item.sessionId==='string'&&typeof item.viewerId==='string'&&item.expiresAt>now);
+  }
+  writeSessions(ws,sessions){
+    const next={...this.load(ws),screenSessions:sessions};
+    if(typeof ws.serializeAttachment==='function')ws.serializeAttachment(next);
+    else this.localSessions.set(ws,sessions);
+  }
+  allowSignal(ws){
+    const now=this.nowMs();
+    const current=this.load(ws);
+    const window=current.screenWindow&&now-current.screenWindow.start<SCREEN_SIGNAL_WINDOW_MS?current.screenWindow:{start:now,count:0};
+    window.count+=1;
+    const next={...current,screenWindow:window};
+    if(typeof ws.serializeAttachment==='function')ws.serializeAttachment(next);
+    return window.count<=SCREEN_SIGNAL_LIMIT;
+  }
+  send(ws,message){try{ws.send(JSON.stringify(message));return true;}catch{return false;}}
+  sendAgent(message){const agent=this.agent();return agent?this.send(agent,message):false;}
+  allSessions(){return this.viewers().flatMap(ws=>this.readSessions(ws).map(session=>({ws,session})));}
+  resyncScreen(){
+    for(const {session} of this.allSessions())
+      this.sendAgent({type:'screen.start',sessionId:session.sessionId,viewerId:session.viewerId});
+  }
+  expireSessions(){
+    for(const ws of this.viewers()){
+      const live=this.readSessions(ws);
+      const previous=Array.isArray(this.load(ws).screenSessions)?this.load(ws).screenSessions:(this.localSessions.get(ws)||[]);
+      if(previous.length!==live.length){
+        this.writeSessions(ws,live);
+        for(const item of previous)if(!live.some(session=>session.sessionId===item.sessionId))
+          this.sendAgent({type:'screen.stop',sessionId:item.sessionId,viewerId:item.viewerId});
+      }
+    }
+  }
   async fetch(request) {
     const url=new URL(request.url), path=url.pathname;
     if(path==='/status')return response({online:Boolean(this.agent())});
+    if(path==='/screen-relay'&&request.method==='POST'){
+      let body;try{body=await request.json();}catch{return response({error:'invalid_json'},400);}
+      const command=relayCommand(body);
+      if(!command||command.kind==='drop'||(command.kind!=='start'&&command.kind!=='stop'))return response({error:'invalid_session'},400);
+      this.expireSessions();
+      const delivered=this.sendAgent({type:command.kind==='start'?'screen.start':'screen.stop',sessionId:command.sessionId,viewerId:command.viewerId});
+      return delivered?response({ok:true}):response({error:'pc_offline'},409);
+    }
     if(path==='/connect'){
       if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return response({error:'upgrade_required'},426);
       const role=request.headers.get('x-linsumi-role');
@@ -25,7 +73,7 @@ export class AiConnectionHub {
       this.state.acceptWebSocket(server,[role]);
       server.serializeAttachment({role,connectedAt:Date.now(),id:crypto.randomUUID()});
       try{server.send(JSON.stringify({type:'connected',role,online:Boolean(this.agent())}));}catch{}
-      if(role==='agent')this.broadcast({type:'pc.presence',online:true});
+      if(role==='agent'){this.broadcast({type:'pc.presence',online:true});this.expireSessions();this.resyncScreen();}
       this.notifyViewerCount();
       return new Response(null,{status:101,webSocket:client});
     }
@@ -56,9 +104,55 @@ export class AiConnectionHub {
     }
     return response({error:'not_found'},404);
   }
+  viewerScreen(ws,command){
+    if(!this.allowSignal(ws))return;
+    this.expireSessions();
+    const owned=this.readSessions(ws);
+    if(command.kind==='keepalive'||command.kind==='start'){
+      const existing=owned.find(session=>session.sessionId===command.sessionId&&session.viewerId===command.viewerId);
+      if(existing){
+        existing.expiresAt=this.nowMs()+SCREEN_SESSION_TTL_MS;
+        this.writeSessions(ws,owned);
+        if(command.kind==='start')this.sendAgent({type:'screen.start',sessionId:command.sessionId,viewerId:command.viewerId});
+        return;
+      }
+      if(command.kind!=='start')return;
+      if(owned.length>=MAX_SCREEN_SESSIONS_PER_VIEWER||this.allSessions().length>=MAX_SCREEN_SESSIONS){
+        this.send(ws,{type:'screen.error',sessionId:command.sessionId,viewerId:command.viewerId,code:'too_many_viewers'});
+        return;
+      }
+      const session={sessionId:command.sessionId,viewerId:command.viewerId,expiresAt:this.nowMs()+SCREEN_SESSION_TTL_MS};
+      this.writeSessions(ws,[...owned,session]);
+      const delivered=this.sendAgent({type:'screen.start',sessionId:command.sessionId,viewerId:command.viewerId});
+      this.send(ws,{type:'screen.viewer.joined',sessionId:command.sessionId,viewerId:command.viewerId});
+      if(!delivered)this.send(ws,{type:'screen.error',sessionId:command.sessionId,viewerId:command.viewerId,code:'pc_offline'});
+      return;
+    }
+    if(command.kind!=='stop')return;
+    const next=owned.filter(session=>!(session.sessionId===command.sessionId&&session.viewerId===command.viewerId));
+    if(next.length===owned.length)return;
+    this.writeSessions(ws,next);
+    this.sendAgent({type:'screen.stop',sessionId:command.sessionId,viewerId:command.viewerId});
+    this.send(ws,{type:'screen.viewer.left',sessionId:command.sessionId,viewerId:command.viewerId});
+  }
+  forwardScreenStatus(command){
+    const match=this.allSessions().find(item=>item.session.sessionId===command.sessionId&&item.session.viewerId===command.viewerId);
+    if(!match)return;
+    if(command.kind==='ready')this.send(match.ws,{type:'screen.ready',sessionId:command.sessionId,viewerId:command.viewerId,state:command.state});
+    else this.send(match.ws,{type:'screen.error',sessionId:command.sessionId,viewerId:command.viewerId,code:command.code});
+  }
   async webSocketMessage(ws,raw){
-    if(ws.deserializeAttachment()?.role!=='agent'||typeof raw!=='string'||raw.length>16000)return;
+    if(typeof raw!=='string'||raw.length>16000)return;
     let msg;try{msg=JSON.parse(raw);}catch{return;}
+    const role=this.load(ws).role;
+    if(role==='viewer'){
+      const command=screenCommand(msg,'viewer');
+      if(command&&command.kind!=='drop')this.viewerScreen(ws,command);
+      return;
+    }
+    if(role!=='agent')return;
+    const screen=screenCommand(msg,'agent');
+    if(screen?.kind==='ready'||screen?.kind==='error'){this.forwardScreenStatus(screen);return;}
     if((msg.type==='job.ack'||msg.type==='job.nack')&&typeof msg.jobId==='string'){
       const pending=this.pending.get(msg.jobId);
       if(pending&&pending.ws===ws)pending.resolve(msg.type==='job.ack'?'ack':'nack');
@@ -80,9 +174,25 @@ export class AiConnectionHub {
       this.broadcast({type:'job.logs',jobId:msg.jobId,events});
     }
   }
+  releaseViewer(ws){
+    const attached=this.load(ws).screenSessions;
+    const sessions=(Array.isArray(attached)?attached:(this.localSessions.get(ws)||[])).filter(item=>item&&typeof item.sessionId==='string'&&typeof item.viewerId==='string');
+    this.writeSessions(ws,[]);
+    this.localSessions.delete(ws);
+    for(const session of sessions)this.sendAgent({type:'screen.stop',sessionId:session.sessionId,viewerId:session.viewerId});
+  }
   async webSocketClose(ws){
     for(const [id,p] of this.pending)if(p.ws===ws){p.resolve('disconnect');this.pending.delete(id);}
-    if(ws.deserializeAttachment()?.role==='agent')this.broadcast({type:'pc.presence',online:Boolean(this.agent())});
+    const role=this.load(ws).role;
+    if(role==='viewer')this.releaseViewer(ws);
+    if(role==='agent'){
+      const replacement=this.agent();
+      this.broadcast({type:'pc.presence',online:Boolean(replacement)});
+      if(!replacement){
+        for(const {ws:viewer,session} of this.allSessions())
+          this.send(viewer,{type:'screen.error',sessionId:session.sessionId,viewerId:session.viewerId,code:'pc_offline'});
+      }else this.resyncScreen();
+    }
     this.notifyViewerCount();
   }
   async webSocketError(ws){await this.webSocketClose(ws);}

@@ -71,6 +71,14 @@ export class CloudJobTransport {
     this.expiresAt = Number(out.expiresAt) * 1000;
   }
 
+  sendControl(message) {
+    const ws=this.liveSocket;
+    if(!ws||ws.readyState!==WebSocket.OPEN)return false;
+    const frame=JSON.stringify(message);
+    if(frame.length>4000)return false;
+    try{ws.send(frame);return true;}catch{return false;}
+  }
+
   sendLiveEvents(jobId,events) {
     const ws=this.liveSocket;
     if(!ws||ws.readyState!==WebSocket.OPEN||this.liveViewerCount<=0||!events?.length)return false;
@@ -83,7 +91,7 @@ export class CloudJobTransport {
     try{ws.send(frame);return true;}catch{return false;}
   }
 
-  async openJobSocket({ onJob, onSignal = () => {}, onConnected = () => {} }) {
+  async openJobSocket({ onJob, onSignal = () => {}, onConnected = () => {}, onScreen = () => {} }) {
     // No HTTP claim-polling: a signed one-use ticket upgrades to one persistent WS.
     if(typeof WebSocket!=='function')throw Error('WEBSOCKET_RUNTIME_REQUIRED_NODE_22');
     await this.ensureSession();
@@ -106,6 +114,10 @@ export class CloudJobTransport {
         if(message.type==='connected'){onSignal(message);return;}
         if(message.type==='viewer.presence'){
           this.liveViewerCount=Math.max(0,Number(message.count)||0);
+          return;
+        }
+        if(message.type==='screen.start'||message.type==='screen.stop'){
+          void Promise.resolve(onScreen(message)).catch(()=>{});
           return;
         }
         if(message.type!=='job.available'||typeof message.jobId!=='string')return;

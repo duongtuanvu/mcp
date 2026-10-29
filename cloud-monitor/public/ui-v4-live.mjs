@@ -10,7 +10,7 @@ const terminal=new Set(['completed','failed','cancelled','needs_review']);
 const authenticatedMessage='Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
 let devices=[],activeDevice='',sessionsOnline=new Map(),conversations=[],tabs=[],activeConversation=null;
 let activeJob=null,activeJobConversation=null,eventsAfter=0,events=new Map(),approvalId=null;
-let messagesVersion=0,refreshTimer=null,screenTimer=null,screenWatch=null,frameUrl=null,socket=null,socketGeneration=0,socketRetry=null;
+let messagesVersion=0,refreshTimer=null,screenTimer=null,screenKeep=null,screenWatch=null,frameUrl=null,socket=null,socketGeneration=0,socketRetry=null;
 let initialized=false,runningJob=false,tab='desktop',socketOnline=false,changedAt=0,needsProfileSetup=false;
 let authResult={};
 const inFlight=new Set();
@@ -211,6 +211,11 @@ function connectSocket(){
   if(generation!==socketGeneration)return;
   let msg;try{msg=JSON.parse(event.data);}catch{return;}
   if(msg.type==='connected'||msg.type==='pc.presence'){socketOnline=Boolean(msg.online);sessionsOnline.set(activeDevice,socketOnline);renderDevices();return;}
+  if(screenWatch&&msg.sessionId===screenWatch.sessionId&&msg.viewerId===screenWatch.viewerId){
+   if(msg.type==='screen.viewer.joined'||msg.type==='screen.ready'){if(screenImg.hidden)$('#screen-state-label').textContent='Đang kết nối';return;}
+   if(msg.type==='screen.error'){$('#screen-state-label').textContent=screenLabel(msg.code);return;}
+   if(msg.type==='screen.viewer.left'){stopStream();return;}
+  }
   if(msg.type==='job.logs'&&msg.jobId===activeJob&&Array.isArray(msg.events)){
    for(const item of msg.events){if(item.seq)events.set('live-'+item.seq,item);}
    renderTimeline();return;
@@ -233,15 +238,23 @@ document.addEventListener('visibilitychange',()=>{
 });
 const screen=$('#desktop-card'),screenImg=$('#live-screen-frame');
 let previewReady=false;
+const screenLabel=code=>({locked:'PC đang khóa',paused:'PC tạm dừng chia sẻ',unavailable:'Chưa cho phép chia sẻ',pc_offline:'PC offline',consent_required:'PC chưa cho phép chia sẻ',too_many_viewers:'Đã đạt giới hạn người xem'}[code]||'Không xem được màn hình');
+function sendScreen(type,watch=screenWatch){
+ if(!watch||!socket||socket.readyState!==1||socket.deviceId!==watch.deviceId)return;
+ try{socket.send(JSON.stringify({type,sessionId:watch.sessionId,viewerId:watch.viewerId}));}catch{}
+}
 function stopStream(){
- clearTimeout(screenTimer);screenTimer=null;const previous=screenWatch;screenWatch=null;previewReady=false;
+ clearTimeout(screenTimer);clearInterval(screenKeep);screenTimer=null;screenKeep=null;const previous=screenWatch;screenWatch=null;previewReady=false;
  if(frameUrl){URL.revokeObjectURL(frameUrl);frameUrl=null;}
  screenImg.hidden=true;screenImg.removeAttribute('src');
  $('#screen-play').textContent='▶';$('#screen-play').setAttribute('aria-label','Bắt đầu xem màn hình');
  $('#screen-state-label').textContent='Nhấn Play để xem màn hình';
- if(previous)fetch('/api/screen/'+encodeURIComponent(previous.deviceId)+'/stop',{
+ if(previous){
+  sendScreen('screen.stop',previous);
+  fetch('/api/screen/'+encodeURIComponent(previous.deviceId)+'/stop',{
    method:'POST',credentials:'same-origin',cache:'no-store',headers:{'content-type':'application/json'},
    body:JSON.stringify({viewerId:previous.viewerId}),keepalive:true}).catch(()=>{});
+ }
 }
 async function screenTick(epoch){
  if(!screenWatch||screenWatch.epoch!==epoch||document.hidden)return;
@@ -272,13 +285,17 @@ async function screenTick(epoch){
 $('#screen-play').addEventListener('click',()=>void safe((async()=>{
  if(screenWatch){stopStream();return;}
  if(!activeDevice)throw Error('Chưa chọn PC.');
- const viewerId=crypto.randomUUID(),epoch=++changedAt;
+ const viewerId=crypto.randomUUID(),sessionId=viewerId,epoch=++changedAt;
  const response=await fetch('/api/screen/'+activeDevice+'/play',{
   method:'POST',credentials:'same-origin',cache:'no-store',
   headers:{'content-type':'application/json'},body:JSON.stringify({viewerId}),signal:AbortSignal.timeout(9000)});
  if(!response.ok)throw Error('PC chưa thể chia sẻ màn hình.');
- screenWatch={deviceId:activeDevice,viewerId,epoch};
+ screenWatch={deviceId:activeDevice,viewerId,sessionId,epoch};
  $('#screen-play').textContent='Ⅱ';$('#screen-play').setAttribute('aria-label','Dừng xem màn hình');
+ $('#screen-state-label').textContent='Đang kết nối';
+ sendScreen('screen.start');
+ clearInterval(screenKeep);
+ screenKeep=setInterval(()=>sendScreen('screen.keepalive'),20000);
  void screenTick(epoch);
 })()));
 $('#fullscreen-control').addEventListener('click',()=>void safe((async()=>{

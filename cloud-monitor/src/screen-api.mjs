@@ -1,5 +1,10 @@
 import {UUID,randomHex,verifyDeviceRequest} from './monitor-security.mjs';
+import {hubCall} from './ai-websocket-api.mjs';
 const hub=(env,id)=>env.SCREEN_HUB.get(env.SCREEN_HUB.idFromName(id));
+async function relayScreen(env,deviceId,message){
+  if(!env.AI_CONNECTION_HUB)return;
+  await hubCall(env,deviceId,'/screen-relay',message).catch(()=>{});
+}
 export async function routeScreenRequest({request,env,path,readBody,getSession,json,now}){
  if(!path.startsWith('/api/screen/'))return null;
  if(!env.SCREEN_HUB)return json({error:'screen_not_configured'},503);
@@ -32,7 +37,9 @@ export async function routeScreenRequest({request,env,path,readBody,getSession,j
   if(request.headers.has('x-monitor-viewer'))headers['x-monitor-viewer']=request.headers.get('x-monitor-viewer');
   const body=post?await readBody(request):null;
   if(post&&(!body||Object.keys(body).join(',')!=='viewerId'||!UUID.test(body.viewerId)))return json({error:'invalid_viewer'},400);
-  return hub(env,viewer[1]).fetch(new Request('https://hub/viewer/'+viewer[2],{method:request.method,headers,...(post?{body:JSON.stringify(body)}:{})}));
+  const response=await hub(env,viewer[1]).fetch(new Request('https://hub/viewer/'+viewer[2],{method:request.method,headers,...(post?{body:JSON.stringify(body)}:{})}));
+  if(post&&response.ok)await relayScreen(env,viewer[1],{type:viewer[2]==='play'?'screen.start':'screen.stop',sessionId:body.viewerId,viewerId:body.viewerId});
+  return response;
  }
  return json({error:'not_found'},404);
 }

@@ -26,6 +26,10 @@ const server=createServer(async(req,res)=>{try{
  if(req.method==='GET'&&/^\/api\/screen\/[a-f0-9-]+\/(?:status|frame)$/.test(url.pathname))reads++;
  const chunks=[];for await(const c of req)chunks.push(c);const body=Buffer.concat(chunks);
  const response=await worker.fetch(new Request(url,{method:req.method,headers:req.headers,...(body.length?{body}:{})}),env),headers=Object.fromEntries(response.headers);
+ if(req.method==='POST'&&response.ok){
+  const action=/^\/api\/screen\/[0-9a-f-]+\/(play|stop)$/.exec(url.pathname);
+  if(action){let payload={};try{payload=JSON.parse(body.toString()||'{}')}catch{}if(typeof payload.viewerId==='string'&&agent)await agent.handleControl({type:action[1]==='play'?'screen.start':'screen.stop',sessionId:payload.viewerId,viewerId:payload.viewerId})}
+ }
  // Loopback test transport only. The production cookie remains Secure.
  if(headers['set-cookie'])headers['set-cookie']=headers['set-cookie'].replace('; Secure','');
  res.writeHead(response.status,headers);res.end(Buffer.from(await response.arrayBuffer()));

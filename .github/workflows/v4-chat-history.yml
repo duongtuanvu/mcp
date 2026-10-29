@@ -33,6 +33,13 @@ jobs:
           node --check cloud-monitor/src/ai-jobs-api.mjs
           node --check cloud-monitor/src/chat-history-api.mjs
           node --check cloud-monitor/src/worker.mjs
+          node --check cloud-monitor/src/ai-connection-hub.mjs
+          node --check cloud-monitor/src/screen-api.mjs
+          node --check cloud-monitor/src/screen-signal.mjs
+          node --check cloud-monitor/client/screen-agent.mjs
+          node --check cloud-monitor/client/screen-control.mjs
+          node --check extensions/ai-runner-v4/client/cloud-transport.mjs
+          node --check extensions/ai-runner-v4/client/screen-bridge.mjs
           node --check cloud-monitor/public/app.js
           node --check cloud-monitor/public/ui-v4-live.mjs
           node --check extensions/ai-runner-v4/client/pc-agent-core.mjs

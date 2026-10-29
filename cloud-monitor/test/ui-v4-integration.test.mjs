@@ -53,6 +53,9 @@ test('actual live video and job notifications use authenticated session and WS p
   '/api/ai/ws/viewer','/api/ai/jobs/'])
   assert.ok(js.includes(route),route);
  assert.match(js,/ws\.onmessage=/);
+ assert.match(js,/sendScreen\('screen\.start'\)/);
+ assert.match(js,/sendScreen\('screen\.stop'/);
+ assert.doesNotMatch(js,/\/api\/screen\/agent\/demand/);
  assert.match(js,/msg\.type==='job\.logs'/);
  assert.match(js,/msg\.type\?\.startsWith\('job\.'\)/);
  assert.doesNotMatch(js,/claimJob\(|pollOnce\(/,'browser must not run PC claim or legacy Agent polling');
