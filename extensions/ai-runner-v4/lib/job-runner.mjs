@@ -3,6 +3,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { JobStore, defaultDataDir } from './job-store.mjs';
 import { createEventEmitter } from './runner-events.mjs';
+import { describeToolActivity } from './tool-activity.mjs';
 import { appendCodexToolTrace } from './tool-trace.mjs';
 import { CodexProvider } from './codex-provider.mjs';
 import { MockCodexProvider } from './mock-codex-provider.mjs';
@@ -291,11 +292,11 @@ export class LocalJobRunner {
         break;
       case 'item.started':
         if(event.item?.type==='mcp_tool_call'&&typeof event.item.tool==='string')
-          await emit('tool.started',{tool:event.item.tool,server:event.item.server});
+          await emit('tool.started',{tool:event.item.tool,server:event.item.server,description:describeToolActivity(event.item,'tool.started')});
         else if(event.item?.type==='command_execution')
-          await emit('tool.started',{tool:'terminal'});
+          await emit('tool.started',{tool:'terminal',description:describeToolActivity(event.item,'tool.started')});
         else if(event.item?.type==='file_change')
-          await emit('tool.started',{tool:'file_edit'});
+          await emit('tool.started',{tool:'file_edit',description:describeToolActivity(event.item,'tool.started')});
         break;
       case 'item.completed':
         if (event.item?.type === 'agent_message') {
@@ -303,10 +304,12 @@ export class LocalJobRunner {
         } else if (event.item?.type === 'mcp_tool_call') {
           const unusable = /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(event.item.error || event.item.result || ''));
           const type = event.item.status === 'completed' && !unusable ? 'tool.completed' : 'tool.failed';
-          await emit(type, { tool: event.item.tool, server: event.item.server, status: event.item.status });
+          await emit(type, { tool: event.item.tool, server: event.item.server, status: event.item.status,
+            description:describeToolActivity(event.item,type) });
         } else if(event.item?.type==='command_execution'||event.item?.type==='file_change'){
-          await emit(event.item.status==='completed'?'tool.completed':'tool.failed',
-            {tool:event.item.type==='command_execution'?'terminal':'file_edit'});
+          const type=event.item.status==='completed'?'tool.completed':'tool.failed';
+          await emit(type,{tool:event.item.type==='command_execution'?'terminal':'file_edit',
+            description:describeToolActivity(event.item,type)});
         }
         break;
       case 'turn.completed':

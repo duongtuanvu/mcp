@@ -545,12 +545,18 @@ function friendlyActivity(e){
  if(type==='job.cancel.requested')return 'Đã yêu cầu dừng tác vụ; đang chờ PC xác nhận';
  if(type==='job.failed')return jobFailureText(e.payload?.errorCode, e.payload?.httpStatus);
  if(type==='tool.started'||type==='tool.completed'||type==='tool.failed'){
+  // New events already contain an allowlisted user-facing description from
+  // the PC. Never expose raw tool arguments or technical trace fields here.
+  const description=e.payload?.description;
+  if(typeof description==='string'&&description.trim())return description.slice(0,220);
+  // Legacy events: check explicit tool namespaces before generic verbs. In
+  // particular browser__Open must not be described as opening a file.
+  if(/(?:^|__)browser__/.test(tool))return verb+' thao tác trên trình duyệt';
+  if(/(?:^|__)desktop__/.test(tool))return verb+' thao tác trên máy tính';
   if(/excel|spreadsheet|worksheet|sheet/.test(tool))return verb+' xử lý bảng tính';
+  if(/terminal|shell|command|exec/.test(tool))return verb+' chạy công cụ';
   if(/read|open|list|search|find|grep/.test(tool))return verb+' đọc hoặc tìm dữ liệu';
   if(/write|create|save|edit|modify|patch|transform|insert|update/.test(tool))return verb+' cập nhật file và dữ liệu';
-  if(/browser|navigate|click|page/.test(tool))return verb+' thao tác trên trình duyệt';
-  if(/desktop|screenshot|screen/.test(tool))return verb+' thao tác trên máy tính';
-  if(/terminal|shell|command|exec/.test(tool))return verb+' chạy công cụ';
   return verb+' công việc trên PC';
  }
  return null;

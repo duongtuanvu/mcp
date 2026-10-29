@@ -179,6 +179,7 @@ export class AiConnectionHub {
           at:typeof e.at==='string'?e.at.slice(0,40):null,
           payload:{
             ...(typeof e.payload?.tool==='string'?{tool:e.payload.tool.slice(0,100)}:{}),
+            ...(typeof e.payload?.description==='string'?{description:e.payload.description.slice(0,220)}:{}),
             ...(typeof e.payload?.preview==='string'?{preview:e.payload.preview.slice(0,300)}:{}),
           },
         }));
