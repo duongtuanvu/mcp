@@ -188,6 +188,27 @@ export async function routeAiJobsRequest(ctx) {
       limit = Number(rawLimit);
       if (limit < 1 || limit > 50) return json({ error: 'invalid_limit' }, 400);
     }
+    const rawPage = url.searchParams.get('page');
+    if (rawPage !== null) {
+      if (!/^[1-9]\\d{0,7}$/.test(rawPage)) return json({ error: 'invalid_page' }, 400);
+      const page = Number(rawPage);
+      const offset = (page - 1) * limit;
+      const count = await env.DB.prepare('SELECT COUNT(*) AS total FROM ai_jobs WHERE owner_user_id=?').bind(user.id).first();
+      const total = Number(count?.total || 0);
+      const rows = await env.DB.prepare(
+        'SELECT j.id,j.status,j.created_at,j.finished_at,d.display_name AS device_name,j.usage_json,'
+        + 'SUBSTR(j.prompt,1,160) AS prompt_preview '
+        + 'FROM ai_jobs j LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id '
+        + 'WHERE j.owner_user_id=? ORDER BY j.created_at DESC,j.id DESC LIMIT ? OFFSET ?'
+      ).bind(user.id,limit,offset).all();
+      const logs=(rows.results||[]).map(row=>{
+        let usage=null;
+        if(row.usage_json){try{usage=sanitizeUsage(JSON.parse(row.usage_json));}catch{usage=null;}}
+        return {id:row.id,promptPreview:row.prompt_preview,status:row.status,createdAt:row.created_at,
+          finishedAt:row.finished_at,deviceName:row.device_name||null,usage};
+      });
+      return json({logs,page,pageSize:limit,total,totalPages:Math.max(1,Math.ceil(total/limit))});
+    }
     const rawCursor = url.searchParams.get('cursor');
     let cursorCreated = null;
     let cursorId = null;
@@ -228,6 +249,19 @@ export async function routeAiJobsRequest(ctx) {
       ? btoa(`${last.createdAt}:${last.id}`).replaceAll('+', '-').replaceAll('/', '_').replace(/=+$/g, '')
       : null;
     return json({ logs, nextCursor });
+  }
+
+  // Exact user prompt from the job; Codex's internal system/tool context is separate.
+  const logDetail = path.match(/^\/api\/ai\/logs\/([0-9a-f-]{36})$/i);
+  if (logDetail && method === 'GET') {
+    const user = await getSession(env, request);
+    if (!user) return json({ error: 'unauthorized' }, 401);
+    const row = await env.DB.prepare(
+      'SELECT id,prompt,tool_profile,resume_requested FROM ai_jobs WHERE id=? AND owner_user_id=?'
+    ).bind(logDetail[1],user.id).first();
+    if (!row) return json({ error: 'not_found' }, 404);
+    return json({jobId:row.id,prompt:row.prompt,toolProfile:row.tool_profile,
+      resumeRequested:Boolean(row.resume_requested)});
   }
 
   const jobMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})$/);
