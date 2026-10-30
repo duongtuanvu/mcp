@@ -65,3 +65,15 @@ Codex SDK **0.164.0** exposes usage on `turn.completed` only. Spike scripts stil
 ## Real Codex E2E
 
 **PENDING USER APPROVAL** — do not run paid tests without explicit confirmation per policy.
+
+## Claude Agent SDK (multi-provider integration)
+
+LinSuMi supports two SDKs in parallel: Codex SDK (default for existing accounts and conversations) and Claude Agent SDK with `claude-sonnet-5-5`. Settings > Tùy chỉnh AI stores the preferred SDK per account in Monitor D1. Only **new** conversations inherit it; each conversation and job retains its provider and opaque SDK session ID. There is no automatic cross-provider fallback.
+
+**Migration:** apply `cloud-monitor/migration-agent-providers.sql` to the Monitor D1 before deploying the new Worker. Fresh local test databases receive the same tables from `migration-chat-history.sql`. Do not apply the new migration against the provisioner D1.
+
+**Build:** in `extensions/ai-runner-v4`, run `npm install` to resolve pinned `@anthropic-ai/claude-agent-sdk@0.3.312` and update `package-lock.json`. Commit the regenerated lockfile before release. The V4 stage now requires and bundles the native Windows Claude SDK runtime in addition to Codex. Packaging will stop if either runtime is missing.
+
+**Credentials:** Admin configures an Anthropic API key on the PC, using `saveAnthropicApiKey(installRoot,key)` (DPAPI-protected store), or the `ANTHROPIC_API_KEY` environment variable in development. Never put keys in Git, Monitor D1, the browser, or the release ZIP. Claude does not require an OpenAI API key and Codex does not require an Anthropic API key.
+
+**Acceptance:** run `npm test` in both the runner and cloud-monitor; then test a clean Windows ZIP, the existing Codex workflow, Claude MCP/Skill calls, browser CDP consent, cancel and session resume using an approved API key. Roll out the new PC Agent **before** allowing Claude jobs in the Cloud Worker. Do not deploy this change to production before the tests and provider-capability rollout check are complete.

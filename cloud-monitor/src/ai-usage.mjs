@@ -1,4 +1,4 @@
-const FIELDS = ['input_tokens', 'output_tokens', 'cached_input_tokens'];
+const FIELDS = ['input_tokens', 'output_tokens', 'cached_input_tokens', 'cache_creation_input_tokens'];
 
 export function sanitizeUsage(value) {
   if (value == null) return null;

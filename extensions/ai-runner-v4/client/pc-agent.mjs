@@ -7,7 +7,6 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { MockCodexProvider } from '../lib/mock-codex-provider.mjs';
 import { mockMcpSmokeExecutor } from './mock-mcp-smoke.mjs';
-import { applyResolvedAuth, loadOpenAiAuth } from '../lib/openai-auth.mjs';
 
 const monitorUrl = process.env.LINSUMI_MONITOR_URL || process.env.MONITOR_URL;
 if (!monitorUrl) throw new Error('LINSUMI_MONITOR_URL_REQUIRED');
@@ -22,10 +21,7 @@ const transport = new CloudJobTransport({
 });
 const dataDir = process.env.LINSUMI_RUNNER_DATA_DIR || path.join(installRoot, 'runtime', 'v4-agent', 'runner');
 const useMock=process.env.LINSUMI_RUNNER_MOCK_CODEX === '1' || process.argv.includes('--mock');
-if (!useMock) {
-  const openAiAuth = await loadOpenAiAuth({ installRoot });
-  applyResolvedAuth(openAiAuth, process.env);
-}
+// The chosen provider resolves credentials only when a job is executed.
 const smoke=useMock&&process.env.LINSUMI_MOCK_MCP_SMOKE==='1';
 const delay=Number(process.env.LINSUMI_MOCK_DELAY_MS||0);
 if(useMock&&(!Number.isFinite(delay)||delay<0||delay>60000))throw Error('INVALID_MOCK_DELAY');

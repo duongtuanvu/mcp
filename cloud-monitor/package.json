@@ -5,6 +5,6 @@
   "scripts": {
     "test:ai-ui": "node test/ai-browser-e2e.mjs",
     "test:ai-staging": "node test/ai-staging-e2e.mjs --run-staging-only",
-    "test": "node --test test/activity-consent.test.mjs test/activity-flow.test.mjs test/auth.test.mjs test/authenticator-2fa.test.mjs test/device-flow.test.mjs test/ai-jobs-flow.test.mjs test/ai-logs.test.mjs test/ai-full-e2e.test.mjs test/release-update-e2e.test.mjs test/pairing-client.test.mjs test/activity-live.test.mjs test/activity-tracker.test.mjs test/oneclick.test.mjs test/screen-play.test.mjs test/screen-signal.test.mjs test/phase7-hardening.test.mjs test/ui-v4-integration.test.mjs test/openai-auth-error.test.mjs"
+    "test": "node --test test/ai-provider-settings.test.mjs test/activity-consent.test.mjs test/activity-flow.test.mjs test/auth.test.mjs test/authenticator-2fa.test.mjs test/device-flow.test.mjs test/ai-jobs-flow.test.mjs test/ai-logs.test.mjs test/ai-full-e2e.test.mjs test/release-update-e2e.test.mjs test/pairing-client.test.mjs test/activity-live.test.mjs test/activity-tracker.test.mjs test/oneclick.test.mjs test/screen-play.test.mjs test/screen-signal.test.mjs test/phase7-hardening.test.mjs test/ui-v4-integration.test.mjs test/openai-auth-error.test.mjs"
   }
 }

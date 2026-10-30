@@ -18,6 +18,8 @@ try{
     'extensions/ai-runner-v4/runtime/python/bootstrap-venv.mjs','extensions/ai-runner-v4/runtime/library-smoke.mjs',
     'runtime/bundled/python-win64/wheels.lock.json','runtime/bundled/python-win64/embed/python.exe',
     'extensions/ai-runner-v4/node_modules/@openai/codex-sdk/dist/index.js',
+    'extensions/ai-runner-v4/node_modules/@anthropic-ai/claude-agent-sdk/package.json',
+    'extensions/ai-runner-v4/node_modules/@anthropic-ai/claude-agent-sdk-win32-x64/package.json',
     'extensions/ai-runner-v4/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe',
     'extensions/hybrid/v4-pc-agent.mjs','extensions/hybrid/gui-agent.mjs',
     'mcp-gateway/server.mjs','mcp-aggregator/server.mjs','packaging/setup-v4.ps1','packaging/uninstall-v4.ps1'

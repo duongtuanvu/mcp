@@ -1,5 +1,5 @@
 // Token counts reported by Codex SDK on turn.completed. Missing fields stay absent.
-const FIELDS = ['input_tokens', 'output_tokens', 'cached_input_tokens'];
+const FIELDS = ['input_tokens', 'output_tokens', 'cached_input_tokens', 'cache_creation_input_tokens'];
 
 export function usageCount(value) {
   return typeof value === 'number' && Number.isSafeInteger(value) && value >= 0 ? value : null;

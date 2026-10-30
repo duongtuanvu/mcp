@@ -50,12 +50,30 @@ function showLogin(){
   $('#two-factor-uri').removeAttribute('href');
  $('body').classList.remove('signed-in');
 }
+let providerPreference='codex';
+async function loadProviderSettings(){
+  const settings=await api('/api/ai/provider-settings');
+  providerPreference=settings.provider==='claude'?'claude':'codex';
+  $('#ai-provider-select').value=providerPreference;
+}
+$('#ai-provider-select').addEventListener('change',e=>void safe((async()=>{
+  const selected=e.target.value;
+  if(!['codex','claude'].includes(selected))return;
+  e.target.disabled=true;
+  try{
+    const saved=await api('/api/ai/provider-settings',{method:'POST',data:{provider:selected}});
+    providerPreference=saved.provider;
+    toast('Đã lưu Agent SDK mặc định. Chat hiện tại sẽ không đổi.');
+  }catch(err){e.target.value=providerPreference;throw err;}
+  finally{e.target.disabled=false;}
+})()));
 function showDashboard(user){
  $('#auth-screen').hidden=true;$('#linsumi-app').hidden=false;initialized=true;
  $('#auth-screen').classList.remove('needs-setup');
  $('body').classList.add('signed-in');
  $('#account-name').textContent='Tài khoản: '+String(user.username||'');
   void refreshTwoFactorStatus().catch(()=>{});
+  void safe(loadProviderSettings());
  navigate('chat',{animate:false});
 }
 function showResult(title,details){
@@ -81,7 +99,7 @@ function renderLog(row){
  if(row.status==='cancelled'&&row.usage)
    tr.title='Token đã ghi nhận đến lúc hủy; có thể chưa bao gồm lượt xử lý cuối.';
  const when=Number(row.createdAt)?new Date(row.createdAt*1000).toLocaleString('vi-VN'):'—';
- const values=[when,row.deviceName||'—',row.promptPreview||'—',logStatus[row.status]||row.status||'—',
+ const values=[when,row.deviceName||'—',row.provider==='claude'?'Claude':'Codex',row.promptPreview||'—',logStatus[row.status]||row.status||'—',
    tokenCell(row.usage,'input_tokens',row.status),tokenCell(row.usage,'output_tokens',row.status),tokenCell(row.usage,'cached_input_tokens',row.status)];
  for(const value of values)tr.append(node('td','',String(value)));
  return tr;
@@ -95,7 +113,7 @@ async function loadLogs(page=logPage){
  const host=$('#log-list');host.replaceChildren();
  for(const row of data.logs||[])host.append(renderLog(row));
  if(!host.childElementCount){
-  const empty=node('tr','');const cell=node('td','log-empty','Chưa có yêu cầu nào.');cell.colSpan=7;empty.append(cell);host.append(empty);
+  const empty=node('tr','');const cell=node('td','log-empty','Chưa có yêu cầu nào.');cell.colSpan=8;empty.append(cell);host.append(empty);
  }
  const total=Number(data.total)||0,pages=Math.max(1,Number(data.totalPages)||1);
  $('#log-page-info').textContent='Trang '+logPage+' / '+pages+' · '+total+' yêu cầu';

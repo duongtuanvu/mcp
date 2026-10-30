@@ -332,6 +332,7 @@ export function userMessage(code, httpStatus = null) {
     return `Không thể xác thực OpenAI API key (${status}). Vui lòng kiểm tra cấu hình API key trên PC.`;
   }
   if (code === 'OPENAI_API_KEY_MISSING') return 'Chưa cấu hình OpenAI API key trên PC. LinSuMi không thể gọi mô hình.';
+  if (code === 'ANTHROPIC_API_KEY_MISSING') return 'Chưa cấu hình Anthropic API key trên PC. Hãy liên hệ quản trị viên LinSuMi.';
   if (code === 'OPENAI_CONNECTION_FAILED') return 'Không kết nối được tới OpenAI. Vui lòng kiểm tra mạng trên PC.';
   if (code === 'MCP_SESSION_EXPIRED') return 'Phiên MCP trên PC đã hết hạn (404). Đây không phải lỗi xác thực OpenAI.';
   if (code === 'OPENAI_CONFIG_INVALID') return 'Cấu hình máy chủ OpenAI không hợp lệ.';
@@ -388,11 +389,11 @@ export function classifyTransportFailure(message) {
 
 export function describeRunnerError(error) {
   const code = error && typeof error === 'object' && typeof error.code === 'string' ? error.code : '';
-  if (['OPENAI_API_KEY_MISSING', 'OPENAI_AUTH_FAILED', 'OPENAI_CONNECTION_FAILED', 'OPENAI_CONFIG_INVALID', 'MODEL_NOT_ALLOWED'].includes(code)) {
+  if (['OPENAI_API_KEY_MISSING', 'ANTHROPIC_API_KEY_MISSING', 'OPENAI_AUTH_FAILED', 'OPENAI_CONNECTION_FAILED', 'OPENAI_CONFIG_INVALID', 'MODEL_NOT_ALLOWED'].includes(code)) {
     const httpStatus = Number(error.httpStatus) === 403 ? 403 : (Number(error.httpStatus) === 401 ? 401 : null);
     return {
       code,
-      stage: safeStage(error.stage) || 'openai_auth_preflight',
+      stage: safeStage(error.stage) || (code === 'ANTHROPIC_API_KEY_MISSING' ? 'claude_auth_preflight' : 'openai_auth_preflight'),
       httpStatus,
       relatedCode: null,
       safeMessage: userMessage(code, httpStatus),

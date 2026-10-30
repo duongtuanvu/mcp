@@ -8,6 +8,7 @@ import { MAX_CDP_RECOVERY_TURNS, newCdpRecoveryState, recordCdpEvent, cdpRecover
 import { appendCodexToolTrace } from './tool-trace.mjs';
 import { createBrowserRetryGuard } from './browser-retry-guard.mjs';
 import { CodexProvider } from './codex-provider.mjs';
+import { ClaudeProvider } from './claude-provider.mjs';
 import { MockCodexProvider } from './mock-codex-provider.mjs';
 import { runPostVerify } from './verification.mjs';
 import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gateway-resolver.mjs';
@@ -26,6 +27,7 @@ export class LocalJobRunner {
   constructor(options = {}) {
     this.store = options.store || new JobStore(options.dataDir || defaultDataDir());
     this.provider = options.provider || new CodexProvider();
+    this.claudeProvider = options.claudeProvider || new ClaudeProvider();
     this.useMock = options.useMock || process.env.LINSUMI_RUNNER_MOCK_CODEX === '1';
     this.mockProvider = options.mockProvider || new MockCodexProvider();
     this.activeControllers = new Map();
@@ -79,7 +81,7 @@ export class LocalJobRunner {
     if (this.installRoot) releaseMaintenance = await acquireMaintenanceLock(this.installRoot);
     try {
       if (this.installRoot) await recoverUpdate(this.installRoot);
-      if (!this.useMock || this.provisionSkillsInMock) await provisionLinSuMiSkills({ ...resolveInstallationPaths({ installRoot: this.installRoot, workspace: job.workspace }), maintenanceLockHeld: Boolean(releaseMaintenance) });
+      if (!this.useMock || this.provisionSkillsInMock) await provisionLinSuMiSkills({ ...resolveInstallationPaths({ installRoot: this.installRoot, workspace: job.workspace }), maintenanceLockHeld: Boolean(releaseMaintenance), includeClaude: job.provider === 'claude' });
       const locked = await this.store.tryAcquireRunLock(jobId, executionToken);
       if (!locked) throw new Error('JOB_ALREADY_RUNNING');
     } catch (e) { await releaseMaintenance?.(); throw e; }
@@ -126,7 +128,37 @@ export class LocalJobRunner {
         ? 'Continue the existing thread. Inspect prior actions and do not repeat completed side effects. Report any uncertain action for review.'
         : job.prompt;
 
-      if (this.useMock) {
+      if (!this.useMock && job.provider === 'claude') {
+        const port = gatewayPort ?? resolveGatewayPort();
+        const token = gatewayToken ?? await readGatewayToken();
+        const probe = await probeGatewayAuth(port, token);
+        if (!probe.ok) throw new Error('GATEWAY_AUTH_FAILED:' + probe.status);
+        await this.store.transition(jobId, 'running');
+        await emit('sdk.input', {
+          version: 1, provider: 'claude', model: 'claude-sonnet-5-5',
+          resumeThreadId: resumeThreadId || null, mcpServer: 'linsumi_local',
+          sdkInternalInstructionsCaptured: false, sdkInternalToolSchemasCaptured: false,
+        });
+        const onClaudeEvent = async event => {
+          if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
+          await rememberUsage(event);
+          if (event.type === 'thread.started' && event.thread_id) {
+            activeThreadId = event.thread_id;
+            await this.store.updateJob(jobId, { threadId: event.thread_id });
+          }
+          await appendCodexToolTrace(this.store, jobId, event);
+          await this._mapCodexEvent(emit, event);
+          const blocked=browserRetryGuard.observe(event);
+          if(blocked){browserRetryBlocked=blocked;await emit('browser.retry.blocked',blocked);controller.abort();throw Error('BROWSER_RETRY_EXHAUSTED');}
+        };
+        const result = await this.claudeProvider.runTurn({
+          prompt: turnPrompt, sessionId: resumeThreadId, workspace: job.workspace,
+          gatewayPort: port, gatewayToken: token, installRoot: this.installRoot,
+          dataDir: this.store.dataDir, signal: controller.signal, onEvent: onClaudeEvent,
+        });
+        log = result.log;
+        threadId = result.threadId;
+      } else if (this.useMock) {
         await this.store.transition(jobId, 'running');
         const thread = resumeThreadId
           ? this.mockProvider.resumeThread(resumeThreadId, { workingDirectory: job.workspace })
@@ -295,7 +327,7 @@ export class LocalJobRunner {
       // may override an otherwise completed turn; keep the original safeguards
       // when no later successful MCP tool call is observed.
       const mcpCalls = log.mcpToolCalls || [];
-      const unavailable = call => /Unknown tool|CDP_ATTACH_PENDING|CDP_CONSENT_UNRESOLVED|CDP_CONSENT_REQUIRED/i.test(JSON.stringify(call.error || call.result || ''));
+      const unavailable = call => /Unknown tool|CDP_ATTACH_PENDING|CDP_ALLOW_REQUIRED|CDP_CONSENT_UNRESOLVED|CDP_CONSENT_REQUIRED/i.test(JSON.stringify(call.error || call.result || ''));
       const lastUnavailable = mcpCalls.findLastIndex(unavailable);
       const lastCdpPending = mcpCalls.findLastIndex(call => /CDP_ATTACH_PENDING/i.test(JSON.stringify(call.error || call.result || '')));
       // A desktop observation/click is not proof that CDP attached. Require a

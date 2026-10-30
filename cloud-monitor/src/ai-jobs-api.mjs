@@ -137,10 +137,17 @@ export async function routeAiJobsRequest(ctx) {
       ).bind(requested).first();
       if(latest&&latest.status!=='completed')return json({error:'conversation_busy_or_needs_review'},409);
     }
+    // Existing conversations keep their original provider regardless of later Settings edits.
+    const storedProvider=conversation
+      ? await env.DB.prepare('SELECT provider FROM ai_conversation_providers WHERE conversation_id=?').bind(conversation.id).first()
+      : await env.DB.prepare('SELECT provider FROM ai_provider_preferences WHERE owner_user_id=?').bind(user.id).first();
+    const provider=storedProvider?.provider==='claude'?'claude':'codex';
     const jobId=crypto.randomUUID(),conversationId=conversation?.id||crypto.randomUUID();
     await env.DB.batch([
       ...(!conversation?[env.DB.prepare('INSERT INTO ai_conversations(id,owner_user_id,device_id,title,created_at,updated_at) VALUES(?,?,?,?,?,?)')
         .bind(conversationId,user.id,device.id,prompt.slice(0,72),t,t)]:[]),
+      ...(!conversation?[env.DB.prepare('INSERT INTO ai_conversation_providers(conversation_id,provider) VALUES(?,?)').bind(conversationId,provider)]:[]),
+      env.DB.prepare('INSERT INTO ai_job_providers(job_id,provider) VALUES(?,?)').bind(jobId,provider),
       env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,idempotency_key,created_at) VALUES(?,?,?,?,?,?,?,?)')
         .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt,idempotencyKey,t),
       env.DB.prepare('INSERT INTO ai_conversation_jobs(job_id,conversation_id,continuation_thread_id,created_at) VALUES(?,?,?,?)')
@@ -210,16 +217,16 @@ export async function routeAiJobsRequest(ctx) {
       const count = await env.DB.prepare('SELECT COUNT(*) AS total FROM ai_jobs WHERE owner_user_id=?').bind(user.id).first();
       const total = Number(count?.total || 0);
       const rows = await env.DB.prepare(
-        'SELECT j.id,j.status,j.created_at,j.finished_at,d.display_name AS device_name,j.usage_json,'
+        'SELECT j.id,j.status,j.created_at,j.finished_at,d.display_name AS device_name,j.usage_json,COALESCE(p.provider,\'codex\') AS provider,
         + 'SUBSTR(j.prompt,1,160) AS prompt_preview '
-        + 'FROM ai_jobs j LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id '
+        + 'FROM ai_jobs j LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id LEFT JOIN ai_job_providers p ON p.job_id=j.id '
         + 'WHERE j.owner_user_id=? ORDER BY j.created_at DESC,j.id DESC LIMIT ? OFFSET ?'
       ).bind(user.id,limit,offset).all();
       const logs=(rows.results||[]).map(row=>{
         let usage=null;
         if(row.usage_json){try{usage=sanitizeUsage(JSON.parse(row.usage_json));}catch{usage=null;}}
         return {id:row.id,promptPreview:row.prompt_preview,status:row.status,createdAt:row.created_at,
-          finishedAt:row.finished_at,deviceName:row.device_name||null,usage};
+          finishedAt:row.finished_at,deviceName:row.device_name||null,provider:row.provider||'codex',usage};
       });
       return json({logs,page,pageSize:limit,total,totalPages:Math.max(1,Math.ceil(total/limit))});
     }
@@ -238,7 +245,7 @@ export async function routeAiJobsRequest(ctx) {
     }
     const rows = await env.DB.prepare(
       'SELECT j.id,j.prompt,j.status,j.created_at,j.finished_at,j.device_id,d.display_name AS device_name,j.usage_json '
-      + 'FROM ai_jobs j LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id '
+      + 'FROM ai_jobs j LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id LEFT JOIN ai_job_providers p ON p.job_id=j.id '
       + 'WHERE j.owner_user_id=? AND (? IS NULL OR j.created_at<? OR (j.created_at=? AND j.id<?)) '
       + 'ORDER BY j.created_at DESC, j.id DESC LIMIT ?',
     ).bind(user.id, cursorCreated, cursorCreated, cursorCreated, cursorId, limit).all();
@@ -290,7 +297,7 @@ export async function routeAiJobsRequest(ctx) {
     const user = await getSession(env, request);
     if (!user) return json({ error: 'unauthorized' }, 401);
     const job = await env.DB.prepare(
-      'SELECT j.id,j.device_id,j.status,j.prompt,j.thread_id,j.result_preview,j.error_code,j.usage_json,j.estimated_cost,j.event_sequence,j.created_at,j.started_at,j.finished_at,j.cancel_requested_at,j.resume_requested,j.last_heartbeat_at,cj.conversation_id FROM ai_jobs j LEFT JOIN ai_conversation_jobs cj ON cj.job_id=j.id WHERE j.id=? AND j.owner_user_id=?',
+      'SELECT j.id,j.device_id,j.status,j.prompt,j.thread_id,j.result_preview,j.error_code,j.usage_json,j.estimated_cost,j.event_sequence,j.created_at,j.started_at,j.finished_at,j.cancel_requested_at,j.resume_requested,j.last_heartbeat_at,cj.conversation_id,COALESCE(p.provider,\'codex\') AS provider FROM ai_jobs j LEFT JOIN ai_conversation_jobs cj ON cj.job_id=j.id LEFT JOIN ai_job_providers p ON p.job_id=j.id WHERE j.id=? AND j.owner_user_id=?',
     ).bind(jobMatch[1], user.id).first();
     if (!job) return json({ error: 'not_found' }, 404);
     const queuedSince=job.resume_requested ? job.last_heartbeat_at : job.created_at;
@@ -499,6 +506,7 @@ export async function routeAiJobsRequest(ctx) {
     ).bind(...(specificJob?[verified.device.id,verified.device.provision_device_id,specificJob]:[verified.device.id,verified.device.provision_device_id])).first();
     if (!job) return json({ job: null });
     const link=await env.DB.prepare('SELECT conversation_id,continuation_thread_id FROM ai_conversation_jobs WHERE job_id=?').bind(job.id).first();
+    const mapping=await env.DB.prepare('SELECT provider FROM ai_job_providers WHERE job_id=?').bind(job.id).first();
     const gen = (job.lease_generation || 0) + 1;
     const claimed = await env.DB.prepare(
       'UPDATE ai_jobs SET status=\'claimed\', lease_generation=?, leased_provision_device_id=?, lease_expires_at=?, last_heartbeat_at=?, started_at=COALESCE(started_at,?) WHERE id=? AND status=\'queued\' AND device_id=? AND provision_device_id=?',
@@ -514,6 +522,7 @@ export async function routeAiJobsRequest(ctx) {
         resumeRequested: Boolean(job.resume_requested),
         conversationId:link?.conversation_id||null,
         continuationThreadId:link?.continuation_thread_id||null,
+        provider:mapping?.provider==='claude'?'claude':'codex',
       },
     });
   }

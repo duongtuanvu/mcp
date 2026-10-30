@@ -24,3 +24,18 @@ INSERT OR IGNORE INTO ai_conversation_jobs(job_id,conversation_id,continuation_t
  SELECT id,id,NULL,created_at FROM ai_jobs;
 INSERT OR IGNORE INTO ai_chat_results(job_id,result_text)
  SELECT id,result_preview FROM ai_jobs WHERE result_preview IS NOT NULL;
+
+-- Account preference and immutable conversation/job provider mapping.
+-- Existing rows without mappings are Codex, preserving old sessions.
+CREATE TABLE IF NOT EXISTS ai_provider_preferences (
+  owner_user_id TEXT PRIMARY KEY, provider TEXT NOT NULL DEFAULT 'codex'
+  CHECK(provider IN ('codex','claude'))
+);
+CREATE TABLE IF NOT EXISTS ai_conversation_providers (
+  conversation_id TEXT PRIMARY KEY, provider TEXT NOT NULL DEFAULT 'codex'
+  CHECK(provider IN ('codex','claude'))
+);
+CREATE TABLE IF NOT EXISTS ai_job_providers (
+  job_id TEXT PRIMARY KEY, provider TEXT NOT NULL DEFAULT 'codex'
+  CHECK(provider IN ('codex','claude'))
+);

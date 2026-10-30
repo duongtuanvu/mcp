@@ -54,7 +54,7 @@ export async function provisionLinSuMiSkills(options) {
     const manifestPath = skillInstallManifestPath(dataRoot);
     const previous = await readJson(manifestPath);
     if (previous?.packVersion && compareSemver(masterManifest.packVersion, previous.packVersion) < 0) throw Error('SKILL_PACK_DOWNGRADE');
-    const roots = [...new Set([path.join(workspace, '.agents/skills'), path.join(codexHome, 'skills')].map(p => path.resolve(p)))];
+    const roots = [...new Set([path.join(workspace, '.agents/skills'), path.join(codexHome, 'skills'), ...(options.includeClaude ? [path.join(workspace, '.claude/skills')] : [])].map(p => path.resolve(p)))];
     const installed = [], skipped = [], repaired = [], plans = [];
     const records = { ...previous?.targets };
     for (const skill of masterManifest.skills) {
