@@ -8,7 +8,7 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
 import { randomUUID } from 'node:crypto';
-import { localNodeLaunch } from './local-launch.mjs';
+import { isMcpToolAllowed } from './tool-policy.mjs';
 import { RemoteBrowser } from './browser.mjs';
 import { checkPersonalCdpReady } from './cdp-consent-flow.mjs';
 import { dismissChromeAutomationInfobarNative, parseChromeConsentSnapshot, approveChromeConsentNative } from './cdp-consent-approval.mjs';
@@ -283,11 +283,9 @@ function childConfigs(){
     const make=(name,entry)=>entry?new ChildMcp(name,entry.command,entry.args||[],entry.cwd||ROOT,entry.environment||{}):null;
     return {local:make('local',spec.local),desktop:make('desktop',spec.desktop)};
   }
-  // Launch the local MCP with the same Node runtime and MCP Local working directory.
-  // On Windows, spawning `cmd.exe /c` for a quoted run-mcp.cmd path breaks because
-  // argument escaping inserts literal backslash-quotes. Direct Node avoids that bug.
-  const localLaunch=localNodeLaunch(ROOT);
-  const local=HYBRID_GUI?null:new ChildMcp('local',localLaunch.command,localLaunch.args,localLaunch.cwd);
+  // V4: no local filesystem/DB/Git/terminal MCP process in production.
+  // Codex built-in tools perform these tasks under its own runtime permissions.
+  const local=null;
   const data=fs.existsSync(CONFIG)?JSON.parse(fs.readFileSync(CONFIG,'utf8')):{enabled:false};
   if(data.traceTimings===true)desktopTimingFile=path.join(ROOT,'logs','desktop-timing.jsonl');
   let desktop=null;
@@ -473,7 +471,8 @@ async function toolsList(){
   const map=new Map(),out=[],desktopActionDocs=[];
   const desktopActionNames=new Set(['App','Click','Type','Shortcut','Move','Scroll']);
   for(const [type,child] of [['local',children.local],['desktop',children.desktop]]){
-    if(!child)continue;
+    // Never publish file, image, terminal, Git or DB tools from mcp-local.
+    if(type==='local'||!child)continue;
     for(const tool of await child.tools()){
       if(typeof tool.name!=='string'||!tool.name)throw new Error(`${type} returned invalid tool name`);
       if(type==='desktop'&&tool.name==='Click'){
@@ -524,7 +523,7 @@ async function processRequest(message){
       case 'initialize':
         await setup(message.params||{});
         clientProtocol=message.params?.protocolVersion||clientProtocol;
-        result={protocolVersion:clientProtocol,capabilities:{tools:{listChanged:true}},serverInfo:{name:'mcp-all-in-one',version:VERSION},instructions:'Combined local source/DB/Git/terminal tools plus Windows Desktop and Browser tools. For website browsing, reading, clicking and forms ALWAYS prefer browser__Tabs/browser__Open/browser__Observe/browser__Act over desktop tools. Personal uses the Windows HTTPS default (Chrome/Edge) and largest retained-data profile; detect it each new browser workflow and never switch mid-workflow. Consented remote debugging must be enabled; no auto fallback to another profile. Isolated profiles are forbidden even if the prompt requests one; always use the selected personal Chrome/Edge profile, and report a blocker if it is unavailable. For desktop apps use desktop__ tools. On CDP_ATTACH_PENDING from browser__Open or browser__Tabs, do not abandon the task or claim browser success: Codex MUST immediately call desktop__Observe with use_vision=true,use_ui_tree=true, verify the REAL native Chrome Allow remote debugging dialog and its exact Allow button, use desktop__Act with its fresh observationId and observed Allow coordinates, then retry the same browser tool once. If the dialog is missing or unsafe or the retry stays pending, explain the blocker; never approve unrelated prompts. Call remote__Finish after the final remote action.'};
+        result={protocolVersion:clientProtocol,capabilities:{tools:{listChanged:true}},serverInfo:{name:'mcp-all-in-one',version:VERSION},instructions:'LinSuMi MCP exposes ONLY Desktop/Browser automation and its control lifecycle. Use Codex built-in tools for files, folders, images, terminal, Git and database. Desktop/browser screenshots remain available as observation evidence. For website browsing, reading, clicking and forms ALWAYS prefer browser__Tabs/browser__Open/browser__Observe/browser__Act over desktop tools. Personal uses the Windows HTTPS default (Chrome/Edge) and largest retained-data profile; detect it each new browser workflow and never switch mid-workflow. Consented remote debugging must be enabled; no auto fallback to another profile. Isolated profiles are forbidden even if the prompt requests one; always use the selected personal Chrome/Edge profile, and report a blocker if it is unavailable. For desktop apps use desktop__ tools. On CDP_ATTACH_PENDING from browser__Open or browser__Tabs, do not abandon the task or claim browser success: Codex MUST immediately call desktop__Observe with use_vision=true,use_ui_tree=true, verify the REAL native Chrome Allow remote debugging dialog and its exact Allow button, use desktop__Act with its fresh observationId and observed Allow coordinates, then retry the same browser tool once. If the dialog is missing or unsafe or the retry stays pending, explain the blocker; never approve unrelated prompts. Call remote__Finish after the final remote action.'};
         break;
       case 'ping':result={};break;
       case 'tools/list':
@@ -533,6 +532,9 @@ async function processRequest(message){
       case 'tools/call':{
         if(!ready)throw new Error('MCP is not initialized');
         const name=message.params?.name;
+        // Enforce on direct tools/call too: hiding a tool from tools/list
+        // must never leave a callable file/terminal/DB endpoint.
+        if(!isMcpToolAllowed(name)){rpcErr(message.id,-32602,'LinSuMi MCP tool disabled or unknown: '+String(name));return;}
         if(name==='remote__Status'){
           result=browserResult({active:!!overlay?.active,inFlight:remoteActiveCalls});
           break;

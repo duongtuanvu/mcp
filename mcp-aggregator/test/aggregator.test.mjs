@@ -38,13 +38,13 @@ test('Aggregator exposes only Observe/Act desktop control and forwards images',a
     assert.equal(init.result.serverInfo.name,'mcp-all-in-one');
     assert.equal(init.result.capabilities.tools.listChanged,true);
     const list=await rpc('tools/list');
-    assert.deepEqual(list.result.tools.map(x=>x.name),['git_status','desktop__WaitFor','desktop__Health','desktop__Observe','desktop__Act','remote__Status','remote__Finish']);
+    assert.deepEqual(list.result.tools.map(x=>x.name),['desktop__WaitFor','desktop__Health','desktop__Observe','desktop__Act','remote__Status','remote__Finish']);
     assert.match(list.result.tools.find(tool=>tool.name==='desktop__Act').description,/App:.*Arguments:/);
     const [git,desktop]=await Promise.all([
       rpc('tools/call',{name:'git_status',arguments:{repo:'D:/example'}}),
       rpc('tools/call',{name:'desktop__Observe',arguments:{sensitiveMarker:'DO_NOT_LOG_ACTION_ARGUMENTS'}})
     ]);
-    assert.equal(git.result.content[0].text,'working tree clean');
+    assert.equal(git.error.code,-32602,'disabled local MCP tool is not directly callable');
     assert.equal(desktop.result.content.at(-1).type,'image');
     assert.equal(desktop.result.content.at(-1).mimeType,'image/png');
     assert.ok(desktop.result.structuredContent.observationId);

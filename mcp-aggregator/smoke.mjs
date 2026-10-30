@@ -1,4 +1,4 @@
-// Real MCP protocol smoke test (no mock): initialize both local and desktop children,
+// Real MCP protocol smoke test (no mock): initialize GUI-only aggregator,
 // enumerate tools, and exit. Does not require a tunnel key or touch files/desktop.
 import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
@@ -33,12 +33,13 @@ async function run(){
     const list=await request('tools/list');
     const names=list.tools.map(tool=>tool.name);
     const desktop=names.filter(name=>name.startsWith('desktop__'));
-    const local=names.filter(name=>!name.startsWith('desktop__'));
-    if(local.length===0)throw new Error('MCP Local tools are missing.');
+    const browser=names.filter(name=>name.startsWith('browser__'));
+    const remote=names.filter(name=>name.startsWith('remote__'));
+    if(names.some(name=>!['desktop__','browser__','remote__'].some(prefix=>name.startsWith(prefix))))
+      throw new Error('Non-GUI LinSuMi MCP tool was exposed');
     if(desktopEnabled&&desktop.length===0)throw new Error('Windows-MCP was enabled but no desktop tools were returned.');
-    console.log(`[PASS] MCP Local tools: ${local.length}`);
-    console.log(`[PASS] CursorTouch desktop tools: ${desktop.length}${desktopEnabled?' (required)':' (disabled for this OS/config)'}`);
-    console.log(`[PASS] One combined MCP tools/list: ${names.length} tools`);
+    console.log(`[PASS] Desktop tools: ${desktop.length}, Browser tools: ${browser.length}, Remote lifecycle tools: ${remote.length}`);
+    console.log(`[PASS] GUI-only MCP tools/list: ${names.length} tools`);
   }catch(error){console.error('[FAIL] Real MCP smoke test:',error.message);process.exitCode=1;}
   finally{proc.stdin.end();proc.kill('SIGTERM');}
 }

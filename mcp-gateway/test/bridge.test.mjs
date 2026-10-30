@@ -40,7 +40,7 @@ test('Real MCP stdio bridge + HTTP client share one running aggregator',async()=
     const status=await send('tools/call',{name:'gateway_status',arguments:{}});
     assert.equal(JSON.parse(status.result.content[0].text).clients,2);
     const act=await send('tools/call',{name:'git_status',arguments:{}});
-    assert.equal(act.result.content[0].text,'working tree clean');
+    assert.equal(act.error.code,-32602);
     const s=await send('tools/call',{name:'desktop__Observe',arguments:{}});
     assert.equal(s.result.content.at(-1).type,'image');
     const records=(await readFile(timingFile,'utf8')).trim().split('\n').map(JSON.parse);
