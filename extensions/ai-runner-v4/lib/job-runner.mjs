@@ -6,6 +6,7 @@ import { createEventEmitter } from './runner-events.mjs';
 import { describeToolActivity } from './tool-activity.mjs';
 import { MAX_CDP_RECOVERY_TURNS, newCdpRecoveryState, recordCdpEvent, cdpRecoveryPrompt } from './cdp-recovery.mjs';
 import { appendCodexToolTrace } from './tool-trace.mjs';
+import { createBrowserRetryGuard } from './browser-retry-guard.mjs';
 import { CodexProvider } from './codex-provider.mjs';
 import { MockCodexProvider } from './mock-codex-provider.mjs';
 import { runPostVerify } from './verification.mjs';
@@ -84,6 +85,11 @@ export class LocalJobRunner {
     } catch (e) { await releaseMaintenance?.(); throw e; }
 
     const controller = new AbortController();
+    // Preserve user cancellation separately from an SDK retry-loop stop.
+    const codexController = new AbortController();
+    controller.signal.addEventListener('abort', () => codexController.abort(), { once: true });
+    const browserRetryGuard = createBrowserRetryGuard();
+    let browserRetryBlocked = null;
     this.activeControllers.set(jobId, controller);
     const { emit } = createEventEmitter(jobId, this.store);
 
@@ -187,13 +193,22 @@ export class LocalJobRunner {
             recordCdpEvent(cdpRecovery, event);
             await appendCodexToolTrace(this.store,jobId,event);
             await this._mapCodexEvent(emit, event);
+            // Stop the same browser failure repeating INSIDE a single turn.
+            // CDP_ALLOW_REQUIRED is exempt: allow its verified UIA action.
+            const blocked = browserRetryGuard.observe(event);
+            if (blocked) {
+              browserRetryBlocked = blocked;
+              await emit('browser.retry.blocked', blocked);
+              codexController.abort();
+              throw new Error('BROWSER_RETRY_EXHAUSTED');
+            }
           };
           let result = await this.provider.runTurn({
             codex: ctx.codex,
             workspace: job.workspace,
             prompt: sdkPrompt,
             thread: codexThread,
-            signal: controller.signal,
+            signal: codexController.signal,
             onEvent: onCodexEvent,
           });
           const allMcpCalls = [...(result.log?.mcpToolCalls || [])];
@@ -212,7 +227,7 @@ export class LocalJobRunner {
               workspace: job.workspace,
               thread: result.thread,
               prompt: cdpRecoveryPrompt(cdpRecovery, attempt),
-              signal: controller.signal,
+              signal: codexController.signal,
               onEvent: onCodexEvent,
             });
             allMcpCalls.push(...(resumed.log?.mcpToolCalls || []));
@@ -339,7 +354,16 @@ export class LocalJobRunner {
           }
         } catch { /* Preserve already-reported SDK usage on journal failure. */ }
       }
-      const described = describeRunnerError(error);
+      const described = browserRetryBlocked ? {
+        code: 'BROWSER_RETRY_EXHAUSTED',
+        stage: 'browser_tool',
+        httpStatus: null,
+        relatedCode: browserRetryBlocked.reason,
+        safeMessage: 'Đã dừng thao tác trình duyệt do lặp lại cùng lỗi, tránh tiêu tốn thêm token.',
+        detail: 'Repeated browser tool failure: ' + browserRetryBlocked.tool +
+          ', attempts=' + browserRetryBlocked.failuresForTarget,
+        stateHint: 'needs_review'
+      } : describeRunnerError(error);
       const raw = String(error?.message || error);
       const state = controller.signal.aborted || described.code === 'cancelled'
         ? 'cancelled'
@@ -425,4 +449,5 @@ export class LocalJobRunner {
     return this.runJob(jobId);
   }
 }
+
 
