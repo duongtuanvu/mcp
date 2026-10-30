@@ -11,6 +11,7 @@ const terminal=new Set(['completed','failed','cancelled','needs_review']);
 const authenticatedMessage='Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.';
 let devices=[],activeDevice='',sessionsOnline=new Map(),conversations=[],tabs=[],activeConversation=null;
 let activeJob=null,activeJobConversation=null,eventsAfter=0,events=new Map(),approvalId=null;
+let timelineJobId=null,timelineConversationId=null,cancelingJobId=null;
 let messagesVersion=0,refreshTimer=null,screenTimer=null,screenKeep=null,screenWatch=null,frameUrl=null,socket=null,socketGeneration=0,socketRetry=null;
 let initialized=false,runningJob=false,tab='desktop',socketOnline=false,changedAt=0,needsProfileSetup=false;
 let authResult={};
@@ -465,21 +466,23 @@ function closeTab(id){
  }else renderTabs();
  persistTabs();
 }
-function displayMessage(side,text,createdAt){
+function displayMessage(side,text,createdAt,jobId=null){
  const container=node('div','chat-row '+side),content=node('div','message-content'),
  bubble=node('div','message-bubble',text),stamp=node('span','chat-timestamp',createdAt?escapeTime(createdAt):'');
+ if(side==='assistant'&&jobId)container.dataset.jobId=jobId;
  content.append(bubble,stamp);
  if(side==='assistant'){const avatar=node('span','assistant-icon');avatar.append(icon('sparkles'));container.append(avatar,content);}
  else container.append(content);
  $('#messages').append(container);
+ return container;
 }
 function renderMessages(turns=[]){
  const host=$('#messages');host.replaceChildren();
  host.append(node('div','date-chip',''));
  for(const turn of turns){
   displayMessage('user',turn.prompt||'',turn.created_at);
-  if(turn.response!==null&&turn.response!==undefined)displayMessage('assistant',String(turn.response),turn.finished_at);
-  else displayMessage('assistant',turn.status==='failed'?jobFailureText(turn.error_code):'LinSuMi đang xử lý…',turn.created_at);
+  if(turn.response!==null&&turn.response!==undefined)displayMessage('assistant',String(turn.response),turn.finished_at,turn.job_id);
+  else displayMessage('assistant',turn.status==='failed'?jobFailureText(turn.error_code):'LinSuMi đang xử lý…',turn.created_at,turn.job_id);
  }
  renderTimeline();
  host.scrollTop=host.scrollHeight;
@@ -507,7 +510,21 @@ async function openConversation(id){
  renderMessages(response.turns||[]);
  const last=response.turns?.at(-1);
  if(last&&!terminal.has(last.status)&&activeJob!==last.job_id)trackJob(last.job_id,id);
- else if(last&&terminal.has(last.status)&&activeJob===last.job_id)activeJob=null;
+ else if(last&&terminal.has(last.status)&&activeJob===last.job_id){
+   activeJob=null;cancelingJobId=null;updateComposerButton();
+  }
+  // Restore the last job's timeline on conversation revisit without rerunning Codex.
+  if(last?.job_id&&terminal.has(last.status)&&!activeJob&&
+     (timelineJobId!==last.job_id||timelineConversationId!==id||!events.size)){
+   const jobId=last.job_id;
+   timelineJobId=jobId;timelineConversationId=id;events.clear();
+   try{
+    const history=await api('/api/ai/jobs/'+jobId+'/events?after=0');
+    if(activeConversation!==id||activeJob||timelineJobId!==jobId)return;
+    for(const item of history.events||[])events.set('persist-'+item.seq,item);
+    renderTimeline();
+   }catch{ /* Answer remains visible if history is unavailable. */ }
+  }
 }
 async function loadHistory(){
  const response=await api('/api/ai/conversations');
@@ -527,7 +544,7 @@ async function loadHistory(){
 }
 function fitInput(){const input=$('#chat-text');input.style.height='auto';input.style.height=Math.min(104,input.scrollHeight)+'px';input.style.overflowY=input.scrollHeight>104?'auto':'hidden';}
 $('#chat-text').addEventListener('input',fitInput);
-$('#chat-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();$('#composer').requestSubmit();}});
+$('#chat-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!activeJob)$('#composer').requestSubmit();}});
 const pendingSubmissionKey='linsumi-pending-chat-submission';
 async function receiptFor(key){
  const r=await api('/api/ai/jobs/receipt?key='+encodeURIComponent(key),{timeout:10000});
@@ -562,14 +579,28 @@ async function restorePendingSubmission(){
  fitInput();
  toast('Chưa xác nhận được yêu cầu trước. Giữ nguyên nội dung để kiểm tra lại.',true);
 }
+function updateComposerButton(){
+ const button=$('#chat-send-stop');if(!button)return;
+ const stop=Boolean(activeJob&&!terminal.has($('#job-actions-dialog').dataset.jobStatus||''));
+ const cancelling=stop&&cancelingJobId===activeJob;
+ button.type=stop?'button':'submit';
+ button.classList.toggle('is-stop',stop);
+ button.title=cancelling?'Đang dừng tác vụ':stop?'Dừng tác vụ':'Gửi';
+ button.setAttribute('aria-label',cancelling?'Đang dừng tác vụ':stop?'Dừng tác vụ':'Gửi tin nhắn');
+ button.replaceChildren(icon(stop?'stop':'arrow-up'));
+ button.disabled=runningJob||Boolean(cancelling);
+}
+$('#chat-send-stop').addEventListener('click',()=>{
+ if($('#chat-send-stop').type==='button')void safe(requestJobStop());
+});
 $('#composer').addEventListener('submit',event=>{event.preventDefault();void safe((async()=>{
- if(runningJob)return;
+ if(runningJob||activeJob)return;
  if(sessionStorage.getItem(pendingSubmissionKey)){await restorePendingSubmission();if(sessionStorage.getItem(pendingSubmissionKey))return;}
  const prompt=$('#chat-text').value.trim();if(!prompt)return;
  const current=selected(),deviceId=current&&!current.draft?current.device_id:activeDevice;
  if(!deviceId)throw Error('Chưa có PC để gửi prompt.');
  if(current&&!current.draft&&current.device_id!==activeDevice)throw Error('Hội thoại thuộc PC khác. Chọn PC tương ứng hoặc Chat mới.');
- runningJob=true;$('#composer button[type=submit]').disabled=true;
+ runningJob=true;updateComposerButton();
  const submission={idempotencyKey:crypto.randomUUID(),prompt,deviceId,conversationId:current&&!current.draft?current.id:null,draftId:current?.draft?current.id:null};
  sessionStorage.setItem(pendingSubmissionKey,JSON.stringify(submission));
  $('#chat-text').value='';fitInput();
@@ -593,64 +624,66 @@ $('#composer').addEventListener('submit',event=>{event.preventDefault();void saf
    }
   }
   await acceptSubmission(receipt,submission);
- }finally{runningJob=false;$('#composer button[type=submit]').disabled=false;}
+ }finally{runningJob=false;updateComposerButton();}
 })());});
 function trackJob(id,conversationId){
  if(!id)return;
- activeJob=id;activeJobConversation=conversationId;eventsAfter=0;events.clear();approvalId=null;
+ activeJob=id;activeJobConversation=conversationId;timelineJobId=id;timelineConversationId=conversationId;
+  eventsAfter=0;events.clear();approvalId=null;cancelingJobId=null;
+  if(activeConversation===conversationId){
+   const answer=$$('#messages .chat-row.assistant').at(-1);
+   if(answer&&!answer.dataset.jobId)answer.dataset.jobId=id;
+  }
  sessionStorage.setItem('linsumi-ai-active-job',id);
- $('#job-actions-dialog').dataset.jobStatus='running';$('#chat-live-state').hidden=true;renderTimeline();
+ $('#job-actions-dialog').dataset.jobStatus='running';$('#chat-live-state').hidden=true;updateComposerButton();renderTimeline();
  void refreshJob();
 }
 $('#chat-live-state').addEventListener('click',()=>{$('#job-actions-dialog').showModal();});
+// The chat timeline shows meaningful job milestones exactly once. Technical
+// events and tool-call details are preserved in local/cloud logs.
 function friendlyActivity(e){
  const type=String(e.type||e.event_type||'');
- const tool=String(e.payload?.tool||'').toLowerCase();
- const verb=type==='tool.failed'?'Không thực hiện được':type==='tool.completed'?'Đã hoàn tất':'Đang thực hiện';
  if(type==='job.created')return 'Đã tiếp nhận yêu cầu';
- if(type==='job.started'||type==='thread.started')return 'Đang phân tích yêu cầu';
- if(type==='job.verifying')return 'Đang kiểm tra kết quả';
- if(type==='job.completed')return 'Đã hoàn thành yêu cầu';
+ if(type==='thread.started')return 'Codex đang xử lý';
+ if(type==='job.completed'||type==='job.completed.recovered')return 'Đã hoàn thành yêu cầu';
+ if(type==='job.cancel.requested')return 'Đang dừng tác vụ';
  if(type==='job.cancelled')return 'Đã dừng xử lý';
- if(type==='job.cancel.requested')return 'Đã yêu cầu dừng tác vụ; đang chờ PC xác nhận';
- if(type==='job.failed')return jobFailureText(e.payload?.errorCode, e.payload?.httpStatus);
- if(type==='tool.started'||type==='tool.completed'||type==='tool.failed'){
-  // New events already contain an allowlisted user-facing description from
-  // the PC. Never expose raw tool arguments or technical trace fields here.
-  const description=e.payload?.description;
-  if(typeof description==='string'&&description.trim())return description.slice(0,220);
-  // Legacy events: check explicit tool namespaces before generic verbs. In
-  // particular browser__Open must not be described as opening a file.
-  if(/(?:^|__)browser__/.test(tool))return verb+' thao tác trên trình duyệt';
-  if(/(?:^|__)desktop__/.test(tool))return verb+' thao tác trên máy tính';
-  if(/excel|spreadsheet|worksheet|sheet/.test(tool))return verb+' xử lý bảng tính';
-  if(/terminal|shell|command|exec/.test(tool))return verb+' chạy công cụ';
-  if(/read|open|list|search|find|grep/.test(tool))return verb+' đọc hoặc tìm dữ liệu';
-  if(/write|create|save|edit|modify|patch|transform|insert|update/.test(tool))return verb+' cập nhật file và dữ liệu';
-  return verb+' công việc trên PC';
- }
+ if(type==='job.failed')return jobFailureText(e.payload?.errorCode,e.payload?.httpStatus);
  return null;
 }
 function renderTimeline(){
- const list=$('#job-event-timeline');list.replaceChildren();
+ $('#job-event-timeline').replaceChildren();
  document.getElementById('chat-job-progress')?.remove();
- if(!activeJob||activeJobConversation!==activeConversation)return;
- const pane=node('section','chat-job-progress');pane.id='chat-job-progress';pane.setAttribute('aria-label','Tiến trình công việc AI');
+ if(!timelineJobId||timelineConversationId!==activeConversation)return;
+ let row=$$('#messages .chat-row.assistant').find(el=>el.dataset.jobId===timelineJobId);
+ if(!row&&activeJob===timelineJobId){
+  const candidate=$$('#messages .chat-row.assistant').at(-1);
+  if(candidate&&!candidate.dataset.jobId){candidate.dataset.jobId=timelineJobId;row=candidate;}
+ }
+ const bubble=row?.querySelector('.message-bubble');if(!bubble)return;
+ const stages=new Map();
+ for(const event of events.values()){
+  const type=String(event.type||event.event_type||'');
+  const label=friendlyActivity(event);if(!label)continue;
+  const stage=type==='job.completed.recovered'?'job.completed':type;
+  if(!stages.has(stage))stages.set(stage,label);
+ }
+ const order=['job.created','thread.started','job.cancel.requested',
+              'job.completed','job.cancelled','job.failed'];
+ const steps=order.filter(type=>stages.has(type));
+ if(!steps.length)return;
+ const host=$('#messages'),stick=host.scrollHeight-host.scrollTop-host.clientHeight<160;
+ const pane=node('section','chat-job-progress');pane.id='chat-job-progress';
+ pane.setAttribute('aria-label','Tiến trình công việc AI');
  const title=node('div','chat-progress-heading','Hoạt động của AI');
  const body=node('ol','chat-progress-list');
- const unique=new Map();
- for(const event of events.values()){
-  const label=friendlyActivity(event);if(!label)continue;
-  const key=String(event.sourceSeq||event.seq||event.at||'')+':'+String(event.type||event.event_type||'');
-  unique.set(key,label);
+ for(const stage of steps){
+  const item=node('li','chat-progress-step',stages.get(stage));
+  if(stage==='thread.started'&&activeJob===timelineJobId)item.classList.add('is-running');
+  body.append(item);
  }
- const steps=[...unique.values()].slice(-24);
- if(!steps.length)steps.push('Đang chuẩn bị xử lý yêu cầu');
- for(const label of steps)body.append(node('li','chat-progress-step',label));
- const controls=node('button','chat-progress-controls','Tùy chọn tác vụ');controls.type='button';
- controls.addEventListener('click',()=>$('#job-actions-dialog').showModal());
- pane.append(title,body,controls);$('#messages').append(pane);
- const host=$('#messages');if(host.scrollHeight-host.scrollTop-host.clientHeight<160)host.scrollTop=host.scrollHeight;
+ pane.append(title,body);bubble.append(pane);
+ if(stick)host.scrollTop=host.scrollHeight;
 }
 async function refreshJob(){
  const id=activeJob;if(!id)return;
@@ -660,6 +693,8 @@ async function refreshJob(){
  ]);
  if(activeJob!==id)return;
  const job=info.job;$('#job-actions-dialog').dataset.jobStatus=job.status;
+  if(job.cancel_requested_at)cancelingJobId=id;
+  updateComposerButton();
  for(const event of logs.events||[]){events.set('persist-'+event.seq,event);if(event.sourceSeq)events.delete('live-'+event.sourceSeq);eventsAfter=Math.max(eventsAfter,event.seq);}
  let stage=job.error_stage||'',httpStatus=job.error_http_status||null,related=job.related_code||'';
  for(const event of events.values()){
@@ -690,12 +725,14 @@ async function refreshJob(){
   if(activeJobConversation===activeConversation){
    await loadHistory().catch(()=>{});
   }else await loadHistory().catch(()=>{});
-  activeJob=null;
+  activeJob=null;cancelingJobId=null;updateComposerButton();
  }
 }
 $('#job-dialog-close').addEventListener('click',()=>$('#job-actions-dialog').close());
-$('#job-cancel').addEventListener('click',()=>void safe((async()=>{
- const id=activeJob;if(!id)return;
+async function requestJobStop(){
+ const id=activeJob;
+ if(!id||cancelingJobId===id||terminal.has($('#job-actions-dialog').dataset.jobStatus||''))return;
+ cancelingJobId=id;updateComposerButton();
  const button=$('#job-cancel');button.disabled=true;
  try{
   const result=await api('/api/ai/jobs/'+id+'/cancel',{method:'POST',data:{}});
@@ -706,8 +743,12 @@ $('#job-cancel').addEventListener('click',()=>void safe((async()=>{
    await refreshJob();
   }
   toast(result.status==='cancelled'?'Đã hủy tác vụ.':'Đã gửi lệnh dừng; đang chờ PC xác nhận.');
- }finally{button.disabled=false;}
-})()));
+ }catch(error){
+  if(cancelingJobId===id)cancelingJobId=null;
+  throw error;
+ }finally{button.disabled=false;updateComposerButton();}
+}
+$('#job-cancel').addEventListener('click',()=>void safe(requestJobStop()));
 $('#job-resume-request').addEventListener('click',()=>void safe((async()=>{await api('/api/ai/jobs/'+activeJob+'/resume-request',{method:'POST',data:{}});await refreshJob();})()));
 $('#job-approve').addEventListener('click',()=>void safe((async()=>{await api('/api/ai/jobs/'+activeJob+'/approvals/'+approvalId,{method:'POST',data:{decision:'approve'}});await refreshJob();})()));
 $('#job-resume').addEventListener('click',()=>void safe((async()=>{await api('/api/ai/jobs/'+activeJob+'/resume',{method:'POST',data:{}});await refreshJob();})()));
@@ -742,3 +783,7 @@ async function start(){
  await boot();
 }
 void start();
+
+
+
+
