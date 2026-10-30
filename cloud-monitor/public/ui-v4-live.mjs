@@ -615,6 +615,8 @@ $('#composer').addEventListener('submit',event=>{event.preventDefault();void saf
  const current=selected(),deviceId=current&&!current.draft?current.device_id:activeDevice;
  if(!deviceId)throw Error('Chưa có PC để gửi prompt.');
  if(current&&!current.draft&&current.device_id!==activeDevice)throw Error('Hội thoại thuộc PC khác. Chọn PC tương ứng hoặc Chat mới.');
+ // A tap on Send dismisses the iOS keyboard before the async job begins.
+ $('#chat-text').blur();
  runningJob=true;updateComposerButton();
  const submission={idempotencyKey:crypto.randomUUID(),prompt,deviceId,conversationId:current&&!current.draft?current.id:null,draftId:current?.draft?current.id:null};
  sessionStorage.setItem(pendingSubmissionKey,JSON.stringify(submission));

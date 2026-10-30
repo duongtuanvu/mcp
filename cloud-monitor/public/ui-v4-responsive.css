@@ -51,6 +51,8 @@ body[data-theme="dark"] #page-chat .chat-layout,body[data-theme="dark"] #page-ch
  #page-chat .conversation-strip{background:transparent}
  #page-chat .messages{padding-left:14px;padding-right:14px}
  #page-chat .composer{margin-left:11px;margin-right:11px}
+ /* iOS Safari auto-zooms focused inputs smaller than 16px; keep chat viewport at 1x. */
+ #page-chat .composer textarea{font-size:16px}
  #page-settings .settings-content,#page-logs .settings-content{padding:7px 18px calc(112px + env(safe-area-inset-bottom,0px))}
  .login-app .login-shell{padding:16px 20px calc(16px + env(safe-area-inset-bottom,0px))}
  .login-app .login-panel{max-width:400px;padding:29px 24px}
