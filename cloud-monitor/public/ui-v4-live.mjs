@@ -69,15 +69,19 @@ function setupRedirect(message,kind='username',username=''){
  if(kind==='username'){$('#account-setup-prompt').textContent=message;$('#setup-username').value=username.startsWith('pc_')?'':username;}
 }
 const logStatus={queued:'Đang chờ',claimed:'Đã nhận',running:'Đang chạy',verifying:'Đang kiểm tra',completed:'Hoàn thành',failed:'Lỗi',cancelled:'Đã hủy',needs_review:'Cần xem lại',waiting_approval:'Chờ quyền'};
-function tokenCell(usage,field){
+function tokenCell(usage,field,status){
  if(!usage||typeof usage!=='object'||!Object.hasOwn(usage,field)||typeof usage[field]!=='number')return '—';
- return String(usage[field]);
+ // Cancelled turns may not have final SDK billing usage. Show only recorded
+ // counts as a lower bound, never pretend incomplete counters are final.
+ return status==='cancelled'?'≥'+String(usage[field]):String(usage[field]);
 }
 function renderLog(row){
  const tr=node('tr','log-row');
+ if(row.status==='cancelled'&&row.usage)
+   tr.title='Token đã ghi nhận đến lúc hủy; có thể chưa bao gồm lượt xử lý cuối.';
  const when=Number(row.createdAt)?new Date(row.createdAt*1000).toLocaleString('vi-VN'):'—';
  const values=[when,row.deviceName||'—',row.promptPreview||'—',logStatus[row.status]||row.status||'—',
-   tokenCell(row.usage,'input_tokens'),tokenCell(row.usage,'output_tokens'),tokenCell(row.usage,'cached_input_tokens')];
+   tokenCell(row.usage,'input_tokens',row.status),tokenCell(row.usage,'output_tokens',row.status),tokenCell(row.usage,'cached_input_tokens',row.status)];
  for(const value of values)tr.append(node('td','',String(value)));
  return tr;
 }

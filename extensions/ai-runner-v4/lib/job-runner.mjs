@@ -11,6 +11,7 @@ import { MockCodexProvider } from './mock-codex-provider.mjs';
 import { runPostVerify } from './verification.mjs';
 import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gateway-resolver.mjs';
 import { accumulateUsage, usageSnapshot } from './usage-tracker.mjs';
+import { readCodexSessionTotals, reconcileSessionUsage } from './codex-session-usage.mjs';
 import { isTerminal } from './state-machine.mjs';
 import { defaultThreadOptions } from './codex-provider.mjs';
 import { acquireMaintenanceLock } from './safe-files.mjs';
@@ -87,12 +88,19 @@ export class LocalJobRunner {
     const { emit } = createEventEmitter(jobId, this.store);
 
     let usage = usageSnapshot(job.usage);
+    const initialUsage = usageSnapshot(job.usage);
+    let activeCodexHome = null;
+    let activeThreadId = null;
+    let sessionBaseline = null;
+    let resumedSession = false;
     const rememberUsage = async (event) => {
       if (event?.type !== 'turn.completed') return;
       const next = accumulateUsage(usage, event.usage);
       if (next === usage) return;
       usage = next;
       await this.store.updateJob(jobId, { usage });
+      // Cloud uses a cumulative, never per-turn, snapshot for log history.
+      await emit('usage.updated', { usage });
     };
     try {
       if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
@@ -106,6 +114,8 @@ export class LocalJobRunner {
       let cdpRecovery = null;
 
       const resumeThreadId = job.resumeRequested ? job.threadId : job.continuationThreadId;
+      activeThreadId = resumeThreadId || null;
+      resumedSession = Boolean(resumeThreadId);
       const turnPrompt = job.resumeRequested
         ? 'Continue the existing thread. Inspect prior actions and do not repeat completed side effects. Report any uncertain action for review.'
         : job.prompt;
@@ -145,6 +155,10 @@ export class LocalJobRunner {
           gatewayPort: port,
           gatewayToken: token,
         });
+        activeCodexHome = ctx.codexHome || null;
+        if(resumeThreadId){
+          sessionBaseline = await readCodexSessionTotals(activeCodexHome,resumeThreadId).catch(()=>null);
+        }
 
         try {
           await this.store.transition(jobId, 'running');
@@ -166,6 +180,7 @@ export class LocalJobRunner {
             if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
             await rememberUsage(event);
             if (event.type === 'thread.started' && event.thread_id) {
+              activeThreadId = event.thread_id;
               await this.store.updateJob(jobId, { threadId: event.thread_id });
             }
             // Track the actual SDK tool result; never infer consent from prose.
@@ -307,6 +322,23 @@ export class LocalJobRunner {
       await emit('job.completed', { resultPreview: String(log.finalResponse).slice(0, 500) });
       return this.store.getJob(jobId);
     } catch (error) {
+      // A cancelled in-flight SDK turn usually has no turn.completed event.
+      // Recover the latest REAL token_count counters from its Codex journal;
+      // never invent zero tokens or count a prior resumed thread's lifetime.
+      if(activeCodexHome && activeThreadId){
+        try {
+          const latest=await readCodexSessionTotals(activeCodexHome,activeThreadId);
+          const recovered=reconcileSessionUsage({
+            initialUsage,currentUsage:usage,baseline:sessionBaseline,
+            latest,resumed:resumedSession
+          });
+          if(recovered&&JSON.stringify(recovered)!==JSON.stringify(usage)){
+            usage=recovered;
+            await this.store.updateJob(jobId,{usage});
+            await emit('usage.updated',{usage});
+          }
+        } catch { /* Preserve already-reported SDK usage on journal failure. */ }
+      }
       const described = describeRunnerError(error);
       const raw = String(error?.message || error);
       const state = controller.signal.aborted || described.code === 'cancelled'
@@ -363,7 +395,7 @@ export class LocalJobRunner {
         }
         break;
       case 'turn.completed':
-        await emit('usage.updated', { usage: event.usage });
+        // rememberUsage() persists and emits the cumulative snapshot.
         break;
       default:
         break;
@@ -393,3 +425,4 @@ export class LocalJobRunner {
     return this.runJob(jobId);
   }
 }
+

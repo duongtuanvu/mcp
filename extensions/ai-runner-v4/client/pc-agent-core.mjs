@@ -122,18 +122,69 @@ export class PcAgent {
       threadId: final.threadId,
       usage: final.usage ?? null,
     };
-    let response;
-    try {
+    let response=null;
+    const reconcileUsage=async()=>{
+      if(!final.usage)return null;
+      return this.transport.agentPost(jobId,'reconcile-usage',{
+        leaseGeneration:payload.leaseGeneration,
+        threadId:final.threadId||null,
+        usage:final.usage
+      });
+    };
+    try{
       response=await this.transport.agentPost(jobId,final.state==='completed'?'complete':'fail',payload);
-    } catch(error){
-      // Local final result is already durably written. When the PC reconnects
-      // after lease expiration, reconcile this result without rerunning Codex.
-      if(final.state!=='completed'||error.status!==409)throw error;
-      response=await this.transport.agentPost(jobId,'recover-complete',payload);
+    }catch(error){
+      if(error.status!==409)throw error;
+      if(final.state==='completed'){
+        try{
+          response=await this.transport.agentPost(jobId,'recover-complete',payload);
+        }catch(recoveryError){
+          if(recoveryError.status!==409)throw recoveryError;
+          // The cloud may have expired the original execution lease and
+          // marked the job needs_review. Obtain a delivery-only lease; this
+          // does NOT re-run Codex or modify browser/file side effects.
+          try{
+            const lease=await this.transport.agentPost(jobId,'delivery-lease',{
+              priorLeaseGeneration:payload.leaseGeneration
+            });
+            if(lease?.leaseGeneration){
+              payload.leaseGeneration=lease.leaseGeneration;
+              state.leaseGeneration=lease.leaseGeneration;
+              await this.saveDelivery(jobId,state);
+            }
+            response=await this.transport.agentPost(jobId,'recover-complete',payload);
+          }catch(finalRecoveryError){
+            if(finalRecoveryError.status!==409)throw finalRecoveryError;
+          }
+        }
+      }
+      if(!response){
+        // A terminal cloud state must not lose actual local token usage.
+        // Reconcile usage only; never override cancelled/needs_review status
+        // when the signed completion cannot be accepted.
+        const usageResponse=await reconcileUsage();
+        if(!usageResponse)throw error;
+        response={...usageResponse,usageOnly:true};
+      }
     }
-    if(response.status&&response.status!==final.state)throw Error(`CLOUD_FINAL_STATE:${response.status}`);
-    state.finished = true;
-    await this.saveDelivery(jobId, state);
+    let usageReconciled=Boolean(response?.usageOnly);
+    if(response?.idempotent&&final.usage){
+      // A not-yet-updated Cloud Worker must not break an already confirmed
+      // terminal job. Only a positive usage ACK resolves a status mismatch.
+      try{
+        const usageAck=await reconcileUsage();
+        usageReconciled=Boolean(usageAck?.usageUpdated)||usageReconciled;
+      }catch{ /* Keep terminal result; retry reconciliation on reconnect. */ }
+    }
+    if(response?.status&&response.status!==final.state){
+      if(!usageReconciled)throw Error('CLOUD_FINAL_STATE:'+response.status);
+      // Preserve the cloud's actual terminal decision, especially cancellation.
+      // Do not replay a job solely to resolve a status discrepancy.
+      state.cloudStatus=response.status;
+      state.usageOnlyReconciled=true;
+    }
+    state.finished=true;
+    await this.saveDelivery(jobId,state);
   }
 
   async runCloudJob(cloudJob) {
@@ -417,3 +468,5 @@ export class PcAgent {
   }
 
 }
+
+

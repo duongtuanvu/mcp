@@ -124,9 +124,18 @@ export class RemoteBrowser {
     const child=spawn(executable,args,{detached:true,stdio:'ignore',windowsHide:false});
     child.on('error',()=>{});
     child.unref();
-    // Native UIA probes Chrome's CDP popup without desktop foreground.
-    // Avoid delaying browser__Open for 12s with foreground focus attempts.
+    // User-visible navigation should foreground the existing personal Chrome.
+    // The native CDP UIA scanner works independently of foreground, so focus
+    // denial must never prevent CDP attach or the verified Allow action.
     this.foregroundRecovery=null;
+    if(targetUrl&&this.focusPersonalWindow){
+      try{
+        const status=await this.focusPersonalWindow({channel:this.channel,targetUrl,executable});
+        if(status!=='focused')this.foregroundRecovery={status:String(status)};
+      }catch(error){
+        this.foregroundRecovery={status:String(error?.message||error).slice(0,200)};
+      }
+    }
   }
 
   async preparePersonalTab(url='about:blank'){
@@ -417,6 +426,7 @@ export class RemoteBrowser {
     this.foregroundRecovery=null;
   }
 }
+
 
 
 
