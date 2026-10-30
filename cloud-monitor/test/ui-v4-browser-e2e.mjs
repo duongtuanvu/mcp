@@ -56,7 +56,9 @@ try{
  assert.ok(dimension>33&&dimension<37,'35px chat tabs');
  await page.locator('#new-chat').click();
  await page.locator('#chat-text').fill('E2E_APPROVED_LIQUID_GLASS');
+ assert.equal(await page.locator('#chat-text').evaluate(el=>getComputedStyle(el).fontSize),'16px','mobile chat input must not trigger iOS auto-zoom');
  await page.locator('#composer button[type=submit]').click();
+ assert.equal(await page.locator('#chat-text').evaluate(el=>document.activeElement===el),false,'Send must release textarea focus');
  await page.getByText('Đã nhận yêu cầu: E2E_APPROVED_LIQUID_GLASS').waitFor({timeout:15000});
  assert.equal(await page.locator('#chat-text').inputValue(),'');
  await check(page,'Chat iPhone SE');
