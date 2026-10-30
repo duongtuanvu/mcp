@@ -217,7 +217,7 @@ export async function routeAiJobsRequest(ctx) {
       const count = await env.DB.prepare('SELECT COUNT(*) AS total FROM ai_jobs WHERE owner_user_id=?').bind(user.id).first();
       const total = Number(count?.total || 0);
       const rows = await env.DB.prepare(
-        'SELECT j.id,j.status,j.created_at,j.finished_at,d.display_name AS device_name,j.usage_json,COALESCE(p.provider,\'codex\') AS provider,
+        'SELECT j.id,j.status,j.created_at,j.finished_at,d.display_name AS device_name,j.usage_json,COALESCE(p.provider,\'codex\') AS provider,'
         + 'SUBSTR(j.prompt,1,160) AS prompt_preview '
         + 'FROM ai_jobs j LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id LEFT JOIN ai_job_providers p ON p.job_id=j.id '
         + 'WHERE j.owner_user_id=? ORDER BY j.created_at DESC,j.id DESC LIMIT ? OFFSET ?'
