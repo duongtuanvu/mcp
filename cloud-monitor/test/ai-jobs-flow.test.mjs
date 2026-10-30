@@ -143,6 +143,27 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   const retry=await req(env,'POST',`/api/ai/jobs/${jobId}/cancel`,{},cookie);
   assert.equal((await retry.json()).status,'cancelled');
 
+  // Provider negotiation: an old Codex-only PC must NEVER acquire a Claude job.
+  const selectedSdk = await req(env, 'POST', '/api/ai/provider-settings', { provider: 'claude' }, cookie);
+  assert.equal(selectedSdk.status, 200);
+  const claudeCreated = await req(env, 'POST', '/api/ai/jobs', {
+    deviceId, prompt: 'Claude agent test', idempotencyKey: 'claude-1',
+  }, cookie);
+  assert.equal(claudeCreated.status, 201);
+  const claudeJobId = (await claudeCreated.json()).jobId;
+  const legacyClaim = await req(env, 'POST', '/api/ai/agent/claim', {
+    ...signAgent(kp.privateKey, 'claim', provisionDeviceId, claudeJobId), sessionToken,
+  });
+  assert.equal(legacyClaim.status, 409);
+  assert.equal((await legacyClaim.json()).error, 'agent_provider_unsupported');
+  assert.equal(DB.sqlite.prepare('SELECT status FROM ai_jobs WHERE id=?').get(claudeJobId).status, 'queued');
+  const modernClaim = await req(env, 'POST', '/api/ai/agent/claim', {
+    ...signAgent(kp.privateKey, 'claim', provisionDeviceId, claudeJobId),
+    sessionToken, supportedProviders: ['codex', 'claude'],
+  });
+  assert.equal(modernClaim.status, 200);
+  assert.equal((await modernClaim.json()).job.provider, 'claude');
+
   const other = await setupUser(env, 'aiuser02');
   const deny = await req(env, 'GET', `/api/ai/jobs/${jobId}`, null, other);
   assert.equal(deny.status, 404);

@@ -507,6 +507,12 @@ export async function routeAiJobsRequest(ctx) {
     if (!job) return json({ job: null });
     const link=await env.DB.prepare('SELECT conversation_id,continuation_thread_id FROM ai_conversation_jobs WHERE job_id=?').bind(job.id).first();
     const mapping=await env.DB.prepare('SELECT provider FROM ai_job_providers WHERE job_id=?').bind(job.id).first();
+    // Older PC Agents have no provider negotiation and would run Claude jobs as Codex.
+    // Reject before acquiring the lease. The dispatch path can report PC unsupported.
+    const selectedProvider=mapping?.provider==='claude'?'claude':'codex';
+    if(selectedProvider==='claude' && !(
+      Array.isArray(body.supportedProviders) && body.supportedProviders.includes('claude')
+    )) return json({ job:null, error:'agent_provider_unsupported' },409);
     const gen = (job.lease_generation || 0) + 1;
     const claimed = await env.DB.prepare(
       'UPDATE ai_jobs SET status=\'claimed\', lease_generation=?, leased_provision_device_id=?, lease_expires_at=?, last_heartbeat_at=?, started_at=COALESCE(started_at,?) WHERE id=? AND status=\'queued\' AND device_id=? AND provision_device_id=?',

@@ -1,0 +1,29 @@
+name: V4 Claude Agent SDK checks
+on:
+  push:
+    branches: [feature/v4-claude-agent-sdk]
+  pull_request:
+    branches: [v4]
+permissions:
+  contents: read
+jobs:
+  unit:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve exact runner SDK dependencies
+        working-directory: extensions/ai-runner-v4
+        run: npm install --no-audit --no-fund
+      - name: Verify installed Claude Windows runtime
+        working-directory: extensions/ai-runner-v4
+        run: node -e "require.resolve('@anthropic-ai/claude-agent-sdk'); require.resolve('@anthropic-ai/claude-agent-sdk-win32-x64/package.json')"
+      - name: Claude adapter and existing Codex runner tests
+        working-directory: extensions/ai-runner-v4
+        run: npm test
+      - name: Cloud provider migration and legacy compatibility tests
+        working-directory: cloud-monitor
+        run: node --test test/ai-provider-settings.test.mjs test/ai-jobs-flow.test.mjs
