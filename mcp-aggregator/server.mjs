@@ -433,6 +433,11 @@ function foregroundFromSnapshot(result){
   if(!pid||!hwnd)throw new Error('Desktop observation did not identify a foreground PID/HWND');
   return {pid:Number(pid[1]),hwnd:Number(hwnd[1])};
 }
+function foregroundIsBrowser(snapshot,channel='chrome'){
+  const focused=snapshotText(snapshot).match(/Focused Window:\s*\n([\s\S]*?)(?:\n\s*Opened Windows:|$)/i)?.[1]||'';
+  const processName=focused.match(/\bProcess:\s*([^\r\n]+)/i)?.[1]?.trim().toLowerCase();
+  return processName===(channel==='msedge'?'msedge.exe':'chrome.exe');
+}
 function saveObservation(snapshot){
   const foreground=foregroundFromSnapshot(snapshot);
   const id=randomUUID(),createdAt=Date.now();
@@ -523,7 +528,7 @@ async function processRequest(message){
       case 'initialize':
         await setup(message.params||{});
         clientProtocol=message.params?.protocolVersion||clientProtocol;
-        result={protocolVersion:clientProtocol,capabilities:{tools:{listChanged:true}},serverInfo:{name:'mcp-all-in-one',version:VERSION},instructions:'LinSuMi MCP exposes ONLY Desktop/Browser automation and its control lifecycle. Use Codex built-in tools for files, folders, images, terminal, Git and database. Desktop/browser screenshots remain available as observation evidence. For website browsing, reading, clicking and forms ALWAYS prefer browser__Tabs/browser__Open/browser__Observe/browser__Act over desktop tools. Personal uses the Windows HTTPS default (Chrome/Edge) and largest retained-data profile; detect it each new browser workflow and never switch mid-workflow. Consented remote debugging must be enabled; no auto fallback to another profile. Isolated profiles are forbidden even if the prompt requests one; always use the selected personal Chrome/Edge profile, and report a blocker if it is unavailable. For desktop apps use desktop__ tools. On CDP_ATTACH_PENDING from browser__Open or browser__Tabs, do not abandon the task or claim browser success: Codex MUST immediately call desktop__Observe with use_vision=true,use_ui_tree=true, verify the REAL native Chrome Allow remote debugging dialog and its exact Allow button, use desktop__Act with its fresh observationId and observed Allow coordinates, then retry the same browser tool once. If the dialog is missing or unsafe or the retry stays pending, explain the blocker; never approve unrelated prompts. Call remote__Finish after the final remote action.'};
+        result={protocolVersion:clientProtocol,capabilities:{tools:{listChanged:true}},serverInfo:{name:'mcp-all-in-one',version:VERSION},instructions:'LinSuMi MCP exposes ONLY Desktop/Browser automation and its control lifecycle. Use Codex built-in tools for files, folders, images, terminal, Git and database. Desktop/browser screenshots remain available as observation evidence. For website browsing, reading, clicking and forms ALWAYS prefer browser__Tabs/browser__Open/browser__Observe/browser__Act over desktop tools. Personal uses the Windows HTTPS default (Chrome/Edge) and largest retained-data profile; detect it each new browser workflow and never switch mid-workflow. Consented remote debugging must be enabled; no auto fallback to another profile. Isolated profiles are forbidden even if the prompt requests one; always use the selected personal Chrome/Edge profile, and report a blocker if it is unavailable. For desktop apps use desktop__ tools. On CDP_ATTACH_PENDING or CHROME_FOREGROUND_REQUIRED from browser__Open/browser__Tabs, immediately call desktop__Observe with use_vision=true,use_ui_tree=true. If Chrome is NOT foreground, use desktop__Act Click with the fresh observationId on an observed Chrome taskbar button/window (inspect grouped Chrome windows; never guess). Call desktop__Observe AGAIN after Chrome is foreground. Only if the native Chrome Allow remote debugging dialog is VERIFIED, click the exact returned expectedAction via desktop__Act; if CDP is already connected, skip Allow. Retry the same browser tool once and verify success. Do not identify a tab just to foreground Chrome. If the dialog is missing or unsafe or the retry stays pending, explain the blocker; never approve unrelated prompts. Call remote__Finish after the final remote action.'};
         break;
       case 'ping':result={};break;
       case 'tools/list':
@@ -596,12 +601,25 @@ async function processRequest(message){
                  }else{
                    // A pending CDP handshake must not occupy the Desktop queue:
                    // the ChatGPT workflow can inspect Chrome's consent dialog.
-                   if(!browser.context&&browser.focusPersonalWindow)await browser.preparePersonalTab(args.url||'about:blank');
+                   if(browser.focusPersonalWindow&&!browser.preparedPersonalUrl)
+                     await browser.preparePersonalTab(new URL(args.url||'about:blank').href);
                    const pending=await checkPersonalCdpReady(browser);
+                   // Windows can deny foreground while the actual Chrome tab
+                   // opens behind VS Code. Let Codex focus it by observed click.
+                   if(browser.foregroundRecovery){
+                     pendingPersonalConsent={browser,requestedUrl:args.url||'about:blank',
+                       approval:null,focusRequired:true};
+                     return browserPendingResult({
+                       status:'CHROME_FOREGROUND_REQUIRED',code:'CHROME_FOREGROUND_REQUIRED',
+                       channel:browser.channel,focusFailure:browser.foregroundRecovery.status,
+                       cdpStatus:pending?.status||'connected',requiredNextTool:'desktop__Observe',
+                       nextAction:'Chrome is open in the personal profile but Windows denied foreground. Call desktop__Observe, then desktop__Act Click on the OBSERVED Chrome window or its taskbar icon. For grouped Chrome windows inspect the group and never guess. Observe AGAIN after focusing Chrome; only click the verified native Chrome Allow remote debugging popup if present. If CDP is connected skip Allow. Retry the original browser__Open after recovery. Never change profiles.'
+                     });
+                   }
                    // Codex handles the verified Chrome consent via Desktop Observe/Act.
                    if(pending){
                       if(name==='browser__Open'&&(!pendingPersonalConsent||pendingPersonalConsent.browser!==browser))
-                        pendingPersonalConsent={browser,requestedUrl:args.url||'about:blank',approval:null};
+                        pendingPersonalConsent={browser,requestedUrl:args.url||'about:blank',approval:null,focusRequired:false};
                       return browserPendingResult(pending);
                     }
                  }
@@ -638,6 +656,29 @@ async function processRequest(message){
                snapshotError=error;
              }
              if(pendingPersonalConsent){
+               // The user wants Chrome foreground first, even if the native CDP
+               // dialog is hidden behind VS Code. Never allow an unobserved click.
+               if(!state||!foregroundIsBrowser(state,browser?.channel)){
+                 pendingPersonalConsent.focusRequired=true;
+                 pendingPersonalConsent.approval=null;
+                 if(!meta)throw Error('CHROME_FOREGROUND_OBSERVE_UNAVAILABLE: desktop snapshot failed');
+                 meta.status='CHROME_FOREGROUND_REQUIRED';
+                 meta.chromeForeground=false;
+                 meta.requiredNextTool='desktop__Act';
+                 meta.nextAction='Use this fresh observationId with desktop__Act Click on an OBSERVED Chrome window/taskbar button. If Windows groups Chrome windows inspect that group, never guess. Call desktop__Observe again after focusing Chrome; then verify and click the real Chrome Allow popup only if present.';
+                 return {content:[{type:'text',text:JSON.stringify(meta)},...(state?.content||[])],
+                   structuredContent:meta,isError:false};
+               }
+               pendingPersonalConsent.focusRequired=false;
+               browser.foregroundRecovery=null;
+               if(browser?.context&&browser.personalConnection?.isConnected?.()!==false){
+                 pendingPersonalConsent=null;
+                 meta.chromeForeground=true;
+                 meta.cdpConsentStatus='already_connected';
+                 meta.requiredNextTool='browser__Open';
+                 return {content:[{type:'text',text:JSON.stringify(meta)},...(state?.content||[])],
+                   structuredContent:meta,isError:false};
+               }
                let consent=meta
                  ?parseChromeConsentSnapshot(snapshotText(state),browser?.channel)
                  :{status:'foreground_unavailable'};
@@ -743,7 +784,9 @@ async function processRequest(message){
             const foreground=foregroundFromSnapshot(before);
             if(foreground.pid!==observed.foreground.pid||foreground.hwnd!==observed.foreground.hwnd)throw new Error(`Foreground changed to PID ${foreground.pid}/HWND ${foreground.hwnd}; action not sent`);
             const actionArgs={...args.arguments};
-             if(pendingPersonalConsent&&args.tool==='Click'){
+             if(pendingPersonalConsent?.focusRequired&&args.tool!=='Click')
+               throw Error('CHROME_FOREGROUND_CLICK_REQUIRED: click an observed Chrome taskbar/window control');
+             if(pendingPersonalConsent&&!pendingPersonalConsent.focusRequired&&args.tool==='Click'){
                const approved=pendingPersonalConsent.approval;
                if(!approved||args.observationId!==approved.observationId||
                   args.tool!=='Click'||actionArgs.button!=='left'||actionArgs.clicks!==1||
@@ -773,9 +816,21 @@ async function processRequest(message){
               const meta={action:args.tool,actionCompleted:true,preActionForeground:foreground,
                 ...observation,foregroundChanged:foreground.pid!==observation.foreground.pid||foreground.hwnd!==observation.foreground.hwnd,
                 screenshotIncluded:after.content?.some(item=>item.type==='image')===true};
+              if(pendingPersonalConsent?.focusRequired){
+                meta.chromeForeground=foregroundIsBrowser(after,browser?.channel);
+                meta.requiredNextTool='desktop__Observe';
+                if(meta.chromeForeground){
+                  pendingPersonalConsent.focusRequired=false;
+                  browser.foregroundRecovery=null;
+                }
+              }
               return {content:[{type:'text',text:JSON.stringify(meta)},...action.content,...after.content],structuredContent:meta,isError:false};
             }catch(error){
               const meta={action:args.tool,actionCompleted:true,preActionForeground:foreground,observationError:error.message};
+              if(pendingPersonalConsent?.focusRequired){
+                meta.chromeForeground=false;
+                meta.requiredNextTool='desktop__Observe';
+              }
               return {content:[{type:'text',text:JSON.stringify(meta)},...action.content],structuredContent:meta,isError:false};
             }
           });
@@ -821,5 +876,7 @@ async function shutdown(){
 process.on('SIGINT',()=>void shutdown());process.on('SIGTERM',()=>void shutdown());
 process.stdin.on('end',()=>void shutdown());
 log('ready (stdio); waiting for initialization');
+
+
 
 

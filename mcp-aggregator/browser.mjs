@@ -49,6 +49,9 @@ export class RemoteBrowser {
     this.openPersonalChrome=openPersonalChrome??(url=>this.startPersonalChrome(url));
     this.focusPersonalWindow=focusPersonalWindow;
     this.preparedPersonalUrl=null;
+    // A Windows foreground denial is recoverable via observed desktop Click.
+    // Never silently switch profile or create another browser window.
+    this.foregroundRecovery=null;
     this.loadChromium=loadChromium??(async()=>(await import('playwright-core')).chromium);
     this.context=null;
     this.personalConnection=null;
@@ -122,10 +125,15 @@ export class RemoteBrowser {
     child.on('error',()=>{});
     child.unref();
     if(targetUrl&&this.focusPersonalWindow){
-      // A CDP page.bringToFront() is too late for the native consent dialog.
-      // The user-requested tab must be truly foreground before CDP attach.
-      const status=await this.focusPersonalWindow({channel:this.channel,targetUrl,executable});
-      if(status!=='focused')throw Error('PERSONAL_BROWSER_FOREGROUND_FAILED: '+status);
+      // Chrome can open behind VS Code when Windows denies foreground rights.
+      // Preserve its opened tab and let Codex perform Observe -> Click ->
+      // Observe instead of throwing before the CDP consent recovery begins.
+      try {
+        const status=await this.focusPersonalWindow({channel:this.channel,targetUrl,executable});
+        this.foregroundRecovery=status==='focused'?null:{status};
+      } catch(error) {
+        this.foregroundRecovery={status:String(error?.message||error).slice(0,200)};
+      }
     }
   }
 
@@ -414,8 +422,10 @@ export class RemoteBrowser {
     // Never close its tabs or browser window on shutdown.
     this.context=null;this.personalConnection=null;
     this.preparedPersonalUrl=null;
+    this.foregroundRecovery=null;
   }
 }
+
 
 
 

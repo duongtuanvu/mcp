@@ -104,3 +104,56 @@ test('nested structuredContent and stringified arguments are recognized',()=>{
   recordCdpEvent(state,openSucceeded);
   assert.equal(state.recovered,true);
 });
+
+
+test('Chrome foreground denial follows Observe -> taskbar Click -> Observe -> Allow -> retry',()=>{
+  const state=newCdpRecoveryState();
+  recordCdpEvent(state,mcp('browser__Open',
+    {status:'CHROME_FOREGROUND_REQUIRED',requiredNextTool:'desktop__Observe'},args));
+  assert.equal(state.stage,'focus_observe');
+  assert.match(cdpRecoveryPrompt(state,1),/desktop__Observe/);
+  recordCdpEvent(state,mcp('desktop__Observe',
+    {status:'CHROME_FOREGROUND_REQUIRED',chromeForeground:false,observationId:'vscode-obs'}));
+  assert.equal(state.stage,'focus_act');
+  assert.match(cdpRecoveryPrompt(state,1),/taskbar/);
+  recordCdpEvent(state,mcp('desktop__Act',
+    {actionCompleted:true,chromeForeground:true},
+    {tool:'Click',observationId:'vscode-obs',arguments:{loc:[460,1060],button:'left',clicks:1}}));
+  assert.equal(state.stage,'focus_observe','must observe Chrome again after foreground Click');
+  recordCdpEvent(state,observeVerified);
+  assert.equal(state.stage,'act');
+  recordCdpEvent(state,actVerified);
+  assert.equal(state.stage,'retry_open');
+  recordCdpEvent(state,openSucceeded);
+  assert.equal(state.pending,null);
+  assert.equal(state.recovered,true);
+});
+
+test('connected CDP skips Allow even after foreground recovery',()=>{
+  const state=newCdpRecoveryState();
+  recordCdpEvent(state,mcp('browser__Open',{status:'CHROME_FOREGROUND_REQUIRED'},args));
+  recordCdpEvent(state,mcp('desktop__Observe',
+    {status:'CHROME_FOREGROUND_REQUIRED',observationId:'vscode-obs'}));
+  recordCdpEvent(state,mcp('desktop__Act',
+    {actionCompleted:true,chromeForeground:true},
+    {tool:'Click',observationId:'vscode-obs',arguments:{loc:[460,1060],button:'left',clicks:1}}));
+  recordCdpEvent(state,mcp('desktop__Observe',
+    {cdpConsentStatus:'already_connected',chromeForeground:true}));
+  assert.equal(state.stage,'retry_open');
+  recordCdpEvent(state,openSucceeded);
+  assert.equal(state.recovered,true);
+});
+
+test('clicking a wrong window cannot complete Chrome foreground recovery',()=>{
+  const state=newCdpRecoveryState();
+  recordCdpEvent(state,mcp('browser__Open',{status:'CHROME_FOREGROUND_REQUIRED'},args));
+  recordCdpEvent(state,mcp('desktop__Observe',{status:'CHROME_FOREGROUND_REQUIRED'}));
+  recordCdpEvent(state,mcp('desktop__Act',
+    {actionCompleted:true,chromeForeground:false},
+    {tool:'Click',observationId:'vscode-obs',arguments:{loc:[460,1060],button:'left',clicks:1}}));
+  assert.equal(state.stage,'focus_observe');
+  assert.equal(state.blockedReason,'chrome_not_verified_foreground');
+  recordCdpEvent(state,openSucceeded);
+  assert.ok(state.pending,'browser completion must not bypass unfinished foreground recovery');
+});
+

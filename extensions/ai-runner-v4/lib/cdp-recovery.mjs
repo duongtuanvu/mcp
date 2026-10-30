@@ -4,7 +4,7 @@
 // whether the job may finish or needs another Codex turn.
 export const MAX_CDP_RECOVERY_TURNS = 3;
 
-const PENDING = /CDP_ATTACH_PENDING|CDP_CONSENT_UNRESOLVED|CDP_CONSENT_REQUIRED/;
+const PENDING = /CDP_ATTACH_PENDING|CDP_CONSENT_UNRESOLVED|CDP_CONSENT_REQUIRED|CHROME_FOREGROUND_REQUIRED/;
 const OTHER_FAILURE = /Unknown tool|PERSONAL_BROWSER_(?:FOREGROUND_FAILED|PROFILE_UNAVAILABLE|TARGET_NOT_VISIBLE)/;
 
 function toolKind(tool) {
@@ -36,7 +36,7 @@ function decode(value, depth = 0) {
   }
   if (typeof value !== 'object') return {};
   if (value.cdpConsentStatus || value.expectedAction || value.actionCompleted ||
-      value.status === 'CDP_ATTACH_PENDING' || value.status === 'CDP_CONSENT_UNRESOLVED' ||
+      value.status === 'CDP_ATTACH_PENDING' || value.status === 'CHROME_FOREGROUND_REQUIRED' || value.status === 'CDP_CONSENT_UNRESOLVED' ||
       value.code === 'CDP_CONSENT_REQUIRED') return value;
   if (value.structuredContent) return decode(value.structuredContent, depth + 1);
   if (value.content) return decode(value.content, depth + 1);
@@ -87,7 +87,7 @@ export function recordCdpEvent(state, event) {
       return;
     }
     state.pending = { kind, requestedUrl };
-    state.stage = 'observe';
+    state.stage = payload.status === 'CHROME_FOREGROUND_REQUIRED' ? 'focus_observe' : 'observe';
     state.verifiedAction = null;
     state.hadPending = true;
     state.recovered = false;
@@ -97,6 +97,19 @@ export function recordCdpEvent(state, event) {
   if (!state.pending) return;
 
   if (kind === 'desktop__Observe') {
+    if (item.status === 'completed' && !item.error && item.result?.isError !== true &&
+        payload.status === 'CHROME_FOREGROUND_REQUIRED') {
+      state.stage = 'focus_act';
+      state.verifiedAction = null;
+      state.blockedReason = null;
+      return;
+    }
+    if (successful(item) && payload.cdpConsentStatus === 'already_connected') {
+      state.stage = 'retry_open';
+      state.verifiedAction = null;
+      state.blockedReason = null;
+      return;
+    }
     // A post-click observation with no modal must not undo a verified Allow.
     // The next required step is still the original browser tool retry.
     if (state.stage === 'retry_open' && payload.cdpConsentStatus !== 'verified') return;
@@ -117,6 +130,12 @@ export function recordCdpEvent(state, event) {
     return;
   }
   if (kind === 'desktop__Act') {
+    if (state.stage === 'focus_act') {
+      state.stage = 'focus_observe'; // Observe again after focusing Chrome.
+      state.blockedReason = payload.chromeForeground === true && successful(item)
+        ? null : 'chrome_not_verified_foreground';
+      return;
+    }
     if (state.stage === 'act' && state.verifiedAction && successful(item) &&
         sameAction(item.arguments, state.verifiedAction) && payload.actionCompleted === true) {
       state.stage = 'retry_open';
@@ -150,15 +169,21 @@ export function cdpRecoveryPrompt(state, attempt, max = MAX_CDP_RECOVERY_TURNS) 
     'Continue in this SAME Codex thread. You are required to attempt the next safe tool action before ending your turn.',
     'Only click a REAL native Chrome "Allow remote debugging?" popup if desktop__Observe verifies it and returns a fresh expectedAction. Never guess coordinates and never click unrelated dialogs.',
   ];
-  if (state.stage === 'act') {
+  if (state.stage === 'focus_act') {
+    common.push('NEXT: call desktop__Act Click using the FRESH observationId and observed Chrome taskbar/window control. If Chrome windows are grouped, inspect the group, never guess. Call desktop__Observe AGAIN after the focus click.');
+  } else if (state.stage === 'focus_observe') {
+    common.push('NEXT: call desktop__Observe({use_vision:true,use_ui_tree:true}). If VS Code remains foreground, click the observed Chrome window or taskbar icon with desktop__Act, then observe again. No tab identification needed.');
+  } else if (state.stage === 'act') {
     common.push('NEXT: call desktop__Act with exactly the expectedAction (observationId, Click and loc) from your immediately preceding desktop__Observe result. If expired, call desktop__Observe again first.');
   } else if (state.stage === 'retry_open') {
     common.push('NEXT: retry the ORIGINAL ' + state.pending.kind + ' tool using exactly its original arguments. Do not create a new URL or browser profile. Verify the browser call succeeds.');
   } else {
-    common.push('NEXT: call desktop__Observe({use_vision:true,use_ui_tree:true}). Inspect the real screenshot and accessibility UI tree. If the native Chrome Allow dialog is verified, call desktop__Act using its returned expectedAction, then retry the ORIGINAL ' + state.pending.kind + ' with its original arguments.');
+    common.push('NEXT: call desktop__Observe({use_vision:true,use_ui_tree:true}). Inspect the real screenshot and accessibility UI tree. If the native Chrome Allow dialog is verified, call desktop__Act using its returned expectedAction. If desktop__Observe reports already_connected, skip Allow. Then retry the ORIGINAL ' + state.pending.kind + ' with its original arguments.');
   }
   if (state.blockedReason)
     common.push('Last consent observation was not verified (' + state.blockedReason + '). If the dialog is absent or unsafe, report browser access BLOCKED; never click anything unverified.');
   common.push('Recovery turn ' + attempt + '/' + max + '. If you cannot safely proceed, explain the blocker instead of claiming the task is complete.');
   return common.join('\n\n');
 }
+
+
