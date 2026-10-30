@@ -11,7 +11,9 @@
   <link rel="stylesheet" href="/ui-v4-responsive.css">
   <link rel="stylesheet" href="/ui-v4-live.css" />
   <link rel="stylesheet" href="/ui-v4-neon.css" />
+  <link rel="stylesheet" href="/ui-v4-mobile-bubble.css" />
   <script type="module" src="/ui-v4-live.mjs"></script>
+  <script defer src="/ui-v4-mobile-bubble.js"></script>
   <!-- Official Lucide when online; bundled SVG fallback when offline. -->
   
 <style>
@@ -228,6 +230,28 @@ body[data-theme=dark] .login-panel{background:#1d2940;border-color:#354661}body[
         <button class="bottom-tab active" data-tab="chat" type="button" aria-label="Chat" title="Chat" aria-current="page"><span class="tab-icon"><svg class="icon" data-lucide="message-circle"><use href="#i-message-circle"/></svg></span></button>
         <button class="bottom-tab" data-tab="settings" type="button" aria-label="Settings" title="Settings"><span class="tab-icon"><svg class="icon" data-lucide="settings"><use href="#i-settings"/></svg></span></button>
       </nav>
+      <div class="mobile-quick-nav" id="mobile-quick-nav">
+        <div class="mobile-quick-panel" id="mobile-quick-panel" role="menu" aria-label="Điều hướng LinSumi" hidden>
+          <button type="button" class="mobile-quick-item" data-mobile-target="desktop" role="menuitem" aria-label="Live Desktop tạm ẩn" disabled aria-disabled="true">
+            <svg class="icon" aria-hidden="true"><use href="#i-monitor"/></svg>
+            <span>Live Desktop <small>Tạm ẩn trong V4</small></span>
+          </button>
+          <button type="button" class="mobile-quick-item" data-mobile-target="chat" role="menuitem">
+            <svg class="icon" aria-hidden="true"><use href="#i-message-circle"/></svg><span>Chat</span>
+          </button>
+          <button type="button" class="mobile-quick-item" data-mobile-target="logs" role="menuitem">
+            <svg class="icon" aria-hidden="true"><use href="#i-file"/></svg><span>Log</span>
+          </button>
+          <button type="button" class="mobile-quick-item" data-mobile-target="settings" role="menuitem">
+            <svg class="icon" aria-hidden="true"><use href="#i-settings"/></svg><span>Settings</span>
+          </button>
+        </div>
+        <button class="mobile-quick-toggle" id="mobile-quick-toggle" type="button"
+          aria-label="Mở menu" aria-haspopup="menu" aria-controls="mobile-quick-panel" aria-expanded="false">
+          <svg class="icon mobile-quick-launch" aria-hidden="true"><use href="#i-message-circle"/></svg>
+          <svg class="icon mobile-quick-close" aria-hidden="true"><use href="#i-x"/></svg>
+        </button>
+      </div>
   </main>
   <div class="toast" role="status" aria-live="polite" id="toast"></div>
   <div id="chat-live-state" class="chat-live-state" hidden role="status"></div>
