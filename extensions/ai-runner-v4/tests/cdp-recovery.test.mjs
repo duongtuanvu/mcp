@@ -89,7 +89,7 @@ test('remote Finish does not count as browser recovery',()=>{
   recordCdpEvent(state,mcp('remote__Finish',{status:'CDP_CONSENT_UNRESOLVED'}));
   assert.ok(state.pending);
   assert.equal(state.stage,'observe');
-  assert.equal(MAX_CDP_RECOVERY_TURNS,3);
+  assert.equal(MAX_CDP_RECOVERY_TURNS,2);
 });
 
 test('nested structuredContent and stringified arguments are recognized',()=>{
@@ -155,5 +155,34 @@ test('clicking a wrong window cannot complete Chrome foreground recovery',()=>{
   assert.equal(state.blockedReason,'chrome_not_verified_foreground');
   recordCdpEvent(state,openSucceeded);
   assert.ok(state.pending,'browser completion must not bypass unfinished foreground recovery');
+});
+
+
+test('native CDP UIA expectedAction goes directly to desktop__Act without Snapshot',()=>{
+  const state=newCdpRecoveryState();
+  recordCdpEvent(state,mcp('browser__Open',{
+    status:'CDP_ALLOW_REQUIRED',code:'CDP_CONSENT_REQUIRED',
+    expectedAction,observationSource:'native_chrome_uia',
+  },args));
+  assert.equal(state.stage,'act');
+  assert.deepEqual(state.verifiedAction,expectedAction);
+  assert.doesNotMatch(cdpRecoveryPrompt(state,1),/NEXT: call desktop__Observe/);
+  recordCdpEvent(state,mcp('desktop__Act',{actionCompleted:true},
+    {observationId:'snapshot-123',tool:'Click',arguments:{loc:[999,999],button:'left',clicks:1}}));
+  assert.equal(state.stage,'act','wrong native Allow click does not clear consent');
+  recordCdpEvent(state,actVerified);
+  assert.equal(state.stage,'retry_open');
+  recordCdpEvent(state,openSucceeded);
+  assert.equal(state.pending,null);
+  assert.equal(state.recovered,true);
+});
+
+test('blocked native UIA does not enter CDP recovery loop',()=>{
+  const state=newCdpRecoveryState();
+  recordCdpEvent(state,mcp('browser__Open',{
+    status:'CDP_ATTACH_BLOCKED',uiaStatus:'no_unique_native_chrome_dialog',
+  },args));
+  assert.equal(state.pending,null);
+  assert.equal(state.hadPending,false);
 });
 

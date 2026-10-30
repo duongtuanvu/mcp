@@ -2,9 +2,9 @@
 // Never initiate a Desktop action ourselves. Codex must call Observe, then a
 // verified Act, and retry the original browser tool. This module only decides
 // whether the job may finish or needs another Codex turn.
-export const MAX_CDP_RECOVERY_TURNS = 3;
+export const MAX_CDP_RECOVERY_TURNS = 2;
 
-const PENDING = /CDP_ATTACH_PENDING|CDP_CONSENT_UNRESOLVED|CDP_CONSENT_REQUIRED|CHROME_FOREGROUND_REQUIRED/;
+const PENDING = /CDP_ATTACH_PENDING|CDP_CONSENT_UNRESOLVED|CDP_CONSENT_REQUIRED|CDP_ALLOW_REQUIRED|CHROME_FOREGROUND_REQUIRED/;
 const OTHER_FAILURE = /Unknown tool|PERSONAL_BROWSER_(?:FOREGROUND_FAILED|PROFILE_UNAVAILABLE|TARGET_NOT_VISIBLE)/;
 
 function toolKind(tool) {
@@ -36,7 +36,7 @@ function decode(value, depth = 0) {
   }
   if (typeof value !== 'object') return {};
   if (value.cdpConsentStatus || value.expectedAction || value.actionCompleted ||
-      value.status === 'CDP_ATTACH_PENDING' || value.status === 'CHROME_FOREGROUND_REQUIRED' || value.status === 'CDP_CONSENT_UNRESOLVED' ||
+      value.status === 'CDP_ATTACH_PENDING' || value.status === 'CDP_ALLOW_REQUIRED' || value.status === 'CHROME_FOREGROUND_REQUIRED' || value.status === 'CDP_CONSENT_UNRESOLVED' ||
       value.code === 'CDP_CONSENT_REQUIRED') return value;
   if (value.structuredContent) return decode(value.structuredContent, depth + 1);
   if (value.content) return decode(value.content, depth + 1);
@@ -87,8 +87,12 @@ export function recordCdpEvent(state, event) {
       return;
     }
     state.pending = { kind, requestedUrl };
-    state.stage = payload.status === 'CHROME_FOREGROUND_REQUIRED' ? 'focus_observe' : 'observe';
-    state.verifiedAction = null;
+    const nativeAction=payload.status==='CDP_ALLOW_REQUIRED'?payload.expectedAction:null;
+    const nativeLoc=nativeAction?.arguments?.loc;
+    const validNative=nativeAction?.tool==='Click' && typeof nativeAction.observationId==='string' &&
+      Array.isArray(nativeLoc) && nativeLoc.length===2 && nativeLoc.every(Number.isSafeInteger);
+    state.stage = validNative?'act':payload.status==='CHROME_FOREGROUND_REQUIRED'?'focus_observe':'observe';
+    state.verifiedAction = validNative?nativeAction:null;
     state.hadPending = true;
     state.recovered = false;
     state.blockedReason = null;
@@ -167,23 +171,24 @@ export function cdpRecoveryPrompt(state, attempt, max = MAX_CDP_RECOVERY_TURNS) 
   const common = [
     'LinSuMi CDP RECOVERY: The original browser request is UNFINISHED. Do not say it succeeded, do not call remote__Finish, do not repeat other file/desktop side effects.',
     'Continue in this SAME Codex thread. You are required to attempt the next safe tool action before ending your turn.',
-    'Only click a REAL native Chrome "Allow remote debugging?" popup if desktop__Observe verifies it and returns a fresh expectedAction. Never guess coordinates and never click unrelated dialogs.',
+    'The browser tool already verified the real native Chrome Allow dialog using UIA and supplied expectedAction. Never guess coordinates or click unrelated dialogs. Do not call desktop__Observe for CDP recovery.',
   ];
   if (state.stage === 'focus_act') {
     common.push('NEXT: call desktop__Act Click using the FRESH observationId and observed Chrome taskbar/window control. If Chrome windows are grouped, inspect the group, never guess. Call desktop__Observe AGAIN after the focus click.');
   } else if (state.stage === 'focus_observe') {
     common.push('NEXT: call desktop__Observe({use_vision:true,use_ui_tree:true}). If VS Code remains foreground, click the observed Chrome window or taskbar icon with desktop__Act, then observe again. No tab identification needed.');
   } else if (state.stage === 'act') {
-    common.push('NEXT: call desktop__Act with exactly the expectedAction (observationId, Click and loc) from your immediately preceding desktop__Observe result. If expired, call desktop__Observe again first.');
+    common.push('NEXT: call desktop__Act with exactly expectedAction (observationId, Click and loc) returned by browser__Open/browser__Tabs. UIA re-verifies the SAME Chrome dialog before invoking Allow. If the action expired, report blocker; do not use desktop__Observe.');
   } else if (state.stage === 'retry_open') {
     common.push('NEXT: retry the ORIGINAL ' + state.pending.kind + ' tool using exactly its original arguments. Do not create a new URL or browser profile. Verify the browser call succeeds.');
   } else {
-    common.push('NEXT: call desktop__Observe({use_vision:true,use_ui_tree:true}). Inspect the real screenshot and accessibility UI tree. If the native Chrome Allow dialog is verified, call desktop__Act using its returned expectedAction. If desktop__Observe reports already_connected, skip Allow. Then retry the ORIGINAL ' + state.pending.kind + ' with its original arguments.');
+    common.push('NEXT: do not call desktop__Observe. CDP consent must be verified by native UIA inside the browser tool; if there is no browser-supplied expectedAction, report the blocker instead of continuing to retry.');
   }
   if (state.blockedReason)
-    common.push('Last consent observation was not verified (' + state.blockedReason + '). If the dialog is absent or unsafe, report browser access BLOCKED; never click anything unverified.');
+    common.push('Native CDP recovery blocker (' + state.blockedReason + '). Report browser access BLOCKED; never click anything unverified.');
   common.push('Recovery turn ' + attempt + '/' + max + '. If you cannot safely proceed, explain the blocker instead of claiming the task is complete.');
   return common.join('\n\n');
 }
+
 
 

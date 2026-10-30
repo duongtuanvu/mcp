@@ -124,17 +124,9 @@ export class RemoteBrowser {
     const child=spawn(executable,args,{detached:true,stdio:'ignore',windowsHide:false});
     child.on('error',()=>{});
     child.unref();
-    if(targetUrl&&this.focusPersonalWindow){
-      // Chrome can open behind VS Code when Windows denies foreground rights.
-      // Preserve its opened tab and let Codex perform Observe -> Click ->
-      // Observe instead of throwing before the CDP consent recovery begins.
-      try {
-        const status=await this.focusPersonalWindow({channel:this.channel,targetUrl,executable});
-        this.foregroundRecovery=status==='focused'?null:{status};
-      } catch(error) {
-        this.foregroundRecovery={status:String(error?.message||error).slice(0,200)};
-      }
-    }
+    // Native UIA probes Chrome's CDP popup without desktop foreground.
+    // Avoid delaying browser__Open for 12s with foreground focus attempts.
+    this.foregroundRecovery=null;
   }
 
   async preparePersonalTab(url='about:blank'){
@@ -425,6 +417,7 @@ export class RemoteBrowser {
     this.foregroundRecovery=null;
   }
 }
+
 
 
 
