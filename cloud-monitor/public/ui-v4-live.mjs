@@ -230,12 +230,27 @@ $('#claim-form').addEventListener('submit',event=>{event.preventDefault();void s
  await api('/api/device-claims/approve',{method:'POST',data});
  $('#claim-code').value='';await loadDevices();toast('Đã liên kết hoặc khôi phục PC.');
 })());});
-$$('[data-theme]').forEach(button=>button.addEventListener('click',()=>{
- const theme=button.dataset.theme;document.body.dataset.theme=theme;
- $$('.theme-switch button').forEach(x=>{const isSelected=x===button;x.classList.toggle('selected',isSelected);x.setAttribute('aria-pressed',String(isSelected));});
- try{localStorage.setItem('linsumi-ui-theme',theme);}catch{}
-}));
-try{const theme=localStorage.getItem('linsumi-ui-theme');if(['light','dark'].includes(theme))document.body.dataset.theme=theme;}catch{}
+// One appearance preference for Login and the authenticated workspace.
+const supportedThemes=new Set(['light','dark','neon']);
+function applyTheme(value,persist=false){
+ const theme=supportedThemes.has(value)?value:'light';
+ document.body.dataset.theme=theme;
+ document.documentElement.style.colorScheme=theme==='light'?'light':'dark';
+ const meta=document.querySelector('meta[name="theme-color"]');
+ if(meta)meta.setAttribute('content',theme==='neon'?'#080e22':theme==='dark'?'#141e30':'#f7f9ff');
+ $$('.theme-switch button[data-theme]').forEach(button=>{
+  const selected=button.dataset.theme===theme;
+  button.classList.toggle('selected',selected);
+  button.setAttribute('aria-pressed',String(selected));
+ });
+ if(persist){try{localStorage.setItem('linsumi-ui-theme',theme);}catch{}}
+}
+$$('.theme-switch button[data-theme]').forEach(button=>
+ button.addEventListener('click',()=>applyTheme(button.dataset.theme,true))
+);
+let savedTheme='light';
+try{savedTheme=localStorage.getItem('linsumi-ui-theme')||'light';}catch{}
+applyTheme(savedTheme);
 function renderDevices(){
  const options=$('#pc-options'),settings=$('#settings-device-list'),recovery=$('#recovery-device');
  options.replaceChildren();settings.replaceChildren();recovery.replaceChildren(new Option('Thêm PC mới',''));
