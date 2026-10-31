@@ -179,7 +179,13 @@ try{
  const afterRender=await bubble.boundingBox();
  assert.ok(Math.abs(afterRender.x-beforeRelease.x)<3&&Math.abs(afterRender.y-beforeRelease.y)<3,
   'React reconciliation after pointerup must preserve the final on-screen location');
- await page.evaluate(()=>document.getElementById('linsumi-app').style.removeProperty('height'));
+ await page.evaluate(()=>{
+  document.getElementById('linsumi-app').style.removeProperty('height');
+  window.dispatchEvent(new Event('resize'));
+ });
+ // A real resize event updates the normalized bubble position from the newly
+ // available viewport height; compare reload with that settled position.
+ await page.waitForTimeout(70);
  const afterResize=await bubble.boundingBox();
  assert.ok(afterResize.x>=0&&afterResize.y>=0,'restored viewport keeps bubble in bounds');
  assert.equal(await bubble.getAttribute('aria-expanded'),'false',
