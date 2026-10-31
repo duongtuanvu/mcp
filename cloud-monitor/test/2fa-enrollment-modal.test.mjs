@@ -5,7 +5,7 @@ import {DatabaseSync} from 'node:sqlite';
 import {webcrypto,randomBytes} from 'node:crypto';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 import worker from '../src/worker.mjs';
-import {totp} from '../src/two-factor-api.mjs';
+import {totp,routeTwoFactorRequest} from '../src/two-factor-api.mjs';
 const origin='https://monitor.linhsumi.io.vn';
 const pass='a-really-strong-2fa-test-password-2026';
 const bootstrap='test-bootstrap-key-12345678901234567890';
@@ -58,6 +58,18 @@ test('authenticated one-click TOTP enrollment still needs six-digit verification
  assert.equal(response.status,403,'cross-origin requests must not obtain a TOTP secret');
 
  response=await post(env,'/api/2fa/start',{},cookie);
+ if(response.status!==200){
+  // Isolate Worker plumbing from the TOTP route for actionable diagnostics.
+  const user=await env.DB.prepare('SELECT id,username,must_change_password,must_change_username FROM users WHERE username=?').bind(username).first();
+  try{
+   await routeTwoFactorRequest({
+    request:new Request(origin+'/api/2fa/start',{method:'POST',headers:{origin, cookie, 'content-type':'application/json'},body:'{}'}),
+    env,path:'/api/2fa/start',readBody:async()=>({}),getSession:async()=>user,
+    hashPassword:async()=>null,json:(obj,status=200)=>new Response(JSON.stringify(obj),{status}),
+    now:()=>Math.floor(Date.now()/1000),rateLimit:async()=>true,issueSession:async()=>null
+   });
+  }catch(error){assert.fail('TOTP route raised '+error?.name+': '+error?.message+'\n'+error?.stack);}
+ }
  assert.equal(response.status,200,'an authenticated click starts enrollment without a password');
  const setup=await response.json();
  assert.match(setup.secret,/^[A-Z2-7]{32}$/);
