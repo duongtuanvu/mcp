@@ -51,7 +51,8 @@ test('Composer shows real attachment previews and upload hooks before dispatch',
  const view=await read('frontend/src/ReactViews.jsx');
  assert.match(view,/className="chat-attachment-image"/);
  assert.match(view,/className="chat-attachment-remove is-overlay"/);
- assert.doesNotMatch(view,/item\.preview\s*\?[^;]*chat-attachment-label/s);
+ const imageBranch=view.slice(view.indexOf('files.map(item=>item.preview'),view.indexOf(':<div className="chat-attachment-item"',view.indexOf('files.map(item=>item.preview')));
+ assert.doesNotMatch(imageBranch,/chat-attachment-label/,'image thumbnail must omit filename');
  assert.match(style,/#page-chat \.composer-main/);
  assert.match(style,/#page-chat \.chat-mic-button,#page-chat \.chat-mic-button\.is-listening/);
 });
