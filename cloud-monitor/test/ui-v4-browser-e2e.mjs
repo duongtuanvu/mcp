@@ -42,6 +42,16 @@ try{
  const page=await context.newPage();
  // Deterministic Web Speech mock: no microphone or third-party STT connection in CI.
  await page.addInitScript(() => {
+   // Keep a reference to the real viewer WS, so reconnect can be simulated
+   // during dictation without network calls or a real microphone.
+   const OriginalWebSocket = window.WebSocket;
+   window.__voiceWsInstances = [];
+   window.WebSocket = class extends OriginalWebSocket {
+     constructor(...args) {
+       super(...args);
+       window.__voiceWsInstances.push(this);
+     }
+   };
    const MockSpeechRecognition = class {
      constructor() { window.__speechTestInstance = this; }
      start() { this.started = true; }
@@ -62,6 +72,25 @@ try{
  assert.equal(await page.locator('#pc-name').textContent(),'My Work PC');
  await check(page,'Desktop iPhone SE');
  await page.locator('#page-chat').waitFor({state:'visible'});
+ // Keep microphone and partial draft alive on a silent background history
+ // refresh triggered by an unexpected viewer WebSocket reconnect.
+ await page.locator('#conversation-list .conversation-tab-select').first().waitFor();
+ await page.waitForFunction(() => window.__voiceWsInstances?.length > 0);
+ await page.locator('#chat-mic').click();
+ assert.equal(await page.locator('#chat-mic').getAttribute('aria-pressed'),'true');
+ await page.evaluate(() => window.__speechTestInstance.onresult({results:[[{transcript:'giữ lời nói khi reconnect'}]]}));
+ await page.evaluate(() => {
+   const ws=window.__voiceWsInstances.at(-1);
+   ws.dispatchEvent(new Event('open'));
+ });
+ await page.waitForTimeout(400);
+ assert.equal(await page.locator('#chat-mic').getAttribute('aria-pressed'),'true',
+   'background history refresh must never abort dictation');
+ assert.equal(await page.locator('#chat-text').inputValue(),'giữ lời nói khi reconnect',
+   'background history refresh must preserve partial recognized text');
+ // Leave this test clean for existing navigation and Chat send checks.
+ await page.locator('#chat-mic').click();
+ await page.locator('#chat-text').fill('');
  // React-owned mobile bubble must switch actual backend pages without remounting Chat.
  await page.locator('#mobile-quick-toggle').click();
  await page.locator('[data-mobile-target="settings"]').click();
