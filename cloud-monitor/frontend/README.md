@@ -88,3 +88,8 @@ Uploads are not stored in browser localStorage or sessionStorage; they are
 kept in memory until submission. The server retains abandoned uploads for
 one hour and files attached to a job for seven days, then daily cleanup
 removes them from R2.
+
+Note: the 1-hour/7-day cleanup applies to **Cloudflare R2 copies** only.
+Verified files in the PC's local conversation workspace follow its existing
+workspace retention policy and are **not** deleted automatically by the R2
+cleanup. Never promise users that all local copies disappear after 7 days.
