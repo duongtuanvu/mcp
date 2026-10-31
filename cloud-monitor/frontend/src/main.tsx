@@ -3,8 +3,8 @@ import {createRoot} from 'react-dom/client';
 import {useMobileViewport} from './useMobileViewport';
 import MonitorView from './ReactViews.jsx';
 
-// No legacy ui-v4-live.mjs controller is loaded. React owns the page tree,
-// session/authentication flows, chat, settings, WS viewer and job lifecycle.
+// React owns authentication, conversation state, settings and viewer events.
+// The previous imperative controller is no longer imported or executed.
 function App(){
  useMobileViewport();
  return <MonitorView/>;
