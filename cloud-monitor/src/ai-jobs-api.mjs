@@ -525,6 +525,14 @@ export async function routeAiJobsRequest(ctx) {
       + 'ORDER BY created_at ASC LIMIT 1',
     ).bind(...(specificJob?[verified.device.id,verified.device.provision_device_id,specificJob]:[verified.device.id,verified.device.provision_device_id])).first();
     if (!job) return json({ job: null });
+    // Old PC Agents cannot stage attachments. Reject the claim rather than
+    // executing Codex with a silently missing file.
+    if(env.AI_UPLOADS){
+     const count=await env.DB.prepare('SELECT COUNT(*) AS n FROM ai_uploads WHERE job_id=?')
+      .bind(job.id).first();
+     if(Number(count?.n||0)>0&&body.attachmentsV1!==true)
+      return json({error:'agent_upgrade_required'},409);
+    }
     const link=await env.DB.prepare('SELECT conversation_id,continuation_thread_id FROM ai_conversation_jobs WHERE job_id=?').bind(job.id).first();
     const gen = (job.lease_generation || 0) + 1;
     const claimed = await env.DB.prepare(
