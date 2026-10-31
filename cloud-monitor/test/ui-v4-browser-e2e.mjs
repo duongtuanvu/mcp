@@ -109,6 +109,8 @@ try{
  // A silent onend must explain the issue instead of pretending recognition worked.
  await page.evaluate(() => window.__speechTestInstance.onend());
  assert.match(await page.locator('#chat-mic-status').textContent(),/chưa nhận được chữ/);
+ assert.equal(await page.evaluate(() => window.__speechTestInstance.aborted),true,
+   'natural recognition end must explicitly release the native microphone');
  await page.locator('#chat-mic').click();
  assert.equal(await page.locator('#chat-mic').getAttribute('aria-pressed'),'true');
 
@@ -117,6 +119,14 @@ try{
  await page.locator('#chat-send-stop').click();
  assert.equal(await page.locator('#chat-text').inputValue(),'Kiểm tra file Excel','Send during dictation must stop, not submit');
  assert.equal(await page.locator('#chat-mic').getAttribute('aria-pressed'),'false','mic stopped');
+ assert.equal(await page.evaluate(() => window.__speechTestInstance.aborted),true,
+   'Send must release native audio after flushing the dictated text');
+ assert.match(await page.locator('#chat-mic-status').textContent(),/Đã nhận giọng nói/);
+ await page.waitForTimeout(3000);
+ assert.equal(await page.locator('#chat-mic-status').isVisible(),false,
+   'success tooltip should auto-hide after recognition finishes');
+ assert.equal(await page.locator('#chat-text').inputValue(),'Kiểm tra file Excel',
+   'auto-hide must not clear user draft');
  await page.locator('#chat-text').fill('E2E_APPROVED_LIQUID_GLASS');
  assert.equal(await page.locator('#chat-text').evaluate(el=>getComputedStyle(el).fontSize),'16px','mobile chat input must not trigger iOS auto-zoom');
  await page.locator('#composer button[type=submit]').click();
