@@ -147,12 +147,12 @@ try{
  await bubble.click();
  const backdrop=page.locator('#mobile-quick-overlay');
  await backdrop.waitFor({state:'visible',timeout:5000});
- const overlay=await backdrop.evaluate(el=>({
+ const dimmedOverlay=await backdrop.evaluate(el=>({
   color:getComputedStyle(el).backgroundColor,
   pointer:getComputedStyle(el).pointerEvents
  }));
- assert.notEqual(overlay.color,'rgba(0, 0, 0, 0)','backdrop dims the underlying screen');
- assert.equal(overlay.pointer,'auto','backdrop intercepts underlying touches');
+ assert.notEqual(dimmedOverlay.color,'rgba(0, 0, 0, 0)','backdrop dims the underlying screen');
+ assert.equal(dimmedOverlay.pointer,'auto','backdrop intercepts underlying touches');
  const panelBox=await page.locator('#mobile-quick-panel').boundingBox();
  assert.ok(panelBox.x>=0&&panelBox.x+panelBox.width<=375,
   'opened menu remains inside the mobile viewport when bubble is moved');
