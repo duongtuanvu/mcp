@@ -40,10 +40,29 @@ export async function routeUploads({request,env,path,getSession,now}){
   if(parts.length===3&&method==='POST'){
    let name;try{name=cleanFilename(decodeURIComponent(request.headers.get('x-file-name')||''))}catch{}
    if(!name)return json({error:'unsupported_file_type'},415);
-   const len=Number(request.headers.get('content-length'));
-   if(!Number.isFinite(len)||len<=0||len>MAX_FILE_BYTES)return json({error:'file_too_large'},413);
-   const bytes=await request.arrayBuffer();
-   if(bytes.byteLength!==len||!validateFileBytes(bytes,fileExtension(name)))return json({error:'invalid_file_content'},415);
+   // Safari and HTTP/2 are permitted to omit Content-Length. Apply a hard
+   // streaming limit instead of relying on headers or buffering an unbounded body.
+   const declared=request.headers.get('content-length');
+   const len=declared===null?null:Number(declared);
+   if(len!==null&&(!Number.isSafeInteger(len)||len<=0||len>MAX_FILE_BYTES))
+    return json({error:'file_too_large'},413);
+   const reader=request.body?.getReader();
+   if(!reader)return json({error:'invalid_file_content'},415);
+   const chunks=[];let total=0;
+   for(;;){
+    const {done,value}=await reader.read();
+    if(done)break;
+    total+=value.byteLength;
+    if(total>MAX_FILE_BYTES){
+     await reader.cancel().catch(()=>{});
+     return json({error:'file_too_large'},413);
+    }
+    chunks.push(value);
+   }
+   const bytes=new Uint8Array(total);let offset=0;
+   for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+   if(!total||(len!==null&&total!==len)||!validateFileBytes(bytes,fileExtension(name)))
+    return json({error:'invalid_file_content'},415);
    const count=await env.DB.prepare('SELECT COUNT(*) AS n FROM ai_uploads WHERE owner_user_id=? AND job_id IS NULL AND expires_at>?').bind(user.id,t).first();
    if(Number(count?.n||0)>=20)return json({error:'too_many_pending_files'},429);
    const id=crypto.randomUUID(),key='uploads/'+user.id+'/'+id,hash=await sha256(bytes),mime=TYPES[fileExtension(name)];
