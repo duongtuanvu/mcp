@@ -46,7 +46,7 @@ function harness(){
  return {env,rows,saved,invoke};
 }
 test('filenames are data, not filesystem paths; executable formats rejected',()=>{
- assert.equal(cleanFilename('..\\evil.xlsx'),'_evil.xlsx');
+ assert.equal(cleanFilename('..\\evil.xlsx'),'__evil.xlsx');
  assert.equal(cleanFilename('../../danger.cmd'),null);
  assert.equal(cleanFilename('run.bat'),null);
  assert.equal(fileExtension('product.XLSX'),'.xlsx');
