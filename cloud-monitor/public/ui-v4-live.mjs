@@ -516,11 +516,13 @@ function newConversation(){
  $('#chat-text').value='';$('#chat-text').focus();
 }
 $('#new-chat').addEventListener('click',newConversation);
-async function openConversation(id){
- speechInput.cancel();
+async function openConversation(id,{preserveSpeech=false}={}){
+ // A background history refresh must not abort an ongoing Safari microphone
+ // permission flow. Deliberate tab switches still cancel recording.
+ if(!preserveSpeech)speechInput.cancel();
  const c=conversations.find(item=>item.id===id);if(!c)return;
  activeConversation=id;if(!tabs.includes(id))tabs.push(id);persistTabs();renderTabs();
- $('#chat-text').value='';
+ if(!preserveSpeech)$('#chat-text').value='';
  if(c.draft){renderMessages([]);return;}
  sessionStorage.setItem('linsumi-ai-active-conversation',id);
  const current=++messagesVersion,response=await api('/api/ai/conversations/'+id);
@@ -557,7 +559,10 @@ async function loadHistory(){
  }
  if(!activeConversation&&tabs.length)activeConversation=tabs[0];
  renderTabs();renderHistoryLibrary();persistTabs();
- if(activeConversation&&!selected()?.draft)await openConversation(activeConversation);
+ // loadHistory runs automatically on WebSocket reconnect and job updates.
+ // Preserve a live dictation only while refreshing that same conversation.
+ if(activeConversation&&!selected()?.draft)
+  await openConversation(activeConversation,{preserveSpeech:speechInput.isListening()});
  else if(!activeConversation)renderMessages([]);
 }
 function fitInput(){const input=$('#chat-text');input.style.height='auto';input.style.height=Math.min(104,input.scrollHeight)+'px';input.style.overflowY=input.scrollHeight>104?'auto':'hidden';}
