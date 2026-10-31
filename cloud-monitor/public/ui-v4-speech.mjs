@@ -19,8 +19,22 @@ export function setupSpeechInput({
 
   let current = null;
   let applying = false;
+  let statusTimer = null;
 
+  function clearStatusTimer() {
+    if (statusTimer !== null) clearTimeout(statusTimer);
+    statusTimer = null;
+  }
+  function autoHideStatus(delayMs) {
+    clearStatusTimer();
+    statusTimer = setTimeout(() => {
+      statusTimer = null;
+      if (!current) hideStatus();
+    }, delayMs);
+    statusTimer?.unref?.(); // Keep Node test runners from waiting on UI feedback.
+  }
   function showStatus(message, state = 'listening') {
+    clearStatusTimer();
     status.textContent = message;
     status.hidden = false;
     status.dataset.state = state;
@@ -36,20 +50,42 @@ export function setupSpeechInput({
   }
 
   function hideStatus() {
+    clearStatusTimer();
     status.textContent = '';
     status.hidden = true;
     delete status.dataset.state;
   }
 
+  // A UI reset alone does not release Safari's native microphone session.
+  // Release the recognizer once, then ignore any late callbacks from it.
+  function release(session) {
+    if (session.released) return;
+    session.released = true;
+    if (session.finishTimer) clearTimeout(session.finishTimer);
+    if (session.maxTimer) clearTimeout(session.maxTimer);
+    const recognition = session.recognition;
+    recognition.onstart = null;
+    recognition.onaudiostart = null;
+    recognition.onspeechstart = null;
+    recognition.onspeechend = null;
+    recognition.onaudioend = null;
+    recognition.onresult = null;
+    recognition.onerror = null;
+    recognition.onend = null;
+    try { recognition.abort(); } catch { /* Recognizer is already closed. */ }
+  }
+
   function finish(session) {
     if (current !== session) return;
-    if (session.finishTimer) clearTimeout(session.finishTimer);
     setIdle();
+    release(session);
     if (session.error) return;
     if (session.hasText) {
       showStatus('Đã nhận giọng nói. Kiểm tra và sửa văn bản trước khi gửi.', 'complete');
+      autoHideStatus(2800);
     } else if (!session.cancelled) {
       showStatus('Safari/trình duyệt đã dừng micro nhưng chưa nhận được chữ. Thử lại hoặc dùng đọc chính tả trên bàn phím.', 'error');
+      autoHideStatus(6500);
     } else hideStatus();
   }
 
@@ -57,10 +93,9 @@ export function setupSpeechInput({
     const session = current;
     if (!session) return;
     session.cancelled = true;
-    if (session.finishTimer) clearTimeout(session.finishTimer);
     setIdle();
     hideStatus();
-    try { session.recognition.abort(); } catch { /* Already stopped. */ }
+    release(session);
   }
 
   function stop() {
@@ -71,8 +106,11 @@ export function setupSpeechInput({
     showStatus('Đang hoàn tất nhận dạng…', 'processing');
     try {
       session.recognition.stop();
-      // Some Safari builds omit onend after stop: never leave the button locked.
-      if (current === session) session.finishTimer = setTimeout(() => finish(session), 2500);
+      // Safari can omit onend: force abort + release after finalization grace.
+      if (current === session) {
+        session.finishTimer = setTimeout(() => finish(session), 2500);
+        session.finishTimer?.unref?.();
+      }
     } catch {
       finish(session);
     }
@@ -90,7 +128,8 @@ export function setupSpeechInput({
     }
     const session = {
       recognition, prefix: input.value, started: false,
-      stopping: false, cancelled: false, error: false, hasText: false, finishTimer: null
+      stopping: false, cancelled: false, error: false, hasText: false,
+      finishTimer: null, maxTimer: null, released: false
     };
     recognition.lang = 'vi-VN';
     recognition.interimResults = true;
@@ -101,6 +140,11 @@ export function setupSpeechInput({
     recognition.onstart = () => {
       if (current !== session) return;
       session.started = true;
+      // Bound the microphone lifetime even if Safari never emits an end event.
+      if (isAppleMobile && !session.maxTimer) {
+        session.maxTimer = setTimeout(() => stop(), 45000);
+        session.maxTimer?.unref?.();
+      }
       showStatus('Micro đang nghe tiếng Việt… Nói xong bấm micro để dừng.', 'listening');
     };
     recognition.onaudiostart = () => {
@@ -110,6 +154,11 @@ export function setupSpeechInput({
     };
     recognition.onspeechstart = () => {
       if (current === session) showStatus('Đang nhận dạng lời nói…', 'listening');
+    };
+    // A short Safari dictation should finalize when the user stops speaking.
+    // stop() flushes final text; release() aborts the native audio session later.
+    recognition.onspeechend = () => {
+      if (isAppleMobile && current === session) stop();
     };
     recognition.onresult = (event) => {
       if (current !== session) return;
@@ -132,12 +181,13 @@ export function setupSpeechInput({
         } finally { applying = false; }
       }
       showStatus('Đã nhận lời nói. Có thể dừng micro và sửa văn bản.', 'listening');
+      if (isAppleMobile && Array.from(event.results || []).some(result => result.isFinal === true))
+        stop();
     };
 
     recognition.onerror = (event) => {
       if (current !== session) return;
       session.error = true;
-      if (session.finishTimer) clearTimeout(session.finishTimer);
       const messages = {
         'not-allowed': 'Micro hoặc quyền nhận dạng giọng nói bị từ chối. Hãy kiểm tra quyền của Safari.',
         'service-not-allowed': 'Safari không cho phép dịch vụ nhận dạng giọng nói.',
@@ -149,9 +199,10 @@ export function setupSpeechInput({
       };
       const message = messages[event.error] || 'Không thể nhận dạng giọng nói (' + String(event.error || 'unknown') + ').';
       setIdle();
-      // cancel() clears current BEFORE calling abort(), so only unexpected
-      // Safari aborts reach this handler. Never silently swallow that error.
+      release(session);
+      // Explicit cancel has already cleared current; a spontaneous abort is real.
       showStatus(message, 'error');
+      autoHideStatus(6500);
       notify(message, true);
     };
     recognition.onend = () => finish(session);
@@ -171,7 +222,9 @@ export function setupSpeechInput({
       showStatus('Đang bật micro… Nếu Safari hỏi quyền, hãy chọn Cho phép.', 'starting');
     } catch {
       setIdle();
+      release(session);
       showStatus('Không thể bật micro. Kiểm tra quyền Safari và thử lại.', 'error');
+      autoHideStatus(6500);
     }
   });
 
