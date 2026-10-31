@@ -32,15 +32,15 @@ function harness(){
  };
  const env={DB,AI_UPLOADS:R2},user={id:'user-a'};
  const invoke=async({name='photo.png',bytes=Buffer.from([137,80,78,71,13,10,26,10]),method='POST',id=null,
-  authenticated=true,reportedSize=null}={})=>{
+  authenticated=true,reportedSize=null,omitLength=false,otherUser=false}={})=>{
    const pathname=id?'/api/ai/uploads/'+id:'/api/ai/uploads';
    const request=new Request('https://app.example'+pathname,{
     method,headers:method==='POST'?{
      'x-file-name':encodeURIComponent(name),'content-type':'application/octet-stream',
-     'content-length':String(reportedSize??bytes.length)
+     ...(omitLength?{}:{'content-length':String(reportedSize??bytes.length)})
     }:undefined,body:method==='POST'?bytes:undefined
    });
-   return routeUploads({request,env,path:pathname,getSession:async()=>authenticated?user:null,
+   return routeUploads({request,env,path:pathname,getSession:async()=>authenticated?(otherUser?{id:'user-b'}:user):null,
     now:()=>1750000000});
  };
  return {env,rows,saved,invoke};
@@ -80,9 +80,18 @@ test('uploaded bytes are kept private and can be deleted only by their owner',as
  assert.equal(h.saved.size,1);
  const unauthorized=await h.invoke({method:'DELETE',id:info.id,authenticated:false});
  assert.equal(unauthorized.status,401);
+ const other=await h.invoke({method:'DELETE',id:info.id,otherUser:true});
+ assert.equal(other.status,404,'other account must not remove an uploaded file');
  assert.equal(h.saved.size,1);
  const removed=await h.invoke({method:'DELETE',id:info.id});
  assert.equal(removed.status,200);
  assert.equal(h.saved.size,0);
  assert.equal(h.rows.size,0);
+});
+
+test('Safari upload succeeds without Content-Length while remaining size-bounded',async()=>{
+ const h=harness();
+ const res=await h.invoke({omitLength:true});
+ assert.equal(res.status,201);
+ assert.equal(h.saved.size,1);
 });
