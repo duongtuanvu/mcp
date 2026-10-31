@@ -45,3 +45,8 @@ new_sqlite_classes = ["ScreenHub"]
 [[migrations]]
 tag = "ai-ws-v1"
 new_sqlite_classes = ["AiConnectionHub"]
+
+# Private R2 bucket must be provisioned before deployment.
+[[r2_buckets]]
+binding = "AI_UPLOADS"
+bucket_name = "linsumi-ai-uploads-product"

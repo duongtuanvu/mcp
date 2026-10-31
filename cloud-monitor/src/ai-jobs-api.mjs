@@ -100,9 +100,12 @@ export async function routeAiJobsRequest(ctx) {
     const deviceId = body.deviceId;
     const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
     const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.slice(0, 128) : null;
-    if (!UUID.test(deviceId) || !prompt || prompt.length > MAX_PROMPT_LEN) {
-      return json({ error: 'invalid_job' }, 400);
-    }
+    const attachmentIds=body.attachmentIds===undefined?[]:body.attachmentIds;
+    if(!Array.isArray(attachmentIds)||attachmentIds.length>5||new Set(attachmentIds).size!==attachmentIds.length
+       ||attachmentIds.some(id=>!UUID.test(id)))return json({error:'invalid_attachments'},400);
+    if(!UUID.test(deviceId)||(!prompt&&!attachmentIds.length)||prompt.length>MAX_PROMPT_LEN)
+      return json({error:'invalid_job'},400);
+    if(attachmentIds.length&&!env.AI_UPLOADS)return json({error:'uploads_unconfigured'},503);
     const device = await ownedDevice(env, user.id, deviceId);
     if (!device) return json({ error: 'device_not_owned' }, 403);
 
@@ -137,15 +140,28 @@ export async function routeAiJobsRequest(ctx) {
       ).bind(requested).first();
       if(latest&&latest.status!=='completed')return json({error:'conversation_busy_or_needs_review'},409);
     }
+    const attachments=[];
+    if(attachmentIds.length){
+     const available=await env.DB.prepare('SELECT id,byte_size FROM ai_uploads WHERE owner_user_id=? AND job_id IS NULL AND expires_at>?')
+      .bind(user.id,t).all();
+     const byId=new Map((available.results||[]).map(row=>[row.id,row]));
+     if(attachmentIds.some(id=>!byId.has(id)))return json({error:'attachment_unavailable'},409);
+     if(attachmentIds.reduce((sum,id)=>sum+Number(byId.get(id).byte_size),0)>20*1024*1024)
+      return json({error:'attachments_too_large'},413);
+     attachments.push(...attachmentIds);
+    }
     const jobId=crypto.randomUUID(),conversationId=conversation?.id||crypto.randomUUID();
     await env.DB.batch([
       ...(!conversation?[env.DB.prepare('INSERT INTO ai_conversations(id,owner_user_id,device_id,title,created_at,updated_at) VALUES(?,?,?,?,?,?)')
-        .bind(conversationId,user.id,device.id,prompt.slice(0,72),t,t)]:[]),
+        .bind(conversationId,user.id,device.id,(prompt||'Tệp đính kèm').slice(0,72),t,t)]:[]),
       env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,idempotency_key,created_at) VALUES(?,?,?,?,?,?,?,?)')
-        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt,idempotencyKey,t),
+        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt||'Xác nhận các file đính kèm và hỏi người dùng cần xử lý gì.',idempotencyKey,t),
       env.DB.prepare('INSERT INTO ai_conversation_jobs(job_id,conversation_id,continuation_thread_id,created_at) VALUES(?,?,?,?)')
         .bind(jobId,conversationId,conversation?.thread_id||null,t),
       env.DB.prepare('UPDATE ai_conversations SET updated_at=? WHERE id=? AND owner_user_id=?').bind(t,conversationId,user.id),
+      ...attachments.map(id=>env.DB.prepare(
+       'UPDATE ai_uploads SET job_id=?,expires_at=? WHERE id=? AND owner_user_id=? AND job_id IS NULL AND expires_at>?'
+      ).bind(jobId,t+7*24*3600,id,user.id,t)),
     ]);
     await appendEvent(env,jobId,'job.created',{status:'queued'},t);
     if(!fixtureMode){
@@ -505,10 +521,14 @@ export async function routeAiJobsRequest(ctx) {
     ).bind(gen, verified.device.provision_device_id, t + LEASE_SECONDS, t, t, job.id, verified.device.id, verified.device.provision_device_id).run();
     if (!changed(claimed)) return json({ job: null });
     await appendEvent(env, job.id, 'job.claimed', { leaseGeneration: gen }, t);
+    const attachments=env.AI_UPLOADS?(await env.DB.prepare(
+     'SELECT id,file_name AS name,mime,byte_size AS size,sha256 FROM ai_uploads WHERE job_id=? ORDER BY created_at ASC'
+    ).bind(job.id).all()).results||[]:[];
     return json({
       job: {
         jobId: job.id,
         prompt: job.prompt,
+        attachments,
         leaseGeneration: gen,
         cancelRequested: Boolean(job.cancel_requested_at),
         resumeRequested: Boolean(job.resume_requested),

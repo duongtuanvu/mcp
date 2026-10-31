@@ -6,6 +6,7 @@ import {readonlyRegistry} from './readonly-registry.mjs';
 import {routeSetupRequest} from './setup-api.mjs';
 import {routeScreenRequest} from './screen-api.mjs';
 import {routeAiJobsRequest} from './ai-jobs-api.mjs';
+import {routeUploads,pruneUploads} from './ai-upload-api.mjs';
 import {routeChatHistoryRequest} from './chat-history-api.mjs';
 import {routeTwoFactorRequest,startTwoFactorLogin} from './two-factor-api.mjs';
 import {routeAiWebsocketRequest} from './ai-websocket-api.mjs';
@@ -60,10 +61,10 @@ export default {async fetch(request,env){
     if(path==='/api/health'&&request.method==='GET')return json({service:'linsumi-monitor',ready:Boolean(env.DB)});
     if(!env.DB)return json({error:'database_unconfigured'},503);
     const adminReleasePost=request.method==='POST'&&path.startsWith('/api/admin/releases')&&authorizeReleaseAdmin(env,request);
-    if(request.method==='POST'&&!sameOrigin(request)&&!adminReleasePost)return json({error:'invalid_origin'},403);
+    if(['POST','DELETE'].includes(request.method)&&!sameOrigin(request)&&!adminReleasePost)return json({error:'invalid_origin'},403);
     // Signed device clients have no browser cookie. Authenticated browser writes require an
     // exact Origin even when the caller comes from another subdomain of the same site.
-    if(request.method==='POST'&&parseCookie(request)&&request.headers.get('origin')!==corsOrigin(request))
+    if(['POST','DELETE'].includes(request.method)&&parseCookie(request)&&request.headers.get('origin')!==corsOrigin(request))
       return json({error:'invalid_origin'},403);
     if(parseCookie(request)){const current=await session(env,request);if(current?.must_change_username&&!['/api/me','/api/setup/credentials','/api/setup/session','/api/connections','/api/logout'].includes(path))return json({error:'credentials_change_required'},403);}
     const setupResponse=await routeSetupRequest({request,env,path,readBody:body,getSession:session,hashPassword:passwordHash,json,now,cookie});
@@ -120,6 +121,8 @@ export default {async fetch(request,env){
     if(websocketResponse)return websocketResponse;
     const historyResponse = await routeChatHistoryRequest({request,env,path,readBody:body,getSession:session,json,now});
     if(historyResponse)return historyResponse;
+    const uploadResponse=await routeUploads({request,env,path,getSession:session,now});
+    if(uploadResponse)return uploadResponse;
     const aiResponse = await routeAiJobsRequest({request,env,path,readBody:body,getSession:session,json,now});
     if (aiResponse) return aiResponse;
     const releaseResponse = await routeReleaseRequest({request,env,path,readBody:body,getSession:session,json,now});
@@ -127,6 +130,6 @@ export default {async fetch(request,env){
     return json({error:'not_found'},404);
   } catch(e){ if(e instanceof SyntaxError)return json({error:'invalid_json'},400);if(e.message==='too_large')return json({error:'too_large'},413);console.error('Cloud Monitor request failed',e?.name||'error');return json({error:'internal_error'},500); }
 },
-async scheduled(_event,env){try{await pruneExpiredActivity(env,now());}catch(e){console.error('Monitor retention cleanup failed',e?.name||'error');}}
+async scheduled(_event,env){try{await pruneExpiredActivity(env,now());await pruneUploads(env,now());}catch(e){console.error('Monitor retention cleanup failed',e?.name||'error');}}
 };
 export {passwordHash};
