@@ -3,6 +3,8 @@ import {setupSpeechInput} from '../../public/ui-v4-speech.mjs';
 import {jobFailureText,adminJobStatus} from '../../public/job-errors.mjs';
 
 export const terminal=new Set(['completed','failed','cancelled','needs_review']);
+let sessionExpiredHandler=null;
+export function installSessionExpiryHandler(handler){sessionExpiredHandler=handler;return ()=>{if(sessionExpiredHandler===handler)sessionExpiredHandler=null}};
 export const timeLabel=seconds=>new Date(Number(seconds||Date.now()/1000)*1000)
  .toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
 const errorLabels={
@@ -21,7 +23,11 @@ export async function api(route,{method='GET',data,timeout=12000}={}){
   headers:data===undefined?{}:{'content-type':'application/json'},
   body:data===undefined?undefined:JSON.stringify(data),signal:AbortSignal.timeout(timeout)});
  let result={};try{result=await response.json();}catch{}
- if(!response.ok){const err=new Error(result.error||'HTTP_'+response.status);err.status=response.status;throw err}
+ if(!response.ok){
+  // The server, never local React state, is the authority for an active session.
+  if(response.status===401&&result.error==='unauthorized')sessionExpiredHandler?.();
+  const err=new Error(result.error||'HTTP_'+response.status);err.status=response.status;throw err;
+ }
  return result;
 }
 const readSession=(key,fallback=null)=>{try{return sessionStorage.getItem(key)||fallback}catch{return fallback}};
@@ -63,8 +69,20 @@ export function useMonitorApp(){
  const persistTabs=items=>{setTabs(items);writeSession('linsumi-ui-open-tabs',JSON.stringify(items))};
  const logoutLocal=useCallback(()=>{
   speech.current?.cancel();closeScreenRef.current();wsGen.current++;ws.current?.close();ws.current=null;
-  clearTimeout(connectRetry.current);setLogged(false);setAccount(null);setProfile(null);setChallenge(null);
-  setConversations([]);setTabs([]);setActiveId(null);setJob(null);
+  clearTimeout(connectRetry.current);
+  // Reset all account-bound React state before a different user logs in.
+  state.current={...state.current,logged:false,activeId:null,activeDevice:'',
+   conversations:[],tabs:[],job:null,turns:[],devices:[],presence:{}};
+  setLogged(false);setAccount(null);setProfile(null);setChallenge(null);setAuthResult(null);
+  setConversations([]);setTabs([]);setActiveId(null);setTurns([]);setJob(null);
+  setJobEvents([]);setApproval(null);jobEventsRef.current.clear();jobIdRef.current=null;
+  eventsAfter.current=0;setDevices([]);setActiveDevice('');setPresence({});setPcOptions(false);
+  setLogData({logs:[],page:1,total:0,totalPages:1});setActivity([]);
+  setTwoFactor({enabled:false,pending:false,backupRemaining:0});setTwoFactorSetup(null);setBackups(null);
+  writeSession('linsumi-ai-active-conversation',null);
+  writeSession('linsumi-ai-active-job',null);
+  writeSession('linsumi-ui-open-tabs',null);
+  writeSession('linsumi-pending-chat-submission',null);
  },[]);
  const loadTwoFactor=useCallback(async()=>{
   const data=await api('/api/2fa/status');setTwoFactor(data);
@@ -443,6 +461,9 @@ export function useMonitorApp(){
   }
  };
  useEffect(()=>{
+  const removeExpiryGuard=installSessionExpiryHandler(()=>{
+   if(state.current.logged){logoutLocal();updateToast('Phiên đăng nhập đã hết hạn. Vui lòng đăng nhập lại.',true)}
+  });
   const start=async()=>{
    const match=/^#setup=([a-f0-9]{64})$/.exec(location.hash);
    if(location.hash.startsWith('#setup='))history.replaceState(null,'',location.pathname+location.search);
@@ -455,7 +476,7 @@ export function useMonitorApp(){
   const fit=()=>{el.style.height='auto';el.style.height=Math.min(104,el.scrollHeight)+'px';el.style.overflowY=el.scrollHeight>104?'auto':'hidden'};
   el.addEventListener('input',fit);
   window.addEventListener('pagehide',onPageHide);
-  return ()=>{speech.current?.cancel();el.removeEventListener('input',fit);
+  return ()=>{removeExpiryGuard();speech.current?.cancel();el.removeEventListener('input',fit);
    window.removeEventListener('pagehide',onPageHide);clearTimeout(toastTimer.current);closeSocket();closeScreenRef.current()};
  },[]);
  useEffect(()=>{
