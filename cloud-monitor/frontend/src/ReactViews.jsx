@@ -1,4 +1,5 @@
-import React, {useMemo} from 'react';
+import React from 'react';
+import {createPortal} from 'react-dom';
 import shell from '../shell.html?raw';
 import {useMonitorApp,timeLabel,terminal} from './useMonitorApp.jsx';
 import {jobFailureText} from '../../public/job-errors.mjs';
@@ -228,7 +229,9 @@ function renderStatic(node,key,m){
 }
 function MobileMenu({m}){
  const [open,setOpen]=React.useState(false),[typing,setTyping]=React.useState(false);
+ const [host,setHost]=React.useState(null);
  React.useEffect(()=>{
+  setHost(document.getElementById('linsumi-app'));
   const el=document.getElementById('chat-text');
   const focus=()=>{setTyping(true);setOpen(false)},blur=()=>setTyping(false);
   const outside=ev=>{if(!ev.target?.closest?.('#mobile-quick-nav'))setOpen(false)};
@@ -240,7 +243,8 @@ function MobileMenu({m}){
  },[]);
  const items=[['desktop','Live Desktop','monitor',true],['chat','Chat','message-circle',false],
   ['logs','Log','file',false],['settings','Settings','settings',false]];
- return <div className={'mobile-quick-nav'+(open?' is-open':'')+(typing?' is-typing':'')} id="mobile-quick-nav">
+ if(!host)return null;
+ return createPortal(<div className={'mobile-quick-nav'+(open?' is-open':'')+(typing?' is-typing':'')} id="mobile-quick-nav">
   <div id="mobile-quick-panel" className="mobile-quick-panel" role="menu" aria-label="Điều hướng LinSumi" hidden={!open}>
    {items.map(([tab,label,icon,disabled])=><button type="button" role="menuitem" key={tab}
     data-mobile-target={tab} className={'mobile-quick-item'+(m.page===tab?' is-selected':'')}
@@ -255,7 +259,7 @@ function MobileMenu({m}){
    <svg className="icon mobile-quick-launch" aria-hidden="true"><use href="#i-message-circle"/></svg>
    <svg className="icon mobile-quick-close" aria-hidden="true"><use href="#i-x"/></svg>
   </button>
- </div>;
+ </div>,host);
 }
 export default function MonitorView(){
  const m=useMonitorApp();
