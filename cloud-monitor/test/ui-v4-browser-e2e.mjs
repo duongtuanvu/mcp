@@ -204,10 +204,23 @@ try{
  await page.locator('#page-settings .setting-card').nth(3).locator(':scope > summary').click();
  await page.locator('#two-factor-start-password').fill('preview-password');
  await page.locator('#two-factor-start-form button[type="submit"]').click();
+ const qr=page.locator('#two-factor-qr svg');
+ await qr.waitFor({state:'visible',timeout:10000});
+ assert.equal(await qr.getAttribute('data-testid'),'two-factor-qr-svg');
+ assert.ok(await qr.locator('path').count()>0,'QR SVG must contain encoded modules');
+ assert.equal(await page.locator('#two-factor-secret').isVisible(),false,
+   'secret should be hidden in the manual fallback by default');
+ assert.equal(await page.locator('.two-factor-manual').evaluate(el=>el.open),false);
+ assert.equal(await page.locator('#two-factor-uri').getAttribute('href'),
+   'otpauth://totp/LinSuMi%20Preview?secret=TESTONLY',
+   'the same-device iPhone link must be preserved');
+ await page.locator('.two-factor-manual summary').click();
  await page.locator('#two-factor-secret').filter({hasText:'PREVIEW-ONLY-TEST-SECRET'}).waitFor({timeout:10000});
  await page.locator('#two-factor-confirm-code').fill('123456');
  await page.locator('#two-factor-confirm-form button[type="submit"]').click();
  await page.locator('#two-factor-backup-codes').filter({hasText:/TEST-RECOVERY-1/}).waitFor({timeout:10000});
+ assert.equal(await qr.isVisible(),false,'QR must disappear on successful enrollment');
+ assert.equal(await page.locator('#two-factor-secret').isVisible(),false,'secret must be hidden on confirmation');
  assert.match(await page.locator('#two-factor-status').innerText(),/Đã bật/);
  await page.locator('#two-factor-backups-done').click();
  await page.locator('#two-factor-disable-password').fill('preview-password');
