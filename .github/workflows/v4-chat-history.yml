@@ -55,6 +55,8 @@ jobs:
           node --check extensions/ai-runner-v4/lib/job-runner.mjs
       - name: Liquid Glass live integration regression
         run: node --test cloud-monitor/test/ui-v4-integration.test.mjs
+      - name: Verify passwordless 2FA enrollment still requires one-time TOTP
+        run: node --test cloud-monitor/test/authenticator-2fa.test.mjs
       - name: Chat history and signed-agent end-to-end regression
         run: node --test cloud-monitor/test/ai-jobs-flow.test.mjs cloud-monitor/test/ai-logs.test.mjs cloud-monitor/test/ai-full-e2e.test.mjs cloud-monitor/test/ai-websocket.test.mjs
       - name: Complete Cloud Monitor regression
