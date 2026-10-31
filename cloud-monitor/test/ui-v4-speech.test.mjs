@@ -12,6 +12,7 @@ class FakeElement extends EventTarget {
     this.title = '';
     this.textContent = '';
     this.attributes = {};
+    this.dataset = {};
     const classes = new Set();
     this.classList = {
       add: name => classes.add(name),
@@ -35,7 +36,7 @@ class FakeRecognition {
   end() { this.onend?.(); }
   error(error) { this.onerror?.({error}); }
 }
-function fixture({supported = true} = {}) {
+function fixture({supported = true, isAppleMobile = false} = {}) {
   const button = new FakeElement(), input = new FakeElement();
   const status = new FakeElement(), composer = new FakeElement();
   const notices = [];
@@ -46,6 +47,7 @@ function fixture({supported = true} = {}) {
   const voice = setupSpeechInput({
     button, input, status, composer,
     RecognitionClass: supported ? FakeRecognition : null,
+    isAppleMobile,
     notify: (...args) => notices.push(args)
   });
   const restore = () => { globalThis.document = oldDocument; globalThis.window = oldWindow; };
@@ -128,4 +130,67 @@ test('unsupported browsers retain ordinary text composer', () => {
     assert.match(f.button.title, /chưa hỗ trợ/);
     assert.equal(f.voice.isListening(), false);
   } finally { f.restore(); }
+});
+
+test('iOS permission transition must not cancel recognition', () => {
+  const f = fixture({isAppleMobile:true});
+  try {
+    f.button.click();
+    const rec=FakeRecognition.latest;
+    assert.equal(rec.continuous,false,'Safari uses short utterances');
+    globalThis.document.hidden=true;
+    globalThis.document.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(f.voice.isListening(),true,'permission prompt must not abort');
+    assert.equal(rec.aborted,undefined);
+    rec.onstart?.();
+    rec.result('Hôm nay là thứ mấy');
+    rec.end();
+    assert.equal(f.input.value,'Hôm nay là thứ mấy');
+    assert.equal(f.button.attributes['aria-pressed'],'false');
+    assert.equal(f.status.hidden,false,'final recognition status remains visible');
+    assert.match(f.status.textContent,/Kiểm tra/);
+  } finally {f.restore();}
+});
+
+test('Safari silent end must show a persistent explanation, not disappear', () => {
+  const f=fixture({isAppleMobile:true});
+  try {
+    f.button.click();
+    FakeRecognition.latest.end();
+    assert.equal(f.voice.isListening(),false);
+    assert.equal(f.status.dataset.state,'error');
+    assert.match(f.status.textContent,/chưa nhận được chữ/);
+    f.button.click();
+    assert.equal(f.status.dataset.state,'starting');
+    FakeRecognition.latest.result('Nội dung sau khi thử lại');
+    FakeRecognition.latest.end();
+    assert.equal(f.input.value,'Nội dung sau khi thử lại');
+    assert.equal(f.status.dataset.state,'complete');
+  } finally {f.restore();}
+});
+
+test('desktop still cancels active speech when document becomes hidden', () => {
+  const f=fixture();
+  try {
+    f.button.click();
+    const rec=FakeRecognition.latest;
+    rec.onstart?.();
+    globalThis.document.hidden=true;
+    globalThis.document.dispatchEvent(new Event('visibilitychange'));
+    assert.equal(rec.aborted,true);
+    assert.equal(f.voice.isListening(),false);
+  } finally {f.restore();}
+});
+
+test('service errors retain the draft and expose an actionable status', () => {
+  const f=fixture({isAppleMobile:true});
+  try {
+    f.input.value='Đoạn cần giữ';
+    f.button.click();
+    FakeRecognition.latest.error('network');
+    assert.equal(f.input.value,'Đoạn cần giữ');
+    assert.equal(f.status.hidden,false);
+    assert.equal(f.status.dataset.state,'error');
+    assert.match(f.status.textContent,/mạng/);
+  } finally {f.restore();}
 });

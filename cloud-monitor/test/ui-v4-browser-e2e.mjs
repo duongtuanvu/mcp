@@ -76,6 +76,13 @@ try{
  await page.locator('#new-chat').click();
  await page.locator('#chat-mic').click();
  assert.equal(await page.locator('#chat-mic').getAttribute('aria-pressed'),'true','mic is recording');
+ assert.equal(await page.locator('#chat-mic-status').isVisible(),true,'visible feedback while microphone starts');
+ // A silent onend must explain the issue instead of pretending recognition worked.
+ await page.evaluate(() => window.__speechTestInstance.onend());
+ assert.match(await page.locator('#chat-mic-status').textContent(),/chưa nhận được chữ/);
+ await page.locator('#chat-mic').click();
+ assert.equal(await page.locator('#chat-mic').getAttribute('aria-pressed'),'true');
+
  await page.evaluate(() => window.__speechTestInstance.onresult({results:[[{transcript:'Kiểm tra file Excel'}]]}));
  assert.equal(await page.locator('#chat-text').inputValue(),'Kiểm tra file Excel','speech fills draft only');
  await page.locator('#chat-send-stop').click();

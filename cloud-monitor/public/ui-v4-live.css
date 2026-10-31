@@ -136,3 +136,10 @@ body[data-theme="dark"] .auth-extra-form input,body[data-theme="dark"] .live-for
 }
 @media(prefers-reduced-motion:reduce){#page-chat .chat-mic-button.is-listening{animation:none}}
 @keyframes linsumi-mic-pulse{50%{box-shadow:0 0 0 6px #e53d5b21}}
+
+/* Safari speech status stays visible after silent recognition failures. */
+#page-chat .chat-mic-status[data-state="error"]{border-color:#eeb1b9;color:var(--ink);max-width:min(340px,calc(100vw - 40px));white-space:normal;line-height:1.45}
+#page-chat .chat-mic-status[data-state="starting"]{border-style:dashed}
+#page-chat .chat-mic-status[data-state="complete"]{border-color:#64bb9a}
+body[data-theme="neon"] #page-chat .chat-mic-status{background:#101f40;color:#dceaff;border-color:#526ce9}
+body[data-theme="neon"] #page-chat .chat-mic-status[data-state="error"]{border-color:#e7749c;color:#ffdce5}
