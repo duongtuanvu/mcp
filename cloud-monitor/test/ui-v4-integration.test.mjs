@@ -8,13 +8,15 @@ const files=Object.fromEntries(await Promise.all(
  ['index.html','ui-v4-live.mjs','ui-v4-live.css','ui-v4-styles.css','ui-v4-ios26.css','ui-v4-responsive.css','legacy-monitor.html','app.js','job-errors.mjs']
  .map(async name=>[name,await fs.readFile(path.join(dir,name),'utf8')])
 ));
-const html=files['index.html'],js=files['ui-v4-live.mjs'];
+const html=await fs.readFile(path.resolve(dir,'../frontend/shell.html'),'utf8'),js=files['ui-v4-live.mjs'];
+const reactSource=await fs.readFile(path.resolve(dir,'../frontend/src/main.tsx'),'utf8'),entry=files['index.html'];
 test('new Liquid Glass UI is the default entry, existing fallback remains separate',()=>{
  assert.match(html,/<main class="app" id="linsumi-app" hidden>/);
  assert.match(html,/<section id="auth-screen"/);
- assert.match(html,/<script type="module" src="\/ui-v4-live.mjs"><\/script>/);
+ assert.match(reactSource,/ui-v4-live\.mjs/);
+ assert.match(entry,/react-assets\/|\/src\/main\.tsx/);
  for(const f of ['ui-v4-styles.css','ui-v4-ios26.css','ui-v4-responsive.css','ui-v4-live.css'])
-  assert.ok(html.includes('href="/'+f+'"'),'missing live stylesheet '+f);
+  assert.ok(entry.includes('href="/'+f+'"'),'missing live stylesheet '+f);
  assert.ok(files['legacy-monitor.html'].includes('/app.js'),'preserved previous functional UI fallback');
  assert.doesNotMatch(html,/<div class="(?:environment|device)"/);
  assert.doesNotMatch(html,/Bản duyệt giao diện|Giao diện mẫu|Dữ liệu mẫu|Báo cáo Q3|Nhấn thử/);

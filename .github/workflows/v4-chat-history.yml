@@ -9,6 +9,9 @@ on:
       - "cloud-monitor/test/**"
       - "cloud-monitor/migration-chat-history.sql"
       - "cloud-monitor/public/**"
+      - "cloud-monitor/frontend/**"
+      - "cloud-monitor/package.json"
+      - "cloud-monitor/vite.config.js"
       - "extensions/ai-runner-v4/client/**"
       - "extensions/ai-runner-v4/lib/**"
   workflow_dispatch:
@@ -28,6 +31,10 @@ jobs:
           cache-dependency-path: extensions/ai-runner-v4/package-lock.json
       - name: Install pinned runner dependencies
         run: npm ci --prefix extensions/ai-runner-v4 --ignore-scripts --no-audit --no-fund
+      - name: Install and verify React frontend
+        run: |
+          npm install --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
+          npm run test:frontend --prefix cloud-monitor
       - name: Syntax checks
         run: |
           node --check cloud-monitor/src/ai-jobs-api.mjs
