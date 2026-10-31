@@ -72,15 +72,15 @@ try{
  assert.equal(await page.locator('#pc-name').textContent(),'My Work PC');
  await check(page,'Desktop iPhone SE');
  await page.locator('#page-chat').waitFor({state:'visible'});
- // Attach is an honest UI entry point until upload+PC transfer is implemented.
+ // Attachment button is first in the composer and opens the native picker.
  const attach=page.locator('#chat-attach');
  await attach.waitFor({state:'visible'});
  const composerOrder=await page.locator('#composer').evaluate(el=>[...el.children].filter(x=>x.tagName==='BUTTON').map(x=>x.id));
  assert.deepEqual(composerOrder,['chat-attach','chat-mic','chat-send-stop'],
    'attach icon leads the composer, before mic and Send');
  await attach.click();
- await page.locator('#toast').filter({hasText:'chưa khả dụng'}).waitFor({timeout:5000});
- assert.equal(await page.locator('#chat-text').inputValue(),'','attachment click does not manufacture a prompt');
+ assert.equal(await page.locator('#chat-text').inputValue(),'','attachment click must not send');
+ assert.equal(await page.locator('#chat-files').count(),1,'native multiple-file chooser exists');
  const micBorder=await page.locator('#chat-mic').evaluate(el=>getComputedStyle(el).borderLeftWidth);
  assert.equal(micBorder,'0px','voice icon has no border on mobile');
  // Regression: each conversation owns its own unsent composer draft.
@@ -167,12 +167,30 @@ try{
    'success tooltip should auto-hide after recognition finishes');
  assert.equal(await page.locator('#chat-text').inputValue(),'Kiểm tra file Excel',
    'auto-hide must not clear user draft');
+ // Real multi-file preview: short filename + X; image thumbnail + X.
+ const fileInput=page.locator('#chat-files');
+ const csv={name:'BANG_DOANH_THU_RAT_DAI_2026.csv',mimeType:'text/csv',
+  buffer:Buffer.from('code,total\nA,12\n')};
+ const image={name:'ANH_THUMBNAIL_LINSUMI_2026.png',mimeType:'image/png',
+  buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==','base64')};
+ await fileInput.setInputFiles([csv,image]);
+ assert.equal(await page.locator('#chat-attachments .chat-attachment-item').count(),2,'multiple file chips appear');
+ assert.equal(await page.locator('#chat-attachments .chat-attachment-thumb').count(),1,'image thumbnail is shown');
+ assert.match(await page.locator('#chat-attachments .chat-attachment-label').first().textContent(),/BANG_DOANH_THU/);
+ const clipped=await page.locator('#chat-attachments .chat-attachment-label').first().evaluate(el=>
+  getComputedStyle(el).textOverflow);
+ assert.equal(clipped,'ellipsis','long filename must truncate');
+ await page.locator('#chat-attachments .chat-attachment-remove').last().click();
+ assert.equal(await page.locator('#chat-attachments .chat-attachment-item').count(),1,'X removes selected image');
+ await fileInput.setInputFiles(image);
+ assert.equal(await page.locator('#chat-attachments .chat-attachment-thumb').count(),1,'thumbnail can be added again');
  await page.locator('#chat-text').fill('E2E_APPROVED_LIQUID_GLASS');
  assert.equal(await page.locator('#chat-text').evaluate(el=>getComputedStyle(el).fontSize),'16px','mobile chat input must not trigger iOS auto-zoom');
  await page.locator('#composer button[type=submit]').click();
  assert.equal(await page.locator('#chat-text').evaluate(el=>document.activeElement===el),false,'Send must release textarea focus');
  try {
-  await page.getByText('Đã nhận yêu cầu: E2E_APPROVED_LIQUID_GLASS').waitFor({timeout:15000});
+  await page.getByText(/Đã nhận yêu cầu: E2E_APPROVED_LIQUID_GLASS/).waitFor({timeout:15000});
+  await page.getByText(/File đã nhận: BANG_DOANH_THU_RAT_DAI_2026.csv/).waitFor({timeout:15000});
  } catch (error) {
   console.error('Chat React smoke diagnostics:',JSON.stringify({
     errors,

@@ -10,6 +10,7 @@ const port=Number(process.env.LINSUMI_UI_PREVIEW_PORT||18889);
 const deviceId='a3456789-1234-4234-8234-123456789abc';
 const now=()=>Math.floor(Date.now()/1000);
 let sessions=new Set();
+const uploadedFiles=new Map();
 let twoFactorEnabled=false;
 let wsClients=new Set();
 let conversations=[{id:'b3456789-1234-4234-8234-123456789abc',title:'Báo cáo tuần',device_id:deviceId,updated_at:now(),turn_count:1},
@@ -44,6 +45,18 @@ const server=http.createServer(async(req,res)=>{
   if(p==='/api/me')return auth(req)?reply(res,200,{id:'demo-user',username:'demo-user',mustChangeUsername:false,mustChangePassword:false,isAdmin:false}):reply(res,401,{error:'unauthorized'});
   if(!auth(req))return reply(res,401,{error:'unauthorized'});
   if(p==='/api/logout'){sessions.delete(session(req));return reply(res,200,{ok:true},{'set-cookie':'ls_preview=; Max-Age=0; Path=/'});}
+  if(p==='/api/ai/uploads'&&req.method==='POST'){
+   const name=decodeURIComponent(req.headers['x-file-name']||'');
+   let data=Buffer.alloc(0);
+   for await(const chunk of req){data=Buffer.concat([data,chunk]);if(data.length>8388608)return reply(res,413,{error:'file_too_large'});}
+   if(!data.length||!name)return reply(res,415,{error:'invalid_upload'});
+   const id=randomUUID();uploadedFiles.set(id,{name,size:data.length,data});
+   return reply(res,201,{id,name,size:data.length,mime:req.headers['content-type']||'application/octet-stream'});
+  }
+  const uploadDelete=p.match(/^\/api\/ai\/uploads\/([a-z0-9-]{36})$/);
+  if(uploadDelete&&req.method==='DELETE'){
+   uploadedFiles.delete(uploadDelete[1]);return reply(res,200,{ok:true});
+  }
   if(p==='/api/2fa/status')return reply(res,200,{enabled:twoFactorEnabled,pending:false,backupRemaining:twoFactorEnabled?8:0});
   if(p==='/api/2fa/start')return reply(res,200,{secret:'PREVIEW-ONLY-TEST-SECRET',uri:'otpauth://totp/LinSuMi%20Preview?secret=TESTONLY'});
   if(p==='/api/2fa/confirm'){twoFactorEnabled=true;return reply(res,200,{backupCodes:['TEST-RECOVERY-1','TEST-RECOVERY-2']});}
@@ -74,13 +87,17 @@ const server=http.createServer(async(req,res)=>{
   }
   if(p==='/api/ai/jobs'&&req.method==='POST'){
    const data=await body(req),id=randomUUID(),cid=data.conversationId||randomUUID();
+   const selected=(data.attachmentIds||[]).map(id=>uploadedFiles.get(id));
+   if(selected.some(x=>!x))return reply(res,409,{error:'attachment_unavailable'});
    let c=conversations.find(x=>x.id===cid);
    if(!c){c={id:cid,title:String(data.prompt||'Chat mới').slice(0,35),device_id:deviceId,updated_at:now(),turn_count:0};conversations.unshift(c);turns.set(cid,[]);}
    const turn={job_id:id,prompt:String(data.prompt||''),response:null,status:'running'};
    turns.get(cid).push(turn);c.turn_count++;c.updated_at=now();
    jobs.set(id,{id,status:'running',conversation_id:cid,result_preview:'',thread_id:'local-preview'});
    setTimeout(()=>{
-     turn.response='Đã nhận yêu cầu: '+turn.prompt+'\nĐây là kết quả giả lập để kiểm tra giao diện, không gọi Codex.';
+     turn.response='Đã nhận yêu cầu: '+turn.prompt+
+       (selected.length?'\nFile đã nhận: '+selected.map(f=>f.name).join(', '):'')+
+       '\nĐây là kết quả giả lập để kiểm tra giao diện, không gọi Codex.';
      turn.status='completed';jobs.get(id).status='completed';jobs.get(id).result_preview=turn.response;
      broadcast({type:'job.completed',jobId:id});
    },900).unref();
