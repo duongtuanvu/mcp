@@ -379,7 +379,7 @@ export function useMonitorApp(){
     }
    }
    await acceptReceipt(receipt,submission);
-   updateToast(files.length?'Đã gửi '+files.length+' file vào workspace của PC.':'Đã gửi yêu cầu.');
+   updateToast(files.length?'Đã gửi '+files.length+' file; PC đang nhận để xử lý.':'Đã gửi yêu cầu.');
   }catch(error){
    if(!pendingSaved&&attachmentIds.length)await releasePendingUploads(attachmentIds);
    throw error;
