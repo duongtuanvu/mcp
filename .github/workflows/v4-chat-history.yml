@@ -11,6 +11,7 @@ on:
       - "cloud-monitor/public/**"
       - "cloud-monitor/frontend/**"
       - "cloud-monitor/package.json"
+      - "cloud-monitor/package-lock.json"
       - "cloud-monitor/vite.config.js"
       - "extensions/ai-runner-v4/client/**"
       - "extensions/ai-runner-v4/lib/**"
@@ -33,7 +34,7 @@ jobs:
         run: npm ci --prefix extensions/ai-runner-v4 --ignore-scripts --no-audit --no-fund
       - name: Install and verify React frontend
         run: |
-          npm install --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
+          npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
           npm run test:frontend --prefix cloud-monitor
       - name: Syntax checks
         run: |

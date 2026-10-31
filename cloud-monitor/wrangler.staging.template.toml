@@ -18,7 +18,7 @@ database_id = "REPLACE_WITH_NEW_REGISTRY_STAGING_D1_ID"
 # Build the React UI before Wrangler uploads static assets.
 # Run Wrangler from the cloud-monitor project directory.
 [build]
-command = "npm install --ignore-scripts --no-audit --no-fund && npm run build:frontend"
+command = "npm ci --ignore-scripts --no-audit --no-fund && npm run build:frontend"
 watch_dir = "./frontend"
 
 [assets]
