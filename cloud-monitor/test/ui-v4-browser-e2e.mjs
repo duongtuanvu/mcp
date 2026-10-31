@@ -72,6 +72,17 @@ try{
  assert.equal(await page.locator('#pc-name').textContent(),'My Work PC');
  await check(page,'Desktop iPhone SE');
  await page.locator('#page-chat').waitFor({state:'visible'});
+ // Attach is an honest UI entry point until upload+PC transfer is implemented.
+ const attach=page.locator('#chat-attach');
+ await attach.waitFor({state:'visible'});
+ const composerOrder=await page.locator('#composer').evaluate(el=>[...el.children].filter(x=>x.tagName==='BUTTON').map(x=>x.id));
+ assert.deepEqual(composerOrder,['chat-attach','chat-mic','chat-send-stop'],
+   'attach icon leads the composer, before mic and Send');
+ await attach.click();
+ await page.locator('#toast').filter({hasText:'chưa khả dụng'}).waitFor({timeout:5000});
+ assert.equal(await page.locator('#chat-text').inputValue(),'','attachment click does not manufacture a prompt');
+ const micBorder=await page.locator('#chat-mic').evaluate(el=>getComputedStyle(el).borderLeftWidth);
+ assert.equal(micBorder,'0px','voice icon has no border on mobile');
  // Regression: each conversation owns its own unsent composer draft.
  // The old React controller cleared #chat-text on every tab switch.
  const switchTabs=page.locator('#conversation-list .conversation-tab-select');

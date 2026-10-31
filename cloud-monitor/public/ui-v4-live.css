@@ -194,3 +194,25 @@ body[data-theme="neon"] .two-factor-modal .two-factor-manual{background:#142242}
 @media(max-width:559px){.two-factor-modal-content{padding:16px;gap:10px}
  .two-factor-modal .two-factor-qr{padding:10px;width:min(234px,100%)}
  .two-factor-modal .two-factor-qr svg{max-width:214px}}
+
+/* Chat attachment entry point. Until authenticated upload/PC materialization exists,
+   opening it explains the limitation rather than silently dropping selected files. */
+#page-chat .chat-attach-button{flex:0 0 36px;width:36px;height:41px;padding:0;
+ display:grid;place-items:center;background:transparent;border:0;border-radius:9999px;
+ color:var(--muted);box-shadow:none;touch-action:manipulation;cursor:pointer}
+#page-chat .chat-attach-button .icon{width:20px;height:20px;fill:none;stroke:currentColor;
+ stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#page-chat .chat-attach-button:active{color:var(--blue);background:var(--blue-soft)}
+#page-chat .chat-attach-button:focus-visible,#page-chat .chat-mic-button:focus-visible{
+ outline:2px solid var(--blue);outline-offset:2px}
+/* Borderless voice icon in all themes, including while actively listening. */
+#page-chat .chat-mic-button,#page-chat .chat-mic-button.is-listening{
+ border:0!important;border-color:transparent!important;box-shadow:none;
+ border-radius:9999px}
+#page-chat .chat-mic-button:not(.is-listening){background:transparent}
+#page-chat .chat-mic-button{flex:0 0 36px;width:36px}
+body[data-theme="neon"] #page-chat .chat-attach-button{color:#8bcdf4}
+body[data-theme="neon"] #page-chat .chat-mic-button:not(.is-listening){color:#59dcf3;background:transparent}
+@media(max-width:559px){
+ #page-chat .chat-attach-button,#page-chat .chat-mic-button{flex-basis:34px;width:34px;height:40px}
+}

@@ -32,3 +32,16 @@ test('Vite preserves existing Cloudflare Worker assets and builds React',async()
  assert.equal(pkg.dependencies.react,'19.2.0');
  assert.ok(pkg.scripts['build:frontend']);
 });
+
+test('Composer attach icon is before text and microphone, with no silent fake upload',async()=>{
+ const shell=await read('frontend/shell.html');
+ const logic=await read('frontend/src/useMonitorApp.jsx');
+ const style=await read('public/ui-v4-live.css');
+ const composer=shell.slice(shell.indexOf('<form class="composer"'),shell.indexOf('</form>',shell.indexOf('<form class="composer"')));
+ assert.ok(composer.indexOf('id="chat-attach"')<composer.indexOf('id="chat-text"'));
+ assert.ok(composer.indexOf('id="chat-text"')<composer.indexOf('id="chat-mic"'));
+ assert.match(composer,/href="#i-paperclip"/);
+ assert.match(logic,/id==='chat-attach'/);
+ assert.match(logic,/chưa khả dụng/);
+ assert.match(style,/#page-chat \.chat-mic-button,#page-chat \.chat-mic-button\.is-listening/);
+});

@@ -350,6 +350,10 @@ export function useMonitorApp(){
   if(tab){setPage(tab==='desktop'?'chat':tab);if(tab==='logs')void safe(loadLogs(1));return}
   if(themeName){setTheme(themeName);try{localStorage.setItem('linsumi-ui-theme',themeName)}catch{};return}
   if(id==='new-chat')return newConversation();
+  if(id==='chat-attach')return updateToast(
+   'Đính kèm file từ Chat chưa khả dụng. Codex trên PC đã có thể đọc file local; cần triển khai tải file bảo mật trước khi gửi được.',
+   true
+  );
   if(id==='chat-send-stop'&&jobIdRef.current)return void safe(cancelJob());
   if(id==='reveal'){const p=document.getElementById('password');p.type=p.type==='password'?'text':'password';return}
   if(id==='open-recovery'){document.getElementById('recover-panel').open=true;return}
