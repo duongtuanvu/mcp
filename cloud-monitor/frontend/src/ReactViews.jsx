@@ -26,6 +26,22 @@ const knownStages=[
 ];
 const token=(usage,key,status)=>typeof usage?.[key]==='number'?(status==='cancelled'?'≥':'')+usage[key]:'—';
 function SymbolIcon({name}){return <svg className="icon" aria-hidden="true"><use href={'#i-'+name}/></svg>}
+function AttachmentTray({m}){
+ const files=m.attachments||[];
+ if(!files.length)return null;
+ return <div className="chat-attachment-items">
+  {files.map(item=><div className={'chat-attachment-item'+(item.preview?' is-image':'')} key={item.id}
+   title={item.name}>
+   {item.preview
+     ?<img src={item.preview} alt={item.name} className="chat-attachment-thumb"/>
+     :<SymbolIcon name="paperclip"/>}
+   <span className="chat-attachment-label">{item.name}</span>
+   <button type="button" className="chat-attachment-remove" title={'Bỏ đính kèm '+item.name}
+    aria-label={'Xóa file '+item.name} disabled={m.busy}
+    onClick={()=>m.removeAttachment(item.id)}><SymbolIcon name="x"/></button>
+  </div>)}
+ </div>;
+}
 function Tabs({m}){
  const conversations=m.conversations||[];
  return <>
@@ -181,6 +197,7 @@ function renderStatic(node,key,m){
  }
  if(tag==='select')props.onChange=ev=>m.onChange(ev.currentTarget);
  if(id==='chat-text')props.onKeyDown=ev=>m.onKeyDown(ev.currentTarget,ev);
+ if(id==='chat-files')props.onChange=ev=>m.onFilesSelected(ev.currentTarget);
  if(id==='open-recovery')props.onClick=ev=>{ev.preventDefault();m.onAction(ev)};
 
  // React-controlled presentation slots; text is escaped by React by default.
@@ -204,6 +221,7 @@ function renderStatic(node,key,m){
    {m.devices.map(d=><option key={d.id} value={d.id}>{d.display_name||'PC'}</option>)}
   </>,
   'conversation-list':()=> <Tabs m={m}/>,
+  'chat-attachments':()=> <AttachmentTray m={m}/>,
   'messages':()=> <ChatMessages m={m}/>,
   'conversation-library':()=> <SavedHistory m={m}/>,
   'log-list':()=> <LogRows m={m}/>,

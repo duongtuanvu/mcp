@@ -56,6 +56,10 @@ export function useMonitorApp(){
  // Composer drafts belong to conversation IDs, not to the shared textarea DOM.
  // Keep them only in memory: no cross-account storage or persistent sensitive prompts.
  const composerDrafts=useRef(new Map()),composerTab=useRef(null);
+ const attachmentDrafts=useRef(new Map());
+ const [attachments,setAttachments]=useState([]);
+ const allowedFile=/\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|xlsx|docx|pptx)$/i;
+ const attachmentLimit=5,maxFileBytes=8*1024*1024,maxTotalBytes=20*1024*1024;
  const closeScreenRef=useRef(()=>{}),screenSession=useRef(null),screenTimer=useRef(null),screenKeep=useRef(null),screenUrl=useRef(null);
  const state=useRef({});
  state.current={logged,activeId,activeDevice,conversations,tabs,job,turns,page,devices,approval,presence,logData,pageSize,busy};
@@ -77,13 +81,51 @@ export function useMonitorApp(){
   saveComposer();
   composerTab.current=id;
   putInput(composerDrafts.current.get(id)||'');
+  setAttachments([...(attachmentDrafts.current.get(id)||[])]);
+ };
+ const clearAttachmentTab=id=>{
+  const list=attachmentDrafts.current.get(id)||[];
+  for(const item of list)if(item.preview)URL.revokeObjectURL(item.preview);
+  attachmentDrafts.current.delete(id);
+  if(id===composerTab.current)setAttachments([]);
+ };
+ const onFilesSelected=input=>{
+  const selected=Array.from(input.files||[]);input.value='';
+  if(!selected.length)return;
+  let id=composerTab.current||state.current.activeId;
+  if(!id)id=newConversation();
+  const existing=attachmentDrafts.current.get(id)||[];
+  let total=existing.reduce((s,item)=>s+item.size,0);
+  const next=[...existing];
+  for(const file of selected){
+   if(!allowedFile.test(file.name)||file.size===0||file.size>maxFileBytes){
+    updateToast('Loại file không hỗ trợ hoặc vượt quá 8 MB: '+file.name,true);continue;
+   }
+   if(next.length>=attachmentLimit||total+file.size>maxTotalBytes){
+    updateToast('Tối đa 5 file, tổng 20 MB.',true);break;
+   }
+   const preview=/^image\/(png|jpeg|webp|gif)$/.test(file.type)?URL.createObjectURL(file):null;
+   next.push({id:crypto.randomUUID(),name:file.name,size:file.size,file,preview});
+   total+=file.size;
+  }
+  attachmentDrafts.current.set(id,next);
+  if(id===composerTab.current)setAttachments([...next]);
+ };
+ const removeAttachment=id=>{
+  const tab=composerTab.current;if(!tab)return;
+  const previous=attachmentDrafts.current.get(tab)||[];
+  const item=previous.find(f=>f.id===id);
+  if(item?.preview)URL.revokeObjectURL(item.preview);
+  const next=previous.filter(f=>f.id!==id);
+  attachmentDrafts.current.set(tab,next);setAttachments([...next]);
  };
  const persistTabs=items=>{setTabs(items);writeSession('linsumi-ui-open-tabs',JSON.stringify(items))};
  const logoutLocal=useCallback(()=>{
   speech.current?.cancel();closeScreenRef.current();wsGen.current++;ws.current?.close();ws.current=null;
   clearTimeout(connectRetry.current);
   composerDrafts.current.clear();composerTab.current=null;
-  clearInput();
+  for(const id of attachmentDrafts.current.keys())clearAttachmentTab(id);
+  setAttachments([]);clearInput();
   // Reset all account-bound React state before a different user logs in.
   state.current={...state.current,logged:false,activeId:null,activeDevice:'',
    conversations:[],tabs:[],job:null,turns:[],devices:[],presence:{}};
@@ -151,7 +193,9 @@ export function useMonitorApp(){
    state.current={...previous,conversations:list,tabs:nextTabs};
    await openConversation(next,{refresh:next===previous.activeId});
   }else{
-   composerDrafts.current.clear();composerTab.current=null;clearInput();
+   composerDrafts.current.clear();composerTab.current=null;
+   for(const id of attachmentDrafts.current.keys())clearAttachmentTab(id);
+   clearInput();
    setActiveId(null);setTurns([]);
   }
  },[openConversation]);
@@ -244,8 +288,10 @@ export function useMonitorApp(){
   if(old){
    setConversations(x=>x.filter(c=>c.id!==old));
    composerDrafts.current.delete(old);
+   clearAttachmentTab(old);
   }
   persistTabs(nextTabs);setActiveId(receipt.conversationId);
+  if(submission.sourceTabId)clearAttachmentTab(submission.sourceTabId);
   writeSession('linsumi-ai-active-conversation',receipt.conversationId);
   writeSession(pendingKey,null);
   if(!terminal.has(receipt.status)){
@@ -302,16 +348,17 @@ export function useMonitorApp(){
   setConversations(old=>[...old,{id,title:'Chat mới',draft:true,device_id:state.current.activeDevice}]);
   persistTabs([...state.current.tabs,id]);setActiveId(id);setTurns([]);
   requestAnimationFrame(()=>document.getElementById('chat-text')?.focus());
+  return id;
  };
  const closeTab=id=>{
   const next=state.current.tabs.filter(x=>x!==id);persistTabs(next);
   if(state.current.activeId===id){
    speech.current?.cancel();
    // Closing a tab discards its own draft; prevent switchComposer resaving it.
-   composerTab.current=null;composerDrafts.current.delete(id);clearInput();
+   composerTab.current=null;composerDrafts.current.delete(id);clearAttachmentTab(id);clearInput();
    if(next.length)void safe(openConversation(next.at(-1)));
    else newConversation();
-  }else composerDrafts.current.delete(id);
+  }else{composerDrafts.current.delete(id);clearAttachmentTab(id)}
  };
  const openSaved=convo=>{
   if(convo.device_id!==state.current.activeDevice&&state.current.devices.some(x=>x.id===convo.device_id))selectDevice(convo.device_id);
@@ -321,7 +368,7 @@ export function useMonitorApp(){
   if(!window.confirm('Xóa hội thoại khỏi lịch sử? File trên PC không bị xóa.'))return;
   await api('/api/ai/conversations/'+convo.id+'/delete',{method:'POST',data:{}});
   persistTabs(state.current.tabs.filter(x=>x!==convo.id));
-  composerDrafts.current.delete(convo.id);
+  composerDrafts.current.delete(convo.id);clearAttachmentTab(convo.id);
   if(state.current.activeId===convo.id){
    speech.current?.cancel();composerTab.current=null;clearInput();
    setActiveId(null);setTurns([]);
@@ -350,10 +397,7 @@ export function useMonitorApp(){
   if(tab){setPage(tab==='desktop'?'chat':tab);if(tab==='logs')void safe(loadLogs(1));return}
   if(themeName){setTheme(themeName);try{localStorage.setItem('linsumi-ui-theme',themeName)}catch{};return}
   if(id==='new-chat')return newConversation();
-  if(id==='chat-attach')return updateToast(
-   'Đính kèm file từ Chat chưa khả dụng. Codex trên PC đã có thể đọc file local; cần triển khai tải file bảo mật trước khi gửi được.',
-   true
-  );
+  if(id==='chat-attach')return document.getElementById('chat-files')?.click();
   if(id==='chat-send-stop'&&jobIdRef.current)return void safe(cancelJob());
   if(id==='reveal'){const p=document.getElementById('password');p.type=p.type==='password'?'text':'password';return}
   if(id==='open-recovery'){document.getElementById('recover-panel').open=true;return}
@@ -544,6 +588,7 @@ export function useMonitorApp(){
  return {logged,account,profile,challenge,authMessage,authResult,page,toast,theme,twoFactor,twoFactorSetup,backups,
   devices,activeDevice,presence,pcOptions,conversations,tabs,activeId,turns,logData,pageSize,
   job,jobEvents,approval,busy,screen,activity,stopButton,jobStatus,
+  attachments,onFilesSelected,removeAttachment,
   onAction,onForm,onChange,onKeyDown,onClick,selectConversation,newConversation,closeTab,openSaved,
   renameSaved:c=>void safe(renameSaved(c)),deleteSaved:c=>void safe(deleteSaved(c)),
   selectDevice,loadHistory:()=>void safe(loadHistory()),
