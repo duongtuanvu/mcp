@@ -170,6 +170,39 @@ export class CloudJobTransport {
     });
   }
 
+  // Signed, authenticated, private attachment fetch. Never open a public R2 URL.
+  async downloadAttachment(jobId, attachment) {
+    if(!/^[0-9a-f-]{36}$/i.test(jobId)||!/^[0-9a-f-]{36}$/i.test(attachment.id))
+      throw Error('INVALID_ATTACHMENT_ID');
+    return this.withSession(async()=>{
+      await this.ensureSession();
+      const signed=signAgentRequest(this.identity.privateKeyPem,'download-attachment',
+        this.identity.deviceId,jobId);
+      const response=await this.fetch(
+        this.base+'/api/ai/agent/jobs/'+jobId+'/attachments/'+attachment.id,{
+          method:'POST',headers:{'content-type':'application/json'},
+          body:JSON.stringify({...signed,sessionToken:this.sessionToken}),
+          signal:AbortSignal.timeout(30000)
+        });
+      if(!response.ok){
+        const data=await response.json().catch(()=>({}));
+        const error=new Error(data.error||'ATTACHMENT_HTTP_'+response.status);
+        error.status=response.status;error.code=data.error;throw error;
+      }
+      const length=Number(response.headers.get('x-upload-bytes'));
+      if(!Number.isSafeInteger(length)||length<=0||length>8388608||length!==attachment.size)
+       throw Error('ATTACHMENT_LENGTH_MISMATCH');
+      if(response.headers.get('x-upload-sha256')!==attachment.sha256)
+       throw Error('ATTACHMENT_HASH_MISMATCH');
+      const bytes=Buffer.from(await response.arrayBuffer());
+      if(bytes.length!==length)throw Error('ATTACHMENT_LENGTH_MISMATCH');
+      const {createHash}=await import('node:crypto');
+      if(createHash('sha256').update(bytes).digest('hex')!==attachment.sha256)
+       throw Error('ATTACHMENT_HASH_MISMATCH');
+      return bytes;
+    });
+  }
+
   async agentPost(jobId, operation, payload) {
     await this.ensureSession();
     return this.withSession(async () => {
