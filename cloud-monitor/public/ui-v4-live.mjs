@@ -1,6 +1,7 @@
 // LinSuMi V4 Cloud Monitor UI — same approved Liquid Glass markup, live backend adapter.
 // Never trust local browser storage as an authorization source.
 import { adminJobStatus, jobFailureText } from './job-errors.mjs';
+import { setupSpeechInput } from './ui-v4-speech.mjs';
 const $=selector=>document.querySelector(selector);
 const $$=selector=>[...document.querySelectorAll(selector)];
 const escapeTime=t=>new Date((Number(t)||Math.floor(Date.now()/1000))*1000).toLocaleTimeString('vi-VN',{hour:'2-digit',minute:'2-digit'});
@@ -503,6 +504,7 @@ function renderMessages(turns=[]){
  host.scrollTop=host.scrollHeight;
 }
 function newConversation(){
+ speechInput.cancel();
  if(activeJob&&!terminal.has($('#job-actions-dialog').dataset.jobStatus||'')){
   // Switching chat must never cancel Codex. Jobs are independent of the UI.
  }
@@ -515,6 +517,7 @@ function newConversation(){
 }
 $('#new-chat').addEventListener('click',newConversation);
 async function openConversation(id){
+ speechInput.cancel();
  const c=conversations.find(item=>item.id===id);if(!c)return;
  activeConversation=id;if(!tabs.includes(id))tabs.push(id);persistTabs();renderTabs();
  $('#chat-text').value='';
@@ -559,6 +562,10 @@ async function loadHistory(){
 }
 function fitInput(){const input=$('#chat-text');input.style.height='auto';input.style.height=Math.min(104,input.scrollHeight)+'px';input.style.overflowY=input.scrollHeight>104?'auto':'hidden';}
 $('#chat-text').addEventListener('input',fitInput);
+const speechInput=setupSpeechInput({
+ button:$('#chat-mic'), input:$('#chat-text'), status:$('#chat-mic-status'),
+ composer:$('#composer'), notify:(message,error)=>toast(message,error)
+});
 $('#chat-text').addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.shiftKey&&!e.isComposing){e.preventDefault();if(!activeJob)$('#composer').requestSubmit();}});
 const pendingSubmissionKey='linsumi-pending-chat-submission';
 async function receiptFor(key){

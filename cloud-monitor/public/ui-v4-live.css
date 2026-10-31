@@ -117,3 +117,22 @@ body[data-theme="dark"] .auth-extra-form input,body[data-theme="dark"] .live-for
 .auth-screen #two-factor-login-form{margin-top:12px}
 
 
+
+/* Voice input only changes the draft. Existing Send/Stop job handling is untouched. */
+#page-chat .chat-layout{position:relative}
+#page-chat .chat-mic-button{width:41px;height:41px;flex:none;display:grid;place-items:center;
+ border:1px solid var(--outline);border-radius:14px;color:var(--blue);
+ background:var(--blue-soft);padding:0;touch-action:manipulation}
+#page-chat .chat-mic-button .icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+#page-chat .chat-mic-button.is-listening{background:#ffe8ec;color:#d82947;border-color:#f3a9b8;
+ animation:linsumi-mic-pulse 1.4s ease-in-out infinite}
+#page-chat .chat-mic-button:disabled{opacity:.5;animation:none;cursor:not-allowed}
+#page-chat .chat-mic-status{position:absolute;right:64px;bottom:calc(80px + env(safe-area-inset-bottom,0px));
+ z-index:5;border:1px solid var(--outline);border-radius:9999px;background:var(--card);
+ color:var(--ink);font-size:12px;padding:6px 12px;box-shadow:0 5px 16px #101f4322;
+ pointer-events:none}
+@media(max-width:559px){
+ #page-chat .chat-mic-status{bottom:calc(69px + env(safe-area-inset-bottom,0px));font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){#page-chat .chat-mic-button.is-listening{animation:none}}
+@keyframes linsumi-mic-pulse{50%{box-shadow:0 0 0 6px #e53d5b21}}
