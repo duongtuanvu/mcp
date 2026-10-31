@@ -59,6 +59,10 @@ jobs:
         run: node --test cloud-monitor/test/2fa-enrollment-modal.test.mjs
       - name: Verify full TOTP login, backup and disable lifecycle
         run: node --test cloud-monitor/test/authenticator-2fa.test.mjs
+      - name: Verify private attachments and safe PC workspace staging
+        run: |
+          node --test cloud-monitor/test/ai-upload.test.mjs
+          node --test extensions/ai-runner-v4/tests/attachment-delivery.test.mjs
       - name: Chat history and signed-agent end-to-end regression
         run: node --test cloud-monitor/test/ai-jobs-flow.test.mjs cloud-monitor/test/ai-logs.test.mjs cloud-monitor/test/ai-full-e2e.test.mjs cloud-monitor/test/ai-websocket.test.mjs
       - name: Complete Cloud Monitor regression
