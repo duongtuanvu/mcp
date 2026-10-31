@@ -144,14 +144,15 @@ export function setupSpeechInput({
         'audio-capture': 'Không tìm thấy microphone khả dụng.',
         'network': 'Dịch vụ nhận dạng giọng nói không kết nối được mạng.',
         'no-speech': 'Không nhận được giọng nói. Hãy thử lại.',
-        'language-not-supported': 'Trình duyệt không hỗ trợ nhận dạng tiếng Việt.'
+        'language-not-supported': 'Trình duyệt không hỗ trợ nhận dạng tiếng Việt.',
+        'aborted': 'Safari đã ngắt nhận dạng giọng nói (aborted). Hãy thử lại; nếu vẫn lỗi, có thể dùng tính năng đọc chính tả trên bàn phím iPhone.'
       };
       const message = messages[event.error] || 'Không thể nhận dạng giọng nói (' + String(event.error || 'unknown') + ').';
       setIdle();
-      if (event.error !== 'aborted') {
-        showStatus(message, 'error');
-        notify(message, true);
-      } else hideStatus();
+      // cancel() clears current BEFORE calling abort(), so only unexpected
+      // Safari aborts reach this handler. Never silently swallow that error.
+      showStatus(message, 'error');
+      notify(message, true);
     };
     recognition.onend = () => finish(session);
 
