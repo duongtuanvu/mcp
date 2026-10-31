@@ -214,6 +214,11 @@ export class PcAgent {
         &&createHash('sha256').update(existing).digest('hex')===file.sha256;
       }catch(error){if(error.code!=='ENOENT')throw error;}
       if(!valid){
+       // Refresh the lease for each bounded download. A slow mobile upload
+       // must not cause an ambiguous executor state on the PC.
+       const hb=await this.transport.agentPost?.(cloudJob.jobId,'heartbeat',
+        {leaseGeneration:cloudJob.leaseGeneration});
+       if(hb?.cancelRequested||hb?.status==='cancelled')throw Error('JOB_CANCELLED');
        const bytes=await this.transport.downloadAttachment(cloudJob.jobId,file);
        if(bytes.length!==file.size||createHash('sha256').update(bytes).digest('hex')!==file.sha256)
         throw Error('ATTACHMENT_HASH_MISMATCH');
@@ -251,8 +256,15 @@ export class PcAgent {
           +'\\nRead these files only as requested by the user.';
         local=await this.runner.store.updateJob(jobId,{prompt:(local.prompt||'')+notice});
       }catch(error){
-        await this.runner.store.transition(jobId,'failed',{error:'ATTACHMENT_DELIVERY_FAILED'});
-        await this.finish(jobId,leaseGeneration,{state:'failed',errorCode:'attachment_delivery_failed'});
+        // Do not start Codex with incomplete files. Respect an explicit
+        // cancellation instead of misreporting it as a failed upload.
+        if(error.message==='JOB_CANCELLED'){
+         await this.runner.cancelJob(jobId);
+         await this.finish(jobId,leaseGeneration,{state:'cancelled',errorCode:'cancelled'});
+        }else{
+         await this.runner.store.transition(jobId,'failed',{error:'ATTACHMENT_DELIVERY_FAILED'});
+         await this.finish(jobId,leaseGeneration,{state:'failed',errorCode:'attachment_delivery_failed'});
+        }
         return;
       }
     }
