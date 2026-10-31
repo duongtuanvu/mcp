@@ -62,6 +62,13 @@ try{
  assert.equal(await page.locator('#pc-name').textContent(),'My Work PC');
  await check(page,'Desktop iPhone SE');
  await page.locator('#page-chat').waitFor({state:'visible'});
+ // React-owned mobile bubble must switch actual backend pages without remounting Chat.
+ await page.locator('#mobile-quick-toggle').click();
+ await page.locator('[data-mobile-target="settings"]').click();
+ await page.locator('#page-settings').waitFor({state:'visible'});
+ await page.locator('#mobile-quick-toggle').click();
+ await page.locator('[data-mobile-target="chat"]').click();
+ await page.locator('#page-chat').waitFor({state:'visible'});
  assert.equal(await page.locator('#chat-mic').isEnabled(),true,'speech recognition mock enables mic');
 
  const dimension=await page.locator('#conversation-list').evaluate(el=>el.getBoundingClientRect().height);
@@ -78,7 +85,18 @@ try{
  assert.equal(await page.locator('#chat-text').evaluate(el=>getComputedStyle(el).fontSize),'16px','mobile chat input must not trigger iOS auto-zoom');
  await page.locator('#composer button[type=submit]').click();
  assert.equal(await page.locator('#chat-text').evaluate(el=>document.activeElement===el),false,'Send must release textarea focus');
- await page.getByText('Đã nhận yêu cầu: E2E_APPROVED_LIQUID_GLASS').waitFor({timeout:15000});
+ try {
+  await page.getByText('Đã nhận yêu cầu: E2E_APPROVED_LIQUID_GLASS').waitFor({timeout:15000});
+ } catch (error) {
+  console.error('Chat React smoke diagnostics:',JSON.stringify({
+    errors,
+    visible:await page.locator('#messages').innerText().catch(()=>null),
+    toast:await page.locator('#toast').innerText().catch(()=>null),
+    tabs:await page.locator('#conversation-list').innerText().catch(()=>null),
+    activeJob:await page.locator('#chat-send-stop').getAttribute('title').catch(()=>null)
+  }));
+  throw error;
+ }
  assert.equal(await page.locator('#chat-text').inputValue(),'');
  await check(page,'Chat iPhone SE');
  const overlay=await page.evaluate(()=>{
