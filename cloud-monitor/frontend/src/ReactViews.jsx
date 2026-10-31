@@ -251,6 +251,13 @@ function renderStatic(node,key,m){
 function MobileMenu({m}){
  const [open,setOpen]=React.useState(false),[typing,setTyping]=React.useState(false);
  const [host,setHost]=React.useState(null);
+ // Normalized floating position stays usable after rotation and refresh.
+ const [pos,setPos]=React.useState({x:1,y:.5});
+ const [bounds,setBounds]=React.useState({w:375,h:667});
+ const [panelHeight,setPanelHeight]=React.useState(210);
+ const drag=React.useRef(null),latest=React.useRef(pos),moved=React.useRef(false);
+ const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+ const key='linsumi-mobile-quick-position-v1';
  React.useEffect(()=>{
   setHost(document.getElementById('linsumi-app'));
   const el=document.getElementById('chat-text');
@@ -262,11 +269,76 @@ function MobileMenu({m}){
   return()=>{el?.removeEventListener('focus',focus);el?.removeEventListener('blur',blur);
    document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)};
  },[]);
+ React.useEffect(()=>{
+  if(!host)return;
+  try{
+   const saved=JSON.parse(localStorage.getItem(key)||'null');
+   if(Array.isArray(saved)&&saved.length===2&&saved.every(n=>typeof n==='number'&&Number.isFinite(n))){
+    const p={x:clamp(saved[0],0,1),y:clamp(saved[1],0,1)};
+    latest.current=p;setPos(p);
+   }
+  }catch{}
+  const measure=()=>{
+   const r=host.getBoundingClientRect();
+   setBounds({w:r.width||375,h:r.height||667});
+  };
+  measure();
+  window.addEventListener('resize',measure);
+  window.visualViewport?.addEventListener('resize',measure);
+  return()=>{
+   window.removeEventListener('resize',measure);
+   window.visualViewport?.removeEventListener('resize',measure);
+  };
+ },[host]);
+ React.useEffect(()=>{
+  if(open){
+   const h=document.getElementById('mobile-quick-panel')?.offsetHeight;
+   if(h>0)setPanelHeight(h);
+  }
+ },[open,pos,bounds]);
+ const margin=12,bubble=52;
+ const x=margin+pos.x*Math.max(0,bounds.w-bubble-2*margin);
+ const y=margin+pos.y*Math.max(0,bounds.h-bubble-2*margin);
+ const leftSpace=x-margin-10,rightSpace=bounds.w-x-bubble-margin-10;
+ const menuRight=rightSpace>leftSpace;
+ const panelWidth=Math.min(182,Math.max(90,Math.max(leftSpace,rightSpace)));
+ const panelTop=clamp(y+bubble/2-panelHeight/2,8,Math.max(8,bounds.h-panelHeight-8));
+ const down=e=>{
+  if(e.pointerType==='mouse'&&e.button!==0)return;
+  const box=e.currentTarget.parentElement?.getBoundingClientRect();
+  if(!box||!host)return;
+  drag.current={id:e.pointerId,sx:e.clientX,sy:e.clientY,dx:e.clientX-box.left,dy:e.clientY-box.top,dragged:false};
+  moved.current=false;e.currentTarget.setPointerCapture?.(e.pointerId);
+ };
+ const move=e=>{
+  const d=drag.current;if(!d||d.id!==e.pointerId||!host)return;
+  if(!d.dragged&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<7)return;
+  d.dragged=true;setOpen(false);
+  const r=host.getBoundingClientRect(),maxX=Math.max(1,r.width-bubble-2*margin),maxY=Math.max(1,r.height-bubble-2*margin);
+  const p={x:clamp((e.clientX-r.left-d.dx-margin)/maxX,0,1),y:clamp((e.clientY-r.top-d.dy-margin)/maxY,0,1)};
+  latest.current=p;setPos(p);e.preventDefault();
+ };
+ const end=e=>{
+  const d=drag.current;if(!d||d.id!==e.pointerId)return;
+  moved.current=d.dragged;drag.current=null;
+  if(e.currentTarget.hasPointerCapture?.(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
+  if(d.dragged)try{localStorage.setItem(key,JSON.stringify([latest.current.x,latest.current.y]))}catch{}
+ };
+ const toggle=e=>{
+  if(moved.current&&e.detail!==0){moved.current=false;e.preventDefault();return;}
+  moved.current=false;setOpen(v=>!v);
+ };
  const items=[['desktop','Live Desktop','monitor',true],['chat','Chat','message-circle',false],
   ['logs','Log','file',false],['settings','Settings','settings',false]];
  if(!host)return null;
- return createPortal(<div className={'mobile-quick-nav'+(open?' is-open':'')+(typing?' is-typing':'')} id="mobile-quick-nav">
-  <div id="mobile-quick-panel" className="mobile-quick-panel" role="menu" aria-label="Điều hướng LinSumi" hidden={!open}>
+ return createPortal(<>
+  <div id="mobile-quick-overlay" className="mobile-quick-overlay"
+   hidden={!open} aria-hidden="true" onClick={()=>setOpen(false)}/>
+  <div className={'mobile-quick-nav'+(open?' is-open':'')+(typing?' is-typing':'')}
+   id="mobile-quick-nav" style={{left:x,top:y}}>
+  <div id="mobile-quick-panel" className={'mobile-quick-panel'+(menuRight?' is-right':'')}
+   role="menu" aria-label="Điều hướng LinSumi" hidden={!open}
+   style={{top:panelTop-y,width:panelWidth}}>
    {items.map(([tab,label,icon,disabled])=><button type="button" role="menuitem" key={tab}
     data-mobile-target={tab} className={'mobile-quick-item'+(m.page===tab?' is-selected':'')}
     disabled={disabled} aria-disabled={disabled||undefined} aria-current={m.page===tab?'page':undefined}
@@ -276,11 +348,12 @@ function MobileMenu({m}){
   </div>
   <button id="mobile-quick-toggle" type="button" className="mobile-quick-toggle"
    aria-label={open?'Đóng menu':'Mở menu'} aria-haspopup="menu" aria-controls="mobile-quick-panel"
-   aria-expanded={open} onClick={()=>setOpen(x=>!x)}>
+   aria-expanded={open} onPointerDown={down} onPointerMove={move}
+   onPointerUp={end} onPointerCancel={end} onClick={toggle}>
    <svg className="icon mobile-quick-launch" aria-hidden="true"><use href="#i-message-circle"/></svg>
    <svg className="icon mobile-quick-close" aria-hidden="true"><use href="#i-x"/></svg>
   </button>
- </div>,host);
+ </div></>,host);
 }
 function TwoFactorSetupModal({m}){
  const modal=React.useRef(null);
