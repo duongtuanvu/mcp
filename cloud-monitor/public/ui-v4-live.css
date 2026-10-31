@@ -161,3 +161,7 @@ body[data-theme="neon"] #page-chat .chat-mic-status[data-state="error"]{border-c
 body[data-theme="neon"] .two-factor-qr-frame{background:#0d1933}
 body[data-theme="neon"] .two-factor-qr-frame small{color:#bad2f5}
 body[data-theme="neon"] .two-factor-manual{border-color:#42638f}
+
+/* Security: author display:grid rules must never override hidden enrollment state. */
+.two-factor-settings #two-factor-setup[hidden],
+.two-factor-settings #two-factor-backups[hidden]{display:none!important}
