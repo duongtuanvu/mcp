@@ -7,6 +7,7 @@ on:
       - "cloud-monitor/public/**"
       - "cloud-monitor/frontend/**"
       - "cloud-monitor/package.json"
+      - "cloud-monitor/package-lock.json"
       - "cloud-monitor/vite.config.js"
       - "cloud-monitor/test/ui-v4-browser-e2e.mjs"
       - "cloud-monitor/test/ui-v4-speech.test.mjs"
@@ -27,10 +28,8 @@ jobs:
           node-version: "22"
       - name: Install and verify React frontend
         run: |
-          npm install --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
+          npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
           npm run test:frontend --prefix cloud-monitor
-      - name: Capture exact React dependency tree for reproducible lockfile
-        run: node -e "const fs=require('fs');console.log('LINSUMI_LOCK_BEGIN'+fs.readFileSync('cloud-monitor/package-lock.json').toString('base64')+'LINSUMI_LOCK_END')"
       - name: Verify voice-to-text handling without microphone hardware
         run: node --test cloud-monitor/test/ui-v4-speech.test.mjs
       - name: Install isolated Playwright test dependency
