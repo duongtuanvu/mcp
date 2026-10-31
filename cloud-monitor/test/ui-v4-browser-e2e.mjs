@@ -131,8 +131,37 @@ try{
  // Leave this test clean for existing navigation and Chat send checks.
  await page.locator('#chat-mic').click();
  await page.locator('#chat-text').fill('');
+ // Gesture contract: drag should move the bubble, not open it or tap the chat.
+ const bubble=page.locator('#mobile-quick-toggle');
+ const before=await bubble.boundingBox();
+ assert.ok(before,'mobile floating menu exists');
+ await page.mouse.move(before.x+26,before.y+26);
+ await page.mouse.down();
+ await page.mouse.move(46,162,{steps:8});
+ await page.mouse.up();
+ const after=await bubble.boundingBox();
+ assert.ok(after.x<before.x-50&&after.y<before.y-25,
+  'bubble follows drag across the mobile screen');
+ assert.equal(await bubble.getAttribute('aria-expanded'),'false',
+  'drag release does not accidentally toggle the menu');
+ await bubble.click();
+ const backdrop=page.locator('#mobile-quick-overlay');
+ await backdrop.waitFor({state:'visible',timeout:5000});
+ const overlay=await backdrop.evaluate(el=>({
+  color:getComputedStyle(el).backgroundColor,
+  pointer:getComputedStyle(el).pointerEvents
+ }));
+ assert.notEqual(overlay.color,'rgba(0, 0, 0, 0)','backdrop dims the underlying screen');
+ assert.equal(overlay.pointer,'auto','backdrop intercepts underlying touches');
+ const panelBox=await page.locator('#mobile-quick-panel').boundingBox();
+ assert.ok(panelBox.x>=0&&panelBox.x+panelBox.width<=375,
+  'opened menu remains inside the mobile viewport when bubble is moved');
+ await backdrop.click({position:{x:185,y:375}});
+ assert.equal(await bubble.getAttribute('aria-expanded'),'false','tapping backdrop closes menu');
+ assert.equal(await backdrop.isVisible(),false,'closed menu removes backdrop');
+ // Dragged placement persists through the browser refresh.
  // React-owned mobile bubble must switch actual backend pages without remounting Chat.
- await page.locator('#mobile-quick-toggle').click();
+ await bubble.click();
  await page.locator('[data-mobile-target="settings"]').click();
  await page.locator('#page-settings').waitFor({state:'visible'});
  await page.locator('#mobile-quick-toggle').click();
@@ -248,6 +277,9 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#linsumi-app').waitFor({state:'visible'});
  await page.locator('#page-chat').waitFor({state:'visible'});
+ const restored=await page.locator('#mobile-quick-toggle').boundingBox();
+ assert.ok(Math.abs(restored.x-after.x)<5&&Math.abs(restored.y-after.y)<5,
+  'bubble position persists after reload');
  // V4 currently reopens its first tab after reload; explicitly select the saved job.
  // This tests persisted conversation results without changing unrelated tab-selection logic.
  const savedTab=page.locator('#conversation-list .conversation-tab-select').filter({hasText:'E2E_APPROVED_LIQUID_GLASS'});

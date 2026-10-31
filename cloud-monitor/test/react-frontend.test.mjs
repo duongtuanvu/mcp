@@ -75,3 +75,20 @@ test('Upload backend enforces private bucket ownership and resource caps',async(
  assert.match(agent,/stageAttachments/);
  assert.match(agent,/ATTACHMENT_DELIVERY_FAILED/);
 });
+
+test('Mobile bubble persists drag coordinates and provides a mobile-only backdrop',async()=>{
+ const view=await read('frontend/src/ReactViews.jsx');
+ const css=await read('public/ui-v4-mobile-bubble.css');
+ assert.match(view,/onPointerDown=\{down\}/);
+ assert.match(view,/onPointerMove=\{move\}/);
+ assert.match(view,/onPointerUp=\{end\}/);
+ assert.match(view,/onPointerCancel=\{end\}/);
+ assert.match(view,/setPointerCapture/);
+ assert.match(view,/moved\.current/);
+ assert.match(view,/linsumi-mobile-quick-position-v1/);
+ assert.match(view,/id="mobile-quick-overlay"/);
+ assert.match(css,/@media\(max-width:559px\)/);
+ assert.match(css,/\.mobile-quick-overlay\[hidden\]/);
+ assert.match(css,/touch-action:none/);
+ assert.match(css,/\.mobile-quick-panel\.is-right/);
+});
