@@ -11,7 +11,7 @@ Build before deployment:
 
 ```bash
 cd cloud-monitor
-npm install --ignore-scripts --no-audit --no-fund
+npm ci --ignore-scripts --no-audit --no-fund
 npm run test:frontend
 ```
 
@@ -19,3 +19,6 @@ Vite outputs `public/index.html` and `public/react-assets/`, preserving other ex
 Then deploy the Cloudflare Worker with its existing Wrangler configuration.
 This commit does NOT claim a complete rewrite of the legacy imperative controller: migrate those
 behaviors to React hooks/components with regression coverage before removing it.
+
+The React mobile keyboard viewport stabilizer is in `frontend/src/useMobileViewport.ts`. The previous `public/ui-v4-mobile-input.js` remains for the archived vanilla UI but is no longer loaded by React.
+Wrangler automatically runs the pinned React build before deploying assets; launch it from `cloud-monitor/`.
