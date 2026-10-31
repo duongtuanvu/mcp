@@ -208,6 +208,19 @@ try{
  assert.ok(composerHeight<170,'image+file composer must not balloon to cover the chat on iPhone');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,
    'attachments must never cause horizontal page scroll');
+ // Additional narrow-screen regression: image thumbnail + file chip must not
+ // turn the composer into a tall multi-row oval on physical Safari devices.
+ await page.setViewportSize({width:320,height:667});
+ const narrow=await page.locator('#composer').evaluate(el=>{
+  const row=el.querySelector('.composer-main');
+  return {height:el.getBoundingClientRect().height,
+   scrollWidth:row.scrollWidth,clientWidth:row.clientWidth,
+   pageWidth:document.documentElement.scrollWidth};
+ });
+ assert.ok(narrow.height<170,'320px viewport must keep composer compact');
+ assert.ok(narrow.scrollWidth<=narrow.clientWidth+2,'320px controls must stay on one row');
+ assert.ok(narrow.pageWidth<=322,'320px page must not scroll horizontally');
+ await page.setViewportSize({width:375,height:667});
  await page.locator('#chat-text').fill('E2E_APPROVED_LIQUID_GLASS');
  assert.equal(await page.locator('#chat-text').evaluate(el=>getComputedStyle(el).fontSize),'16px','mobile chat input must not trigger iOS auto-zoom');
  await page.locator('#composer button[type=submit]').click();
