@@ -359,6 +359,15 @@ export function useMonitorApp(){
   if(id==='refresh-devices')return void safe(loadDevices());
   if(id==='pc-button')return setPcOptions(x=>!x);
   if(id==='two-factor-backups-done'){setBackups(null);return}
+  if(id==='two-factor-copy-secret'){
+   const secret=twoFactorSetup?.secret;
+   if(!secret)return updateToast('Khóa thiết lập không khả dụng. Hãy thiết lập lại.',true);
+   return void safe((async()=>{
+    if(!navigator.clipboard?.writeText)throw Error('Trình duyệt không hỗ trợ sao chép. Hãy chọn và sao chép khóa thủ công.');
+    await navigator.clipboard.writeText(secret);
+    updateToast('Đã sao chép khóa thiết lập. Không chia sẻ khóa này.');
+   })());
+  }
   if(id==='log-prev')return void safe(loadLogs(Math.max(1,logData.page-1)));
   if(id==='log-next')return void safe(loadLogs(logData.page+1));
   if(id==='job-dialog-close')return document.getElementById('job-actions-dialog')?.close();
@@ -419,7 +428,7 @@ export function useMonitorApp(){
   }
   if(id==='two-factor-start-form'){
    const result=await api('/api/2fa/start',{method:'POST',data:{password:readInput('two-factor-start-password')}});
-   clearForm(id);setTwoFactorSetup(result);updateToast('Đã tạo khóa. Lưu trong ứng dụng Authenticator.');return;
+   clearForm(id);setTwoFactorSetup(result);updateToast('Quét QR bằng Authenticator, rồi nhập mã 6 số để kích hoạt 2FA.');return;
   }
   if(id==='two-factor-confirm-form'){
    const result=await api('/api/2fa/confirm',{method:'POST',data:{code:readInput('two-factor-confirm-code').trim()}});

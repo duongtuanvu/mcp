@@ -1,4 +1,5 @@
 import React from 'react';
+import {QRCodeSVG} from 'qrcode.react';
 import {createPortal} from 'react-dom';
 import shell from '../shell.html?raw';
 import {useMonitorApp,timeLabel,terminal} from './useMonitorApp.jsx';
@@ -194,6 +195,11 @@ function renderStatic(node,key,m){
     ?'Đã bật xác thực hai bước · còn '+(m.twoFactor.backupRemaining||0)+' mã dự phòng.'
     :m.twoFactor.pending?'Thiết lập 2FA chưa hoàn tất.':'Chưa bật xác thực hai bước.',
   'two-factor-secret':()=>m.twoFactorSetup?.secret||'',
+  'two-factor-qr':()=>m.twoFactorSetup?.uri?.startsWith('otpauth://totp/')
+   ? <QRCodeSVG value={m.twoFactorSetup.uri} size={224} marginSize={4} level="M"
+      fgColor="#10172c" bgColor="#ffffff" title="Mã QR thiết lập Authenticator LinSuMi"
+      data-testid="two-factor-qr-svg"/>
+   : null,
   'two-factor-backup-codes':()=>m.backups?.join('\n')||'',
   'pc-name':()=>m.devices.find(d=>d.id===m.activeDevice)?.display_name||'Chọn PC',
   'pc-options':()=> <DeviceOptions m={m}/>,

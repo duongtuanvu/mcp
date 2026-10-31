@@ -143,3 +143,21 @@ body[data-theme="dark"] .auth-extra-form input,body[data-theme="dark"] .live-for
 #page-chat .chat-mic-status[data-state="complete"]{border-color:#64bb9a}
 body[data-theme="neon"] #page-chat .chat-mic-status{background:#101f40;color:#dceaff;border-color:#526ce9}
 body[data-theme="neon"] #page-chat .chat-mic-status[data-state="error"]{border-color:#e7749c;color:#ffdce5}
+
+/* QR is created locally by React, never via external HTTP image service. */
+.two-factor-qr-frame{display:flex;flex-direction:column;align-items:center;gap:9px;min-width:0;
+ padding:18px 10px;border:1px solid var(--outline);border-radius:16px;background:var(--blue-soft)}
+.two-factor-qr{width:min(252px,100%);display:flex;align-items:center;justify-content:center;
+ padding:14px;border-radius:14px;background:#fff;color:#10172c;box-shadow:0 3px 16px #00000018}
+.two-factor-qr svg{width:100%;height:auto;max-width:224px;aspect-ratio:1;display:block}
+.two-factor-qr-frame small{color:var(--muted);font-size:12px;text-align:center}
+.two-factor-manual{border:1px solid var(--outline);border-radius:12px;padding:11px 13px;min-width:0}
+.two-factor-manual summary{cursor:pointer;color:var(--ink);font-size:13px;font-weight:600}
+.two-factor-manual p{margin-top:10px}
+.two-factor-manual .two-factor-secret{margin-top:9px}
+.two-factor-manual button{margin-top:9px}
+.two-factor-same-device{line-height:1.7!important}
+@media(max-width:559px){.two-factor-qr-frame{padding:12px 8px}.two-factor-qr{width:min(252px,100%);padding:12px}}
+body[data-theme="neon"] .two-factor-qr-frame{background:#0d1933}
+body[data-theme="neon"] .two-factor-qr-frame small{color:#bad2f5}
+body[data-theme="neon"] .two-factor-manual{border-color:#42638f}
