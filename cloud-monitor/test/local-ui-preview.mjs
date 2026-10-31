@@ -10,6 +10,7 @@ const port=Number(process.env.LINSUMI_UI_PREVIEW_PORT||18889);
 const deviceId='a3456789-1234-4234-8234-123456789abc';
 const now=()=>Math.floor(Date.now()/1000);
 let sessions=new Set();
+let twoFactorEnabled=false;
 let wsClients=new Set();
 let conversations=[{id:'b3456789-1234-4234-8234-123456789abc',title:'Báo cáo tuần',device_id:deviceId,updated_at:now(),turn_count:1},
 {id:'c3456789-1234-4234-8234-123456789abc',title:'Phân tích Excel',device_id:deviceId,updated_at:now()-1800,turn_count:1}];
@@ -43,6 +44,16 @@ const server=http.createServer(async(req,res)=>{
   if(p==='/api/me')return auth(req)?reply(res,200,{id:'demo-user',username:'demo-user',mustChangeUsername:false,mustChangePassword:false,isAdmin:false}):reply(res,401,{error:'unauthorized'});
   if(!auth(req))return reply(res,401,{error:'unauthorized'});
   if(p==='/api/logout'){sessions.delete(session(req));return reply(res,200,{ok:true},{'set-cookie':'ls_preview=; Max-Age=0; Path=/'});}
+  if(p==='/api/2fa/status')return reply(res,200,{enabled:twoFactorEnabled,pending:false,backupRemaining:twoFactorEnabled?8:0});
+  if(p==='/api/2fa/start')return reply(res,200,{secret:'PREVIEW-ONLY-TEST-SECRET',uri:'otpauth://totp/LinSuMi%20Preview?secret=TESTONLY'});
+  if(p==='/api/2fa/confirm'){twoFactorEnabled=true;return reply(res,200,{backupCodes:['TEST-RECOVERY-1','TEST-RECOVERY-2']});}
+  if(p==='/api/2fa/disable'){twoFactorEnabled=false;return reply(res,200,{ok:true});}
+  if(p==='/api/ai/logs'){
+   const page=Math.max(1,Number(url.searchParams.get('page'))||1),limit=Math.max(1,Number(url.searchParams.get('limit'))||10);
+   return reply(res,200,{page,limit,total:1,totalPages:1,logs:page===1?[{id:'preview-log',createdAt:now()-80,
+    deviceName:'My Work PC',promptPreview:'PREVIEW_TEST_PROMPT',status:'completed',
+    usage:{input_tokens:150,output_tokens:32,cached_input_tokens:12}}]:[]});
+  }
   if(p==='/api/devices')return reply(res,200,{devices:[{id:deviceId,display_name:'My Work PC',created_at:now()}]});
   if(p==='/api/devices/'+deviceId+'/status')return reply(res,200,{userStatus:'ready',currentVersion:'4.0.0',lastSeenAt:now()});
   if(p==='/api/connections')return reply(res,200,{connections:[]});
