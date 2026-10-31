@@ -212,3 +212,85 @@ test('unexpected Safari aborted error is visible, but explicit cancel is silent'
     assert.equal(f.notices.length,1,'explicit cancellation must not show false errors');
   } finally { f.restore(); }
 });
+
+test('Safari natural recognition end aborts native capture exactly once and auto-hides success', async () => {
+  const f = fixture({isAppleMobile:true});
+  try {
+    f.button.click();
+    const rec=FakeRecognition.latest;
+    rec.onstart?.();
+    rec.result('Alô 123456789');
+    rec.end();
+    assert.equal(rec.aborted,true,'Safari recognizer must be explicitly released after end');
+    assert.equal(rec.onresult,null,'stale recognition callbacks must be detached');
+    assert.equal(rec.onend,null,'end handler must not be retained after release');
+    assert.equal(f.voice.isListening(),false);
+    assert.equal(f.input.value,'Alô 123456789','dictated text must stay in draft');
+    assert.equal(f.status.dataset.state,'complete');
+    await new Promise(resolve=>setTimeout(resolve,2950));
+    assert.equal(f.status.hidden,true,'success tooltip should disappear automatically');
+    assert.equal(f.input.value,'Alô 123456789','auto-dismiss must not clear the draft');
+  } finally {f.voice.cancel();f.restore();}
+});
+
+test('Safari speech-end stops gracefully, final transcript persists, native mic is released', () => {
+  const f=fixture({isAppleMobile:true});
+  try {
+    f.button.click();
+    const rec=FakeRecognition.latest;
+    rec.onstart?.();
+    rec.onspeechend?.();
+    assert.equal(rec.stopped,true,'speech-end must call stop to flush final result');
+    assert.equal(f.button.disabled,true,'finish is pending');
+    rec.result('Bài kiểm tra');
+    rec.end();
+    assert.equal(rec.aborted,true);
+    assert.equal(f.button.disabled,false);
+    assert.equal(f.input.value,'Bài kiểm tra');
+  } finally {f.voice.cancel();f.restore();}
+});
+
+test('Safari final result triggers stop and releases audio when end fires', () => {
+  const f=fixture({isAppleMobile:true});
+  try {
+    f.button.click();
+    const rec=FakeRecognition.latest;
+    rec.onresult({results:[Object.assign([{transcript:'Xin chào'}],{isFinal:true})]});
+    assert.equal(rec.stopped,true);
+    rec.end();
+    assert.equal(rec.aborted,true);
+    assert.equal(f.input.value,'Xin chào');
+    assert.equal(f.voice.isListening(),false);
+  } finally {f.voice.cancel();f.restore();}
+});
+
+test('manual microphone cancel and errors release native audio capture', () => {
+  const f=fixture({isAppleMobile:true});
+  try {
+    f.button.click();
+    const rec=FakeRecognition.latest;
+    f.voice.cancel();
+    assert.equal(rec.aborted,true);
+    assert.equal(f.status.hidden,true);
+    f.button.click();
+    const second=FakeRecognition.latest;
+    second.error('network');
+    assert.equal(second.aborted,true);
+    assert.equal(f.status.dataset.state,'error');
+  } finally {f.voice.cancel();f.restore();}
+});
+
+test('fallback finalizer releases capture if WebKit omits recognition.onend', async () => {
+  const f=fixture({isAppleMobile:true});
+  try {
+    f.button.click();
+    const rec=FakeRecognition.latest;
+    rec.result('Lưu bản nháp');
+    f.button.click();
+    assert.equal(rec.stopped,true);
+    await new Promise(resolve=>setTimeout(resolve,2600));
+    assert.equal(rec.aborted,true);
+    assert.equal(f.voice.isListening(),false);
+    assert.equal(f.input.value,'Lưu bản nháp');
+  } finally {f.voice.cancel();f.restore();}
+});
