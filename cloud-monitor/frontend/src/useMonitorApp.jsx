@@ -53,6 +53,9 @@ export function useMonitorApp(){
  const [busy,setBusy]=useState(false),[screen,setScreen]=useState({playing:false,label:'Nhấn Play để xem màn hình',url:null});
  const [activity,setActivity]=useState([]);
  const speech=useRef(null),ws=useRef(null),wsGen=useRef(0),connectRetry=useRef(null);
+ // Composer drafts belong to conversation IDs, not to the shared textarea DOM.
+ // Keep them only in memory: no cross-account storage or persistent sensitive prompts.
+ const composerDrafts=useRef(new Map()),composerTab=useRef(null);
  const closeScreenRef=useRef(()=>{}),screenSession=useRef(null),screenTimer=useRef(null),screenKeep=useRef(null),screenUrl=useRef(null);
  const state=useRef({});
  state.current={logged,activeId,activeDevice,conversations,tabs,job,turns,page,devices,approval,presence,logData,pageSize,busy};
@@ -66,10 +69,21 @@ export function useMonitorApp(){
  const clearForm=(id)=>document.getElementById(id)?.reset();
  const clearInput=()=>{const el=document.getElementById('chat-text');if(el){el.value='';el.dispatchEvent(new Event('input',{bubbles:true}))}};
  const putInput=text=>{const el=document.getElementById('chat-text');if(el){el.value=text;el.dispatchEvent(new Event('input',{bubbles:true}))}};
+ const saveComposer=()=>{
+  if(composerTab.current)composerDrafts.current.set(composerTab.current,readInput('chat-text'));
+ };
+ const switchComposer=id=>{
+  if(composerTab.current===id)return;
+  saveComposer();
+  composerTab.current=id;
+  putInput(composerDrafts.current.get(id)||'');
+ };
  const persistTabs=items=>{setTabs(items);writeSession('linsumi-ui-open-tabs',JSON.stringify(items))};
  const logoutLocal=useCallback(()=>{
   speech.current?.cancel();closeScreenRef.current();wsGen.current++;ws.current?.close();ws.current=null;
   clearTimeout(connectRetry.current);
+  composerDrafts.current.clear();composerTab.current=null;
+  clearInput();
   // Reset all account-bound React state before a different user logs in.
   state.current={...state.current,logged:false,activeId:null,activeDevice:'',
    conversations:[],tabs:[],job:null,turns:[],devices:[],presence:{}};
@@ -97,9 +111,9 @@ export function useMonitorApp(){
   const current=state.current;
   const convo=current.conversations.find(x=>x.id===id);
   if(!convo)return;
-  if(!refresh)speech.current?.cancel();
+  if(!refresh&&composerTab.current!==id)speech.current?.cancel();
+  switchComposer(id); // same-tab refresh leaves user draft and Safari dictation intact
   setActiveId(id);if(!current.tabs.includes(id))persistTabs([...current.tabs,id]);
-  if(!refresh)clearInput();
   if(convo.draft){setTurns([]);return;}
   writeSession('linsumi-ai-active-conversation',id);
   const version=++requestVersion.current;
@@ -135,8 +149,11 @@ export function useMonitorApp(){
   if(next){
    // Updating the same conversation on WS reconnect must never interrupt Safari dictation.
    state.current={...previous,conversations:list,tabs:nextTabs};
-   await openConversation(next,{refresh:next===previous.activeId&&speech.current?.isListening()});
-  }else{setActiveId(null);setTurns([])}
+   await openConversation(next,{refresh:next===previous.activeId});
+  }else{
+   composerDrafts.current.clear();composerTab.current=null;clearInput();
+   setActiveId(null);setTurns([]);
+  }
  },[openConversation]);
  const loadLogs=useCallback(async(page=1,limit=pageSize)=>{
   const current=++logVersion.current;
@@ -224,7 +241,10 @@ export function useMonitorApp(){
   const old=submission.draftId;
   const nextTabs=prior.tabs.map(id=>id===old?receipt.conversationId:id);
   if(!nextTabs.includes(receipt.conversationId))nextTabs.push(receipt.conversationId);
-  if(old)setConversations(x=>x.filter(c=>c.id!==old));
+  if(old){
+   setConversations(x=>x.filter(c=>c.id!==old));
+   composerDrafts.current.delete(old);
+  }
   persistTabs(nextTabs);setActiveId(receipt.conversationId);
   writeSession('linsumi-ai-active-conversation',receipt.conversationId);
   writeSession(pendingKey,null);
@@ -278,16 +298,20 @@ export function useMonitorApp(){
  const newConversation=()=>{
   speech.current?.cancel();writeSession('linsumi-ai-active-conversation',null);
   const id='draft-'+crypto.randomUUID();
+  switchComposer(id);
   setConversations(old=>[...old,{id,title:'Chat mới',draft:true,device_id:state.current.activeDevice}]);
-  persistTabs([...state.current.tabs,id]);setActiveId(id);setTurns([]);clearInput();
+  persistTabs([...state.current.tabs,id]);setActiveId(id);setTurns([]);
   requestAnimationFrame(()=>document.getElementById('chat-text')?.focus());
  };
  const closeTab=id=>{
   const next=state.current.tabs.filter(x=>x!==id);persistTabs(next);
   if(state.current.activeId===id){
+   speech.current?.cancel();
+   // Closing a tab discards its own draft; prevent switchComposer resaving it.
+   composerTab.current=null;composerDrafts.current.delete(id);clearInput();
    if(next.length)void safe(openConversation(next.at(-1)));
    else newConversation();
-  }
+  }else composerDrafts.current.delete(id);
  };
  const openSaved=convo=>{
   if(convo.device_id!==state.current.activeDevice&&state.current.devices.some(x=>x.id===convo.device_id))selectDevice(convo.device_id);
@@ -297,7 +321,11 @@ export function useMonitorApp(){
   if(!window.confirm('Xóa hội thoại khỏi lịch sử? File trên PC không bị xóa.'))return;
   await api('/api/ai/conversations/'+convo.id+'/delete',{method:'POST',data:{}});
   persistTabs(state.current.tabs.filter(x=>x!==convo.id));
-  if(state.current.activeId===convo.id){setActiveId(null);setTurns([])}
+  composerDrafts.current.delete(convo.id);
+  if(state.current.activeId===convo.id){
+   speech.current?.cancel();composerTab.current=null;clearInput();
+   setActiveId(null);setTurns([]);
+  }
   await loadHistory();updateToast('Đã xóa hội thoại.');
  };
  const renameSaved=async convo=>{
@@ -474,9 +502,15 @@ export function useMonitorApp(){
   const el=document.getElementById('chat-text'),button=document.getElementById('chat-mic'),status=document.getElementById('chat-mic-status'),composer=document.getElementById('composer');
   speech.current=setupSpeechInput({button,input:el,status,composer,notify:updateToast});
   const fit=()=>{el.style.height='auto';el.style.height=Math.min(104,el.scrollHeight)+'px';el.style.overflowY=el.scrollHeight>104?'auto':'hidden'};
+  const captureDraft=()=>{
+   if(composerTab.current)composerDrafts.current.set(composerTab.current,el.value);
+  };
+  // Native input listener also catches the Web Speech adapter's dispatched
+  // input events, not just real typing via React's synthetic onChange.
+  el.addEventListener('input',captureDraft);
   el.addEventListener('input',fit);
   window.addEventListener('pagehide',onPageHide);
-  return ()=>{removeExpiryGuard();speech.current?.cancel();el.removeEventListener('input',fit);
+  return ()=>{removeExpiryGuard();speech.current?.cancel();el.removeEventListener('input',captureDraft);el.removeEventListener('input',fit);
    window.removeEventListener('pagehide',onPageHide);clearTimeout(toastTimer.current);closeSocket();closeScreenRef.current()};
  },[]);
  useEffect(()=>{
