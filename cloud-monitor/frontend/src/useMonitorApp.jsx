@@ -15,7 +15,17 @@ const errorLabels={
  device_not_owned:'PC không thuộc tài khoản.',
  invalid_two_factor_code:'Mã Authenticator không đúng hoặc hết hạn.',
  invalid_two_factor_challenge:'Phiên xác thực đã hết hạn.',
- conversation_busy_or_needs_review:'Hội thoại đang có job chưa hoàn thành.'
+ conversation_busy_or_needs_review:'Hội thoại đang có job chưa hoàn thành.',
+ uploads_unconfigured:'Cloudflare chưa cấu hình lưu trữ file. Liên hệ quản trị viên.',
+ unsupported_file_type:'Loại file này chưa được hỗ trợ.',
+ invalid_file_content:'Nội dung file không đúng định dạng hoặc bị hỏng.',
+ file_too_large:'File vượt quá 8 MB.',
+ too_many_pending_files:'Bạn đã có quá nhiều file chưa gửi. Hãy thử lại sau.',
+ attachment_unavailable:'File đính kèm đã hết hạn hoặc được gửi ở job khác. Hãy chọn lại file.',
+ attachments_too_large:'Tổng dung lượng file vượt quá 20 MB.',
+ attachment_assignment_conflict:'File đã thuộc một tác vụ khác. Hãy chọn lại file.',
+ agent_upgrade_required:'PC Agent cần cập nhật để nhận file đính kèm.',
+ attachment_delivery_failed:'PC chưa nhận đầy đủ file. Codex chưa xử lý tác vụ.'
 };
 export const messageFor=e=>errorLabels[e?.message]||e?.message||'Có lỗi kết nối';
 export async function api(route,{method='GET',data,timeout=12000}={}){
