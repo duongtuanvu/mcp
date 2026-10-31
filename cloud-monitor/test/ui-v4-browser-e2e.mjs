@@ -40,6 +40,15 @@ try{
  browser=await chromium.launch({headless:true});
  const context=await browser.newContext({viewport:{width:375,height:667},deviceScaleFactor:2,isMobile:true,hasTouch:true});
  const page=await context.newPage();
+ // Deterministic Web Speech mock: no microphone or third-party STT connection in CI.
+ await page.addInitScript(() => {
+   window.webkitSpeechRecognition = class {
+     constructor() { window.__speechTestInstance = this; }
+     start() { this.started = true; }
+     stop() { this.stopped = true; this.onend?.(); }
+     abort() { this.aborted = true; this.onend?.(); }
+   };
+ });
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base,{waitUntil:'domcontentloaded'});
  await page.locator('#auth-screen').waitFor({state:'visible'});
@@ -50,11 +59,19 @@ try{
  await page.locator('#linsumi-app').waitFor({state:'visible',timeout:15000});
  assert.equal(await page.locator('#pc-name').textContent(),'My Work PC');
  await check(page,'Desktop iPhone SE');
- await page.locator('[data-tab=chat]').click();
  await page.locator('#page-chat').waitFor({state:'visible'});
+ assert.equal(await page.locator('#chat-mic').isEnabled(),true,'speech recognition mock enables mic');
+
  const dimension=await page.locator('#conversation-list').evaluate(el=>el.getBoundingClientRect().height);
  assert.ok(dimension>33&&dimension<37,'35px chat tabs');
  await page.locator('#new-chat').click();
+ await page.locator('#chat-mic').click();
+ assert.equal(await page.locator('#chat-mic').getAttribute('aria-pressed'),'true','mic is recording');
+ await page.evaluate(() => window.__speechTestInstance.onresult({results:[[{transcript:'Kiểm tra file Excel'}]]}));
+ assert.equal(await page.locator('#chat-text').inputValue(),'Kiểm tra file Excel','speech fills draft only');
+ await page.locator('#chat-send-stop').click();
+ assert.equal(await page.locator('#chat-text').inputValue(),'Kiểm tra file Excel','Send during dictation must stop, not submit');
+ assert.equal(await page.locator('#chat-mic').getAttribute('aria-pressed'),'false','mic stopped');
  await page.locator('#chat-text').fill('E2E_APPROVED_LIQUID_GLASS');
  assert.equal(await page.locator('#chat-text').evaluate(el=>getComputedStyle(el).fontSize),'16px','mobile chat input must not trigger iOS auto-zoom');
  await page.locator('#composer button[type=submit]').click();
@@ -64,15 +81,15 @@ try{
  await check(page,'Chat iPhone SE');
  const overlay=await page.evaluate(()=>{
   const composer=document.querySelector('.composer').getBoundingClientRect();
-  const dock=document.querySelector('.bottom-bar').getBoundingClientRect();
-  return {composerBottom:composer.bottom,dockTop:dock.top};
+  return {composerBottom:composer.bottom,viewportBottom:window.innerHeight};
  });
- assert.ok(overlay.composerBottom<=overlay.dockTop,'dock must not cover Chat composer');
+ assert.ok(overlay.composerBottom<=overlay.viewportBottom,'composer must remain inside mobile viewport');
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#linsumi-app').waitFor({state:'visible'});
- await page.locator('[data-tab=chat]').click();
+ await page.locator('#page-chat').waitFor({state:'visible'});
  await page.getByText('Đã nhận yêu cầu: E2E_APPROVED_LIQUID_GLASS').waitFor({timeout:15000});
- await page.locator('[data-tab=settings]').click();
+ await page.locator('#mobile-quick-toggle').click();
+ await page.locator('[data-mobile-target="settings"]').click();
  await page.locator('#page-settings').waitFor({state:'visible'});
  await page.locator('#conversation-library-card summary').click();
  await page.getByRole('button',{name:/E2E_APPROVED_LIQUID_GLASS/}).first().waitFor({timeout:10000});
