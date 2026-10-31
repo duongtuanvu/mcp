@@ -1,13 +1,29 @@
-# LinSuMi V4 — React migration
+# LinSuMi V4 — React frontend
 
-This is a compatibility-preserving first migration phase:
-- React 19 + TypeScript + Vite renders the existing V4 screens from a source-controlled static template.
-- The floating mobile menu is a real React stateful component.
-- Login, 2FA, Chat, Logs, Settings, Voice to Text and WebSocket still use `public/ui-v4-live.mjs` as a temporary controller, bound after the React tree mounts.
-- Backend (Cloudflare Worker, D1), PC Agent, Codex and Approval configuration are untouched.
-- `v4-backup` keeps the complete vanilla HTML/JS version.
+## Runtime
 
-Build before deployment:
+V4 Chat, Login, device selection, Settings, 2FA, conversation history, job timeline, Logs,
+WebSocket viewer and theme state now run through **React 19 hooks/components** instead of the
+previous imperative `public/ui-v4-live.mjs` controller.
+
+- `src/main.tsx` — React entry (mounts `MonitorView`).
+- `src/useMonitorApp.jsx` — authenticated API, forms, D1 chat state, idempotent job submission,
+  recovery, WS reconnect, presence, logs, device selection, 2FA and session lifecycle.
+- `src/ReactViews.jsx` — React-rendered dynamic views: tabs, messages, AI progress, logs,
+  devices, saved history and mobile navigation. Text from users/agents is rendered as
+  React text, **not inserted as HTML**.
+- `src/useMobileViewport.ts` — iOS keyboard visual viewport control.
+- `../public/ui-v4-speech.mjs` — reusable Web Speech adapter, bound from React lifecycle.
+- `shell.html` — **static visual skeleton retained** during the final JSX markup cleanup.
+  This is turned into React elements; it does not execute scripts.
+- `../public/ui-v4-live.mjs` — legacy controller **not imported or executed**, retained
+  temporarily in the repository for diagnosing migration regressions only.
+
+The backend Cloudflare Worker, D1 schema, signed WebSocket PC Agent, Codex SDK runtime,
+OAuth credentials and approval policy are **unchanged**. The default Worker still serves
+the built React assets from `cloud-monitor/public/`.
+
+## Build and tests
 
 ```bash
 cd cloud-monitor
@@ -15,10 +31,19 @@ npm ci --ignore-scripts --no-audit --no-fund
 npm run test:frontend
 ```
 
-Vite outputs `public/index.html` and `public/react-assets/`, preserving other existing `public` files.
-Then deploy the Cloudflare Worker with its existing Wrangler configuration.
-This commit does NOT claim a complete rewrite of the legacy imperative controller: migrate those
-behaviors to React hooks/components with regression coverage before removing it.
+The frontend test builds React and verifies its entrypoints and security-critical route
+contracts. GitHub Actions runs an iPhone SE 375 × 667 Chromium smoke test of login,
+voice dictation, WS job result, reconnection, conversation reload, mobile navigation,
+token logs, theme, devices, 2FA setup/disable and logout against a **local mock backend**.
+Those mocks do **not** prove production Cloudflare or hardware microphone behavior.
 
-The React mobile keyboard viewport stabilizer is in `frontend/src/useMobileViewport.ts`. The previous `public/ui-v4-mobile-input.js` remains for the archived vanilla UI but is no longer loaded by React.
-Wrangler automatically runs the pinned React build before deploying assets; launch it from `cloud-monitor/`.
+Wrangler configurations run `npm ci` and build React before publishing assets.
+Do **not** deploy to Cloudflare product until browser tests pass and account/session flows
+have been validated against staging. This repository's pre-React fallback remains at
+the independent `v4-backup` branch.
+
+## Pending cleanup
+
+The remaining `shell.html` static design template and obsolete `ui-v4-live.mjs` file
+can be removed in a separate, reviewed cleanup after staging parity. This is a
+maintainability-only task; no legacy controller executes in the new React build.
