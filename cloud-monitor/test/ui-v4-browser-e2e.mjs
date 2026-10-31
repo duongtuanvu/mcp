@@ -75,6 +75,7 @@ try{
  // Regression: each conversation owns its own unsent composer draft.
  // The old React controller cleared #chat-text on every tab switch.
  const switchTabs=page.locator('#conversation-list .conversation-tab-select');
+ await page.locator('#new-chat').click(); // Start with one saved tab plus one new draft tab.
  await switchTabs.nth(1).waitFor();
  await switchTabs.nth(0).click();
  await page.locator('#chat-text').fill('NHAP_BAO_CAO_123');
