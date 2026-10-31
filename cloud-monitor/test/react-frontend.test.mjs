@@ -47,6 +47,12 @@ test('Composer shows real attachment previews and upload hooks before dispatch',
  assert.match(logic,/attachmentIds/);
  assert.match(shell,/id="chat-attachments"/);
  assert.match(shell,/id="chat-files"/);
+ assert.match(shell,/class="composer-main"/);
+ const view=await read('frontend/src/ReactViews.jsx');
+ assert.match(view,/className="chat-attachment-image"/);
+ assert.match(view,/className="chat-attachment-remove is-overlay"/);
+ assert.doesNotMatch(view,/item\.preview\s*\?[^;]*chat-attachment-label/s);
+ assert.match(style,/#page-chat \.composer-main/);
  assert.match(style,/#page-chat \.chat-mic-button,#page-chat \.chat-mic-button\.is-listening/);
 });
 

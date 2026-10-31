@@ -30,16 +30,20 @@ function AttachmentTray({m}){
  const files=m.attachments||[];
  if(!files.length)return null;
  return <div className="chat-attachment-items">
-  {files.map(item=><div className={'chat-attachment-item'+(item.preview?' is-image':'')} key={item.id}
-   title={item.name}>
-   {item.preview
-     ?<img src={item.preview} alt={item.name} className="chat-attachment-thumb"/>
-     :<SymbolIcon name="paperclip"/>}
-   <span className="chat-attachment-label">{item.name}</span>
-   <button type="button" className="chat-attachment-remove" title={'Bỏ đính kèm '+item.name}
-    aria-label={'Xóa file '+item.name} disabled={m.busy}
-    onClick={()=>m.removeAttachment(item.id)}><SymbolIcon name="x"/></button>
-  </div>)}
+  {files.map(item=>item.preview
+   ?<div className="chat-attachment-image" key={item.id} title={item.name}>
+     <img src={item.preview} alt={'Ảnh đính kèm: '+item.name} className="chat-attachment-thumb"/>
+     <button type="button" className="chat-attachment-remove is-overlay"
+      title={'Bỏ ảnh '+item.name} aria-label={'Xóa ảnh '+item.name} disabled={m.busy}
+      onClick={()=>m.removeAttachment(item.id)}><SymbolIcon name="x"/></button>
+    </div>
+   :<div className="chat-attachment-item" key={item.id} title={item.name}>
+     <SymbolIcon name="paperclip"/>
+     <span className="chat-attachment-label">{item.name}</span>
+     <button type="button" className="chat-attachment-remove" title={'Bỏ đính kèm '+item.name}
+      aria-label={'Xóa file '+item.name} disabled={m.busy}
+      onClick={()=>m.removeAttachment(item.id)}><SymbolIcon name="x"/></button>
+    </div>)}
  </div>;
 }
 function Tabs({m}){

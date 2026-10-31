@@ -75,7 +75,7 @@ try{
  // Attachment button is first in the composer and opens the native picker.
  const attach=page.locator('#chat-attach');
  await attach.waitFor({state:'visible'});
- const composerOrder=await page.locator('#composer').evaluate(el=>[...el.children].filter(x=>x.tagName==='BUTTON').map(x=>x.id));
+ const composerOrder=await page.locator('#composer .composer-main').evaluate(el=>[...el.children].filter(x=>x.tagName==='BUTTON').map(x=>x.id));
  assert.deepEqual(composerOrder,['chat-attach','chat-mic','chat-send-stop'],
    'attach icon leads the composer, before mic and Send');
  await attach.click();
@@ -174,16 +174,40 @@ try{
  const image={name:'ANH_THUMBNAIL_LINSUMI_2026.png',mimeType:'image/png',
   buffer:Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScLttAAAAABJRU5ErkJggg==','base64')};
  await fileInput.setInputFiles([csv,image]);
- assert.equal(await page.locator('#chat-attachments .chat-attachment-item').count(),2,'multiple file chips appear');
+ assert.equal(await page.locator('#chat-attachments .chat-attachment-item').count(),1,'ordinary files keep filename chips');
+ assert.equal(await page.locator('#chat-attachments .chat-attachment-image').count(),1,'image uses a separate thumbnail tile');
  assert.equal(await page.locator('#chat-attachments .chat-attachment-thumb').count(),1,'image thumbnail is shown');
+ assert.equal(await page.locator('#chat-attachments .chat-attachment-image .chat-attachment-label').count(),0,
+   'image must not display its filename');
+ const xPosition=await page.locator('#chat-attachments .chat-attachment-image').evaluate(tile=>{
+  const outer=tile.getBoundingClientRect(),close=tile.querySelector('button').getBoundingClientRect();
+  return {right:outer.right-close.right,top:close.top-outer.top};
+ });
+ assert.ok(xPosition.right>=0&&xPosition.right<12&&xPosition.top>=0&&xPosition.top<12,
+   'image X must overlay the thumbnail in its upper right corner');
+ const beforeControls=await page.locator('#composer .composer-main').evaluate(row=>{
+  const children=[...row.querySelectorAll('#chat-attach,#chat-text,#chat-mic,#chat-send-stop')];
+  return {heights:children.map(el=>el.getBoundingClientRect().top),
+   widths:children.map(el=>el.getBoundingClientRect().width),
+   fits:row.scrollWidth<=row.clientWidth+2};
+ });
+ assert.ok(beforeControls.heights.every(y=>Math.abs(y-beforeControls.heights[0])<35),
+   'composer attach/input/mic/send stay on the same row with previews');
+ assert.ok(beforeControls.widths.every(w=>w>0),'composer controls remain visible');
+ assert.equal(beforeControls.fits,true,'composer control row must not overflow');
  assert.match(await page.locator('#chat-attachments .chat-attachment-label').first().textContent(),/BANG_DOANH_THU/);
  const clipped=await page.locator('#chat-attachments .chat-attachment-label').first().evaluate(el=>
   getComputedStyle(el).textOverflow);
  assert.equal(clipped,'ellipsis','long filename must truncate');
  await page.locator('#chat-attachments .chat-attachment-remove').last().click();
- assert.equal(await page.locator('#chat-attachments .chat-attachment-item').count(),1,'X removes selected image');
+ assert.equal(await page.locator('#chat-attachments .chat-attachment-item').count(),1,'X preserves the ordinary file chip');
+ assert.equal(await page.locator('#chat-attachments .chat-attachment-image').count(),0,'X removes the image thumbnail');
  await fileInput.setInputFiles(image);
  assert.equal(await page.locator('#chat-attachments .chat-attachment-thumb').count(),1,'thumbnail can be added again');
+ const composerHeight=await page.locator('#composer').evaluate(el=>el.getBoundingClientRect().height);
+ assert.ok(composerHeight<170,'image+file composer must not balloon to cover the chat on iPhone');
+ assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,
+   'attachments must never cause horizontal page scroll');
  await page.locator('#chat-text').fill('E2E_APPROVED_LIQUID_GLASS');
  assert.equal(await page.locator('#chat-text').evaluate(el=>getComputedStyle(el).fontSize),'16px','mobile chat input must not trigger iOS auto-zoom');
  await page.locator('#composer button[type=submit]').click();
