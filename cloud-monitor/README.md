@@ -46,3 +46,40 @@ Fresh Monitor D1 migration order: schema.sql; migration-device-ownership.sql; mi
 npm test runs 31 focused Monitor tests, including explicit Play/Pause, viewer expiry, delayed-request ordering and lease revocation. Gateway has 16 regression tests. Explicit runners test/live-ui-e2e.mjs and test/setup-ui-e2e.mjs use disposable test-mode Gateways, device identities, databases and Chrome profiles; set MONITOR_PLAYWRIGHT_MODULE to an installed Playwright module. The screen browser fixture uses synthetic images. test/oneclick-http-e2e.mjs targets only prepared loopback/staging fixtures and validates actual Workers/D1/Durable Object behavior. Do not run these through broad auto-discovery or against the production registry.
 
 Full setup.cmd and an idempotent repair run passed in a clean R4 folder on the existing Windows PC, including human UAC and credential entry. User-logon startup was exercised without rebooting. A clean Windows OS/VM, actual reboot/lock/unlock and physical-phone acceptance remain separate. Do not run the full installer over D:/mcp. The portable ZIP contains PC runtime modules only; no Monitor backend, migrations, credentials, tests or profiles.
+
+## V4 attachment rollout (private R2)
+
+The React Chat upload path requires an R2 bucket in the **same Cloudflare
+account** as the Monitor Worker, as well as its own D1 metadata migration.
+Set these up **before** deploying the updated `v4` Worker.
+
+| Wrangler config | Private R2 bucket |
+|---|---|
+| `wrangler.toml` (dev) | `linsumi-ai-uploads-dev` |
+| `wrangler.staging.toml` / staging template | `linsumi-ai-uploads-staging` |
+| `wrangler.release.toml` (product) | `linsumi-ai-uploads-product` |
+
+Example for the operator who manages Cloudflare product:
+
+```bash
+cd cloud-monitor
+npx wrangler r2 bucket create linsumi-ai-uploads-product
+npx wrangler d1 execute <PRODUCT_MONITOR_D1_DATABASE_NAME> --remote --file=./migration-ai-uploads.sql
+```
+
+The D1 command's database must be **the Monitor DB binding `DB` for that
+environment**, never the separate provisioner registry DB. Do not run on
+product before testing staging and confirming backup/rollback. R2 must remain
+private: never enable a public bucket domain or issue signed browser URLs.
+
+Uploads: 8 MiB/file, 5 attachments/job, 20 MiB/job; extensions and magic bytes
+are checked server-side. Browser requests require an authenticated same-Origin
+session. Agent downloads require a signed, nonce-protected device proof,
+valid agent session, matching job/device/owner, and a live job lease. All PC
+downloads re-check SHA-256 before writing into the job workspace. Rejected
+or timed-out transfers cannot run Codex with missing files. R2 data expires
+after 1 hour if not sent, 7 days if linked to a job; the daily scheduled
+handler deletes expired objects.
+
+This code does **not** provision buckets or apply migrations automatically,
+and has not been deployed to product as part of this change.

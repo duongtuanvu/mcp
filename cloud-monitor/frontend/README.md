@@ -59,3 +59,32 @@ Removing password reauthentication at /api/2fa/start trades some session
 takeover resistance for easier setup. Valid session, Origin, rate limit,
 10-minute pending secret, TOTP proof and other-session revocation remain.
 Consider step-up authorization before broader remote-control deployment.
+
+## Real Chat attachments
+
+The V4 composer accepts **five files per message**, at most **8 MiB each**,
+**20 MiB total**. Types: PNG/JPEG/WEBP/GIF, PDF, TXT, Markdown, CSV, JSON,
+XLSX, DOCX and PPTX. Each tab holds its own in-memory File objects, filename
+chips (ellipsis), image object-URL thumbnails and X/remove controls.
+
+Upload is not a mock: after Send, the React app transmits each file as a
+binary authenticated `POST /api/ai/uploads`, then dispatches the normal
+idempotent job with `attachmentIds`. Failed uploads do NOT dispatch Codex;
+a failed definite job creation restores the typed prompt and keeps file chips.
+Uncertain job submissions use the existing receipt recovery instead of
+repeating a potentially destructive remote action.
+
+On the PC, the signed agent downloads each owned attachment into
+`<conversation workspace>/attachments/<job UUID>/` with UUID-prefixed names,
+checks exact byte length/SHA-256, and adds the verified paths to the Codex
+prompt. File contents are untrusted data; Codex should not run embedded code,
+scripts, macros or other attached instructions solely because they appear in a
+file.
+
+**Deployment prerequisites:** An R2 private bucket bound to `AI_UPLOADS` and
+the D1 migration `migration-ai-uploads.sql` are mandatory for real uploads.
+See `cloud-monitor/README.md`. Do not deploy a config with a missing bucket.
+Uploads are not stored in browser localStorage or sessionStorage; they are
+kept in memory until submission. The server retains abandoned uploads for
+one hour and files attached to a job for seven days, then daily cleanup
+removes them from R2.
