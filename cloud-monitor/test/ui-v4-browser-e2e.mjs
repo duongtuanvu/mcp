@@ -72,6 +72,34 @@ try{
  assert.equal(await page.locator('#pc-name').textContent(),'My Work PC');
  await check(page,'Desktop iPhone SE');
  await page.locator('#page-chat').waitFor({state:'visible'});
+ // Regression: each conversation owns its own unsent composer draft.
+ // The old React controller cleared #chat-text on every tab switch.
+ const switchTabs=page.locator('#conversation-list .conversation-tab-select');
+ await switchTabs.nth(1).waitFor();
+ await switchTabs.nth(0).click();
+ await page.locator('#chat-text').fill('NHAP_BAO_CAO_123');
+ await switchTabs.nth(1).click();
+ assert.equal(await page.locator('#chat-text').inputValue(),'','other tab must start with its own empty draft');
+ await page.locator('#chat-text').fill('NHAP_EXCEL_456');
+ await switchTabs.nth(0).click();
+ assert.equal(await page.locator('#chat-text').inputValue(),'NHAP_BAO_CAO_123','switch back must restore first tab draft');
+ await switchTabs.nth(1).click();
+ assert.equal(await page.locator('#chat-text').inputValue(),'NHAP_EXCEL_456','switch back must restore second tab draft');
+ // Auto WS history refresh must never wipe drafts even without an active mic.
+ await page.waitForFunction(() => window.__voiceWsInstances?.length > 0);
+ await page.evaluate(() => window.__voiceWsInstances.at(-1).dispatchEvent(new Event('open')));
+ await page.waitForTimeout(450);
+ assert.equal(await page.locator('#chat-text').inputValue(),'NHAP_EXCEL_456','background refresh must preserve typed text');
+ await page.locator('#new-chat').click();
+ assert.equal(await page.locator('#chat-text').inputValue(),'','new conversation must start empty');
+ await page.locator('#chat-text').fill('NHAP_CHAT_MOI_789');
+ await switchTabs.nth(0).click();
+ assert.equal(await page.locator('#chat-text').inputValue(),'NHAP_BAO_CAO_123');
+ await switchTabs.last().click();
+ assert.equal(await page.locator('#chat-text').inputValue(),'NHAP_CHAT_MOI_789','unsent new-chat draft must be restored');
+ await page.locator('#conversation-list .conversation-tab.active .conversation-tab-close').click();
+ assert.equal(await page.locator('#chat-text').inputValue(),'NHAP_EXCEL_456','closing active draft must restore preceding tab');
+ await page.locator('#chat-text').fill('');
  // Keep microphone and partial draft alive on a silent background history
  // refresh triggered by an unexpected viewer WebSocket reconnect.
  await page.locator('#conversation-list .conversation-tab-select').first().waitFor();
