@@ -1,0 +1,264 @@
+import React, {useMemo} from 'react';
+import shell from '../shell.html?raw';
+import {useMonitorApp,timeLabel,terminal} from './useMonitorApp.jsx';
+import {jobFailureText} from '../../public/job-errors.mjs';
+
+// Static visual skeleton is translated to React elements; all application data,
+// actions, auth and viewer state are owned by React instead of DOM controllers.
+// The pinned, source-controlled shell cannot contain untrusted user HTML.
+const parsed=new DOMParser().parseFromString('<body>'+shell+'</body>','text/html');
+const attrNames={class:'className',for:'htmlFor',tabindex:'tabIndex',autocomplete:'autoComplete',
+ minlength:'minLength',maxlength:'maxLength',inputmode:'inputMode',readonly:'readOnly',
+ autofocus:'autoFocus',colspan:'colSpan',rowspan:'rowSpan','stroke-width':'strokeWidth',
+ 'stroke-linecap':'strokeLinecap','stroke-linejoin':'strokeLinejoin','fill-rule':'fillRule',
+ 'clip-rule':'clipRule','stroke-dasharray':'strokeDasharray','stop-color':'stopColor'};
+const bools=new Set(['required','hidden','disabled','multiple','open','readOnly','autoFocus','noValidate']);
+const empty=new Set(['input','img','br','hr','link','meta','source','wbr','area']);
+const knownStages=[
+ ['job.created','Đã tiếp nhận yêu cầu'],
+ ['thread.started','Codex đang xử lý'],
+ ['job.cancel.requested','Đang dừng tác vụ'],
+ ['job.completed','Đã hoàn thành yêu cầu'],
+ ['job.cancelled','Đã dừng xử lý'],
+ ['job.failed','Tác vụ gặp lỗi']
+];
+const token=(usage,key,status)=>typeof usage?.[key]==='number'?(status==='cancelled'?'≥':'')+usage[key]:'—';
+function SymbolIcon({name}){return <svg className="icon" aria-hidden="true"><use href={'#i-'+name}/></svg>}
+function Tabs({m}){
+ const conversations=m.conversations||[];
+ return <>
+ {m.tabs.map(id=>{
+  const c=conversations.find(x=>x.id===id);if(!c)return null;
+  return <div key={id} className={'conversation-tab'+(id===m.activeId?' active':'')}>
+    <button className="conversation-tab-select" type="button" role="tab"
+      aria-label={'Hội thoại: '+c.title} aria-selected={id===m.activeId} title={c.title}
+      onClick={()=>m.selectConversation(id)}><span className="conversation-tab-title">{c.title}</span></button>
+    <button className="conversation-tab-close" type="button" title="Đóng hội thoại"
+      aria-label={'Đóng hội thoại '+c.title} onClick={()=>m.closeTab(id)}><SymbolIcon name="x"/></button>
+   </div>;
+ })}
+ </>;
+}
+function ActivitySteps({events,active}){
+ const stages=new Map();
+ for(const ev of events||[]){
+  const kind=ev.type||ev.event_type;
+  const normalized=kind==='job.completed.recovered'?'job.completed':kind;
+  if(knownStages.some(([name])=>name===normalized)&&!stages.has(normalized))
+   stages.set(normalized,normalized==='job.failed'?jobFailureText(ev.payload?.errorCode,ev.payload?.httpStatus):
+    knownStages.find(([name])=>name===normalized)[1]);
+ }
+ if(!stages.size)return null;
+ return <section className="chat-job-progress" id="chat-job-progress" aria-label="Tiến trình công việc AI">
+  <div className="chat-progress-heading">Hoạt động của AI</div>
+  <ol className="chat-progress-list">
+   {knownStages.filter(([name])=>stages.has(name)).map(([name])=>
+    <li key={name} className={'chat-progress-step'+(name==='thread.started'&&active?' is-running':'')}>
+     {stages.get(name)}
+    </li>)}
+  </ol>
+ </section>;
+}
+function ChatMessages({m}){
+ const turns=m.turns||[];
+ return <>
+  <div className="date-chip">{turns.length?'':'Bắt đầu trò chuyện với LinSuMi'}</div>
+  {turns.flatMap((turn,i)=>{
+   const response=turn.response===null||turn.response===undefined
+     ?turn.status==='failed'?jobFailureText(turn.error_code):'LinSuMi đang xử lý…':String(turn.response);
+   const jobId=turn.job_id||((m.job?.conversationId===m.activeId&&i===turns.length-1)?m.job.id:null);
+   return [
+    <div key={'user-'+i} className="chat-row user"><div className="message-content">
+     <div className="message-bubble">{turn.prompt||''}</div>
+     <span className="chat-timestamp">{timeLabel(turn.created_at)}</span>
+    </div></div>,
+    <div key={'assistant-'+i} className="chat-row assistant" data-job-id={jobId||undefined}>
+     <span className="assistant-icon"><SymbolIcon name="sparkles"/></span>
+     <div className="message-content">
+      <div className="message-bubble">{response}
+       {jobId&&m.activeId===(m.job?.conversationId||m.activeId)&&i===turns.length-1&&
+        <ActivitySteps events={m.jobEvents} active={Boolean(m.job)}/>}
+      </div>
+      <span className="chat-timestamp">{timeLabel(turn.finished_at||turn.created_at)}</span>
+     </div>
+    </div>
+   ];
+  })}
+ </>;
+}
+function DeviceOptions({m}){return <>
+ {m.devices.map(d=><button type="button" key={d.id}
+  className={'pc-option'+(m.activeDevice===d.id?' selected':'')}
+  data-pc={d.id} role="option" aria-selected={m.activeDevice===d.id}
+  onClick={()=>m.selectDevice(d.id)}>
+  <span className={'small-state '+(m.presence[d.id]?'online':'offline')}></span>
+  <span>{d.display_name||'My PC'}</span>
+ </button>)}
+ </>}
+function SavedHistory({m}){return <>
+  {m.conversations.filter(c=>!c.draft).length===0&&<p>Chưa có hội thoại được lưu.</p>}
+  {m.conversations.filter(c=>!c.draft).map(c=>
+  <div className="history-library-row" key={c.id}>
+   <button type="button" className="history-library-open" onClick={()=>m.openSaved(c)}>{c.title||'Cuộc trò chuyện'}</button>
+   <button type="button" className="history-library-action" aria-label={'Đổi tên '+c.title}
+    onClick={()=>m.renameSaved(c)}>Đổi tên</button>
+   <button type="button" className="history-library-action history-library-delete"
+    aria-label={'Xóa '+c.title} onClick={()=>m.deleteSaved(c)}>Xóa</button>
+  </div>)}
+ </>}
+function LogRows({m}){return <>
+ {m.logData.logs?.length?m.logData.logs.map((r,i)=><tr className="log-row" key={r.id||i} title={r.status==='cancelled'?'Token có thể chưa gồm lượt xử lý cuối.':undefined}>
+ <td>{Number(r.createdAt)?new Date(r.createdAt*1000).toLocaleString('vi-VN'):'—'}</td>
+ <td>{r.deviceName||'—'}</td><td>{r.promptPreview||'—'}</td>
+ <td>{({queued:'Đang chờ',claimed:'Đã nhận',running:'Đang chạy',verifying:'Đang kiểm tra',completed:'Hoàn thành',failed:'Lỗi',cancelled:'Đã hủy',needs_review:'Cần xem lại',waiting_approval:'Chờ quyền'})[r.status]||r.status||'—'}</td>
+ <td>{token(r.usage,'input_tokens',r.status)}</td><td>{token(r.usage,'output_tokens',r.status)}</td>
+ <td>{token(r.usage,'cached_input_tokens',r.status)}</td>
+ </tr>):<tr><td className="log-empty" colSpan={7}>Chưa có yêu cầu nào.</td></tr>}
+ </>}
+function renderStatic(node,key,m){
+ if(node.nodeType===Node.TEXT_NODE)return node.textContent;
+ if(node.nodeType!==Node.ELEMENT_NODE)return null;
+ const el=node,tag=el.tagName.toLowerCase(),id=el.id||'';
+ const props={key};
+ for(const attr of Array.from(el.attributes)){
+  if(attr.name.startsWith('on'))continue;
+  const name=attrNames[attr.name]||attr.name;
+  if(name==='value')props.defaultValue=attr.value;
+  else if(name==='checked')props.defaultChecked=true;
+  else if(name==='style'){
+   const pairs=attr.value.split(';').map(v=>v.trim()).filter(Boolean).map(pair=>{
+    const pos=pair.indexOf(':');return pos===-1?[]:[
+     pair.slice(0,pos).trim().replace(/-([a-z])/g,(_x,c)=>c.toUpperCase()),
+     pair.slice(pos+1).trim()
+    ];
+   }).filter(x=>x.length===2);
+   props.style=Object.fromEntries(pairs);
+  }else if(name!=='selected')props[name]=bools.has(name)?true:attr.value;
+ }
+ if(id==='auth-screen'){props.hidden=m.logged;props.className='auth-screen'+(m.profile?' needs-setup':'');}
+ if(id==='linsumi-app')props.hidden=!m.logged;
+ if(id?.startsWith('page-')){props.hidden=id!=='page-'+m.page;props.className='page'+(id==='page-'+m.page?' is-current':'');}
+ if(id==='login-form')props.hidden=Boolean(m.challenge);
+ if(id==='two-factor-login-form')props.hidden=!m.challenge;
+ if(id==='account-setup-panel')props.hidden=m.profile!=='username';
+ if(id==='force-password-panel')props.hidden=m.profile!=='password';
+ if(id==='auth-result')props.hidden=!m.authResult;
+ if(id==='two-factor-start-form')props.hidden=Boolean(m.twoFactor.enabled);
+ if(id==='two-factor-disable-form')props.hidden=!m.twoFactor.enabled;
+ if(id==='two-factor-setup')props.hidden=!m.twoFactorSetup;
+ if(id==='two-factor-backups')props.hidden=!m.backups?.length;
+ if(id==='pc-options')props.hidden=!m.pcOptions;
+ if(id==='pc-status-dot')props.className='pc-status-dot'+(m.presence[m.activeDevice]?'':' offline');
+ if(id==='offline-mask')props.hidden=Boolean(m.presence[m.activeDevice]);
+ if(id==='live-screen-frame'){props.hidden=!m.screen.url;props.src=m.screen.url||undefined;}
+ if(id==='chat-live-state')props.hidden=true;
+ if(id==='job-resume-request')props.hidden=!m.job||!terminal.has(m.job.status)||!['failed','needs_review'].includes(m.job.status)||!m.job.thread_id||Boolean(m.approval);
+ if(id==='job-cancel')props.hidden=!m.job||terminal.has(m.job.status)||Boolean(m.job.cancelling);
+ if(id==='job-approve')props.hidden=m.approval?.status!=='pending';
+ if(id==='job-resume')props.hidden=m.approval?.status!=='approved';
+ if(id==='chat-send-stop'){
+  props.type=m.stopButton?'button':'submit';props.title=m.stopButton?'Dừng tác vụ':'Gửi';
+  props['aria-label']=m.stopButton?'Dừng tác vụ':'Gửi tin nhắn';
+  props.className='submit-icon'+(m.stopButton?' is-stop':'');
+  props.disabled=m.busy||Boolean(m.job?.cancelling);
+ }
+ if(id==='log-prev')props.disabled=(m.logData.page||1)<=1;
+ if(id==='log-next')props.disabled=(m.logData.page||1)>=(m.logData.totalPages||1);
+ if(id==='log-page-size'){props.value=String(m.pageSize);delete props.defaultValue;}
+ if(id==='pc-button')props['aria-expanded']=m.pcOptions;
+ if(el.matches('button[data-tab]')){
+  const active=el.getAttribute('data-tab')===m.page;
+  props.className='bottom-tab'+(active?' active':'');props['aria-current']=active?'page':undefined;
+ }
+ if(el.matches('button[data-theme]')){
+  const selected=el.getAttribute('data-theme')===m.theme;
+  props.className=selected?'selected':'';props['aria-pressed']=selected;
+ }
+ if(tag==='form')props.onSubmit=m.onForm;
+ if(tag==='button'){
+  props.onClick=(ev)=>m.onAction(ev);
+ }
+ if(tag==='select')props.onChange=ev=>m.onChange(ev.currentTarget);
+ if(id==='chat-text')props.onKeyDown=ev=>m.onKeyDown(ev.currentTarget,ev);
+ if(id==='open-recovery')props.onClick=ev=>{ev.preventDefault();m.onAction(ev)};
+
+ // React-controlled presentation slots; text is escaped by React by default.
+ const dynamic={
+  'account-name':()=>'Tài khoản: '+String(m.account?.username||''),
+  'auth-message':()=>m.authMessage,
+  'auth-result-title':()=>m.authResult?.title||'',
+  'auth-result-content':()=>m.authResult?.text||'',
+  'account-setup-prompt':()=>m.authMessage||'Thiết lập tên đăng nhập và mật khẩu.',
+  'two-factor-status':()=>m.twoFactor.enabled
+    ?'Đã bật xác thực hai bước · còn '+(m.twoFactor.backupRemaining||0)+' mã dự phòng.'
+    :m.twoFactor.pending?'Thiết lập 2FA chưa hoàn tất.':'Chưa bật xác thực hai bước.',
+  'two-factor-secret':()=>m.twoFactorSetup?.secret||'',
+  'two-factor-backup-codes':()=>m.backups?.join('\n')||'',
+  'pc-name':()=>m.devices.find(d=>d.id===m.activeDevice)?.display_name||'Chọn PC',
+  'pc-options':()=> <DeviceOptions m={m}/>,
+  'settings-device-list':()=> <>{m.devices.map(d=><div key={d.id} className="setting-inline">
+   <span>{d.display_name||'PC'}</span><span className={m.presence[d.id]?'green-text':'dim-text'}>
+   {m.presence[d.id]?'● Online':'● Offline'}</span></div>)}</>,
+  'recovery-device':()=> <>
+   <option value="">Thêm PC mới</option>
+   {m.devices.map(d=><option key={d.id} value={d.id}>{d.display_name||'PC'}</option>)}
+  </>,
+  'conversation-list':()=> <Tabs m={m}/>,
+  'messages':()=> <ChatMessages m={m}/>,
+  'conversation-library':()=> <SavedHistory m={m}/>,
+  'log-list':()=> <LogRows m={m}/>,
+  'log-page-info':()=> 'Trang '+(m.logData.page||1)+' / '+(m.logData.totalPages||1)+' · '+(m.logData.total||0)+' yêu cầu',
+  'job-actions-state':()=>m.jobStatus,
+  'job-event-timeline':()=> <ActivitySteps events={m.jobEvents} active={m.stopButton}/>,
+  'screen-state-label':()=>m.screen.label,
+  'screen-play':()=>m.screen.playing?'Ⅱ':'▶',
+  'activity-hint':()=> 'Hoạt động AI sẽ cập nhật khi kết nối.',
+  'toast':()=>m.toast?.text||''
+ };
+ if(id==='toast')props.className='toast'+(m.toast?' visible':'')+(m.toast?.error?' error':'');
+ if(id==='two-factor-uri')props.href=m.twoFactorSetup?.uri||'#';
+ if(id==='chat-send-stop')return React.createElement('button',props,
+  <SymbolIcon name={m.stopButton?'stop':'arrow-up'}/>);
+ if(id==='log-page-size')return React.createElement(tag,props,
+  [10,20,50].map(n=><option value={String(n)} key={n}>{n}</option>));
+ if(Object.prototype.hasOwnProperty.call(dynamic,id))
+  return React.createElement(tag,props,dynamic[id]());
+ if(empty.has(tag))return React.createElement(tag,props);
+ return React.createElement(tag,props,...Array.from(el.childNodes,(child,i)=>renderStatic(child,i,m)));
+}
+function MobileMenu({m}){
+ const [open,setOpen]=React.useState(false),[typing,setTyping]=React.useState(false);
+ React.useEffect(()=>{
+  const el=document.getElementById('chat-text');
+  const focus=()=>{setTyping(true);setOpen(false)},blur=()=>setTyping(false);
+  const outside=ev=>{if(!ev.target?.closest?.('#mobile-quick-nav'))setOpen(false)};
+  const escape=ev=>{if(ev.key==='Escape')setOpen(false)};
+  el?.addEventListener('focus',focus);el?.addEventListener('blur',blur);
+  document.addEventListener('pointerdown',outside);document.addEventListener('keydown',escape);
+  return()=>{el?.removeEventListener('focus',focus);el?.removeEventListener('blur',blur);
+   document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)};
+ },[]);
+ const items=[['desktop','Live Desktop','monitor',true],['chat','Chat','message-circle',false],
+  ['logs','Log','file',false],['settings','Settings','settings',false]];
+ return <div className={'mobile-quick-nav'+(open?' is-open':'')+(typing?' is-typing':'')} id="mobile-quick-nav">
+  <div id="mobile-quick-panel" className="mobile-quick-panel" role="menu" aria-label="Điều hướng LinSumi" hidden={!open}>
+   {items.map(([tab,label,icon,disabled])=><button type="button" role="menuitem" key={tab}
+    data-mobile-target={tab} className={'mobile-quick-item'+(m.page===tab?' is-selected':'')}
+    disabled={disabled} aria-disabled={disabled||undefined} aria-current={m.page===tab?'page':undefined}
+    onClick={()=>{if(disabled)return;setOpen(false);m.onClick({dataset:{tab}})}}>
+    <SymbolIcon name={icon}/><span>{label}{disabled&&<small>Tạm ẩn trong V4</small>}</span>
+   </button>)}
+  </div>
+  <button id="mobile-quick-toggle" type="button" className="mobile-quick-toggle"
+   aria-label={open?'Đóng menu':'Mở menu'} aria-haspopup="menu" aria-controls="mobile-quick-panel"
+   aria-expanded={open} onClick={()=>setOpen(x=>!x)}>
+   <svg className="icon mobile-quick-launch" aria-hidden="true"><use href="#i-message-circle"/></svg>
+   <svg className="icon mobile-quick-close" aria-hidden="true"><use href="#i-x"/></svg>
+  </button>
+ </div>;
+}
+export default function MonitorView(){
+ const m=useMonitorApp();
+ const tree=Array.from(parsed.body.childNodes,(el,i)=>renderStatic(el,i,m));
+ return <>{tree}<MobileMenu m={m}/></>;
+}
