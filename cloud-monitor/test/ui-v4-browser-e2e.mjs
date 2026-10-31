@@ -42,12 +42,14 @@ try{
  const page=await context.newPage();
  // Deterministic Web Speech mock: no microphone or third-party STT connection in CI.
  await page.addInitScript(() => {
-   window.webkitSpeechRecognition = class {
+   const MockSpeechRecognition = class {
      constructor() { window.__speechTestInstance = this; }
      start() { this.started = true; }
      stop() { this.stopped = true; this.onend?.(); }
      abort() { this.aborted = true; this.onend?.(); }
    };
+   window.SpeechRecognition = MockSpeechRecognition;
+   window.webkitSpeechRecognition = MockSpeechRecognition;
  });
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base,{waitUntil:'domcontentloaded'});
