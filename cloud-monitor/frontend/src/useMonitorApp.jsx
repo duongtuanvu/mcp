@@ -302,33 +302,83 @@ export function useMonitorApp(){
   state.current={...prior,tabs:nextTabs,activeId:receipt.conversationId};
   await loadHistory();
  };
+ const uploadFile=async item=>{
+  const response=await fetch('/api/ai/uploads',{
+   method:'POST',credentials:'same-origin',cache:'no-store',
+   headers:{'content-type':'application/octet-stream','x-file-name':encodeURIComponent(item.name)},
+   body:item.file,signal:AbortSignal.timeout(45000)
+  });
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok){
+   const error=new Error(data.error||'UPLOAD_HTTP_'+response.status);
+   error.status=response.status;throw error;
+  }
+  if(!/^[a-f0-9-]{36}$/i.test(data.id))throw Error('UPLOAD_INVALID_RECEIPT');
+  return data.id;
+ };
+ const releasePendingUploads=async ids=>{
+  await Promise.all(ids.map(id=>fetch('/api/ai/uploads/'+id,{
+   method:'DELETE',credentials:'same-origin',cache:'no-store',
+   signal:AbortSignal.timeout(8000)
+  }).catch(()=>{})));
+ };
  const send=async()=>{
   if(runningRef.current||jobIdRef.current)return;
-  if(readSession(pendingKey)){updateToast('Đang xác minh yêu cầu trước. Không gửi lại để tránh chạy trùng.',true);return}
-  const prompt=readInput('chat-text').trim();if(!prompt)return;
+  if(readSession(pendingKey)){
+   updateToast('Đang xác minh yêu cầu trước. Không gửi lại để tránh chạy trùng.',true);
+   return;
+  }
+  const prompt=readInput('chat-text').trim();
+  const sourceTabId=composerTab.current;
+  const files=[...(attachmentDrafts.current.get(sourceTabId)||[])];
+  if(!prompt&&!files.length)return;
   const current=state.current,convo=current.conversations.find(x=>x.id===current.activeId);
   const deviceId=convo&&!convo.draft?convo.device_id:current.activeDevice;
   if(!deviceId)throw Error('Chưa có PC để gửi prompt.');
   if(convo&&!convo.draft&&convo.device_id!==current.activeDevice)throw Error('Hội thoại thuộc PC khác.');
   document.getElementById('chat-text')?.blur();
-  const submission={idempotencyKey:crypto.randomUUID(),prompt,deviceId,
-   conversationId:convo&&!convo.draft?convo.id:null,draftId:convo?.draft?convo.id:null};
-  writeSession(pendingKey,JSON.stringify(submission));
-  runningRef.current=true;setBusy(true);clearInput();
-  setTurns(old=>[...old,{prompt,response:null,status:'queued',created_at:Date.now()/1000}]);
+  runningRef.current=true;setBusy(true);
+  let attachmentIds=[],pendingSaved=false;
   try{
+   for(let i=0;i<files.length;i++){
+    updateToast('Đang tải file '+(i+1)+'/'+files.length+': '+files[i].name);
+    attachmentIds.push(await uploadFile(files[i]));
+   }
+   const submission={idempotencyKey:crypto.randomUUID(),prompt,deviceId,
+    attachmentIds,sourceTabId,
+    conversationId:convo&&!convo.draft?convo.id:null,draftId:convo?.draft?convo.id:null};
+   writeSession(pendingKey,JSON.stringify(submission));
+   pendingSaved=true;
+   clearInput();
+   setTurns(old=>[...old,{prompt:prompt||'Tệp đính kèm: '+files.map(f=>f.name).join(', '),
+    response:null,status:'queued',created_at:Date.now()/1000}]);
    let receipt=null;
-   try{receipt=await api('/api/ai/jobs',{method:'POST',timeout:25000,data:{
-    prompt,deviceId,conversationId:submission.conversationId||undefined,idempotencyKey:submission.idempotencyKey
-   }})}catch(e){
-    if(e.status&&e.status!==408&&e.status!==429&&e.status<500){
-     writeSession(pendingKey,null);putInput(prompt);await loadHistory().catch(()=>{});throw e;
+   try{
+    receipt=await api('/api/ai/jobs',{method:'POST',timeout:25000,data:{
+     prompt,deviceId,attachmentIds,conversationId:submission.conversationId||undefined,
+     idempotencyKey:submission.idempotencyKey
+    }});
+   }catch(error){
+    if(error.status&&error.status!==408&&error.status!==429&&error.status<500){
+     writeSession(pendingKey,null);pendingSaved=false;
+     putInput(prompt);await releasePendingUploads(attachmentIds);attachmentIds=[];
+     await loadHistory().catch(()=>{});
+     throw error;
     }
     receipt=await recover(submission);
-    if(!receipt){updateToast('Chưa xác nhận được job. Không gửi lại để tránh chạy trùng.',true);return}
+    if(!receipt){
+     updateToast('Chưa xác nhận job. Không gửi lại để tránh chạy trùng.',true);
+     return;
+    }
    }
    await acceptReceipt(receipt,submission);
-  }finally{runningRef.current=false;setBusy(false)}
+   updateToast(files.length?'Đã gửi '+files.length+' file vào workspace của PC.':'Đã gửi yêu cầu.');
+  }catch(error){
+   if(!pendingSaved&&attachmentIds.length)await releasePendingUploads(attachmentIds);
+   throw error;
+  }finally{
+   runningRef.current=false;setBusy(false);
+  }
  };
  const cancelJob=async()=>{
   const id=jobIdRef.current;if(!id||cancelRef.current)return;
