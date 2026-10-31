@@ -163,10 +163,25 @@ try{
    'drag must progress smoothly without jumping backward');
   previous=frame;
  }
+ const beforeRelease=await bubble.boundingBox();
+ // Imitate an iPhone Safari chrome resize while touch is still captured:
+ // the app container changes size, but the menu should remain exactly at
+ // the position under the user's finger when released.
+ await page.evaluate(()=>{
+  const host=document.getElementById('linsumi-app');
+  host.style.height='calc(100% - 37px)';
+ });
  await cdpsession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
  const afterTouch=await bubble.boundingBox();
- assert.ok(Math.abs(afterTouch.x-(after.x+60))<11&&Math.abs(afterTouch.y-(after.y+72))<11,
-  'touch release must keep the last visible bubble position');
+ assert.ok(Math.abs(afterTouch.x-beforeRelease.x)<3&&Math.abs(afterTouch.y-beforeRelease.y)<3,
+  'touch release may not jump even when Safari viewport dimensions change');
+ await page.waitForTimeout(60);
+ const afterRender=await bubble.boundingBox();
+ assert.ok(Math.abs(afterRender.x-beforeRelease.x)<3&&Math.abs(afterRender.y-beforeRelease.y)<3,
+  'React reconciliation after pointerup must preserve the final on-screen location');
+ await page.evaluate(()=>document.getElementById('linsumi-app').style.removeProperty('height'));
+ const afterResize=await bubble.boundingBox();
+ assert.ok(afterResize.x>=0&&afterResize.y>=0,'restored viewport keeps bubble in bounds');
  assert.equal(await bubble.getAttribute('aria-expanded'),'false',
   'touch drag must not trigger an unintended menu tap');
  await bubble.click();
@@ -303,7 +318,7 @@ try{
  await page.locator('#linsumi-app').waitFor({state:'visible'});
  await page.locator('#page-chat').waitFor({state:'visible'});
  const restored=await page.locator('#mobile-quick-toggle').boundingBox();
- assert.ok(Math.abs(restored.x-afterTouch.x)<5&&Math.abs(restored.y-afterTouch.y)<5,
+ assert.ok(Math.abs(restored.x-afterResize.x)<6&&Math.abs(restored.y-afterResize.y)<6,
   'bubble position persists after reload');
  // V4 currently reopens its first tab after reload; explicitly select the saved job.
  // This tests persisted conversation results without changing unrelated tab-selection logic.

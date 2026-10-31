@@ -87,6 +87,12 @@ test('Mobile bubble persists drag coordinates and provides a mobile-only backdro
  assert.match(view,/requestAnimationFrame/);
  assert.match(view,/translate3d/);
  assert.match(view,/cancelAnimationFrame/);
+ assert.match(view,/const box=d\.nav\.getBoundingClientRect\(\)/);
+ assert.match(view,/const root=host\.getBoundingClientRect\(\)/);
+ assert.match(view,/setBounds\(\{w:root\.width,h:root\.height\}\)/);
+ assert.doesNotMatch(view.slice(view.indexOf(' const end=e=>{',view.indexOf('function MobileMenu')),
+  view.indexOf(' const toggle=e=>{',view.indexOf('function MobileMenu'))),/d\.root\.(width|height|left|top)/,
+  'pointer release cannot reuse stale viewport geometry');
  assert.doesNotMatch(view.slice(view.indexOf(' const move=e=>{',view.indexOf('function MobileMenu')),view.indexOf(' const end=e=>{',view.indexOf('function MobileMenu'))),/setPos\(/,
   'React must not rerender the whole app while the bubble is being dragged');
  assert.match(view,/moved\.current/);

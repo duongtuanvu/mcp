@@ -349,16 +349,26 @@ function MobileMenu({m}){
   drag.current=null;
   moved.current=d.dragged;
   if(d.dragged){
-   // Commit the pixel position before clearing the GPU transform; React
-   // receives just one final update, so there is no visual jump on release.
-   const left=d.left+d.dx-d.root.left,top=d.top+d.dy-d.root.top;
-   d.nav.style.left=left+'px';d.nav.style.top=top+'px';
+   // Safari can change the root viewport during a gesture. Never use the
+   // root rectangle captured on pointerdown to calculate release position.
+   // Preserve the pixel-perfect *visible* rectangle, then synchronize the
+   // normalized React state and the root size in one batched commit.
+   // Flush a pending compositor frame so the last finger movement is visible.
+   d.nav.style.transform='translate3d('+d.dx+'px,'+d.dy+'px,0)';
+   const box=d.nav.getBoundingClientRect();
+   const root=host.getBoundingClientRect();
+   const left=clamp(box.left-root.left,margin,Math.max(margin,root.width-bubble-margin));
+   const top=clamp(box.top-root.top,margin,Math.max(margin,root.height-bubble-margin));
+   d.nav.style.left=left+'px';
+   d.nav.style.top=top+'px';
    d.nav.style.transform='';
    const p={
-    x:clamp((left-margin)/Math.max(1,d.root.width-bubble-2*margin),0,1),
-    y:clamp((top-margin)/Math.max(1,d.root.height-bubble-2*margin),0,1)
+    x:clamp((left-margin)/Math.max(1,root.width-bubble-2*margin),0,1),
+    y:clamp((top-margin)/Math.max(1,root.height-bubble-2*margin),0,1)
    };
-   latest.current=p;setPos(p);
+   latest.current=p;
+   setBounds({w:root.width,h:root.height});
+   setPos(p);
    try{localStorage.setItem(key,JSON.stringify([p.x,p.y]))}catch{}
   }else d.nav.style.transform='';
   if(e.currentTarget.hasPointerCapture?.(e.pointerId))
