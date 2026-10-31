@@ -194,3 +194,21 @@ test('service errors retain the draft and expose an actionable status', () => {
     assert.match(f.status.textContent,/mạng/);
   } finally {f.restore();}
 });
+
+test('unexpected Safari aborted error is visible, but explicit cancel is silent', () => {
+  const f = fixture({isAppleMobile:true});
+  try {
+    f.button.click();
+    FakeRecognition.latest.error('aborted');
+    assert.equal(f.voice.isListening(),false);
+    assert.equal(f.status.dataset.state,'error');
+    assert.match(f.status.textContent,/aborted/);
+    assert.equal(f.notices.length,1);
+    f.button.click();
+    const prior=FakeRecognition.latest;
+    f.voice.cancel();
+    prior.error('aborted');
+    assert.equal(f.status.hidden,true);
+    assert.equal(f.notices.length,1,'explicit cancellation must not show false errors');
+  } finally { f.restore(); }
+});
