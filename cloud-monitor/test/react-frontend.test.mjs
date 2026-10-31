@@ -33,7 +33,7 @@ test('Vite preserves existing Cloudflare Worker assets and builds React',async()
  assert.ok(pkg.scripts['build:frontend']);
 });
 
-test('Composer attach icon is before text and microphone, with no silent fake upload',async()=>{
+test('Composer shows real attachment previews and upload hooks before dispatch',async()=>{
  const shell=await read('frontend/shell.html');
  const logic=await read('frontend/src/useMonitorApp.jsx');
  const style=await read('public/ui-v4-live.css');
@@ -42,6 +42,29 @@ test('Composer attach icon is before text and microphone, with no silent fake up
  assert.ok(composer.indexOf('id="chat-text"')<composer.indexOf('id="chat-mic"'));
  assert.match(composer,/href="#i-paperclip"/);
  assert.match(logic,/id==='chat-attach'/);
- assert.match(logic,/chưa khả dụng/);
+ assert.match(logic,/onFilesSelected=/);
+ assert.match(logic,/\/api\/ai\/uploads/);
+ assert.match(logic,/attachmentIds/);
+ assert.match(shell,/id="chat-attachments"/);
+ assert.match(shell,/id="chat-files"/);
  assert.match(style,/#page-chat \.chat-mic-button,#page-chat \.chat-mic-button\.is-listening/);
+});
+
+test('Upload backend enforces private bucket ownership and resource caps',async()=>{
+ const api=await read('src/ai-upload-api.mjs'),jobs=await read('src/ai-jobs-api.mjs');
+ const worker=await read('src/worker.mjs'),migration=await read('migration-ai-uploads.sql');
+ const transport=await fs.readFile(new URL('../../extensions/ai-runner-v4/client/cloud-transport.mjs',import.meta.url),'utf8');
+ const agent=await fs.readFile(new URL('../../extensions/ai-runner-v4/client/pc-agent-core.mjs',import.meta.url),'utf8');
+ for(const item of ['verifyAiAgentBody','verifySessionToken','owner_user_id','x-upload-sha256','MAX_FILE_BYTES','validateFileBytes','AI_UPLOADS'])
+  assert.ok(api.includes(item),item);
+ assert.match(api,/attachment_not_authorized/);
+ assert.match(migration,/CREATE TABLE IF NOT EXISTS ai_uploads/);
+ assert.match(jobs,/attachmentIds/);
+ assert.match(jobs,/ai_uploads SET job_id/);
+ assert.match(worker,/routeUploads/);
+ assert.match(worker,/pruneUploads/);
+ assert.match(transport,/downloadAttachment/);
+ assert.match(transport,/createHash\('sha256'\)/);
+ assert.match(agent,/stageAttachments/);
+ assert.match(agent,/ATTACHMENT_DELIVERY_FAILED/);
 });
