@@ -349,9 +349,13 @@ export function useMonitorApp(){
     conversationId:convo&&!convo.draft?convo.id:null,draftId:convo?.draft?convo.id:null};
    writeSession(pendingKey,JSON.stringify(submission));
    pendingSaved=true;
-   clearInput();
-   setTurns(old=>[...old,{prompt:prompt||'Tệp đính kèm: '+files.map(f=>f.name).join(', '),
-    response:null,status:'queued',created_at:Date.now()/1000}]);
+   // The upload can take seconds: user may switch tabs while it runs.
+   // Never clear another tab's composer or append a pending turn there.
+   if(composerTab.current===sourceTabId){
+    clearInput();
+    setTurns(old=>[...old,{prompt:prompt||'Tệp đính kèm: '+files.map(f=>f.name).join(', '),
+     response:null,status:'queued',created_at:Date.now()/1000}]);
+   }else composerDrafts.current.set(sourceTabId,'');
    let receipt=null;
    try{
     receipt=await api('/api/ai/jobs',{method:'POST',timeout:25000,data:{
@@ -361,7 +365,9 @@ export function useMonitorApp(){
    }catch(error){
     if(error.status&&error.status!==408&&error.status!==429&&error.status<500){
      writeSession(pendingKey,null);pendingSaved=false;
-     putInput(prompt);await releasePendingUploads(attachmentIds);attachmentIds=[];
+     if(composerTab.current===sourceTabId)putInput(prompt);
+     else composerDrafts.current.set(sourceTabId,prompt);
+     await releasePendingUploads(attachmentIds);attachmentIds=[];
      await loadHistory().catch(()=>{});
      throw error;
     }
