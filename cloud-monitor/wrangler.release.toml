@@ -16,6 +16,12 @@ binding = "PROVISION_DB"
 database_name = "mcp-device-provisioning"
 database_id = "f1b25b19-68cc-4bcc-92dd-e3ed9338c928"
 
+# Build the React UI before Wrangler uploads static assets.
+# Run Wrangler from the cloud-monitor project directory.
+[build]
+command = "npm install --ignore-scripts --no-audit --no-fund && npm run build:frontend"
+watch_dir = "./frontend"
+
 [assets]
 directory = "./public"
 binding = "ASSETS"
