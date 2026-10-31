@@ -167,6 +167,7 @@ try{
  await page.locator('#mobile-quick-toggle').click();
  await page.locator('[data-mobile-target="settings"]').click();
  await page.locator('#page-settings').waitFor({state:'visible'});
+ await page.locator('#page-settings .setting-card').nth(4).locator('summary').click();
  await page.locator('#page-settings [data-theme="neon"]').click();
  assert.equal(await page.evaluate(()=>document.body.dataset.theme),'neon','React owns the theme');
  await page.locator('#page-settings .setting-card').nth(1).locator('summary').click();
