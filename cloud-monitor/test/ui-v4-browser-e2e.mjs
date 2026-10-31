@@ -192,6 +192,24 @@ try{
  await page.locator('#logout').click();
  await page.locator('#auth-screen').waitFor({state:'visible'});
  await check(page,'Logout iPhone SE');
+ assert.equal(await page.locator('#account-name').innerText(),'Tài khoản: ',
+   'logout must not retain the previous account name in hidden dashboard');
+ assert.equal(await page.locator('#conversation-list .conversation-tab').count(),0,
+   'logout must remove old-user conversation tabs');
+ // Session-expiry requests must immediately clear the UI, not leave an
+ // authenticated React dashboard showing stale PC or prior-user content.
+ await page.locator('#username').fill('demo-user');
+ await page.locator('#password').fill('demo-only');
+ await page.locator('#login-form button[type=submit]').click();
+ await page.locator('#linsumi-app').waitFor({state:'visible'});
+ await page.route('**/api/ai/logs?*',route=>route.fulfill({
+  status:401,contentType:'application/json',body:JSON.stringify({error:'unauthorized'})
+ }));
+ await page.locator('#mobile-quick-toggle').click();
+ await page.locator('[data-mobile-target="logs"]').click();
+ await page.locator('#auth-screen').waitFor({state:'visible',timeout:10000});
+ assert.equal(await page.locator('#conversation-list .conversation-tab').count(),0,
+   '401 session expiration must clear account-bound chat history');
  assert.deepEqual(errors,[],'No uncaught client JavaScript errors');
  console.log(JSON.stringify({status:'PASS',viewport:'iPhone SE 375x667',checks:['login','D1-style mock history','send job','WS result','reload','Settings history','logout','no overflow','dock spacing'],chrome:'headless Chromium'}));
 }finally{
