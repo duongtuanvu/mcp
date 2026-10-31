@@ -163,6 +163,17 @@ export async function routeAiJobsRequest(ctx) {
        'UPDATE ai_uploads SET job_id=?,expires_at=? WHERE id=? AND owner_user_id=? AND job_id IS NULL AND expires_at>?'
       ).bind(jobId,t+7*24*3600,id,user.id,t)),
     ]);
+    if(attachments.length){
+      // A competing submit may have consumed one of the same upload IDs.
+      // Never dispatch a job if any attachment could not be assigned atomically.
+      const bound=await env.DB.prepare('SELECT COUNT(*) AS n FROM ai_uploads WHERE job_id=?')
+       .bind(jobId).first();
+      if(Number(bound?.n||0)!==attachments.length){
+       await env.DB.prepare("UPDATE ai_jobs SET status='failed',error_code='attachment_assignment_conflict',finished_at=? WHERE id=?")
+        .bind(t,jobId).run();
+       return json({error:'attachment_assignment_conflict'},409);
+      }
+    }
     await appendEvent(env,jobId,'job.created',{status:'queued'},t);
     if(!fixtureMode){
       let delivered=false;

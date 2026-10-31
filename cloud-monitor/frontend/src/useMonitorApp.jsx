@@ -104,7 +104,8 @@ export function useMonitorApp(){
    if(next.length>=attachmentLimit||total+file.size>maxTotalBytes){
     updateToast('Tối đa 5 file, tổng 20 MB.',true);break;
    }
-   const preview=/^image\/(png|jpeg|webp|gif)$/.test(file.type)?URL.createObjectURL(file):null;
+   const preview=/^image\/(png|jpeg|webp|gif)$/.test(file.type)
+      ||/\.(png|jpe?g|webp|gif)$/i.test(file.name)?URL.createObjectURL(file):null;
    next.push({id:crypto.randomUUID(),name:file.name,size:file.size,file,preview});
    total+=file.size;
   }

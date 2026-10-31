@@ -215,6 +215,8 @@ export class PcAgent {
       }catch(error){if(error.code!=='ENOENT')throw error;}
       if(!valid){
        const bytes=await this.transport.downloadAttachment(cloudJob.jobId,file);
+       if(bytes.length!==file.size||createHash('sha256').update(bytes).digest('hex')!==file.sha256)
+        throw Error('ATTACHMENT_HASH_MISMATCH');
        const handle=await fs.open(out,'wx',0o600).catch(async error=>{
         if(error.code!=='EEXIST')throw error;
         // A previous corrupt file must never be blindly reused.
