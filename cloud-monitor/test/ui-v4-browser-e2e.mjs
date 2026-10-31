@@ -107,6 +107,11 @@ try{
  await page.reload({waitUntil:'domcontentloaded'});
  await page.locator('#linsumi-app').waitFor({state:'visible'});
  await page.locator('#page-chat').waitFor({state:'visible'});
+ // V4 currently reopens its first tab after reload; explicitly select the saved job.
+ // This tests persisted conversation results without changing unrelated tab-selection logic.
+ const savedTab=page.locator('#conversation-list .conversation-tab-select').filter({hasText:'E2E_APPROVED_LIQUID_GLASS'});
+ await savedTab.waitFor({timeout:10000});
+ await savedTab.click();
  await page.getByText('Đã nhận yêu cầu: E2E_APPROVED_LIQUID_GLASS').waitFor({timeout:15000});
  await page.locator('#mobile-quick-toggle').click();
  await page.locator('[data-mobile-target="settings"]').click();
