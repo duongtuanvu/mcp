@@ -202,8 +202,8 @@ try{
  await page.locator('#page-settings .setting-card').nth(1).locator(':scope > summary').click();
  await page.locator('#settings-device-list').getByText('My Work PC').waitFor();
  await page.locator('#page-settings .setting-card').nth(3).locator(':scope > summary').click();
- await page.locator('#two-factor-start-password').fill('preview-password');
- await page.locator('#two-factor-start-form button[type="submit"]').click();
+ await page.locator('#two-factor-enable').click();
+ await page.locator('#two-factor-setup-modal').waitFor({state:'visible'});
  const qr=page.locator('#two-factor-qr svg');
  await qr.waitFor({state:'visible',timeout:10000});
  assert.equal(await qr.getAttribute('data-testid'),'two-factor-qr-svg');
@@ -216,11 +216,15 @@ try{
    'the same-device iPhone link must be preserved');
  await page.locator('.two-factor-manual summary').click();
  await page.locator('#two-factor-secret').filter({hasText:'PREVIEW-ONLY-TEST-SECRET'}).waitFor({timeout:10000});
+ assert.equal(await page.locator('#two-factor-confirm-form').isVisible(),true,
+  'six-digit confirmation form must be inside modal');
  await page.locator('#two-factor-confirm-code').fill('123456');
  await page.locator('#two-factor-confirm-form button[type="submit"]').click();
  await page.locator('#two-factor-backup-codes').filter({hasText:/TEST-RECOVERY-1/}).waitFor({timeout:10000});
- assert.equal(await qr.isVisible(),false,'QR must disappear on successful enrollment');
- assert.equal(await page.locator('#two-factor-secret').isVisible(),false,'secret must be hidden on confirmation');
+ assert.equal(await page.locator('#two-factor-setup-modal').count(),0,
+  'successful confirmation closes and unmounts QR modal');
+ assert.equal(await qr.count(),0,'QR must leave DOM');
+ assert.equal(await page.locator('#two-factor-secret').count(),0,'secret must leave DOM');
  assert.match(await page.locator('#two-factor-status').innerText(),/Đã bật/);
  await page.locator('#two-factor-backups-done').click();
  await page.locator('#two-factor-disable-password').fill('preview-password');

@@ -58,8 +58,9 @@ test('Cloudflare login needs authenticator, recovery codes work once and setup c
   assert.equal((await post(env,'/api/password',{oldPassword:pass,newPassword:next},initial)).status,200);
   response=await post(env,'/api/login',{username,password:next});const current=cookieOf(response);
   response=await post(env,'/api/login',{username,password:next});const other=cookieOf(response);
-  assert.equal((await post(env,'/api/2fa/start',{password:'wrong'},current)).status,401);
-  response=await post(env,'/api/2fa/start',{password:next},current);assert.equal(response.status,200);
+  // Enrollment requires an authenticated session, not a repeat password.
+  assert.equal((await post(env,'/api/2fa/start',{})).status,401,'anonymous cannot start');
+  response=await post(env,'/api/2fa/start',{},current);assert.equal(response.status,200);
   const setup=await response.json();assert.match(setup.secret,/^[A-Z2-7]{32}$/);
   assert.match(setup.uri,/^otpauth:\/\/totp\//);
   assert.equal((await get(env,'/api/2fa/status',current)).status,200);

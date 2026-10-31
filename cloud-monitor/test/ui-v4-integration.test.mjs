@@ -22,14 +22,17 @@ test('React handles all V4 views and old JS controller is not loaded',()=>{
 test('auth, 2FA, recovery and device permissions use existing authenticated endpoints',()=>{
  for(const id of ['login-form','username','password','account-setup-form','force-password-form',
  'recovery-form','create-form','auth-result','logout','password-form','rotate-recovery-form',
- 'two-factor-login-form','two-factor-login-code','two-factor-start-form','two-factor-confirm-form',
- 'two-factor-disable-form','two-factor-secret','two-factor-backup-codes','two-factor-status'])
+ 'two-factor-login-form','two-factor-login-code','two-factor-enable',
+ 'two-factor-disable-form','two-factor-backup-codes','two-factor-status'])
   assert.ok(shell.includes('id="'+id+'"'),id);
  for(const route of ['/api/login','/api/me','/api/logout','/api/setup/credentials','/api/password',
  '/api/recovery/reset','/api/recovery/rotate','/api/accounts/from-device','/api/2fa/login',
  '/api/2fa/status','/api/2fa/start','/api/2fa/confirm','/api/2fa/disable'])
   assert.ok(logic.includes(route),route);
  assert.match(logic,/credentials:'same-origin'/);
+ assert.match(view,/function TwoFactorSetupModal/);
+ assert.match(view,/id="two-factor-confirm-form"/);
+ assert.match(view,/id="two-factor-secret"/);
  assert.doesNotMatch(logic,/demo-user|demo-only|MockCodex|localStorage\.setItem\('twoFactor/);
 });
 test('chat React UI retains idempotent job submission and tabs',()=>{

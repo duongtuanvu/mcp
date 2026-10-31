@@ -118,9 +118,9 @@ export async function routeTwoFactorRequest({request,env,path,readBody,getSessio
     return json({enabled:Boolean(row?.enabled_at),pending:Boolean(row?.pending_expires_at>t&&!row?.enabled_at),backupRemaining:Number(remaining?.count||0)});
   }
   if(path==='/api/2fa/start'&&method==='POST'){
-    const b=await readBody(request);
+    // Valid same-origin authenticated session initiates 2FA enrollment.
+    // Activation still requires a correct six-digit TOTP confirmation.
     if(!await rateLimit(env,request,'2fa-start:'+user.id))return json({error:'too_many_attempts'},429);
-    if(!await passwordMatches(env,user,b?.password,hashPassword))return json({error:'invalid_credentials'},401);
     const existing=await env.DB.prepare('SELECT enabled_at FROM account_totp WHERE user_id=?').bind(user.id).first();
     if(existing?.enabled_at)return json({error:'two_factor_already_enabled'},409);
     const secret=asBase32(crypto.getRandomValues(new Uint8Array(20)));

@@ -145,9 +145,8 @@ function renderStatic(node,key,m){
  if(id==='account-setup-panel')props.hidden=m.profile!=='username';
  if(id==='force-password-panel')props.hidden=m.profile!=='password';
  if(id==='auth-result')props.hidden=!m.authResult;
- if(id==='two-factor-start-form')props.hidden=Boolean(m.twoFactor.enabled);
+ if(id==='two-factor-enable'){props.hidden=Boolean(m.twoFactor.enabled);props.disabled=Boolean(m.twoFactor.enabled||m.twoFactorSetup);}
  if(id==='two-factor-disable-form')props.hidden=!m.twoFactor.enabled;
- if(id==='two-factor-setup')props.hidden=!m.twoFactorSetup;
  if(id==='two-factor-backups')props.hidden=!m.backups?.length;
  if(id==='pc-options')props.hidden=!m.pcOptions;
  if(id==='pc-status-dot')props.className='pc-status-dot'+(m.presence[m.activeDevice]?'':' offline');
@@ -194,12 +193,6 @@ function renderStatic(node,key,m){
   'two-factor-status':()=>m.twoFactor.enabled
     ?'Đã bật xác thực hai bước · còn '+(m.twoFactor.backupRemaining||0)+' mã dự phòng.'
     :m.twoFactor.pending?'Thiết lập 2FA chưa hoàn tất.':'Chưa bật xác thực hai bước.',
-  'two-factor-secret':()=>m.twoFactorSetup?.secret||'',
-  'two-factor-qr':()=>m.twoFactorSetup?.uri?.startsWith('otpauth://totp/')
-   ? <QRCodeSVG value={m.twoFactorSetup.uri} size={224} marginSize={4} level="M"
-      fgColor="#10172c" bgColor="#ffffff" title="Mã QR thiết lập Authenticator LinSuMi"
-      data-testid="two-factor-qr-svg"/>
-   : null,
   'two-factor-backup-codes':()=>m.backups?.join('\n')||'',
   'pc-name':()=>m.devices.find(d=>d.id===m.activeDevice)?.display_name||'Chọn PC',
   'pc-options':()=> <DeviceOptions m={m}/>,
@@ -267,8 +260,56 @@ function MobileMenu({m}){
   </button>
  </div>,host);
 }
+function TwoFactorSetupModal({m}){
+ const modal=React.useRef(null);
+ React.useEffect(()=>{
+  const dialog=modal.current;
+  if(dialog&&!dialog.open)dialog.showModal();
+  return ()=>{if(dialog?.open)dialog.close()};
+ },[]);
+ const close=()=>m.onClick({id:'two-factor-modal-close'});
+ return <dialog ref={modal} id="two-factor-setup-modal" className="two-factor-modal"
+  aria-labelledby="two-factor-modal-heading"
+  onCancel={event=>{event.preventDefault();close()}}
+  onClick={event=>{if(event.target===modal.current)close()}}>
+  <div className="two-factor-modal-content">
+   <header className="two-factor-modal-header">
+    <h2 id="two-factor-modal-heading">Bật xác thực hai bước</h2>
+    <button type="button" id="two-factor-modal-close" aria-label="Đóng thiết lập 2FA" onClick={close}>×</button>
+   </header>
+   <p>Quét mã QR bằng Google Authenticator, Microsoft Authenticator hoặc ứng dụng tương thích.</p>
+   <div className="two-factor-qr-frame">
+    <div id="two-factor-qr" className="two-factor-qr" role="group"
+      aria-label="Mã QR liên kết Authenticator">
+     <QRCodeSVG value={m.twoFactorSetup.uri} size={224} marginSize={4} level="M"
+      fgColor="#10172c" bgColor="#ffffff" title="Mã QR thiết lập Authenticator LinSuMi"
+      data-testid="two-factor-qr-svg"/>
+    </div>
+    <small>Quét mã bằng ứng dụng Authenticator trên một thiết bị khác.</small>
+    <details className="two-factor-manual">
+     <summary>Không quét được? Nhập khóa thủ công</summary>
+     <p>Nhập khóa này trong ứng dụng Authenticator. Không chia sẻ cho người khác.</p>
+     <code id="two-factor-secret" className="two-factor-secret">{m.twoFactorSetup.secret}</code>
+     <button type="button" id="two-factor-copy-secret" className="live-action"
+      onClick={()=>m.onClick({id:'two-factor-copy-secret'})}>Sao chép khóa</button>
+    </details>
+   </div>
+   <p className="two-factor-same-device">Đang dùng chính iPhone này?
+    <a id="two-factor-uri" href={m.twoFactorSetup.uri}> Mở bằng Authenticator / Mật khẩu</a>
+   </p>
+   <form id="two-factor-confirm-form" className="live-form" onSubmit={m.onForm}>
+    <label htmlFor="two-factor-confirm-code">Mã xác minh 6 chữ số</label>
+    <input id="two-factor-confirm-code" inputMode="numeric" autoComplete="one-time-code"
+      pattern="[0-9]{6}" maxLength={6} type="text" required placeholder="000000"
+      aria-label="Mã Authenticator 6 chữ số"/>
+    <button type="submit">Xác minh và bật 2FA</button>
+   </form>
+   <small className="two-factor-expiry">Mã thiết lập hết hạn sau 10 phút. Nếu hết hạn, đóng và mở lại.</small>
+  </div>
+ </dialog>;
+}
 export default function MonitorView(){
  const m=useMonitorApp();
  const tree=Array.from(parsed.body.childNodes,(el,i)=>renderStatic(el,i,m));
- return <>{tree}<MobileMenu m={m}/></>;
+ return <>{tree}<MobileMenu m={m}/>{m.twoFactorSetup&&<TwoFactorSetupModal m={m}/>}</>;
 }

@@ -359,6 +359,11 @@ export function useMonitorApp(){
   if(id==='refresh-devices')return void safe(loadDevices());
   if(id==='pc-button')return setPcOptions(x=>!x);
   if(id==='two-factor-backups-done'){setBackups(null);return}
+  if(id==='two-factor-modal-close'){setTwoFactorSetup(null);return}
+  if(id==='two-factor-enable')return void safe((async()=>{
+   const result=await api('/api/2fa/start',{method:'POST',data:{}});
+   setTwoFactorSetup(result);
+  })());
   if(id==='two-factor-copy-secret'){
    const secret=twoFactorSetup?.secret;
    if(!secret)return updateToast('Khóa thiết lập không khả dụng. Hãy thiết lập lại.',true);
@@ -425,10 +430,6 @@ export function useMonitorApp(){
    else data.displayName=readInput('device-name').trim();
    await api('/api/device-claims/approve',{method:'POST',data});document.getElementById('claim-code').value='';
    await loadDevices();updateToast('Đã liên kết hoặc khôi phục PC.');return;
-  }
-  if(id==='two-factor-start-form'){
-   const result=await api('/api/2fa/start',{method:'POST',data:{password:readInput('two-factor-start-password')}});
-   clearForm(id);setTwoFactorSetup(result);updateToast('Quét QR bằng Authenticator, rồi nhập mã 6 số để kích hoạt 2FA.');return;
   }
   if(id==='two-factor-confirm-form'){
    const result=await api('/api/2fa/confirm',{method:'POST',data:{code:readInput('two-factor-confirm-code').trim()}});

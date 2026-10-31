@@ -47,3 +47,15 @@ the independent `v4-backup` branch.
 The remaining `shell.html` static design template and obsolete `ui-v4-live.mjs` file
 can be removed in a separate, reviewed cleanup after staging parity. This is a
 maintainability-only task; no legacy controller executes in the new React build.
+
+## One-tap 2FA enrollment modal
+
+Authenticated users click **Bật 2FA** to open a QR modal with a
+"Không quét được? Nhập khóa thủ công" disclosure, same-device Authenticator
+link, and six-digit confirmation input/button. Successful verification
+unmounts the dialog, leaving eight one-time backup codes in Settings.
+
+Removing password reauthentication at /api/2fa/start trades some session
+takeover resistance for easier setup. Valid session, Origin, rate limit,
+10-minute pending secret, TOTP proof and other-session revocation remain.
+Consider step-up authorization before broader remote-control deployment.

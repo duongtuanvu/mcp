@@ -8,7 +8,7 @@ test('React is the sole frontend runtime and renders every V4 screen',async()=>{
  const html=await read('frontend/shell.html');
  for(const id of ['auth-screen','login-form','two-factor-login-form','linsumi-app','page-chat',
  'conversation-list','chat-mic','chat-text','composer','page-settings','job-actions-dialog',
- 'page-logs','two-factor-start-form','two-factor-disable-form'])
+ 'page-logs','two-factor-enable','two-factor-disable-form'])
   assert.ok(html.includes('id="'+id+'"'),'missing '+id);
  assert.doesNotMatch(source,/ui-v4-live\.mjs|ui-v4-mobile-input\.js/);
  assert.match(source,/MonitorView/);
