@@ -84,6 +84,11 @@ test('Mobile bubble persists drag coordinates and provides a mobile-only backdro
  assert.match(view,/onPointerUp=\{end\}/);
  assert.match(view,/onPointerCancel=\{end\}/);
  assert.match(view,/setPointerCapture/);
+ assert.match(view,/requestAnimationFrame/);
+ assert.match(view,/translate3d/);
+ assert.match(view,/cancelAnimationFrame/);
+ assert.doesNotMatch(view.slice(view.indexOf(' const move=e=>{',view.indexOf('function MobileMenu')),view.indexOf(' const end=e=>{',view.indexOf('function MobileMenu'))),/setPos\(/,
+  'React must not rerender the whole app while the bubble is being dragged');
  assert.match(view,/moved\.current/);
  assert.match(view,/linsumi-mobile-quick-position-v1/);
  assert.match(view,/id="mobile-quick-overlay"/);

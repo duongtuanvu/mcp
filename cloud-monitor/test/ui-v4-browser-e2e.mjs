@@ -144,6 +144,31 @@ try{
   'bubble follows drag across the mobile screen');
  assert.equal(await bubble.getAttribute('aria-expanded'),'false',
   'drag release does not accidentally toggle the menu');
+ // Dispatch real touchscreen pointer events. Assert every intermediate frame
+ // follows the finger continuously; old React-state drag jumped on first move.
+ const cdpsession=await page.context().newCDPSession(page);
+ const touchStart={x:after.x+26,y:after.y+26};
+ await cdpsession.send('Input.dispatchTouchEvent',{type:'touchStart',
+  touchPoints:[{...touchStart,id:1}]});
+ let current=touchStart,previous=after;
+ for(const [dx,dy] of [[12,15],[25,32],[42,53],[60,72]]){
+  current={x:touchStart.x+dx,y:touchStart.y+dy};
+  await cdpsession.send('Input.dispatchTouchEvent',{type:'touchMove',
+   touchPoints:[{...current,id:1}]});
+  await page.waitForTimeout(25);
+  const frame=await bubble.boundingBox();
+  assert.ok(Math.abs(frame.x-(after.x+dx))<11&&Math.abs(frame.y-(after.y+dy))<11,
+   'touch drag must track the finger without an initial jump or lag');
+  assert.ok(frame.x>=previous.x-2&&frame.y>=previous.y-2,
+   'drag must progress smoothly without jumping backward');
+  previous=frame;
+ }
+ await cdpsession.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+ const afterTouch=await bubble.boundingBox();
+ assert.ok(Math.abs(afterTouch.x-(after.x+60))<11&&Math.abs(afterTouch.y-(after.y+72))<11,
+  'touch release must keep the last visible bubble position');
+ assert.equal(await bubble.getAttribute('aria-expanded'),'false',
+  'touch drag must not trigger an unintended menu tap');
  await bubble.click();
  const backdrop=page.locator('#mobile-quick-overlay');
  await backdrop.waitFor({state:'visible',timeout:5000});
@@ -278,7 +303,7 @@ try{
  await page.locator('#linsumi-app').waitFor({state:'visible'});
  await page.locator('#page-chat').waitFor({state:'visible'});
  const restored=await page.locator('#mobile-quick-toggle').boundingBox();
- assert.ok(Math.abs(restored.x-after.x)<5&&Math.abs(restored.y-after.y)<5,
+ assert.ok(Math.abs(restored.x-afterTouch.x)<5&&Math.abs(restored.y-afterTouch.y)<5,
   'bubble position persists after reload');
  // V4 currently reopens its first tab after reload; explicitly select the saved job.
  // This tests persisted conversation results without changing unrelated tab-selection logic.

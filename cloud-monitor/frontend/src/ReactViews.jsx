@@ -256,6 +256,9 @@ function MobileMenu({m}){
  const [bounds,setBounds]=React.useState({w:375,h:667});
  const [panelHeight,setPanelHeight]=React.useState(210);
  const drag=React.useRef(null),latest=React.useRef(pos),moved=React.useRef(false);
+ // Move only the floating DOM layer while dragging; updating React state on
+ // every touchmove would rerender the entire live Chat, causing Safari stutter.
+ React.useEffect(()=>()=>{if(drag.current?.frame)cancelAnimationFrame(drag.current.frame)},[]);
  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
  const key='linsumi-mobile-quick-position-v1';
  React.useEffect(()=>{
@@ -305,24 +308,61 @@ function MobileMenu({m}){
  const panelTop=clamp(y+bubble/2-panelHeight/2,8,Math.max(8,bounds.h-panelHeight-8));
  const down=e=>{
   if(e.pointerType==='mouse'&&e.button!==0)return;
-  const box=e.currentTarget.parentElement?.getBoundingClientRect();
-  if(!box||!host)return;
-  drag.current={id:e.pointerId,sx:e.clientX,sy:e.clientY,dx:e.clientX-box.left,dy:e.clientY-box.top,dragged:false};
-  moved.current=false;e.currentTarget.setPointerCapture?.(e.pointerId);
+  const nav=e.currentTarget.parentElement;
+  if(!nav||!host)return;
+  const box=nav.getBoundingClientRect(),root=host.getBoundingClientRect();
+  // Lock the original thumb-to-bubble offset on pointerdown. Safari may change
+  // its visual viewport mid-gesture; the starting screen rect stays anchored.
+  drag.current={id:e.pointerId,sx:e.clientX,sy:e.clientY,
+   left:box.left,top:box.top,root,nav,dx:0,dy:0,frame:0,dragged:false};
+  moved.current=false;
+  e.currentTarget.setPointerCapture?.(e.pointerId);
  };
  const move=e=>{
-  const d=drag.current;if(!d||d.id!==e.pointerId||!host)return;
-  if(!d.dragged&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)<7)return;
-  d.dragged=true;setOpen(false);
-  const r=host.getBoundingClientRect(),maxX=Math.max(1,r.width-bubble-2*margin),maxY=Math.max(1,r.height-bubble-2*margin);
-  const p={x:clamp((e.clientX-r.left-d.dx-margin)/maxX,0,1),y:clamp((e.clientY-r.top-d.dy-margin)/maxY,0,1)};
-  latest.current=p;setPos(p);e.preventDefault();
+  const d=drag.current;
+  if(!d||d.id!==e.pointerId)return;
+  const deltaX=e.clientX-d.sx,deltaY=e.clientY-d.sy;
+  if(!d.dragged&&Math.hypot(deltaX,deltaY)<7)return;
+  if(!d.dragged){
+   d.dragged=true;
+   setOpen(false);
+  }
+  // Preserve the exact initial finger offset, rather than measuring new
+  // layouts or recomputing normalized React position on every move.
+  const left=clamp(d.left+deltaX,d.root.left+margin,d.root.right-bubble-margin);
+  const top=clamp(d.top+deltaY,d.root.top+margin,d.root.bottom-bubble-margin);
+  d.dx=left-d.left;d.dy=top-d.top;
+  if(!d.frame){
+   d.frame=requestAnimationFrame(()=>{
+    d.frame=0;
+    if(drag.current===d){
+     d.nav.style.transform='translate3d('+d.dx+'px,'+d.dy+'px,0)';
+    }
+   });
+  }
+  e.preventDefault();
  };
  const end=e=>{
-  const d=drag.current;if(!d||d.id!==e.pointerId)return;
-  moved.current=d.dragged;drag.current=null;
-  if(e.currentTarget.hasPointerCapture?.(e.pointerId))e.currentTarget.releasePointerCapture(e.pointerId);
-  if(d.dragged)try{localStorage.setItem(key,JSON.stringify([latest.current.x,latest.current.y]))}catch{}
+  const d=drag.current;
+  if(!d||d.id!==e.pointerId)return;
+  if(d.frame){cancelAnimationFrame(d.frame);d.frame=0;}
+  drag.current=null;
+  moved.current=d.dragged;
+  if(d.dragged){
+   // Commit the pixel position before clearing the GPU transform; React
+   // receives just one final update, so there is no visual jump on release.
+   const left=d.left+d.dx-d.root.left,top=d.top+d.dy-d.root.top;
+   d.nav.style.left=left+'px';d.nav.style.top=top+'px';
+   d.nav.style.transform='';
+   const p={
+    x:clamp((left-margin)/Math.max(1,d.root.width-bubble-2*margin),0,1),
+    y:clamp((top-margin)/Math.max(1,d.root.height-bubble-2*margin),0,1)
+   };
+   latest.current=p;setPos(p);
+   try{localStorage.setItem(key,JSON.stringify([p.x,p.y]))}catch{}
+  }else d.nav.style.transform='';
+  if(e.currentTarget.hasPointerCapture?.(e.pointerId))
+   e.currentTarget.releasePointerCapture(e.pointerId);
  };
  const toggle=e=>{
   if(moved.current&&e.detail!==0){moved.current=false;e.preventDefault();return;}
