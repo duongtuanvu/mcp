@@ -1,6 +1,7 @@
 import React, {useEffect, useMemo, useState} from 'react';
 import {createRoot} from 'react-dom/client';
 import {createPortal} from 'react-dom';
+import {useMobileViewport} from './useMobileViewport';
 import shell from '../shell.html?raw';
 
 // React view adapter: render the original static V4 markup as React elements.
@@ -89,13 +90,11 @@ function MobileMenu(){
  </div>,host);
 }
 function App(){
+ useMobileViewport();
  useEffect(()=>{
   // Must attach controller only after React has committed the matching DOM.
   const controller='/ui-v4-live.mjs';
   void import(/* @vite-ignore */controller).catch(e=>console.error('LinSuMi V4 controller failed',e));
-  const keyboard=document.createElement('script');keyboard.src='/ui-v4-mobile-input.js';
-  keyboard.defer=true;document.head.appendChild(keyboard);
-  return ()=>keyboard.remove();
  },[]);
  return <><LegacyView/><MobileMenu/></>;
 }
