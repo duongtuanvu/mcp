@@ -247,8 +247,9 @@ export class PcAgent {
     if (!local)local=await this.runner.createJob({jobId,prompt,workspace,
       continuationThreadId:cloudJob.continuationThreadId||null,remoteToolsEnabled,
       aiProvider:cloudJob.aiProvider,model:cloudJob.model});
-    else if(local.remoteToolsEnabled!==remoteToolsEnabled&&local.state==='queued')
-      local=await this.runner.store.updateJob(jobId,{remoteToolsEnabled});
+    else if(local.state==='queued'&&(local.remoteToolsEnabled!==remoteToolsEnabled||local.aiProvider!==cloudJob.aiProvider||local.model!==cloudJob.model))
+      local=await this.runner.store.updateJob(jobId,{remoteToolsEnabled,aiProvider:cloudJob.aiProvider,model:cloudJob.model});
+    else if(local.model&&local.model!==cloudJob.model)throw Error('CLOUD_JOB_MODEL_MISMATCH');
     const delivery = await this.delivery(jobId);
     if (delivery.leaseGeneration !== leaseGeneration) delivery.finished = false;
     delivery.leaseGeneration = leaseGeneration;
