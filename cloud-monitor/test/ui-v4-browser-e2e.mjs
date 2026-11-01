@@ -218,6 +218,18 @@ try{
  const dimension=await page.locator('#conversation-list').evaluate(el=>el.getBoundingClientRect().height);
  assert.ok(dimension>33&&dimension<37,'35px chat tabs');
  await page.locator('#new-chat').click();
+ const tabA=await page.locator('#conversation-list .conversation-tab').count()-1;
+ const pc=page.locator('#chat-remote-toggle');
+ assert.match(await pc.getAttribute('aria-label'),/Đang tắt/,'new Chat tab starts with remote tools OFF');
+ await pc.click();
+ const pcSwitch=page.locator('#chat-remote-popover [role="switch"]');
+ assert.equal(await pcSwitch.getAttribute('aria-checked'),'false');
+ await pcSwitch.click();
+ assert.equal(await pcSwitch.getAttribute('aria-checked'),'true','one toggle enables Desktop and Browser');
+ await page.locator('#new-chat').click();
+ assert.match(await pc.getAttribute('aria-label'),/Đang tắt/,'second new tab defaults OFF');
+ await page.locator('#conversation-list .conversation-tab-select').nth(tabA).click();
+ assert.match(await pc.getAttribute('aria-label'),/Đang bật/,'return to first tab restores tool policy');
  await page.locator('#chat-mic').click();
  assert.equal(await page.locator('#chat-mic').getAttribute('aria-pressed'),'true','mic is recording');
  assert.equal(await page.locator('#chat-mic-status').isVisible(),true,'visible feedback while microphone starts');
@@ -260,16 +272,22 @@ try{
  });
  assert.ok(xPosition.right>=0&&xPosition.right<12&&xPosition.top>=0&&xPosition.top<12,
    'image X must overlay the thumbnail in its upper right corner');
- const beforeControls=await page.locator('#composer .composer-main').evaluate(row=>{
-  const children=[...row.querySelectorAll('#chat-attach,#chat-text,#chat-mic,#chat-send-stop')];
-  return {heights:children.map(el=>el.getBoundingClientRect().top),
-   widths:children.map(el=>el.getBoundingClientRect().width),
-   fits:row.scrollWidth<=row.clientWidth+2};
+ const composerLayout=await page.locator('#composer').evaluate(form=>{
+  const a=form.querySelector('#chat-attachments').getBoundingClientRect();
+  const t=form.querySelector('.composer-text-row').getBoundingClientRect();
+  const r=form.querySelector('.composer-tools').getBoundingClientRect();
+  const tools=[...form.querySelectorAll('#chat-attach,#chat-remote-toggle,#chat-mic,#chat-send-stop')]
+   .map(el=>el.getBoundingClientRect());
+  return {attachmentBottom:a.bottom,textTop:t.top,textBottom:t.bottom,rowTop:r.top,
+   controls:tools.map(x=>({top:x.top,width:x.width})),
+   fits:form.querySelector('.composer-tools').scrollWidth<=form.querySelector('.composer-tools').clientWidth+2};
  });
- assert.ok(beforeControls.heights.every(y=>Math.abs(y-beforeControls.heights[0])<35),
-   'composer attach/input/mic/send stay on the same row with previews');
- assert.ok(beforeControls.widths.every(w=>w>0),'composer controls remain visible');
- assert.equal(beforeControls.fits,true,'composer control row must not overflow');
+ assert.ok(composerLayout.attachmentBottom<=composerLayout.textTop+3,'attachment row above textarea');
+ assert.ok(composerLayout.textBottom<=composerLayout.rowTop+3,'textarea above tool row');
+ assert.ok(composerLayout.controls.every(x=>x.width>0),'all tool icons visible');
+ assert.ok(composerLayout.controls.every(x=>Math.abs(x.top-composerLayout.controls[0].top)<10),
+   'plus, PC, mic and send are on one row');
+ assert.equal(composerLayout.fits,true,'tool row fits mobile viewport');
  assert.match(await page.locator('#chat-attachments .chat-attachment-label').first().textContent(),/BANG_DOANH_THU/);
  const clipped=await page.locator('#chat-attachments .chat-attachment-label').first().evaluate(el=>
   getComputedStyle(el).textOverflow);
@@ -280,19 +298,19 @@ try{
  await fileInput.setInputFiles(image);
  assert.equal(await page.locator('#chat-attachments .chat-attachment-thumb').count(),1,'thumbnail can be added again');
  const composerHeight=await page.locator('#composer').evaluate(el=>el.getBoundingClientRect().height);
- assert.ok(composerHeight<170,'image+file composer must not balloon to cover the chat on iPhone');
+ assert.ok(composerHeight<235,'three-row image+file composer must stay compact');
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+2),true,
    'attachments must never cause horizontal page scroll');
  // Additional narrow-screen regression: image thumbnail + file chip must not
  // turn the composer into a tall multi-row oval on physical Safari devices.
  await page.setViewportSize({width:320,height:667});
  const narrow=await page.locator('#composer').evaluate(el=>{
-  const row=el.querySelector('.composer-main');
+  const row=el.querySelector('.composer-tools');
   return {height:el.getBoundingClientRect().height,
    scrollWidth:row.scrollWidth,clientWidth:row.clientWidth,
    pageWidth:document.documentElement.scrollWidth};
  });
- assert.ok(narrow.height<170,'320px viewport must keep composer compact');
+ assert.ok(narrow.height<235,'320px viewport must keep three-row composer compact');
  assert.ok(narrow.scrollWidth<=narrow.clientWidth+2,'320px controls must stay on one row');
  assert.ok(narrow.pageWidth<=322,'320px page must not scroll horizontally');
  await page.setViewportSize({width:375,height:667});
