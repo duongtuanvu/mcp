@@ -2,7 +2,7 @@
   "name": "@linsumi/ai-runner-v4",
   "version": "0.2.0",
   "private": true,
-  "description": "LinSuMi V4 Local AI Runner (Codex SDK)",
+  "description": "LinSuMi V4 Local AI Runner (Codex SDK and Claude Agent SDK)",
   "type": "module",
   "engines": {
     "node": ">=20"
@@ -22,9 +22,12 @@
     "skills:manifest:verify": "node runtime/skill-manifest.mjs verify",
     "runtime:smoke": "node runtime/library-smoke.mjs",
     "runtime:bootstrap": "node runtime/python/bootstrap-venv.mjs --install",
-    "test:libraries": "node runtime/library-smoke.mjs"
+    "test:libraries": "node runtime/library-smoke.mjs",
+    "test:claude": "node --test tests/claude-provider.test.mjs",
+    "test:regression": "node --test --test-timeout=30000 tests/*.test.mjs runtime/tests/*.test.mjs spikes/tests/api-budget.test.mjs"
   },
   "dependencies": {
+    "@anthropic-ai/claude-agent-sdk": "0.3.316",
     "@openai/codex-sdk": "0.164.0"
   }
 }
