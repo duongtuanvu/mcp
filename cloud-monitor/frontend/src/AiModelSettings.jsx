@@ -1,0 +1,84 @@
+import React from 'react';
+import './ai-model-settings.css';
+
+const api=async(path,method='GET',data)=>{
+ const response=await fetch(path,{method,credentials:'same-origin',cache:'no-store',
+  ...(data===undefined?{}:{headers:{'content-type':'application/json'},body:JSON.stringify(data)})});
+ const value=await response.json();
+ if(!response.ok)throw Error(value.error||'HTTP_'+response.status);
+ return value;
+};
+export default function AiModelSettings({account,logged,notify}){
+ const [mine,setMine]=React.useState(null),[admin,setAdmin]=React.useState(null);
+ const [users,setUsers]=React.useState([]),[busy,setBusy]=React.useState(false),[error,setError]=React.useState('');
+ const isAdmin=Boolean(account?.isAdmin);
+ const refresh=React.useCallback(async()=>{
+  setMine(await api('/api/ai/models'));
+  if(isAdmin){
+   const [catalog,people]=await Promise.all([api('/api/admin/ai/models'),api('/api/admin/ai/users')]);
+   setAdmin(catalog);setUsers(people.users||[]);
+  }
+ },[isAdmin]);
+ React.useEffect(()=>{if(!logged)return;refresh().catch(e=>setError(e.message));},[logged,refresh]);
+ const update=async(path,method,data)=>{
+  if(busy)return;setBusy(true);setError('');
+  try{await api(path,method,data);await refresh();}
+  catch(e){setError(e.message);notify?.('Cập nhật AI: '+e.message,true);}
+  finally{setBusy(false);}
+ };
+ const selection=mine?.selection,choice=selection?selection.provider+':'+selection.model:'';
+ const available=!selection||mine?.models?.some(x=>x.provider===selection.provider&&x.model===selection.model);
+ const def=admin?.defaultModel,hasDefault=Boolean(def?.provider&&def?.model);
+ return <div className="ai-settings-panel">
+  <strong>Model của tôi</strong><small>Chưa chọn model sẽ sử dụng Global Default.</small>
+  {error&&<p className="ai-settings-error" role="alert">{error}</p>}
+  {!mine&&<small>Đang tải model…</small>}
+  {mine&&<label className="ai-settings-field">Chọn model
+   <select value={available?choice:'invalid'} disabled={busy} aria-label="AI model của tôi"
+    onChange={e=>{const value=e.target.value;
+     if(!value)return void update('/api/ai/models/selection','PUT',{provider:null,model:null});
+     const i=value.indexOf(':');void update('/api/ai/models/selection','PUT',{provider:value.slice(0,i),model:value.slice(i+1)});
+    }}>
+    <option value="">Global Default</option>
+    {!available&&<option value="invalid">Model đã chọn hiện không khả dụng</option>}
+    {(mine.providers||[]).map(p=><optgroup key={p.id} label={p.label}>
+     {(mine.models||[]).filter(x=>x.provider===p.id).map(x=><option key={x.model} value={p.id+':'+x.model}>
+      {x.display_name||x.model}{p.id==='openai'?'':' · Chưa hỗ trợ runtime'}
+     </option>)}
+    </optgroup>)}
+   </select>
+  </label>}
+  {mine&&<small>Default: {mine.defaultModel?.model||'Chưa cấu hình'} · Runtime: Codex SDK (OpenAI).</small>}
+  {isAdmin&&<section className="ai-admin-settings">
+   <h3>Admin Dashboard · AI Providers</h3>
+   <small>Danh sách model cập nhật từ API chính thức; API keys chỉ cấu hình ở Cloudflare Worker.</small>
+   {!admin&&<small>Đang tải cấu hình Admin…</small>}
+   {(admin?.providers||[]).map(p=><section key={p.id} className="ai-provider-settings">
+    <div className="ai-provider-head">
+     <div><strong>{p.label}</strong><small>{def?.provider===p.id?'Default: '+def.model:(admin.models||[]).filter(x=>x.provider===p.id).length+' model'}</small></div>
+     <label><input type="checkbox" checked={Boolean(p.enabled)} disabled={busy}
+       onChange={e=>void update('/api/admin/ai/providers','POST',{provider:p.id,enabled:e.target.checked})}/> Bật provider</label>
+     <button disabled={busy} type="button" onClick={()=>void update('/api/admin/ai/models/sync','POST',{provider:p.id})}>Cập nhật model</button>
+    </div>
+    {(admin.models||[]).filter(x=>x.provider===p.id).map(x=>{
+      const isDefault=def?.provider===p.id&&def?.model===x.model;
+      return <div key={x.model} className="ai-model-settings-row">
+       <div className="ai-model-settings-name"><strong>{x.display_name||x.model}</strong><small>{x.model}</small></div>
+       <label><input type="checkbox" checked={Boolean(x.enabled)} disabled={busy}
+        onChange={e=>void update('/api/admin/ai/models/toggle','POST',{provider:p.id,model:x.model,enabled:e.target.checked})}/> Bật</label>
+       {(!hasDefault||isDefault)&&<label><input type="checkbox" checked={isDefault} disabled={busy||!p.enabled||!x.enabled}
+        onChange={e=>void update('/api/admin/ai/default','POST',e.target.checked?{provider:p.id,model:x.model}:{provider:null,model:null})}/> Default</label>}
+      </div>;
+    })}
+   </section>)}
+   <h3>Vai trò người dùng</h3>
+   {users.map(u=><div key={u.id} className="ai-model-settings-row">
+    <span className="ai-model-settings-name">{u.username}</span>
+    <select aria-label={'Vai trò '+u.username} value={u.role} disabled={busy||u.username===account?.username}
+     onChange={e=>void update('/api/admin/ai/users/role','POST',{userId:u.id,role:e.target.value})}>
+     <option value="member">member</option><option value="admin">admin</option>
+    </select>
+   </div>)}
+  </section>}
+ </div>;
+}
