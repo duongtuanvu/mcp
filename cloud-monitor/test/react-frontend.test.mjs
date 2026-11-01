@@ -160,7 +160,7 @@ test('Guest Home and guides precede Login without changing authenticated applica
  assert.match(view,/id==='auth-screen'.*m\.logged\|\|!m\.publicAuthVisible/);
  assert.match(view,/location\.hash\.startsWith\('#setup='\)\?'login':'home'/);
  assert.match(view,/m\.profile\|\|m\.challenge\|\|m\.authResult/);
- assert.match(view,/m\.logged&&<PublicLanding/);
+ assert.match(view,/!m\.logged&&!showLogin&&<PublicLanding/);
  assert.match(view,/id="public-back-home"/);
  for(const text of ['Trang chủ','Hướng dẫn cài đặt','Hướng dẫn sử dụng','Login','setup-v4.ps1','Workflow','Codex SDK'])
   assert.ok(landing.includes(text),'public content missing '+text);
