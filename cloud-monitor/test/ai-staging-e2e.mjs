@@ -18,8 +18,8 @@ import { signAgentRequest } from '../../extensions/ai-runner-v4/client/agent-sig
 import { PcAgent } from '../../extensions/ai-runner-v4/client/pc-agent-core.mjs';
 import { LocalJobRunner } from '../../extensions/ai-runner-v4/lib/job-runner.mjs';
 import { MockCodexProvider } from '../../extensions/ai-runner-v4/lib/mock-codex-provider.mjs';
-import { initializeMcpSession } from '../../extensions/ai-runner-v4/spikes/lib/gateway.mjs';
-import { callTool } from '../../extensions/ai-runner-v4/spikes/lib/mcp-direct.mjs';
+import { initializeMcpSession } from '../../extensions/ai-runner-v4/lib/gateway.mjs';
+import { callTool } from '../../extensions/ai-runner-v4/lib/mcp-direct.mjs';
 
 const BASE = 'https://linsumi-cloud-monitor-staging.duongvu291088.workers.dev';
 const MONITOR_DB = 'linsumi-monitor-staging-db';

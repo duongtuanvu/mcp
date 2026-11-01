@@ -43,7 +43,7 @@ test('AI model catalog: default/member/admin/user override/disabled/runtime',asy
  env.DB.sqlite.prepare('INSERT INTO ai_models(provider,model,display_name,updated_at) VALUES(?,?,?,?)')
    .run('anthropic','claude-test','Claude Test',Date.now());
  assert.equal((await update(member.cookie,'/api/ai/models/selection',{provider:'anthropic',model:'claude-test'},'PUT')).status,200);
- assert.equal((await resolveJobModel(env,member.id)).error,'provider_runtime_unavailable');
+ assert.deepEqual(await resolveJobModel(env,member.id),{aiProvider:'anthropic',model:'claude-test'});
  const missingKey=await update(admin.cookie,'/api/admin/ai/models/sync',{provider:'anthropic'});
  assert.equal(missingKey.status,503);
  assert.deepEqual(await missingKey.json(),{error:'provider_api_key_missing',provider:'anthropic',secretName:'ANTHROPIC_MODELS_API_KEY'});

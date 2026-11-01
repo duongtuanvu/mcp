@@ -84,7 +84,7 @@ export default function ChatModelPicker({m}){
        onPointerDown={keepFocus} onClick={()=>choose(item)}>
        <span className="chat-model-label">{item.display_name||item.model}
         {item.display_name&&item.display_name!==item.model&&<small>{item.model}</small>}
-        {provider!=='openai'&&<small>Chưa hỗ trợ thực thi trên Codex SDK</small>}
+        {provider==='google'&&<small>Chưa hỗ trợ runtime Gemini</small>}
        </span>
        {selected&&<Icon name="check"/>}
       </button>;

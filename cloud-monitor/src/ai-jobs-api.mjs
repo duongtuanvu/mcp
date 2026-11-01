@@ -146,15 +146,20 @@ export async function routeAiJobsRequest(ctx) {
     const requested=body.conversationId||null;
     if(requested!==null&&!UUID.test(requested))return json({error:'invalid_conversation'},400);
     let conversation=null;
+    let continuationThreadId=null;
     if(requested){
       conversation=await env.DB.prepare('SELECT id,device_id,thread_id FROM ai_conversations WHERE id=? AND owner_user_id=? AND deleted_at IS NULL')
         .bind(requested,user.id).first();
       if(!conversation||conversation.device_id!==device.id)return json({error:'conversation_not_found'},404);
       const latest=await env.DB.prepare(
-        'SELECT j.status FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id '
+        'SELECT j.status,j.ai_provider,j.ai_model,j.thread_id FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id '
         + 'WHERE cj.conversation_id=? ORDER BY cj.created_at DESC,j.rowid DESC LIMIT 1'
       ).bind(requested).first();
       if(latest&&latest.status!=='completed')return json({error:'conversation_busy_or_needs_review'},409);
+      // Reuse only the session owned by the same immutable provider/model snapshot.
+      // Changing selection starts a fresh SDK session; Chat history stays in D1.
+      if(latest?.ai_provider===selectedModel.aiProvider&&latest?.ai_model===selectedModel.model
+        &&latest.thread_id===conversation.thread_id)continuationThreadId=conversation.thread_id||null;
     }
     const attachments=[];
     if(attachmentIds.length){
@@ -173,7 +178,7 @@ export async function routeAiJobsRequest(ctx) {
       env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,idempotency_key,created_at,tool_profile,ai_provider,ai_model,workflow_snapshot) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
         .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt||'Xác nhận các file đính kèm và hỏi người dùng cần xử lý gì.',idempotencyKey,t,remotePolicy,selectedModel.aiProvider,selectedModel.model,workflowSnapshot),
       env.DB.prepare('INSERT INTO ai_conversation_jobs(job_id,conversation_id,continuation_thread_id,created_at) VALUES(?,?,?,?)')
-        .bind(jobId,conversationId,conversation?.thread_id||null,t),
+        .bind(jobId,conversationId,continuationThreadId,t),
       env.DB.prepare('UPDATE ai_conversations SET updated_at=? WHERE id=? AND owner_user_id=?').bind(t,conversationId,user.id),
       ...attachments.map(id=>env.DB.prepare(
        'UPDATE ai_uploads SET job_id=?,expires_at=? WHERE id=? AND owner_user_id=? AND job_id IS NULL AND expires_at>?'

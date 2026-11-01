@@ -5,6 +5,7 @@ const validModel=m=>typeof m==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.t
 // Restrict Codex selection to text/code-capable general and Codex models.
 export const codexCompatibleModel=m=>validModel(m)&&/^(?:gpt-(?:4|5|6|7)(?:[.\-]|$)|o[3-9](?:[.\-]|$)|codex-)/i.test(m)
   &&!/(?:image|audio|realtime|transcribe|tts|embedding|moderation|search|live)/i.test(m);
+export const claudeCompatibleModel=m=>validModel(m)&&/^claude-/i.test(m);
 const now=()=>Math.floor(Date.now()/1000);
 // Server-side secrets only; credentials never travel to the browser or the PC Agent.
 const modelApiKey=(env,p)=>p==='openai'
@@ -21,8 +22,9 @@ export async function resolveJobModel(env,userId){
   if(!choice?.provider||!choice?.model)return {error:'ai_default_not_configured'};
   const active=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(choice.provider,choice.model).first();
   if(!active?.pe||!active?.me)return {error:'selected_ai_model_disabled'};
-  if(choice.provider!=='openai')return {error:'provider_runtime_unavailable'};
-  if(!codexCompatibleModel(choice.model))return {error:'model_not_codex_compatible'};
+  if(!['openai','anthropic'].includes(choice.provider))return {error:'provider_runtime_unavailable'};
+  if(choice.provider==='anthropic'&&!claudeCompatibleModel(choice.model))return {error:'model_not_claude_compatible'};
+  if(choice.provider==='openai'&&!codexCompatibleModel(choice.model))return {error:'model_not_codex_compatible'};
   return {aiProvider:choice.provider,model:choice.model};
 }
 async function catalog(env,user,admin){
@@ -30,7 +32,7 @@ async function catalog(env,user,admin){
   const models=await readList(env.DB.prepare('SELECT provider,model,display_name,enabled,verified_at FROM ai_models ORDER BY provider,model'));
   const defaultModel=await env.DB.prepare('SELECT provider,model FROM ai_global_default WHERE singleton=1').bind().first();
   const selection=await env.DB.prepare('SELECT provider,model FROM user_ai_model WHERE user_id=?').bind(user.id).first();
-  return {providers:admin?providers:providers.filter(p=>p.enabled),models:admin?models:models.filter(m=>m.enabled&&providers.some(p=>p.enabled&&p.id===m.provider)),defaultModel,selection,effective:selection||defaultModel,runtime:'codex-openai-only',
+  return {providers:admin?providers:providers.filter(p=>p.enabled),models:admin?models:models.filter(m=>m.enabled&&providers.some(p=>p.enabled&&p.id===m.provider)),defaultModel,selection,effective:selection||defaultModel,runtime:'codex-openai-and-claude-anthropic',
     ...(admin?{apiKeysConfigured:Object.fromEntries(Object.keys(providerLabels).map(id=>[id,Boolean(modelApiKey(env,id))]))}:{})};
 }
 async function officialModels(env,provider){
@@ -79,6 +81,7 @@ export async function routeAiModelRequest({request,env,path,getSession,json}){
     else{
       if(!validProvider(provider)||!validModel(model))return json({error:'invalid_model'},400);
       if(provider==='openai'&&!codexCompatibleModel(model))return json({error:'model_not_codex_compatible'},409);
+      if(provider==='anthropic'&&!claudeCompatibleModel(model))return json({error:'model_not_claude_compatible'},409);
       const row=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(provider,model).first();
       if(!row?.pe||!row?.me)return json({error:'selected_ai_model_disabled'},409);
       await env.DB.prepare('INSERT INTO user_ai_model(user_id,provider,model,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET provider=excluded.provider,model=excluded.model,updated_at=excluded.updated_at').bind(user.id,provider,model,now()).run();
@@ -103,6 +106,7 @@ export async function routeAiModelRequest({request,env,path,getSession,json}){
     else{
       if(!validProvider(provider)||!validModel(model))return json({error:'invalid_model'},400);
       if(provider==='openai'&&!codexCompatibleModel(model))return json({error:'model_not_codex_compatible'},409);
+      if(provider==='anthropic'&&!claudeCompatibleModel(model))return json({error:'model_not_claude_compatible'},409);
       const row=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(provider,model).first();
       if(!row?.pe||!row?.me)return json({error:'selected_ai_model_disabled'},409);
       await env.DB.prepare('UPDATE ai_global_default SET provider=?,model=?,updated_at=? WHERE singleton=1').bind(provider,model,now()).run();

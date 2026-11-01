@@ -117,7 +117,7 @@ test('Remote Desktop and Browser default off and are scoped per tab and job',asy
  const hook=await read('frontend/src/useMonitorApp.jsx');
  const view=await read('frontend/src/ReactViews.jsx');
  const backend=await read('src/ai-jobs-api.mjs');
- const sdk=await fs.readFile(new URL('../../extensions/ai-runner-v4/spikes/lib/codex-runtime.mjs',import.meta.url),'utf8');
+ const sdk=await fs.readFile(new URL('../../extensions/ai-runner-v4/lib/codex-runtime.mjs',import.meta.url),'utf8');
  const pc=await fs.readFile(new URL('../../extensions/ai-runner-v4/client/pc-agent-core.mjs',import.meta.url),'utf8');
  const transport=await fs.readFile(new URL('../../extensions/ai-runner-v4/client/cloud-transport.mjs',import.meta.url),'utf8');
  assert.match(hook,/remotePolicies=useRef/);

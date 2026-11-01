@@ -14,8 +14,8 @@ import { CloudJobTransport } from '../../extensions/ai-runner-v4/client/cloud-tr
 import { PcAgent } from '../../extensions/ai-runner-v4/client/pc-agent-core.mjs';
 import { LocalJobRunner } from '../../extensions/ai-runner-v4/lib/job-runner.mjs';
 import { MockCodexProvider } from '../../extensions/ai-runner-v4/lib/mock-codex-provider.mjs';
-import { initializeMcpSession } from '../../extensions/ai-runner-v4/spikes/lib/gateway.mjs';
-import { callTool } from '../../extensions/ai-runner-v4/spikes/lib/mcp-direct.mjs';
+import { initializeMcpSession } from '../../extensions/ai-runner-v4/lib/gateway.mjs';
+import { callTool } from '../../extensions/ai-runner-v4/lib/mcp-direct.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const require = createRequire(import.meta.url);
