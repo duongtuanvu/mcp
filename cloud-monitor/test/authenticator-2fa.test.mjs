@@ -18,7 +18,7 @@ function localEnv(){
     'schema.sql','migration-device-ownership.sql','migration-device-proof.sql',
     'migration-activity-events.sql','migration-activity-live.sql',
     'migration-oneclick.sql','migration-account-recovery.sql',
-    'migration-authenticator-2fa.sql'
+    'migration-authenticator-2fa.sql','migration-ai-jobs.sql','migration-ai-model-management.sql'
   ])sqlite.exec(fs.readFileSync(new URL('../'+file,import.meta.url),'utf8'));
   const DB={sqlite,prepare(sql){
     const st=sqlite.prepare(sql);
