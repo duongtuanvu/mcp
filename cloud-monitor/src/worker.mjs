@@ -131,7 +131,7 @@ export default {async fetch(request,env){
     const releaseResponse = await routeReleaseRequest({request,env,path,readBody:body,getSession:session,json,now});
     if (releaseResponse) return releaseResponse;
     return json({error:'not_found'},404);
-  } catch(e){ if(e instanceof SyntaxError)return json({error:'invalid_json'},400);if(e.message==='too_large')return json({error:'too_large'},413);console.error('Cloud Monitor request failed',e?.name||'error');return json({error:'internal_error'},500); }
+  } catch(e){ if(e instanceof SyntaxError)return json({error:'invalid_json'},400);if(e.message==='too_large')return json({error:'too_large'},413);console.error('Cloud Monitor request failed',e?.name||'error');if(env.LINSUMI_TEST_TRACE_ERROR==='1')console.error(e?.stack||e);return json({error:'internal_error'},500); }
 },
 async scheduled(_event,env){try{await pruneExpiredActivity(env,now());await pruneUploads(env,now());}catch(e){console.error('Monitor retention cleanup failed',e?.name||'error');}}
 };

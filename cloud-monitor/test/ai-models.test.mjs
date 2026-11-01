@@ -9,6 +9,7 @@ test('AI model catalog: default/member/admin/user override/disabled/runtime',asy
  assert.equal(codexCompatibleModel('gpt-6.1-sol'),true);
  assert.equal(codexCompatibleModel('gpt-image-2'),false);
  const env=makeEnv(),member=seedUser(env,'modelmember'),admin=seedUser(env,'modeladmin');
+ env.LINSUMI_TEST_TRACE_ERROR='1';
  assert.equal(env.DB.sqlite.prepare('SELECT role FROM users WHERE id=?').get(member.id).role,'member');
  env.DB.sqlite.prepare("UPDATE users SET role='admin' WHERE id=?").run(admin.id);
  const publicView=await req(env,'/api/ai/models',{cookie:member.cookie});
