@@ -154,6 +154,17 @@ test('Composer Model is between PC and Voice with active provider/model API',asy
  assert.doesNotMatch(picker,/dangerouslySetInnerHTML/);
 });
 
+test('Public download entry points remain safe before installer publication',async()=>{
+ const landing=await read('frontend/src/PublicLanding.jsx');
+ const styles=await read('frontend/src/public-landing.css');
+ assert.match(landing,/VITE_LINSUMI_INSTALLER_URL/);
+ assert.match(landing,/installerHref\s*\?/);
+ assert.match(landing,/onClick=\{\(\)=>select\('install'\)\}>↓ Tải LinSuMi cho Windows/);
+ assert.match(landing,/className="public-primary" disabled>↓ Tải LinSuMi cho Windows/);
+ assert.match(landing,/Bộ cài đang được chuẩn bị/);
+ assert.match(styles,/\.public-primary:disabled/);
+});
+
 test('Guest Home and guides precede Login without changing authenticated application',async()=>{
  const landing=await read('frontend/src/PublicLanding.jsx');
  const styles=await read('frontend/src/public-landing.css');
