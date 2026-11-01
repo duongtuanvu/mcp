@@ -46,6 +46,40 @@ function AttachmentTray({m}){
     </div>)}
  </div>;
 }
+function RemoteToolsControl({m}){
+ const [open,setOpen]=React.useState(false);
+ const panel=React.useRef(null);
+ React.useEffect(()=>{setOpen(false)},[m.activeId]);
+ React.useEffect(()=>{
+  if(!open)return;
+  const outside=event=>{if(!panel.current?.contains(event.target))setOpen(false)};
+  const escape=event=>{if(event.key==='Escape')setOpen(false)};
+  document.addEventListener('pointerdown',outside);
+  document.addEventListener('keydown',escape);
+  return()=>{document.removeEventListener('pointerdown',outside);document.removeEventListener('keydown',escape)};
+ },[open]);
+ return <div ref={panel} className="chat-remote-control">
+  <button id="chat-remote-toggle" type="button"
+   className={'chat-remote-icon'+(m.remoteToolsEnabled?' is-enabled':'')}
+   aria-label={'Desktop và Browser: '+(m.remoteToolsEnabled?'Đang bật':'Đang tắt')}
+   aria-expanded={open} aria-controls="chat-remote-popover" aria-haspopup="true"
+   title="Công cụ Desktop + Browser" onClick={()=>setOpen(v=>!v)}>
+   <SymbolIcon name="monitor"/>
+  </button>
+  {open&&<div id="chat-remote-popover" className="chat-remote-popover" role="group"
+   aria-label="Quyền công cụ cho tab Chat này">
+   <div className="chat-remote-heading"><strong>Desktop + Browser</strong>
+    <small>Chỉ áp dụng cho tab Chat này</small></div>
+   <button type="button" role="switch" aria-checked={m.remoteToolsEnabled}
+    className={'chat-remote-switch'+(m.remoteToolsEnabled?' is-on':'')}
+    aria-label="Cho phép Codex sử dụng Desktop và Browser"
+    onClick={()=>m.setTabRemoteTools(!m.remoteToolsEnabled)}>
+    <span className="chat-remote-switch-track"><span/></span>
+    <span>{m.remoteToolsEnabled?'Đã bật':'Đã tắt'}</span>
+   </button>
+  </div>}
+ </div>;
+}
 function Tabs({m}){
  const conversations=m.conversations||[];
  return <>
@@ -226,6 +260,7 @@ function renderStatic(node,key,m){
   </>,
   'conversation-list':()=> <Tabs m={m}/>,
   'chat-attachments':()=> <AttachmentTray m={m}/>,
+  'chat-remote-tools':()=> <RemoteToolsControl m={m}/>,
   'messages':()=> <ChatMessages m={m}/>,
   'conversation-library':()=> <SavedHistory m={m}/>,
   'log-list':()=> <LogRows m={m}/>,

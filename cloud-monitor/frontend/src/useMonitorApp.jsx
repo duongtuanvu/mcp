@@ -25,7 +25,8 @@ const errorLabels={
  attachments_too_large:'Tổng dung lượng file vượt quá 20 MB.',
  attachment_assignment_conflict:'File đã thuộc một tác vụ khác. Hãy chọn lại file.',
  agent_upgrade_required:'PC Agent cần cập nhật để nhận file đính kèm.',
- attachment_delivery_failed:'PC chưa nhận đầy đủ file. Codex chưa xử lý tác vụ.'
+ attachment_delivery_failed:'PC chưa nhận đầy đủ file. Codex chưa xử lý tác vụ.',
+ invalid_remote_tools_policy:'Cấu hình quyền Desktop/Browser không hợp lệ.'
 };
 export const messageFor=e=>errorLabels[e?.message]||e?.message||'Có lỗi kết nối';
 export async function api(route,{method='GET',data,timeout=12000}={}){
@@ -67,6 +68,26 @@ export function useMonitorApp(){
  // Keep them only in memory: no cross-account storage or persistent sensitive prompts.
  const composerDrafts=useRef(new Map()),composerTab=useRef(null);
  const attachmentDrafts=useRef(new Map());
+ const remotePolicyKey='linsumi-chat-remote-policies-v1';
+ const remotePolicies=useRef((()=>{
+  try{
+   const entries=JSON.parse(readSession(remotePolicyKey,'[]'));
+   return new Map((Array.isArray(entries)?entries:[])
+    .filter(e=>Array.isArray(e)&&e.length===2&&
+      /^(draft-)?[a-f0-9-]{36}$/i.test(e[0])&&e[1]===true).slice(0,20));
+  }catch{return new Map()}
+ })());
+ const [remoteToolsEnabled,setRemoteToolsEnabled]=useState(false);
+ const persistRemotePolicies=()=>writeSession(remotePolicyKey,JSON.stringify([...remotePolicies.current.entries()]));
+ const clearRemotePolicy=id=>{if(remotePolicies.current.delete(id))persistRemotePolicies()};
+ const setTabRemoteTools=enabled=>{
+  const id=composerTab.current;
+  if(!id)return;
+  if(enabled===true)remotePolicies.current.set(id,true);
+  else remotePolicies.current.delete(id);
+  persistRemotePolicies();
+  setRemoteToolsEnabled(enabled===true);
+ };
  const [attachments,setAttachments]=useState([]);
  const allowedFile=/\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|xlsx|docx|pptx)$/i;
  const attachmentLimit=5,maxFileBytes=8*1024*1024,maxTotalBytes=20*1024*1024;
@@ -92,6 +113,7 @@ export function useMonitorApp(){
   composerTab.current=id;
   putInput(composerDrafts.current.get(id)||'');
   setAttachments([...(attachmentDrafts.current.get(id)||[])]);
+  setRemoteToolsEnabled(remotePolicies.current.get(id)===true);
  };
  const clearAttachmentTab=id=>{
   const list=attachmentDrafts.current.get(id)||[];
@@ -135,6 +157,7 @@ export function useMonitorApp(){
   speech.current?.cancel();closeScreenRef.current();wsGen.current++;ws.current?.close();ws.current=null;
   clearTimeout(connectRetry.current);
   composerDrafts.current.clear();composerTab.current=null;
+  remotePolicies.current.clear();persistRemotePolicies();setRemoteToolsEnabled(false);
   for(const id of attachmentDrafts.current.keys())clearAttachmentTab(id);
   setAttachments([]);clearInput();
   // Reset all account-bound React state before a different user logs in.
@@ -205,6 +228,7 @@ export function useMonitorApp(){
    await openConversation(next,{refresh:next===previous.activeId});
   }else{
    composerDrafts.current.clear();composerTab.current=null;
+   remotePolicies.current.clear();persistRemotePolicies();setRemoteToolsEnabled(false);
    for(const id of attachmentDrafts.current.keys())clearAttachmentTab(id);
    clearInput();
    setActiveId(null);setTurns([]);
@@ -299,6 +323,11 @@ export function useMonitorApp(){
   if(old){
    setConversations(x=>x.filter(c=>c.id!==old));
    composerDrafts.current.delete(old);
+   if(remotePolicies.current.delete(old)){
+    remotePolicies.current.set(receipt.conversationId,submission.remoteToolsEnabled===true);
+    if(submission.remoteToolsEnabled!==true)remotePolicies.current.delete(receipt.conversationId);
+    persistRemotePolicies();
+   }
    clearAttachmentTab(old);
   }
   persistTabs(nextTabs);setActiveId(receipt.conversationId);
@@ -342,6 +371,8 @@ export function useMonitorApp(){
   const prompt=readInput('chat-text').trim();
   const sourceTabId=composerTab.current;
   const files=[...(attachmentDrafts.current.get(sourceTabId)||[])];
+  // Snapshot tab policy before upload and all asynchronous job operations.
+  const remoteToolsEnabled=remotePolicies.current.get(sourceTabId)===true;
   if(!prompt&&!files.length)return;
   const current=state.current,convo=current.conversations.find(x=>x.id===current.activeId);
   const deviceId=convo&&!convo.draft?convo.device_id:current.activeDevice;
@@ -356,7 +387,7 @@ export function useMonitorApp(){
     attachmentIds.push(await uploadFile(files[i]));
    }
    const submission={idempotencyKey:crypto.randomUUID(),prompt,deviceId,
-    attachmentIds,sourceTabId,
+    attachmentIds,sourceTabId,remoteToolsEnabled,
     conversationId:convo&&!convo.draft?convo.id:null,draftId:convo?.draft?convo.id:null};
    writeSession(pendingKey,JSON.stringify(submission));
    pendingSaved=true;
@@ -370,7 +401,8 @@ export function useMonitorApp(){
    let receipt=null;
    try{
     receipt=await api('/api/ai/jobs',{method:'POST',timeout:25000,data:{
-     prompt,deviceId,attachmentIds,conversationId:submission.conversationId||undefined,
+     prompt,deviceId,attachmentIds,remoteToolsEnabled:submission.remoteToolsEnabled,
+     conversationId:submission.conversationId||undefined,
      idempotencyKey:submission.idempotencyKey
     }});
    }catch(error){
@@ -422,10 +454,11 @@ export function useMonitorApp(){
   if(state.current.activeId===id){
    speech.current?.cancel();
    // Closing a tab discards its own draft; prevent switchComposer resaving it.
-   composerTab.current=null;composerDrafts.current.delete(id);clearAttachmentTab(id);clearInput();
+   composerTab.current=null;composerDrafts.current.delete(id);
+   clearRemotePolicy(id);setRemoteToolsEnabled(false);clearAttachmentTab(id);clearInput();
    if(next.length)void safe(openConversation(next.at(-1)));
    else newConversation();
-  }else{composerDrafts.current.delete(id);clearAttachmentTab(id)}
+  }else{composerDrafts.current.delete(id);clearRemotePolicy(id);clearAttachmentTab(id)}
  };
  const openSaved=convo=>{
   if(convo.device_id!==state.current.activeDevice&&state.current.devices.some(x=>x.id===convo.device_id))selectDevice(convo.device_id);
@@ -435,7 +468,7 @@ export function useMonitorApp(){
   if(!window.confirm('Xóa hội thoại khỏi lịch sử? File trên PC không bị xóa.'))return;
   await api('/api/ai/conversations/'+convo.id+'/delete',{method:'POST',data:{}});
   persistTabs(state.current.tabs.filter(x=>x!==convo.id));
-  composerDrafts.current.delete(convo.id);clearAttachmentTab(convo.id);
+  composerDrafts.current.delete(convo.id);clearRemotePolicy(convo.id);clearAttachmentTab(convo.id);
   if(state.current.activeId===convo.id){
    speech.current?.cancel();composerTab.current=null;clearInput();
    setActiveId(null);setTurns([]);
@@ -655,7 +688,7 @@ export function useMonitorApp(){
  return {logged,account,profile,challenge,authMessage,authResult,page,toast,theme,twoFactor,twoFactorSetup,backups,
   devices,activeDevice,presence,pcOptions,conversations,tabs,activeId,turns,logData,pageSize,
   job,jobEvents,approval,busy,screen,activity,stopButton,jobStatus,
-  attachments,onFilesSelected,removeAttachment,
+  attachments,onFilesSelected,removeAttachment,remoteToolsEnabled,setTabRemoteTools,
   onAction,onForm,onChange,onKeyDown,onClick,selectConversation,newConversation,closeTab,openSaved,
   renameSaved:c=>void safe(renameSaved(c)),deleteSaved:c=>void safe(deleteSaved(c)),
   selectDevice,loadHistory:()=>void safe(loadHistory()),

@@ -154,10 +154,13 @@
             <form class="composer" id="composer">
               <div id="chat-attachments" class="chat-attachments" aria-live="polite"></div>
               <input type="file" id="chat-files" hidden multiple accept="image/png,image/jpeg,image/webp,image/gif,.png,.jpg,.jpeg,.webp,.gif,.pdf,.txt,.md,.csv,.json,.xlsx,.docx,.pptx" aria-label="Chọn các file để đính kèm"/>
-              <div class="composer-main">
-                <button type="button" id="chat-attach" class="chat-attach-button" title="Đính kèm file" aria-label="Đính kèm file"><svg class="icon" aria-hidden="true"><use href="#i-paperclip"/></svg></button>
+              <div class="composer-text-row">
                 <label for="chat-text" class="sr-only">Nhập tin nhắn</label>
                 <textarea id="chat-text" maxlength="8000" placeholder="Nhắn tin cho LinSumi..." rows="1"></textarea>
+              </div>
+              <div class="composer-tools">
+                <button type="button" id="chat-attach" class="chat-attach-button" title="Đính kèm file" aria-label="Đính kèm file"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
+                <div id="chat-remote-tools" class="chat-remote-tools"></div>
                 <button type="button" id="chat-mic" class="chat-mic-button" title="Nhập bằng giọng nói" aria-label="Nhập bằng giọng nói" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg></button>
                 <button type="submit" id="chat-send-stop" class="submit-icon" title="Gửi" aria-label="Gửi tin nhắn"><svg class="icon" data-lucide="arrow-up"><use href="#i-arrow-up"/></svg></button>
               </div>
