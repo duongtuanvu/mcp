@@ -2,6 +2,9 @@
 const providerLabels={openai:'ChatGPT',anthropic:'Claude',google:'Gemini'};
 const validProvider=p=>Object.hasOwn(providerLabels,p);
 const validModel=m=>typeof m==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(m);
+// Restrict Codex selection to text/code-capable general and Codex models.
+export const codexCompatibleModel=m=>validModel(m)&&/^(?:gpt-(?:4|5|6|7)(?:[.\-]|$)|o[3-9](?:[.\-]|$)|codex-)/i.test(m)
+  &&!/(?:image|audio|realtime|transcribe|tts|embedding|moderation|search|live)/i.test(m);
 const now=()=>Math.floor(Date.now()/1000);
 const readList=async(q,...args)=>(await q.bind(...args).all()).results||[];
 
@@ -11,6 +14,7 @@ export async function resolveJobModel(env,userId){
   const active=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(choice.provider,choice.model).first();
   if(!active?.pe||!active?.me)return {error:'selected_ai_model_disabled'};
   if(choice.provider!=='openai')return {error:'provider_runtime_unavailable'};
+  if(!codexCompatibleModel(choice.model))return {error:'model_not_codex_compatible'};
   return {aiProvider:choice.provider,model:choice.model};
 }
 async function catalog(env,user,admin){
@@ -36,7 +40,7 @@ async function officialModels(env,provider){
     for(const item of entries){
       const id=provider==='google'?String(item.name||'').replace(/^models\//,''):item.id;
       if(!validModel(id))continue;
-      if(provider==='openai'&&!/^(gpt-|o[1-9]|codex-)/i.test(id))continue;
+      if(provider==='openai'&&!codexCompatibleModel(id))continue;
       if(provider==='anthropic'&&!/^claude-/i.test(id))continue;
       if(provider==='google'&&(!/^gemini-/i.test(id)||!item.supportedGenerationMethods?.includes('generateContent')))continue;
       models.set(id,String(item.display_name||item.displayName||id).slice(0,160));
@@ -64,6 +68,7 @@ export async function routeAiModelRequest({request,env,path,getSession,json}){
     if(provider===null&&model===null)await env.DB.prepare('DELETE FROM user_ai_model WHERE user_id=?').bind(user.id).run();
     else{
       if(!validProvider(provider)||!validModel(model))return json({error:'invalid_model'},400);
+      if(provider==='openai'&&!codexCompatibleModel(model))return json({error:'model_not_codex_compatible'},409);
       const row=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(provider,model).first();
       if(!row?.pe||!row?.me)return json({error:'selected_ai_model_disabled'},409);
       await env.DB.prepare('INSERT INTO user_ai_model(user_id,provider,model,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET provider=excluded.provider,model=excluded.model,updated_at=excluded.updated_at').bind(user.id,provider,model,now()).run();
@@ -87,6 +92,7 @@ export async function routeAiModelRequest({request,env,path,getSession,json}){
     if(provider===null&&model===null)await env.DB.prepare('UPDATE ai_global_default SET provider=NULL,model=NULL,updated_at=? WHERE singleton=1').bind(now()).run();
     else{
       if(!validProvider(provider)||!validModel(model))return json({error:'invalid_model'},400);
+      if(provider==='openai'&&!codexCompatibleModel(model))return json({error:'model_not_codex_compatible'},409);
       const row=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(provider,model).first();
       if(!row?.pe||!row?.me)return json({error:'selected_ai_model_disabled'},409);
       await env.DB.prepare('UPDATE ai_global_default SET provider=?,model=?,updated_at=? WHERE singleton=1').bind(provider,model,now()).run();

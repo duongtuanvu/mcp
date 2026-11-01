@@ -1,9 +1,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import {webcrypto} from 'node:crypto';
+if(!globalThis.crypto)globalThis.crypto=webcrypto;
 import {makeEnv,seedUser,req} from './live-fixture.mjs';
-import {resolveJobModel} from '../src/ai-models-api.mjs';
+import {resolveJobModel,codexCompatibleModel} from '../src/ai-models-api.mjs';
 
 test('AI model catalog: default/member/admin/user override/disabled/runtime',async()=>{
+ assert.equal(codexCompatibleModel('gpt-6.1-sol'),true);
+ assert.equal(codexCompatibleModel('gpt-image-2'),false);
  const env=makeEnv(),member=seedUser(env,'modelmember'),admin=seedUser(env,'modeladmin');
  assert.equal(env.DB.sqlite.prepare('SELECT role FROM users WHERE id=?').get(member.id).role,'member');
  env.DB.sqlite.prepare("UPDATE users SET role='admin' WHERE id=?").run(admin.id);
