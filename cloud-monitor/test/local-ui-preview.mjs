@@ -87,6 +87,7 @@ const server=http.createServer(async(req,res)=>{
   }
   if(p==='/api/ai/jobs'&&req.method==='POST'){
    const data=await body(req),id=randomUUID(),cid=data.conversationId||randomUUID();
+   if(typeof data.remoteToolsEnabled!=='boolean')return reply(res,400,{error:'invalid_remote_tools_policy'});
    const selected=(data.attachmentIds||[]).map(id=>uploadedFiles.get(id));
    if(selected.some(x=>!x))return reply(res,409,{error:'attachment_unavailable'});
    let c=conversations.find(x=>x.id===cid);
@@ -97,6 +98,7 @@ const server=http.createServer(async(req,res)=>{
    setTimeout(()=>{
      turn.response='Đã nhận yêu cầu: '+turn.prompt+
        (selected.length?'\nFile đã nhận: '+selected.map(f=>f.name).join(', '):'')+
+       '\nDesktop + Browser: '+(data.remoteToolsEnabled?'ON':'OFF')+
        '\nĐây là kết quả giả lập để kiểm tra giao diện, không gọi Codex.';
      turn.status='completed';jobs.get(id).status='completed';jobs.get(id).result_preview=turn.response;
      broadcast({type:'job.completed',jobId:id});
