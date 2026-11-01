@@ -1,6 +1,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
+import {collectJobOutputs,jobOutputDir,outputInstruction} from '../lib/output-artifacts.mjs';
 import { validateJobModel } from '../lib/provider-router.mjs';
 import { UpdateAgent } from './update-agent.mjs';
 import { buildHealthReport, readInstallVersion } from './health-report.mjs';
@@ -189,6 +190,39 @@ export class PcAgent {
     await this.saveDelivery(jobId,state);
   }
 
+  // Publication is separate from SDK execution. A failed network upload is
+  // retried from the locally completed job, never by re-running AI/tool calls.
+  async publishJobArtifacts(jobId){
+    const delivery=await this.delivery(jobId);
+    if(!delivery.artifactPending)return;
+    if(delivery.nextArtifactRetryAt&&delivery.nextArtifactRetryAt>Date.now())return;
+    if(delivery.cloudStatus&&delivery.cloudStatus!=='completed'){
+      delivery.artifactPending=false;delivery.artifactError='CLOUD_FINAL_NOT_COMPLETED';
+      await this.saveDelivery(jobId,delivery);return;
+    }
+    const job=this.runner.getJob(jobId);
+    if(!job||job.state!=='completed')return;
+    try{
+      const files=await collectJobOutputs(job.workspace,jobId);
+      if(files.length&&typeof this.transport.uploadArtifact!=='function')throw Error('ARTIFACT_TRANSPORT_UNAVAILABLE');
+      for(const file of files)await this.transport.uploadArtifact(jobId,file,delivery.leaseGeneration);
+      delivery.artifactPending=false;
+      delivery.artifactError=null;
+      delivery.nextArtifactRetryAt=null;
+    }catch(error){
+      delivery.artifactAttempts=(delivery.artifactAttempts||0)+1;
+      delivery.artifactError=String(error.code||error.message||'ARTIFACT_UPLOAD_FAILED').slice(0,140);
+      const permanent=new Set(['artifact_job_unavailable','artifact_expired','artifact_name_conflict',
+        'artifact_quota_exceeded','invalid_artifact','invalid_artifact_bytes',
+        'OUTPUT_FILE_LIMIT','OUTPUT_FILE_INVALID','OUTPUT_FILENAME_INVALID','OUTPUT_TOTAL_LIMIT',
+        'OUTPUT_DIRECTORY_INVALID','SYMLINK_ESCAPE','ARTIFACT_METADATA_INVALID']);
+      if(permanent.has(delivery.artifactError))delivery.artifactPending=false;
+      else delivery.nextArtifactRetryAt=Date.now()+Math.min(3600000,10000*2**Math.min(delivery.artifactAttempts,8));
+      console.warn(JSON.stringify({jobId,artifactDelivery:delivery.artifactError,retry:delivery.artifactPending}));
+    }
+    await this.saveDelivery(jobId,delivery);
+  }
+
   async stageAttachments(cloudJob,workspace) {
     const files=cloudJob.attachments||[];
     if(!Array.isArray(files)||files.length>5)throw Error('ATTACHMENT_COUNT_INVALID');
@@ -287,6 +321,14 @@ export class PcAgent {
       }
     }
 
+    // A dedicated Job output folder is the only source eligible for transfer.
+    // Existing user files, attachments and arbitrary PC paths are never scanned.
+    if(!cloudJob.resumeRequested&&local.state==='queued'&&!String(local.prompt||'').includes('LinSuMi output delivery:')){
+      local=await this.runner.store.updateJob(jobId,{
+        prompt:local.prompt+outputInstruction(jobOutputDir(workspace,jobId))
+      });
+    }
+
     if (heartbeat.cancelRequested || cloudJob.cancelRequested) {
       local = await this.runner.cancelJob(jobId);
       await this.finish(jobId, leaseGeneration, { ...local, state: 'cancelled' });
@@ -367,6 +409,15 @@ export class PcAgent {
         local = this.runner.getJob(jobId);
       }
       await tick();
+      // Persist this BEFORE finalizing the cloud job, so crashes cannot lose
+      // the upload obligation even when Cloud has marked the Job completed.
+      if(local.state==='completed'){
+        const pending=await this.delivery(jobId);
+        if(!pending.artifactPending&&pending.finished!==true){
+          pending.artifactPending=true;pending.nextArtifactRetryAt=0;
+          await this.saveDelivery(jobId,pending);
+        }
+      }
       stop = true;
       clearInterval(interval);
       if (cancelled && local.state !== 'cancelled') local = { ...local, state: 'cancelled' };
@@ -380,6 +431,8 @@ export class PcAgent {
         await this.finish(jobId, leaseGeneration, { ...local, state: 'cancelled' });
       }
       await this.flushAllEvents(jobId, leaseGeneration).catch(() => {});
+      if(local.state==='completed')await this.publishJobArtifacts(jobId).catch(error=>
+        console.warn(JSON.stringify({jobId,artifactDelivery:'LOCAL_PUBLISH_FAILED',reason:String(error.code||error.message).slice(0,80)})));
     } finally {
       stop=true;
       clearInterval(interval);
@@ -395,7 +448,10 @@ export class PcAgent {
       const lastEventSeq = this.runner.getJob(job.jobId)?.lastEventSeq || 0;
       // Completed jobs are historical records, not live leases. Re-pinging each one
       // on every idle poll can multiply staging/production Worker requests indefinitely.
-      if (state.finished && state.ack >= lastEventSeq) continue;
+      if(state.finished&&state.ack>=lastEventSeq){
+        if(state.artifactPending)await this.publishJobArtifacts(job.jobId).catch(()=>{});
+        continue;
+      }
       try {
         if(state.finished){
           await this.recoverEvents(job.jobId,state);
@@ -408,6 +464,7 @@ export class PcAgent {
           await this.finish(job.jobId,state.leaseGeneration,saved);
           const delivered=await this.delivery(job.jobId);
           await this.recoverEvents(job.jobId,delivered).catch(()=>{});
+          await this.publishJobArtifacts(job.jobId).catch(()=>{});
           continue;
         }
         const hb=await this.transport.agentPost(job.jobId,'heartbeat',{leaseGeneration:state.leaseGeneration});

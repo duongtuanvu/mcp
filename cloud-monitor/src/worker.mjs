@@ -9,6 +9,7 @@ import {routeAiJobsRequest} from './ai-jobs-api.mjs';
 import {routeAiModelRequest} from './ai-models-api.mjs';
 import {routeWorkflowRequest} from './workflow-api.mjs';
 import {routeUploads,pruneUploads} from './ai-upload-api.mjs';
+import {routeArtifacts,pruneArtifacts} from './ai-artifacts-api.mjs';
 import {routeChatHistoryRequest} from './chat-history-api.mjs';
 import {routeTwoFactorRequest,startTwoFactorLogin} from './two-factor-api.mjs';
 import {routeAiWebsocketRequest} from './ai-websocket-api.mjs';
@@ -125,6 +126,8 @@ export default {async fetch(request,env){
     if(historyResponse)return historyResponse;
     const uploadResponse=await routeUploads({request,env,path,getSession:session,now});
     if(uploadResponse)return uploadResponse;
+    const artifactResponse=await routeArtifacts({request,env,path,getSession:session,now});
+    if(artifactResponse)return artifactResponse;
     const modelResponse=await routeAiModelRequest({request,env,path,getSession:session,json});
     if(modelResponse)return modelResponse;
     const workflowResponse=await routeWorkflowRequest({request,env,path,getSession:session,json,now});
@@ -136,6 +139,14 @@ export default {async fetch(request,env){
     return json({error:'not_found'},404);
   } catch(e){ if(e instanceof SyntaxError)return json({error:'invalid_json'},400);if(e.message==='too_large')return json({error:'too_large'},413);console.error('Cloud Monitor request failed',e?.name||'error');if(env.LINSUMI_TEST_TRACE_ERROR==='1')console.error(e?.stack||e);return json({error:'internal_error'},500); }
 },
-async scheduled(_event,env){try{await pruneExpiredActivity(env,now());await pruneUploads(env,now());}catch(e){console.error('Monitor retention cleanup failed',e?.name||'error');}}
+async scheduled(event,env){
+  // Hourly artifact deletion: bytes are immediately inaccessible at 72 hours
+  // and are removed from R2 on the next hourly run. Other cleanups stay daily.
+  if(event.cron==='0 * * * *'){
+   try{await pruneArtifacts(env,now())}catch(e){console.error('Artifact retention cleanup failed',e?.name||'error')}
+   return;
+  }
+  try{await pruneExpiredActivity(env,now());await pruneUploads(env,now());}catch(e){console.error('Monitor retention cleanup failed',e?.name||'error')}
+ },
 };
 export {passwordHash};

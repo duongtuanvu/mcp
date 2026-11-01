@@ -4,6 +4,7 @@ import ChatModelPicker from './ChatModelPicker.jsx';
 import WorkflowSettings from './WorkflowSettings.jsx';
 import WorkflowMention from './WorkflowMention.jsx';
 import PublicLanding from './PublicLanding.jsx';
+import './artifact-cards.css';
 import {QRCodeSVG} from 'qrcode.react';
 import {createPortal} from 'react-dom';
 import shell from '../shell.html?raw';
@@ -140,6 +141,18 @@ function ActivitySteps({events,active}){
   </ol>
  </section>;
 }
+function JobArtifacts({artifacts}){
+ if(!Array.isArray(artifacts)||!artifacts.length)return null;
+ return <section className="job-artifacts" aria-label="File kết quả">
+  {artifacts.map(file=><a key={file.id} className="job-artifact-card"
+   href={'/api/ai/artifacts/'+encodeURIComponent(file.id)+'/download'} download={file.name}>
+   <span className="job-artifact-icon"><SymbolIcon name="file"/></span>
+   <span className="job-artifact-info"><strong title={file.name}>{file.name}</strong>
+    <small>{Number(file.size)>1024*1024?(file.size/1024/1024).toFixed(1)+' MB':Math.max(1,Math.ceil(file.size/1024))+' KB'} · Lưu 3 ngày</small></span>
+   <span className="job-artifact-download" aria-label={'Tải '+file.name} aria-hidden="true">↓</span>
+  </a>)}
+ </section>;
+}
 function ChatMessages({m}){
  const turns=m.turns||[];
  return <>
@@ -157,6 +170,7 @@ function ChatMessages({m}){
      <span className="assistant-icon"><SymbolIcon name="sparkles"/></span>
      <div className="message-content">
       <div className="message-bubble">{response}
+       <JobArtifacts artifacts={turn.artifacts}/>
        {jobId&&m.activeId===(m.job?.conversationId||m.activeId)&&i===turns.length-1&&
         <ActivitySteps events={m.jobEvents} active={Boolean(m.job)}/>}
       </div>

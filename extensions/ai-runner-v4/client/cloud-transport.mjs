@@ -205,6 +205,30 @@ export class CloudJobTransport {
     });
   }
 
+  // Output file is kept off WS and sent only to the existing private R2-backed
+  // Worker with an ECDSA proof binding job, device, filename and SHA-256.
+  async uploadArtifact(jobId,file,leaseGeneration){
+    if(!/^[0-9a-f-]{36}$/i.test(jobId)||!/^[a-f0-9]{64}$/.test(file.sha256))
+      throw Error('ARTIFACT_METADATA_INVALID');
+    return this.withSession(async()=>{
+      await this.ensureSession();
+      const meta={name:file.name,size:file.size,sha256:file.sha256,leaseGeneration};
+      const signed=signAgentRequest(this.identity.privateKeyPem,'upload-artifact',this.identity.deviceId,jobId,meta);
+      const response=await this.fetch(this.base+'/api/ai/agent/jobs/'+jobId+'/artifacts',{
+        method:'POST',
+        headers:{'content-type':'application/octet-stream',
+          'x-linsumi-artifact':encodeURIComponent(JSON.stringify({...signed,sessionToken:this.sessionToken,meta}))},
+        body:file.bytes,signal:AbortSignal.timeout(90000)
+      });
+      const data=await response.json().catch(()=>({}));
+      if(!response.ok){
+        const error=new Error(data.error||'ARTIFACT_HTTP_'+response.status);
+        error.status=response.status;error.code=data.error;throw error;
+      }
+      return data;
+    });
+  }
+
   async agentPost(jobId, operation, payload) {
     await this.ensureSession();
     return this.withSession(async () => {

@@ -23,6 +23,9 @@ test('React is the sole frontend runtime and renders every V4 screen',async()=>{
  assert.match(hook,/recover\(submission\)/,'never resend on ambiguous job outcome');
  assert.match(hook,/sessionStorage/);
  assert.match(view,/React\.createElement/);
+ assert.match(view,/JobArtifacts/);
+ assert.match(view,/\/api\/ai\/artifacts\//);
+ assert.match(hook,/job\.artifact/);
  assert.doesNotMatch(view,/dangerouslySetInnerHTML/);
 });
 test('Vite preserves existing Cloudflare Worker assets and builds React',async()=>{

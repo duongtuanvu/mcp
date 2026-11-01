@@ -292,7 +292,7 @@ export function useMonitorApp(){
    }
    if(event.type?.startsWith('job.')&&event.type!=='job.events'){
     if(event.jobId===jobIdRef.current)void refreshJob().catch(()=>{});
-    else if(['job.completed','job.failed','job.cancelled'].includes(event.type))
+    else if(['job.completed','job.failed','job.cancelled','job.artifact'].includes(event.type))
      void loadHistory().catch(()=>{});
    }
   };
