@@ -26,6 +26,12 @@ const knownStages=[
 ];
 const token=(usage,key,status)=>typeof usage?.[key]==='number'?(status==='cancelled'?'≥':'')+usage[key]:'—';
 function SymbolIcon({name}){return <svg className="icon" aria-hidden="true"><use href={'#i-'+name}/></svg>}
+// Preserve textarea focus through the pointer-down half of a composer
+// gesture. Otherwise the focused two-row layout collapses before click, so
+// image X / PC / microphone / Send move away from the finger on mobile Safari.
+function keepComposerTextFocus(event){
+ if(document.activeElement?.id==='chat-text')event.preventDefault();
+}
 function AttachmentTray({m}){
  const files=m.attachments||[];
  if(!files.length)return null;
@@ -35,14 +41,14 @@ function AttachmentTray({m}){
      <img src={item.preview} alt={'Ảnh đính kèm: '+item.name} className="chat-attachment-thumb"/>
      <button type="button" className="chat-attachment-remove is-overlay"
       title={'Bỏ ảnh '+item.name} aria-label={'Xóa ảnh '+item.name} disabled={m.busy}
-      onClick={()=>m.removeAttachment(item.id)}><SymbolIcon name="x"/></button>
+      onPointerDown={keepComposerTextFocus} onClick={()=>m.removeAttachment(item.id)}><SymbolIcon name="x"/></button>
     </div>
    :<div className="chat-attachment-item" key={item.id} title={item.name}>
      <SymbolIcon name="paperclip"/>
      <span className="chat-attachment-label">{item.name}</span>
      <button type="button" className="chat-attachment-remove" title={'Bỏ đính kèm '+item.name}
       aria-label={'Xóa file '+item.name} disabled={m.busy}
-      onClick={()=>m.removeAttachment(item.id)}><SymbolIcon name="x"/></button>
+      onPointerDown={keepComposerTextFocus} onClick={()=>m.removeAttachment(item.id)}><SymbolIcon name="x"/></button>
     </div>)}
  </div>;
 }
@@ -63,7 +69,8 @@ function RemoteToolsControl({m}){
    className={'chat-remote-icon'+(m.remoteToolsEnabled?' is-enabled':'')}
    aria-label={'Desktop và Browser: '+(m.remoteToolsEnabled?'Đang bật':'Đang tắt')}
    aria-expanded={open} aria-controls="chat-remote-popover" aria-haspopup="true"
-   title="Công cụ Desktop + Browser" onClick={()=>setOpen(v=>!v)}>
+   title="Công cụ Desktop + Browser" onPointerDown={keepComposerTextFocus}
+   onClick={()=>setOpen(v=>!v)}>
    <SymbolIcon name="monitor"/>
   </button>
   {open&&<div id="chat-remote-popover" className="chat-remote-popover" role="group"
@@ -73,6 +80,7 @@ function RemoteToolsControl({m}){
    <button type="button" role="switch" aria-checked={m.remoteToolsEnabled}
     className={'chat-remote-switch'+(m.remoteToolsEnabled?' is-on':'')}
     aria-label="Cho phép Codex sử dụng Desktop và Browser"
+    onPointerDown={keepComposerTextFocus}
     onClick={()=>m.setTabRemoteTools(!m.remoteToolsEnabled)}>
     <span className="chat-remote-switch-track"><span/></span>
     <span>{m.remoteToolsEnabled?'Đã bật':'Đã tắt'}</span>
@@ -232,6 +240,8 @@ function renderStatic(node,key,m){
  if(tag==='form')props.onSubmit=m.onForm;
  if(tag==='button'){
   props.onClick=(ev)=>m.onAction(ev);
+  if(['chat-attach','chat-mic','chat-send-stop'].includes(id))
+   props.onPointerDown=keepComposerTextFocus;
  }
  if(tag==='select')props.onChange=ev=>m.onChange(ev.currentTarget);
  if(id==='chat-text')props.onKeyDown=ev=>m.onKeyDown(ev.currentTarget,ev);
