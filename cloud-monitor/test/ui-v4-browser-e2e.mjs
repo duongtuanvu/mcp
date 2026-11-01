@@ -106,9 +106,10 @@ try{
  assert.ok(focused.composerHeight>collapsed.composerHeight+18,
    'focused composer expands by one row');
  await page.locator('#chat-text').evaluate(el=>el.blur());
+ await page.waitForTimeout(260);
  const collapsedAgain=await composerGeometry();
  assert.ok(Math.abs(collapsedAgain.composerHeight-collapsed.composerHeight)<5,
-   'blur returns to the compact single line without losing controls');
+   'blur returns to compact single line: '+JSON.stringify({before:collapsed,after:collapsedAgain}));
  assert.equal(await page.locator('#chat-files').count(),1,'native multiple-file chooser exists');
  const micBorder=await page.locator('#chat-mic').evaluate(el=>getComputedStyle(el).borderLeftWidth);
  assert.equal(micBorder,'0px','voice icon has no border on mobile');
