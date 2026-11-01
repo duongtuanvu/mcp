@@ -6,6 +6,9 @@ on:
     paths:
       - '.github/workflows/v4-ai-models.yml'
       - 'cloud-monitor/src/ai-models-api.mjs'
+      - 'cloud-monitor/src/workflow-api.mjs'
+      - 'cloud-monitor/migration-workflows.sql'
+      - 'cloud-monitor/test/workflows.test.mjs'
       - 'cloud-monitor/src/ai-jobs-api.mjs'
       - 'cloud-monitor/src/worker.mjs'
       - 'cloud-monitor/migration-ai-model-management.sql'
@@ -35,10 +38,13 @@ jobs:
       - name: Validate JavaScript modules
         run: |
           node --check cloud-monitor/src/ai-models-api.mjs
+          node --check cloud-monitor/src/workflow-api.mjs
           node --check cloud-monitor/src/ai-jobs-api.mjs
           node --check extensions/ai-runner-v4/lib/codex-provider.mjs
           node --check extensions/ai-runner-v4/spikes/lib/codex-runtime.mjs
           node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
+      - name: Verify workflow access, policy and job snapshots
+        run: node --test cloud-monitor/test/workflows.test.mjs
       - name: Verify password policy
         run: node --test cloud-monitor/test/password-policy.test.mjs
       - name: Verify model catalog, default, per-user choice and roles

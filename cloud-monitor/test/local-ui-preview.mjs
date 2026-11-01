@@ -13,6 +13,8 @@ let sessions=new Set();
 const uploadedFiles=new Map();
 let twoFactorEnabled=false;
 let selectedModel=null;
+let workflowList=[];
+let workflowPolicy={prompt:'Execute workflow steps in order. STOP if any step fails or cannot be verified.',version:1};
 let wsClients=new Set();
 let conversations=[{id:'b3456789-1234-4234-8234-123456789abc',title:'Báo cáo tuần',device_id:deviceId,updated_at:now(),turn_count:1},
 {id:'c3456789-1234-4234-8234-123456789abc',title:'Phân tích Excel',device_id:deviceId,updated_at:now()-1800,turn_count:1}];
@@ -62,6 +64,25 @@ const server=http.createServer(async(req,res)=>{
   if(p==='/api/2fa/start')return reply(res,200,{secret:'PREVIEW-ONLY-TEST-SECRET',uri:'otpauth://totp/LinSuMi%20Preview?secret=TESTONLY'});
   if(p==='/api/2fa/confirm'){twoFactorEnabled=true;return reply(res,200,{backupCodes:['TEST-RECOVERY-1','TEST-RECOVERY-2']});}
   if(p==='/api/2fa/disable'){twoFactorEnabled=false;return reply(res,200,{ok:true});}
+  if(p==='/api/ai/workflows'&&req.method==='GET')return reply(res,200,{workflows:workflowList});
+  if(p==='/api/ai/workflows'&&req.method==='POST'){
+   const d=await body(req),w={id:randomUUID(),name:d.name,slug:d.slug,description:d.description,enabled:d.enabled?1:0,version:1,created_at:now(),updated_at:now()};
+   workflowList.push(w);return reply(res,201,{workflow:w});
+  }
+  const wf=p.match(/^\/api\/ai\/workflows\/([a-z0-9-]{36})$/);
+  if(wf){
+   const i=workflowList.findIndex(x=>x.id===wf[1]);if(i<0)return reply(res,404,{error:'not_found'});
+   if(req.method==='DELETE'){workflowList.splice(i,1);return reply(res,200,{ok:true});}
+   if(req.method==='PUT'){
+    const d=await body(req),w={...workflowList[i],...d,enabled:d.enabled?1:0,version:workflowList[i].version+1,updated_at:now()};
+    workflowList[i]=w;return reply(res,200,{workflow:w});
+   }
+  }
+  if(p==='/api/admin/workflow-prompt'&&req.method==='GET')return reply(res,200,workflowPolicy);
+  if(p==='/api/admin/workflow-prompt'&&req.method==='PUT'){
+   const d=await body(req);workflowPolicy={prompt:d.prompt,version:workflowPolicy.version+1};
+   return reply(res,200,workflowPolicy);
+  }
   if(p==='/api/ai/models'&&req.method==='GET'){
     return reply(res,200,{
       providers:[{id:'openai',label:'ChatGPT',enabled:1},{id:'anthropic',label:'Claude',enabled:1},
