@@ -344,9 +344,12 @@ try{
  const clipped=await page.locator('#chat-attachments .chat-attachment-label').first().evaluate(el=>
   getComputedStyle(el).textOverflow);
  assert.equal(clipped,'ellipsis','long filename must truncate');
- await page.locator('#chat-attachments .chat-attachment-remove').last().click();
- assert.equal(await page.locator('#chat-attachments .chat-attachment-item').count(),1,'X preserves the ordinary file chip');
- assert.equal(await page.locator('#chat-attachments .chat-attachment-image').count(),0,'X removes the image thumbnail');
+ await page.locator('#chat-attachments .chat-attachment-image .chat-attachment-remove').click();
+ await page.locator('#chat-attachments .chat-attachment-image').waitFor({state:'detached',timeout:5000});
+ assert.equal(await page.locator('#chat-attachments .chat-attachment-item').count(),1,
+  'X preserves the ordinary file chip');
+ assert.equal(await page.locator('#chat-attachments .chat-attachment-image').count(),0,
+  'X removes the image thumbnail');
  await fileInput.setInputFiles(image);
  assert.equal(await page.locator('#chat-attachments .chat-attachment-thumb').count(),1,'thumbnail can be added again');
  const composerHeight=await page.locator('#composer').evaluate(el=>el.getBoundingClientRect().height);
