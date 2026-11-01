@@ -101,3 +101,13 @@ body[data-theme="dark"] .public-command,body[data-theme="neon"] .public-command{
 }
 @media(max-width:359px){.public-navigation button{padding:8px 5px;font-size:10px}.public-hero h1{font-size:34px}.public-primary,.public-secondary{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.public-landing *{scroll-behavior:auto!important;transition:none!important}}
+
+/* Guest login keeps its existing authentication UI and gets a way back Home. */
+.public-return-home{position:fixed;top:calc(17px + env(safe-area-inset-top,0px));left:18px;z-index:25;
+ display:flex;align-items:center;justify-content:center;gap:7px;min-height:40px;padding:9px 14px;
+ background:#fffffff0;color:#285d9c;border:1px solid #dae7f9;border-radius:999px;
+ box-shadow:0 7px 22px #5478af19;font-weight:690;font-size:12px;cursor:pointer}
+.public-return-home:focus-visible{outline:3px solid #4685ff;outline-offset:3px}
+body[data-theme="dark"] .public-return-home,body[data-theme="neon"] .public-return-home{
+ background:#263a55;color:#dceaff;border-color:#496586}
+@media(max-width:559px){.public-return-home{left:15px;top:calc(10px + env(safe-area-inset-top,0px))}}
