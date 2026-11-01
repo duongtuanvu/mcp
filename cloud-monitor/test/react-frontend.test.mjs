@@ -132,3 +132,19 @@ test('Remote Desktop and Browser default off and are scoped per tab and job',asy
  assert.match(pc,/remoteToolsEnabled:job\.remoteToolsEnabled===true/);
  assert.match(sdk,/enabled: remoteToolsEnabled/);
 });
+
+test('Composer Model is between PC and Voice with active provider/model API',async()=>{
+ const shell=await read('frontend/shell.html'),picker=await read('frontend/src/ChatModelPicker.jsx');
+ const view=await read('frontend/src/ReactViews.jsx'),css=await read('frontend/src/chat-model-picker.css');
+ const form=shell.slice(shell.indexOf('<form class="composer"'),shell.indexOf('</form>',shell.indexOf('<form class="composer"')));
+ assert.ok(form.indexOf('id="chat-remote-tools"')<form.indexOf('id="chat-model-picker"'));
+ assert.ok(form.indexOf('id="chat-model-picker"')<form.indexOf('id="chat-mic"'));
+ assert.match(shell,/id="i-cpu"/);assert.match(view,/ChatModelPicker/);
+ assert.match(picker,/fetch\('\/api\/ai\/models'/);
+ assert.match(picker,/fetch\('\/api\/ai\/models\/selection'/);
+ assert.match(picker,/filter\(p=>p\.enabled\)/);
+ assert.match(picker,/filter\(x=>x\.enabled\)/);
+ assert.match(css,/#page-chat \.composer-bottom \.composer-tools #chat-model-picker\{order:3/);
+ assert.match(css,/max-width:calc\(100vw - 28px\)/);
+ assert.doesNotMatch(picker,/dangerouslySetInnerHTML/);
+});

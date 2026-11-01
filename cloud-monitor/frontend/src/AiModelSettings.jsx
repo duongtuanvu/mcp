@@ -25,6 +25,12 @@ export default function AiModelSettings({account,logged,notify}){
   }
  },[isAdmin]);
  React.useEffect(()=>{if(!logged)return;refresh().catch(e=>setError(e.message));},[logged,refresh]);
+ React.useEffect(()=>{
+  if(!logged)return;
+  const reload=()=>refresh().catch(e=>setError(e.message));
+  window.addEventListener('linsumi-model-changed',reload);
+  return()=>window.removeEventListener('linsumi-model-changed',reload);
+ },[logged,refresh]);
  const update=async(path,method,data)=>{
   if(busy)return;setBusy(true);setError('');
   try{await api(path,method,data);await refresh();}

@@ -1,5 +1,6 @@
 import React from 'react';
 import AiModelSettings from './AiModelSettings.jsx';
+import ChatModelPicker from './ChatModelPicker.jsx';
 import {QRCodeSVG} from 'qrcode.react';
 import {createPortal} from 'react-dom';
 import shell from '../shell.html?raw';
@@ -273,6 +274,7 @@ function renderStatic(node,key,m){
   'conversation-list':()=> <Tabs m={m}/>,
   'chat-attachments':()=> <AttachmentTray m={m}/>,
   'chat-remote-tools':()=> <RemoteToolsControl m={m}/>,
+  'chat-model-picker':()=> <ChatModelPicker m={m}/>,
   'messages':()=> <ChatMessages m={m}/>,
   'conversation-library':()=> <SavedHistory m={m}/>,
   'log-list':()=> <LogRows m={m}/>,
