@@ -162,8 +162,16 @@ test('Guest Home and guides precede Login without changing authenticated applica
  assert.match(view,/m\.profile\|\|m\.challenge\|\|m\.authResult/);
  assert.match(view,/!m\.logged&&!showLogin&&<PublicLanding/);
  assert.match(view,/id="public-back-home"/);
- for(const text of ['Trang chủ','Hướng dẫn cài đặt','Hướng dẫn sử dụng','Login','setup-v4.ps1','Workflow','Codex SDK'])
+ for(const text of ['Trang chủ','Hướng dẫn cài đặt','Hướng dẫn sử dụng','Login',
+  'Tải bộ cài LinSuMi','Nhấp đúp để cài đặt','Yes','Chờ trang LinSuMi tự mở',
+  'Đổi tên đăng nhập và mật khẩu','Tên đăng nhập mới','Mật khẩu mới',
+  'Xác nhận mật khẩu','Hoàn tất thiết lập','Workflow'])
   assert.ok(landing.includes(text),'public content missing '+text);
+ assert.doesNotMatch(landing,/LinSuMi V4|bộ cài V4|V2|Provisioner|MonitorUrl|PowerShell|D1 migration|Dành cho Admin|setup-v4\.ps1|setup\.cmd/,
+   'guest guidance must be user-facing, without implementation details');
+ assert.match(landing,/tự thiết lập các thành phần cần thiết/);
+ assert.match(landing,/bạn được đăng nhập trên trình duyệt vừa mở/);
+ assert.match(landing,/mật khẩu từ 8 ký tự/);
  assert.match(styles,/grid-template-columns:minmax\(0,1fr\) auto/,'mobile header must place login at upper right');
  assert.match(styles,/overflow-x:hidden/);
  assert.match(hook,/await boot\(\)/,'existing session bootstrap preserved');
