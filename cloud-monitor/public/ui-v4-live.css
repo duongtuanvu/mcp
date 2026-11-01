@@ -450,3 +450,34 @@ body[data-theme="neon"] #page-chat .chat-remote-popover{background:#152342;borde
 .log-detail-content pre{font-size:12px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere;background:var(--blue-soft);border-radius:14px;padding:14px;margin:0;color:var(--ink);max-height:35dvh;overflow:auto}
 .log-detail-owner{margin:0;font-size:13px}.log-detail-note{font-size:11px;color:var(--muted)}
 @media(max-width:559px){.log-detail-header{padding:15px}.log-detail-content{padding:15px;gap:14px}#page-logs .log-toolbar input{width:0}}
+
+/* Log page is a fixed viewport panel; vertical and horizontal scrolling belong to its table only. */
+#page-logs{min-height:0;overflow:hidden}
+#page-logs .settings-content{
+ display:flex;flex:1 1 auto;flex-direction:column;min-height:0;max-height:100%;
+ overflow:hidden!important;overscroll-behavior:none;
+}
+#page-logs .settings-title,#page-logs .log-toolbar,#page-logs .log-pagination{flex:0 0 auto}
+#page-logs .log-table-scroll{
+ flex:1 1 auto;min-height:0;max-height:100%;
+ overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+ scrollbar-width:thin;
+}
+#page-logs .log-table{min-width:690px}
+#page-logs .log-table th{position:sticky;top:0;z-index:1}
+#page-logs .log-table td:nth-child(3){max-width:none;overflow:visible;white-space:normal;text-overflow:clip}
+#page-logs .log-table td:nth-child(n+5){white-space:normal}
+#page-logs .log-prompt-cell{width:44%;min-width:225px;max-width:440px}
+#page-logs .log-user-cell{white-space:nowrap}
+#page-logs .log-status-cell,#page-logs .log-time-cell{white-space:nowrap}
+#page-logs .log-token-cell{min-width:118px}
+#page-logs .log-token-stack{display:grid;gap:4px;min-width:112px;font-variant-numeric:tabular-nums}
+#page-logs .log-token-stack>span{display:flex;align-items:center;justify-content:space-between;gap:12px;white-space:nowrap}
+#page-logs .log-token-stack small{color:var(--muted);font-size:10px}
+#page-logs .log-token-stack strong{font-size:12px;font-weight:650}
+#page-logs .log-prompt-link{width:100%;max-width:100%;white-space:normal;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-align:left}
+@media(max-width:559px){
+ #page-logs .settings-content{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
+ #page-logs .log-pagination{gap:8px;margin-top:10px}
+ #page-logs .log-table th,#page-logs .log-table td{padding:10px}
+}

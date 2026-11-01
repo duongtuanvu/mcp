@@ -203,15 +203,18 @@ function SavedHistory({m}){return <>
  </>}
 function LogRows({m}){return <>
  {m.logData.logs?.length?m.logData.logs.map((r,i)=><tr className="log-row" key={r.id||i} title={r.status==='cancelled'?'Token có thể chưa gồm lượt xử lý cuối.':undefined}>
- <td>{Number(r.createdAt)?new Date(r.createdAt*1000).toLocaleString('vi-VN'):'—'}</td>
- {m.logData.isAdmin&&<td>{r.username||'—'}</td>}
- <td>{r.deviceName||'—'}</td><td><button type="button" className="log-prompt-link"
+ <td className="log-prompt-cell"><button type="button" className="log-prompt-link"
   onClick={()=>m.openLogDetails(r.id)} aria-label={'Xem log: '+(r.promptPreview||'Prompt')}>
   {r.promptPreview||'—'}</button></td>
- <td>{({queued:'Đang chờ',claimed:'Đã nhận',running:'Đang chạy',verifying:'Đang kiểm tra',completed:'Hoàn thành',failed:'Lỗi',cancelled:'Đã hủy',needs_review:'Cần xem lại',waiting_approval:'Chờ quyền'})[r.status]||r.status||'—'}</td>
- <td>{token(r.usage,'input_tokens',r.status)}</td><td>{token(r.usage,'output_tokens',r.status)}</td>
- <td>{token(r.usage,'cached_input_tokens',r.status)}</td>
- </tr>):<tr><td className="log-empty" colSpan={m.logData.isAdmin?8:7}>Không tìm thấy yêu cầu nào.</td></tr>}
+ {m.logData.isAdmin&&<td className="log-user-cell">{r.username||'—'}</td>}
+ <td className="log-token-cell"><div className="log-token-stack" aria-label="Token input, output, cache">
+  <span><small>Input</small><strong>{token(r.usage,'input_tokens',r.status)}</strong></span>
+  <span><small>Output</small><strong>{token(r.usage,'output_tokens',r.status)}</strong></span>
+  <span><small>Cache</small><strong>{token(r.usage,'cached_input_tokens',r.status)}</strong></span>
+ </div></td>
+ <td className="log-status-cell">{({queued:'Đang chờ',claimed:'Đã nhận',running:'Đang chạy',verifying:'Đang kiểm tra',completed:'Hoàn thành',failed:'Lỗi',cancelled:'Đã hủy',needs_review:'Cần xem lại',waiting_approval:'Chờ quyền'})[r.status]||r.status||'—'}</td>
+ <td className="log-time-cell">{Number(r.createdAt)?new Date(r.createdAt*1000).toLocaleString('vi-VN'):'—'}</td>
+ </tr>):<tr><td className="log-empty" colSpan={m.logData.isAdmin?5:4}>Không tìm thấy yêu cầu nào.</td></tr>}
  </>}
 
 function LogDetailDialog({m}){

@@ -210,3 +210,27 @@ test('Log UI exposes Search, page size and role-aware details',async()=>{
  assert.match(hook,/new URLSearchParams\(\{page:String\(page\),limit:String\(limit\),search\}\)/);
  assert.match(styles,/#page-logs \.log-toolbar input/);
 });
+
+test('Log is table-scroll-only and columns are Prompt, User, Token, Status, Time',async()=>{
+ const shell=await read('frontend/shell.html');
+ const views=await read('frontend/src/ReactViews.jsx');
+ const style=await read('public/ui-v4-live.css');
+ const header=shell.slice(shell.indexOf('<div class="log-table-scroll"'),shell.indexOf('<tbody id="log-list"'));
+ const cols=[...header.matchAll(/<th\b[^>]*>([^<]+)<\/th>/g)].map(match=>match[1]);
+ assert.deepEqual(cols,['Prompt','User','Token','Status','Time']);
+ assert.doesNotMatch(header,/<th[^>]*>PC<\/th>/);
+ const rows=views.slice(views.indexOf('function LogRows({m})'),views.indexOf('function LogDetailDialog'));
+ for(const item of ['log-prompt-cell','log-user-cell','log-token-cell','log-status-cell','log-time-cell'])
+  assert.ok(rows.includes(item),item);
+ assert.ok(rows.indexOf('log-prompt-cell')<rows.indexOf('log-user-cell'));
+ assert.ok(rows.indexOf('log-user-cell')<rows.indexOf('log-token-cell'));
+ assert.ok(rows.indexOf('log-token-cell')<rows.indexOf('log-status-cell'));
+ assert.ok(rows.indexOf('log-status-cell')<rows.indexOf('log-time-cell'));
+ assert.match(rows,/m\.logData\.isAdmin&&<td/);
+ assert.match(rows,/colSpan=\{m\.logData\.isAdmin\?5:4\}/);
+ for(const name of ['Input','Output','Cache'])assert.ok(rows.includes('<small>'+name+'</small>'));
+ assert.match(style,/#page-logs \.settings-content\{[\s\S]*?overflow:hidden!important/);
+ assert.match(style,/#page-logs \.log-table-scroll\{[\s\S]*?overflow:auto/);
+ assert.match(style,/#page-logs \.log-table th\{position:sticky/);
+ assert.match(style,/#page-logs \.settings-content\{padding-bottom:calc\(14px/);
+});
