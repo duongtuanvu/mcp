@@ -114,12 +114,14 @@ try{
  assert.ok(focused.iconLefts[0]>=0&&focused.iconRights.at(-1)<=375,'focused buttons stay inside 375px');
  await page.locator('#chat-model-toggle').click();
  await page.locator('#chat-model-popover').waitFor({state:'visible'});
+ await page.locator('#chat-model-popover [role="menuitem"]').first().waitFor({state:'visible'});
  assert.equal(await page.locator('#chat-model-popover [role="menuitem"]').count(),3,'only enabled providers appear');
  const popup=await page.locator('#chat-model-popover').boundingBox();
  assert.ok(popup.x>=0&&popup.x+popup.width<=375,'provider picker fits iPhone 375px');
  assert.ok(popup.y>=0&&popup.y+popup.height<=667,'provider picker fits height');
  await check(page,'375px provider popover');
  await page.locator('#chat-model-popover [role="menuitem"]').first().click();
+ await page.locator('#chat-model-popover [role="menuitemradio"]').first().waitFor({state:'visible'});
  assert.equal(await page.locator('#chat-model-popover [role="menuitemradio"]').count(),1,'only enabled model appears');
  const submenu=await page.locator('#chat-model-popover').boundingBox();
  assert.ok(submenu.x>=0&&submenu.x+submenu.width<=375,'model submenu fits iPhone 375px');
@@ -128,7 +130,9 @@ try{
  assert.equal(await page.locator('#chat-model-popover').count(),0,'model picker closes on selection');
  assert.equal(await page.locator('#chat-text').inputValue(),'','choosing model does not send message');
  await page.locator('#chat-model-toggle').click();
+ await page.locator('#chat-model-popover [role="menuitem"]').first().waitFor({state:'visible'});
  await page.locator('#chat-model-popover [role="menuitem"]').first().click();
+ await page.locator('#chat-model-popover [aria-checked="true"]').waitFor({state:'visible'});
  assert.equal(await page.locator('#chat-model-popover [aria-checked="true"]').count(),1,'chosen model stays selected');
  await page.locator('#chat-model-toggle').click();
  await check(page,'375px after model selection');
