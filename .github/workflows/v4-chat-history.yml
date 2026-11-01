@@ -48,7 +48,7 @@ jobs:
           node --check cloud-monitor/client/screen-control.mjs
           node --check extensions/ai-runner-v4/client/cloud-transport.mjs
           node --check extensions/ai-runner-v4/client/screen-bridge.mjs
-          node --check cloud-monitor/public/app.js
+          node --check cloud-monitor/public/ui-v4-speech.mjs
           node --check cloud-monitor/public/ui-v4-live.mjs
           node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
           node --check extensions/ai-runner-v4/lib/job-store.mjs

@@ -1,29 +1,47 @@
-# LinSuMi V4 Windows package
+# LinSuMi — Windows release packaging (development)
 
-V4 reuses the existing V2 installer source, Gateway, MCP aggregator, GUI Agent and Monitor. It adds the signed PC Agent, Local Runner and pinned `@openai/codex-sdk`/Windows CLI runtime 0.164.0. The ZIP contains no project API keys, device credentials, profiles or runtime data.
+**End users install the official Windows EXE** built from `MCP-Setup-V4.iss`.
+The app displayed to users is **LinSuMi**. The internal V4 directory name,
+AppId and build artifact filename are kept stable for installation/upgrades.
+Installer behavior is not reimplemented by the cleanup.
 
+## EXE build path
 
-Full Windows Setup from a portable ZIP extracted under a private user profile (Downloads,
-Desktop or `%TEMP%`) relocates the installation to `%ProgramData%\LinSuMi\V4`
-(with one Windows UAC approval if necessary) **before** creating device identity,
-Tunnel/DNS or the Core service. It never overwrites an existing installation or
-adopts a V4 service owned by another folder. The bundled EXE already installs to
-`Program Files` and does not relocate. `-SkipBaseSetup` package tests do not
-require or perform relocation. V2 and `D:\mcp` are not touched.
-
-## Build and free acceptance test on Windows x64
+1. Build the embedded Python/offline libraries and skill manifest.
+2. Stage the validated Windows runtime with `stage-v4.mjs`.
+3. Create the ZIP plus SHA256 (internal package/acceptance artifact).
+4. When `-BuildExe` is passed, invoke Inno Setup 6 to create the user EXE.
 
 ```powershell
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File packaging/build-v4.ps1
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File packaging/build-v4.ps1 -BuildExe
+```
+
+The EXE unpacks the staged files and runs `packaging/setup-v4.ps1`.
+That script intentionally calls the **existing** `extensions/setup-v2.ps1`
+for Windows Core, GUI Agent, device registration and automatic Monitor account
+enrollment. These modules remain runtime dependencies despite historical names.
+Signed PC Agent, SDK, CLI, Browser/Desktop bridge, skills, update and security
+capabilities must all remain in the package.
+
+The release tree excludes obsolete root setup launchers, Linux scripts, PoC CLI
+experiments, development probes, and old documentation. The five imported
+`spikes/lib/` modules required by `codex-provider.mjs` are retained and checked
+by the build. The EXE carries `README.md` based on `USER-GUIDE.md`, not this
+development document.
+
+## Validation
+
+```powershell
+node --test packaging/release-hygiene.test.mjs
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File packaging/test-v4.ps1
 ```
 
-The acceptance script checks the ZIP digest and private-path exclusions (including `runtime/bundled/python-win64` and `extensions/ai-runner-v4/runtime/**`), extracts to a new folder under `packaging/v4-acceptance`, validates the bundled CLI, runs V4 setup in mock mode without base provisioning, runs Capability Doctor `--check`, checks single-instance startup and child recovery, then disables V4 with the uninstall script. It does not modify `D:\mcp` or call OpenAI.
+`test-v4.ps1` validates the ZIP contents, embedded Codex runtime, skill
+libraries, safe extraction, offline mock setup, Capability Doctor, and recovery
+of the supervised PC Agent. It does **not** replace a real clean-Windows EXE
+installation/UAC/enrollment test.
 
-Setup writes `runtime/linsumi-version.json` and enables the PC Agent update loop (Admin-signed releases via Monitor; user does not run manual upgrades).
-
-`build-v4.ps1` first runs `build-python-bundle.mjs` (download embeddable CPython 3.12.7 + offline wheels into `packaging/artifacts/python-win64`, gitignored). The staged ZIP includes that bundle under `runtime/bundled/python-win64`. End-user setup creates an isolated venv under `{installRoot}/runtime/library-runtime` without using global Python.
-
-`build-v4.ps1 -BuildExe` compiles `MCP-Setup-V4.iss` when Inno Setup 6 is installed. The normal setup requires dedicated staging Monitor and provisioner URLs. It selects a separate V4 Core service and startup shortcut. Full setup, Windows login/reboot, staging migration and live Codex need separate acceptance before release.
-
-`uninstall-v4.ps1` disables the V4 supervisor and preserves V2/user data. `-Rollback` restores the previous V4 config; `-Full` additionally removes the V4-owned Windows service and shortcuts after checking their paths. No path under `D:\mcp` is accepted.
+**No changes** to Core Service name, install directory, AppId, upgrade state,
+D1/Cloudflare routing, or the user's saved credentials are authorized as part
+of the repository cleanup. See `../docs/v4/` for internal architecture and
+migration documents.

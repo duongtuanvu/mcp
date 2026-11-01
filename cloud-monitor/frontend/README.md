@@ -39,8 +39,9 @@ Those mocks do **not** prove production Cloudflare or hardware microphone behavi
 
 Wrangler configurations run `npm ci` and build React before publishing assets.
 Do **not** deploy to Cloudflare product until browser tests pass and account/session flows
-have been validated against staging. This repository's pre-React fallback remains at
-the independent `v4-backup` branch.
+have been validated against staging. The `v4-backup` branch preserves the entire repository snapshot prior to
+release-cleanup. The old imperative UI controller is retained as development
+compatibility source but is not used as the React application entrypoint.
 
 ## Pending cleanup
 
