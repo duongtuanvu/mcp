@@ -67,7 +67,7 @@ try{
  assert.equal(await page.locator('#auth-screen').isVisible(),false,'visitors land on public Home, not Login');
  assert.equal(await page.getByRole('heading',{name:/Trợ lý AI làm việc cùng/}).count(),1);
  await check(page,'Public Home iPhone SE 375px');
- await page.getByRole('button',{name:'Hướng dẫn cài đặt'}).click();
+ await page.locator('.public-navigation').getByRole('button',{name:'Hướng dẫn cài đặt',exact:true}).click();
  await page.getByRole('heading',{name:'Hướng dẫn cài đặt LinSuMi V4'}).waitFor();
  assert.equal(await page.getByText('setup.cmd',{exact:true}).count()>0,true,'install page warns V2 setup.cmd');
  assert.equal(await page.getByText(/setup-v4.ps1/).count()>0,true,'install page describes V4 script');
