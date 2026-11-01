@@ -7,6 +7,7 @@ import {routeSetupRequest} from './setup-api.mjs';
 import {routeScreenRequest} from './screen-api.mjs';
 import {routeAiJobsRequest} from './ai-jobs-api.mjs';
 import {routeAiModelRequest} from './ai-models-api.mjs';
+import {routeWorkflowRequest} from './workflow-api.mjs';
 import {routeUploads,pruneUploads} from './ai-upload-api.mjs';
 import {routeChatHistoryRequest} from './chat-history-api.mjs';
 import {routeTwoFactorRequest,startTwoFactorLogin} from './two-factor-api.mjs';
@@ -126,6 +127,8 @@ export default {async fetch(request,env){
     if(uploadResponse)return uploadResponse;
     const modelResponse=await routeAiModelRequest({request,env,path,getSession:session,json});
     if(modelResponse)return modelResponse;
+    const workflowResponse=await routeWorkflowRequest({request,env,path,getSession:session,json,now});
+    if(workflowResponse)return workflowResponse;
     const aiResponse = await routeAiJobsRequest({request,env,path,readBody:body,getSession:session,json,now});
     if (aiResponse) return aiResponse;
     const releaseResponse = await routeReleaseRequest({request,env,path,readBody:body,getSession:session,json,now});

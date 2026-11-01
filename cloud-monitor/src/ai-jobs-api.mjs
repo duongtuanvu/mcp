@@ -5,6 +5,7 @@ import { verifyClaimProof } from './device-api.mjs';
 import { hubOnline, hubCall, hubNotify } from './ai-websocket-api.mjs';
 import { usageJson, sanitizeUsage } from './ai-usage.mjs';
 import {resolveJobModel} from './ai-models-api.mjs';
+import {workflowForJob,composeWorkflowJobPrompt} from './workflow-api.mjs';
 
 const TERMINAL = new Set(['completed', 'failed', 'cancelled', 'needs_review']);
 const ACTIVE = new Set(['queued', 'claimed', 'running', 'waiting_approval', 'verifying']);
@@ -127,6 +128,12 @@ export async function routeAiJobsRequest(ctx) {
 
     const selectedModel=await resolveJobModel(env,user.id);
     if(selectedModel.error)return json({error:selectedModel.error},409);
+    let workflowSnapshot=null;
+    try{workflowSnapshot=await workflowForJob(env,user.id,prompt)}
+    catch(e){
+      if(['workflow_not_found','workflow_disabled'].includes(e.message))return json({error:e.message},409);
+      throw e;
+    }
 
     // Production admission is based ONLY on an actual connected WS agent.
     // Explicit fixture switch preserves the legacy signed-job E2E tests.
@@ -163,8 +170,8 @@ export async function routeAiJobsRequest(ctx) {
     await env.DB.batch([
       ...(!conversation?[env.DB.prepare('INSERT INTO ai_conversations(id,owner_user_id,device_id,title,created_at,updated_at) VALUES(?,?,?,?,?,?)')
         .bind(conversationId,user.id,device.id,(prompt||'Tệp đính kèm').slice(0,72),t,t)]:[]),
-      env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,idempotency_key,created_at,tool_profile,ai_provider,ai_model) VALUES(?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt||'Xác nhận các file đính kèm và hỏi người dùng cần xử lý gì.',idempotencyKey,t,remotePolicy,selectedModel.aiProvider,selectedModel.model),
+      env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,idempotency_key,created_at,tool_profile,ai_provider,ai_model,workflow_snapshot) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt||'Xác nhận các file đính kèm và hỏi người dùng cần xử lý gì.',idempotencyKey,t,remotePolicy,selectedModel.aiProvider,selectedModel.model,workflowSnapshot),
       env.DB.prepare('INSERT INTO ai_conversation_jobs(job_id,conversation_id,continuation_thread_id,created_at) VALUES(?,?,?,?)')
         .bind(jobId,conversationId,conversation?.thread_id||null,t),
       env.DB.prepare('UPDATE ai_conversations SET updated_at=? WHERE id=? AND owner_user_id=?').bind(t,conversationId,user.id),
@@ -529,7 +536,7 @@ export async function routeAiJobsRequest(ctx) {
 
     const specificJob=UUID.test(body.jobId||'')?body.jobId:null;
     const job = await env.DB.prepare(
-      'SELECT id,prompt,status,cancel_requested_at,lease_generation,resume_requested,tool_profile,ai_provider,ai_model FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND cancel_requested_at IS NULL '
+      'SELECT id,prompt,status,cancel_requested_at,lease_generation,resume_requested,tool_profile,ai_provider,ai_model,workflow_snapshot FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND cancel_requested_at IS NULL '
       + (specificJob?'AND id=? ':'')
       + 'ORDER BY created_at ASC LIMIT 1',
     ).bind(...(specificJob?[verified.device.id,verified.device.provision_device_id,specificJob]:[verified.device.id,verified.device.provision_device_id])).first();
@@ -560,7 +567,7 @@ export async function routeAiJobsRequest(ctx) {
     return json({
       job: {
         jobId: job.id,
-        prompt: job.prompt,
+        prompt: composeWorkflowJobPrompt(job.prompt,job.workflow_snapshot),
         aiProvider:job.ai_provider,
         model:job.ai_model,
         remoteToolsEnabled:job.tool_profile==='remote_enabled_v1',
