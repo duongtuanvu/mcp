@@ -141,6 +141,11 @@ test('AI logs are owner-scoped, paginated, and keep usage after failure', async 
     'INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,created_at) VALUES(?,?,?,?,?,?,?)',
   ).run(quietId, owner.id, deviceId, provisionDeviceId, 'failed', 'Prompt không có usage', 10);
 
+  // Jobs can be created in the same second. Ordering is by timestamp AND
+  // UUID, so make the newest job unambiguous rather than relying on UUID order.
+  const newest = DB.sqlite.prepare('SELECT MAX(created_at) AS value FROM ai_jobs').get().value;
+  DB.sqlite.prepare('UPDATE ai_jobs SET created_at=? WHERE id=?').run(newest + 1, doneId);
+
   const page = await req(env, 'GET', '/api/ai/logs?limit=2', null, cookie);
   assert.equal(page.status, 200);
   const first = await page.json();

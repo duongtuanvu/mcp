@@ -84,8 +84,8 @@ test('CloudJobTransport uses signed WS ticket and never polls /claim while idle'
     }
     addEventListener(name,cb){this.handlers.set(name,cb);}
     emit(name,value){this.handlers.get(name)?.(value);}
-    send(text){seen.push(JSON.parse(text));queueMicrotask(()=>{this.readyState=3;this.emit('close');});}
-    close(){this.readyState=3;this.emit('close');}
+    send(text){seen.push(JSON.parse(text));queueMicrotask(()=>{this.readyState=3;this.emit('close',{code:1000});});}
+    close(){this.readyState=3;this.emit('close',{code:1000});}
   }
   globalThis.WebSocket=FakeSocket;
   t.after(()=>{globalThis.WebSocket=original;});

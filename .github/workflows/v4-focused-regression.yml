@@ -1,0 +1,39 @@
+name: V4 Focused AI Logs and WebSocket Tests
+
+on:
+  push:
+    branches: [v4]
+    paths:
+      - "cloud-monitor/test/ai-logs.test.mjs"
+      - "cloud-monitor/test/ai-websocket.test.mjs"
+      - ".github/workflows/v4-focused-regression.yml"
+  workflow_dispatch:
+
+jobs:
+  ai-logs:
+    name: AI Logs — isolated
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run AI Logs test independently
+        run: node --test cloud-monitor/test/ai-logs.test.mjs
+
+  ai-websocket:
+    name: WebSocket — isolated
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Run WebSocket test independently
+        run: node --test cloud-monitor/test/ai-websocket.test.mjs
