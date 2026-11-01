@@ -68,7 +68,7 @@ export class JobStore {
     });
   }
 
-  async createJob({ jobId: externalId = null, prompt, workspace, budget = null, approval = null, verify = null, continuationThreadId = null }) {
+  async createJob({ jobId: externalId = null, prompt, workspace, budget = null, approval = null, verify = null, continuationThreadId = null, remoteToolsEnabled = true }) {
     const jobId = externalId && /^[0-9a-f-]{36}$/i.test(externalId) ? externalId : randomUUID();
     const existing = this.getJob(jobId);
     if (existing) return existing;
@@ -77,6 +77,7 @@ export class JobStore {
       jobId,
       threadId: null,
       continuationThreadId,
+      remoteToolsEnabled:Boolean(remoteToolsEnabled),
       prompt,
       workspace,
       state: 'queued',

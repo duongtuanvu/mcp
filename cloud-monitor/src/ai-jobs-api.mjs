@@ -100,6 +100,11 @@ export async function routeAiJobsRequest(ctx) {
     const deviceId = body.deviceId;
     const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
     const idempotencyKey = typeof body.idempotencyKey === 'string' ? body.idempotencyKey.slice(0, 128) : null;
+    // One policy snapshot per job. Absent flag is always OFF, regardless of
+    // previous conversation jobs or any client-side Settings preference.
+    if(body.desktopBrowserEnabled!==undefined&&typeof body.desktopBrowserEnabled!=='boolean')
+      return json({error:'invalid_remote_tools_policy'},400);
+    const remotePolicy=body.desktopBrowserEnabled===true?'remote_enabled_v1':'remote_disabled_v1';
     const attachmentIds=body.attachmentIds===undefined?[]:body.attachmentIds;
     if(!Array.isArray(attachmentIds)||attachmentIds.length>5||new Set(attachmentIds).size!==attachmentIds.length
        ||attachmentIds.some(id=>!UUID.test(id)))return json({error:'invalid_attachments'},400);
@@ -154,8 +159,8 @@ export async function routeAiJobsRequest(ctx) {
     await env.DB.batch([
       ...(!conversation?[env.DB.prepare('INSERT INTO ai_conversations(id,owner_user_id,device_id,title,created_at,updated_at) VALUES(?,?,?,?,?,?)')
         .bind(conversationId,user.id,device.id,(prompt||'Tệp đính kèm').slice(0,72),t,t)]:[]),
-      env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,idempotency_key,created_at) VALUES(?,?,?,?,?,?,?,?)')
-        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt||'Xác nhận các file đính kèm và hỏi người dùng cần xử lý gì.',idempotencyKey,t),
+      env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,idempotency_key,created_at,tool_profile) VALUES(?,?,?,?,?,?,?,?,?)')
+        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt||'Xác nhận các file đính kèm và hỏi người dùng cần xử lý gì.',idempotencyKey,t,remotePolicy),
       env.DB.prepare('INSERT INTO ai_conversation_jobs(job_id,conversation_id,continuation_thread_id,created_at) VALUES(?,?,?,?)')
         .bind(jobId,conversationId,conversation?.thread_id||null,t),
       env.DB.prepare('UPDATE ai_conversations SET updated_at=? WHERE id=? AND owner_user_id=?').bind(t,conversationId,user.id),
@@ -520,11 +525,15 @@ export async function routeAiJobsRequest(ctx) {
 
     const specificJob=UUID.test(body.jobId||'')?body.jobId:null;
     const job = await env.DB.prepare(
-      'SELECT id,prompt,status,cancel_requested_at,lease_generation,resume_requested FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND cancel_requested_at IS NULL '
+      'SELECT id,prompt,status,cancel_requested_at,lease_generation,resume_requested,tool_profile FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND cancel_requested_at IS NULL '
       + (specificJob?'AND id=? ':'')
       + 'ORDER BY created_at ASC LIMIT 1',
     ).bind(...(specificJob?[verified.device.id,verified.device.provision_device_id,specificJob]:[verified.device.id,verified.device.provision_device_id])).first();
     if (!job) return json({ job: null });
+    // Legacy agents do not understand per-job MCP restrictions. Fail closed:
+    // without this protocol acknowledgement neither OFF nor ON can dispatch.
+    if(['remote_disabled_v1','remote_enabled_v1'].includes(job.tool_profile)
+       &&body.remoteToolsPolicyV1!==true)return json({error:'agent_upgrade_required'},409);
     // Old PC Agents cannot stage attachments. Reject the claim rather than
     // executing Codex with a silently missing file.
     if(env.AI_UPLOADS){
@@ -547,6 +556,7 @@ export async function routeAiJobsRequest(ctx) {
       job: {
         jobId: job.id,
         prompt: job.prompt,
+        remoteToolsEnabled:job.tool_profile==='remote_enabled_v1',
         attachments,
         leaseGeneration: gen,
         cancelRequested: Boolean(job.cancel_requested_at),

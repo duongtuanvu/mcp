@@ -240,7 +240,12 @@ export class PcAgent {
     if (heartbeat.status && terminal.has(heartbeat.status)) return;
     const workspace = path.join(this.dataDir, 'workspaces', cloudJob.conversationId || jobId);
     let local = this.runner.getJob(jobId);
-    if (!local) local = await this.runner.createJob({ jobId, prompt, workspace, continuationThreadId: cloudJob.continuationThreadId || null });
+    // Missing/invalid policy always disables remote MCP tools for cloud jobs.
+    const remoteToolsEnabled=cloudJob.remoteToolsEnabled===true;
+    if (!local)local=await this.runner.createJob({jobId,prompt,workspace,
+      continuationThreadId:cloudJob.continuationThreadId||null,remoteToolsEnabled});
+    else if(local.remoteToolsEnabled!==remoteToolsEnabled&&local.state==='queued')
+      local=await this.runner.store.updateJob(jobId,{remoteToolsEnabled});
     const delivery = await this.delivery(jobId);
     if (delivery.leaseGeneration !== leaseGeneration) delivery.finished = false;
     delivery.leaseGeneration = leaseGeneration;
@@ -477,7 +482,8 @@ export class PcAgent {
     const existing=this.runner.getJob(jobId);
     if(!existing){
       await this.runner.createJob({jobId,prompt:job.prompt,workspace,
-        continuationThreadId:job.continuationThreadId||null});
+        continuationThreadId:job.continuationThreadId||null,
+        remoteToolsEnabled:job.remoteToolsEnabled===true});
     }
     const delivery=await this.delivery(jobId);
     delivery.leaseGeneration=job.leaseGeneration;

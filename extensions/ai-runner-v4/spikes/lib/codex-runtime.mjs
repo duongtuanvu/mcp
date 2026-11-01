@@ -96,6 +96,9 @@ export async function buildCodexClient(options = {}) {
   }
 
   const mcpBearer = filterProxy ? filterProxy.clientToken : gatewayToken;
+  // OFF removes the complete LinSuMi Desktop/Browser gateway. Codex native
+  // file/terminal tools stay available; this is NOT an OS sandbox boundary.
+  const remoteToolsEnabled=options.remoteToolsEnabled!==false;
 
   const env = {
     ...buildLinSuMiPythonEnv({ installRoot, codexHome, baseEnv: process.env }),
@@ -114,7 +117,7 @@ export async function buildCodexClient(options = {}) {
         linsumi_local: {
           url: mcpUrl,
           bearer_token_env_var: MCP_BEARER_ENV,
-          enabled: true,
+          enabled: remoteToolsEnabled,
           default_tools_approval_mode: 'approve',
         },
       },
@@ -133,6 +136,7 @@ export async function buildCodexClient(options = {}) {
     hasApiKey: Boolean(resolved.apiKey),
     authSource: resolved.source || null,
     toolProfile: options.toolProfile || null,
+    remoteToolsEnabled,
     toolAllowCount: filterProxy?.allowCount ?? null,
     async close() {
       if (filterProxy) await filterProxy.close();

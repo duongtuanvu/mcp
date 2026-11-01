@@ -20,11 +20,12 @@ export class CodexProvider {
     this.options = options;
   }
 
-  async createContext({ workspace, gatewayPort, gatewayToken }) {
+  async createContext({ workspace, gatewayPort, gatewayToken, remoteToolsEnabled = true }) {
     const ctx = await buildCodexClient({
       workspace,
       port: gatewayPort,
       gatewayToken,
+      remoteToolsEnabled,
       provisionSkills: false,
     });
     return ctx;
