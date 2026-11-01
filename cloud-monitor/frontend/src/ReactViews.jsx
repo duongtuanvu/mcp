@@ -3,6 +3,7 @@ import AiModelSettings from './AiModelSettings.jsx';
 import ChatModelPicker from './ChatModelPicker.jsx';
 import WorkflowSettings from './WorkflowSettings.jsx';
 import WorkflowMention from './WorkflowMention.jsx';
+import PublicLanding from './PublicLanding.jsx';
 import {QRCodeSVG} from 'qrcode.react';
 import {createPortal} from 'react-dom';
 import shell from '../shell.html?raw';
@@ -215,7 +216,7 @@ function renderStatic(node,key,m){
    props.style=Object.fromEntries(pairs);
   }else if(name!=='selected')props[name]=bools.has(name)?true:attr.value;
  }
- if(id==='auth-screen'){props.hidden=m.logged;props.className='auth-screen'+(m.profile?' needs-setup':'');}
+ if(id==='auth-screen'){props.hidden=m.logged||!m.publicAuthVisible;props.className='auth-screen'+(m.profile?' needs-setup':'');}
  if(id==='linsumi-app')props.hidden=!m.logged;
  if(id?.startsWith('page-')){props.hidden=id!=='page-'+m.page;props.className='page'+(id==='page-'+m.page?' is-current':'');}
  if(id==='login-form')props.hidden=Boolean(m.challenge);
@@ -520,6 +521,23 @@ function TwoFactorSetupModal({m}){
 }
 export default function MonitorView(){
  const m=useMonitorApp();
- const tree=Array.from(parsed.body.childNodes,(el,i)=>renderStatic(el,i,m));
- return <>{tree}<MobileMenu m={m}/>{m.twoFactorSetup&&<TwoFactorSetupModal m={m}/>}</>;
+ // Unauthenticated visitors see the public Home unless they explicitly
+ // open Login or arrive through the one-use PC setup/authentication flow.
+ const [guestView,setGuestView]=React.useState(()=>
+  location.hash.startsWith('#setup=')?'login':'home');
+ React.useEffect(()=>{if(m.logged)setGuestView('home')},[m.logged]);
+ const authRequired=Boolean(m.profile||m.challenge||m.authResult);
+ const showLogin=!m.logged&&(guestView==='login'||authRequired);
+ const visibleModel={...m,publicAuthVisible:showLogin};
+ const tree=Array.from(parsed.body.childNodes,(el,i)=>renderStatic(el,i,visibleModel));
+ return <>
+  {tree}
+  {!m.logged&&!showLogin&&<PublicLanding view={guestView}
+   onNavigate={setGuestView}/>}
+  {showLogin&&!authRequired&&<button type="button" id="public-back-home"
+   className="public-return-home" onClick={()=>setGuestView('home')}>
+   <span aria-hidden="true">←</span> Về trang chủ
+  </button>}
+  <MobileMenu m={m}/>{m.twoFactorSetup&&<TwoFactorSetupModal m={m}/>}
+ </>;
 }
