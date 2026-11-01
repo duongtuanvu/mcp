@@ -51,6 +51,6 @@ Every mutation requires the signed-in user's same-origin session and Worker Orig
 - `V4 AI Model Routing Regression` covers Cloudflare-to-PC model/job lifecycle with workflow schema.
 - The older chat-history WebSocket mock test `ai-websocket.test.mjs` has an unrelated pending promise issue; not touched here.
 
-## Known integration issue outside Workflow scope
+## Chat PC permission propagation
 
-The React composer currently sends `remoteToolsEnabled`, while `ai-jobs-api.mjs` reads `desktopBrowserEnabled`. This pre-existing mismatched field means Desktop/Browser permissions may not reach the PC agent as selected. Changing the existing PC policy API contract must be reviewed separately.
+The React composer snapshots its per-tab `remoteToolsEnabled` value before file uploads and sends it as `desktopBrowserEnabled` in the `POST /api/ai/jobs` payload. The Worker persists the resulting `tool_profile` (`remote_enabled_v1` or `remote_disabled_v1`) for that immutable Job and converts it back to `remoteToolsEnabled` when the signed PC Agent claims the Job. A missing policy fails closed to OFF. Normal Chat and `@workflow` share this contract.
