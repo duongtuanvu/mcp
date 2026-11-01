@@ -23,8 +23,11 @@ const zaloQrUrl='https://zaloapp.com/qr/g/qf82kiwmexu91zc3s8tr?src=qr';
 const Arrow=()=> <span aria-hidden="true">↗</span>;
 const cards=(items)=><div className="public-feature-grid">{items.map(item=>
  <article className="public-feature-card" key={item.title}>
-  <span className="public-feature-icon" aria-hidden="true">{item.icon}</span>
-  <h3>{item.title}</h3><p>{item.body}</p>
+  <div className="public-feature-heading">
+   <span className="public-feature-icon" aria-hidden="true">{item.icon}</span>
+   <h3>{item.title}</h3>
+  </div>
+  <p>{item.body}</p>
  </article>)}</div>;
 
 export default function PublicLanding({view='home',onNavigate}){
@@ -54,7 +57,7 @@ export default function PublicLanding({view='home',onNavigate}){
    {view==='home'&&<>
     <section className="public-hero" aria-labelledby="public-title">
      <div className="public-hero-copy">
-      <span className="public-eyebrow"><span className="public-pulse"/> LIN SUMI · AI DESKTOP WORKSPACE</span>
+      <span className="public-eyebrow"><span className="public-pulse"/> LinSuMi · AI DESKTOP WORKSPACE</span>
       <h1 id="public-title">Trợ lý AI làm việc cùng <span>máy tính của bạn.</span></h1>
       <p>Không chỉ trò chuyện. LinSuMi kết nối AI với công cụ trên PC để hỗ trợ xử lý tài liệu, làm việc trên Browser và tự động hóa các nhiệm vụ theo yêu cầu.</p>
       <div className="public-hero-actions">
@@ -90,7 +93,7 @@ export default function PublicLanding({view='home',onNavigate}){
    </>}
    {view==='about'&&<section className="public-about" aria-labelledby="public-about-title">
     <div className="public-about-intro">
-     <span className="public-eyebrow"><span className="public-pulse"/> LIN SUMI · ABOUT</span>
+     <span className="public-eyebrow"><span className="public-pulse"/> LinSuMi · ABOUT</span>
      <h1 id="public-about-title">Kết nối với <span>LinSuMi.</span></h1>
      <p>Thông tin liên hệ và cộng đồng Zalo dành cho người dùng LinSuMi. Rất vui được đồng hành cùng bạn!</p>
     </div>
@@ -109,7 +112,7 @@ export default function PublicLanding({view='home',onNavigate}){
       <p className="public-about-footnote">Có câu hỏi hoặc cần hỗ trợ? Bạn có thể liên hệ trực tiếp qua số điện thoại trên.</p>
      </article>
      <article className="public-about-card public-about-zalo">
-      <div className="public-about-card-top"><span className="public-about-kicker">CỘNG ĐỒNG LIN SUMI</span><span className="public-about-community-badge">Zalo Group</span></div>
+      <div className="public-about-card-top"><span className="public-about-kicker">CỘNG ĐỒNG LinSuMi</span><span className="public-about-community-badge">Zalo Group</span></div>
       <h2>Tham gia nhóm Zalo</h2>
       <p>Kết nối, trao đổi kinh nghiệm và nhận hỗ trợ cùng cộng đồng LinSuMi.</p>
       <div className="public-about-qr-panel">
@@ -150,7 +153,7 @@ export default function PublicLanding({view='home',onNavigate}){
     <div className="public-guide-actions"><button type="button" className="public-primary" onClick={()=>select('login')}>Đã cài đặt? Login <Arrow/></button><button type="button" className="public-secondary" onClick={()=>select('guide')}>Xem hướng dẫn sử dụng</button></div>
    </div>}
    {view==='guide'&&<div className="public-document">
-    <span className="public-kicker">SỬ DỤNG LIN SUMI</span>
+    <span className="public-kicker">SỬ DỤNG LinSuMi</span>
     <h1>Hướng dẫn sử dụng</h1>
     <p className="public-lead">Từ đăng nhập đến gửi yêu cầu cho AI Agent, theo dõi kết quả và gọi Workflow chỉ với vài thao tác.</p>
     <div className="public-guide-grid">{guide.map((item,i)=><article key={item.title} className="public-guide-card"><span className="public-guide-number">{String(i+1).padStart(2,'0')}</span><h2>{item.title}</h2><p>{item.body}</p></article>)}</div>

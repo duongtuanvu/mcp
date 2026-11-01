@@ -47,8 +47,9 @@
 .public-section-intro p,.public-bottom-cta p{line-height:1.7;color:var(--public-muted);font-size:14px}
 .public-feature-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:17px}
 .public-feature-card{min-width:0;min-height:194px;padding:24px;border:1px solid #e3ecf9;background:#fffffff0;border-radius:20px;box-shadow:0 8px 25px #819bbb12}
-.public-feature-icon{display:grid;place-items:center;width:40px;height:40px;border-radius:13px;background:#eaf2ff;color:#3473e7;font-size:22px;font-weight:800;margin-bottom:17px}
-.public-feature-card h3{font-size:16px;letter-spacing:-.3px;margin:0 0 9px}
+.public-feature-heading{display:flex;align-items:center;gap:13px;min-width:0;margin-bottom:14px}
+.public-feature-icon{display:grid;place-items:center;flex:0 0 40px;width:40px;height:40px;border-radius:13px;background:#eaf2ff;color:#3473e7;font-size:22px;font-weight:800}
+.public-feature-card h3{min-width:0;font-size:16px;line-height:1.3;letter-spacing:-.3px;margin:0}
 .public-feature-card p{margin:0;color:var(--public-muted);font-size:13px;line-height:1.7}
 .public-bottom-cta{display:flex;align-items:center;justify-content:space-between;gap:25px;width:calc(100% - 56px);max-width:1124px;margin:0 auto 72px;padding:33px 40px;border:1px solid #dae6fc;border-radius:25px;background:linear-gradient(110deg,#e8f2ff,#f1ebff);min-width:0}
 .public-bottom-cta h2{margin-top:9px}.public-bottom-cta p{margin:0}
@@ -93,7 +94,7 @@ body[data-theme="dark"] .public-command,body[data-theme="neon"] .public-command{
  .public-hero-copy>p{font-size:14px;line-height:1.72}
  .public-demo{justify-self:center;max-width:460px}
  .public-section{padding:10px 19px 55px}.public-feature-grid{grid-template-columns:1fr;gap:12px}
- .public-feature-card{min-height:auto;padding:21px}.public-feature-icon{margin-bottom:13px}
+ .public-feature-card{min-height:auto;padding:21px}.public-feature-heading{gap:12px;margin-bottom:12px}
  .public-bottom-cta{width:calc(100% - 38px);padding:26px 23px;flex-direction:column;align-items:flex-start;margin-bottom:35px}
  .public-footer{padding:20px 19px 25px;flex-direction:column;align-items:flex-start}
  .public-document{padding:44px 19px 65px}.public-guide-grid{grid-template-columns:1fr}

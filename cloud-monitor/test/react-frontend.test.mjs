@@ -234,3 +234,19 @@ test('Log is table-scroll-only and columns are Prompt, User, Token, Status, Time
  assert.match(style,/#page-logs \.log-table th\{position:sticky/);
  assert.match(style,/#page-logs \.settings-content\{padding-bottom:calc\(14px/);
 });
+
+test('Public Home keeps LinSuMi brand together and feature icons inline with titles',async()=>{
+ const landing=await read('frontend/src/PublicLanding.jsx');
+ const styles=await read('frontend/src/public-landing.css');
+ assert.doesNotMatch(landing,/LIN SUMI|Lin\s+SuMi|Lin Sumi/);
+ assert.match(landing,/LinSuMi · AI DESKTOP WORKSPACE/);
+ assert.match(landing,/LinSuMi · ABOUT/);
+ assert.match(landing,/CỘNG ĐỒNG LinSuMi/);
+ assert.match(landing,/SỬ DỤNG LinSuMi/);
+ const cards=landing.slice(landing.indexOf('const cards='),landing.indexOf('export default function PublicLanding'));
+ assert.match(cards,/<div className="public-feature-heading">\s*<span className="public-feature-icon"[^>]*>\{item\.icon\}<\/span>\s*<h3>\{item\.title\}<\/h3>/);
+ assert.match(styles,/\.public-feature-heading\{display:flex;align-items:center;gap:13px/);
+ assert.match(styles,/\.public-feature-icon\{[^}]*flex:0 0 40px/);
+ assert.match(styles,/\.public-feature-card h3\{[^}]*margin:0/);
+ assert.match(styles,/\.public-feature-heading\{gap:12px;margin-bottom:12px\}/);
+});
