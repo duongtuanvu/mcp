@@ -93,10 +93,13 @@ test('expired files disappear at 72 hours and R2 cleanup removes bytes',async()=
  try{
   const r=await f.upload();assert.equal(r.status,201);
   const id=(await r.json()).artifact.id;
+  // Device signatures include a ±120s wall-clock freshness check. Exercise
+  // the expired-record idempotence branch while the signed proof is fresh.
+  f.sqlite.prepare('UPDATE ai_job_artifacts SET expires_at=? WHERE id=?').run(f.time-1,id);
+  assert.equal((await f.upload()).status,410,'retry must not extend TTL');
   f.setClock(f.time+ARTIFACT_TTL_SECONDS);
   assert.equal((await f.call('/api/ai/artifacts/'+id+'/download')).status,404);
   assert.deepEqual((await (await f.call('/api/ai/jobs/'+f.jobId+'/artifacts')).json()).artifacts,[]);
-  assert.equal((await f.upload()).status,410,'retry must not extend TTL');
   await pruneArtifacts(f.env,f.time+ARTIFACT_TTL_SECONDS);
   assert.equal(f.saved.size,0);
   assert.equal(f.sqlite.prepare('SELECT COUNT(*) AS n FROM ai_job_artifacts').get().n,0);
