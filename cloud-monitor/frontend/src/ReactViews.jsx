@@ -1,6 +1,8 @@
 import React from 'react';
 import AiModelSettings from './AiModelSettings.jsx';
 import ChatModelPicker from './ChatModelPicker.jsx';
+import WorkflowSettings from './WorkflowSettings.jsx';
+import WorkflowMention from './WorkflowMention.jsx';
 import {QRCodeSVG} from 'qrcode.react';
 import {createPortal} from 'react-dom';
 import shell from '../shell.html?raw';
@@ -265,6 +267,8 @@ function renderStatic(node,key,m){
  // React-controlled presentation slots; text is escaped by React by default.
  const dynamic={
   'ai-model-settings':()=> <AiModelSettings account={m.account} logged={m.logged} notify={m.setToast}/>,
+  'workflow-settings':()=> <WorkflowSettings account={m.account} logged={m.logged} notify={m.setToast}/>,
+  'workflow-mention':()=> <WorkflowMention logged={m.logged}/>,
   'account-name':()=>'Tài khoản: '+String(m.account?.username||''),
   'auth-message':()=>m.authMessage,
   'auth-result-title':()=>m.authResult?.title||'',

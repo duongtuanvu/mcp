@@ -34,7 +34,9 @@ const errorLabels={
  attachment_assignment_conflict:'File đã thuộc một tác vụ khác. Hãy chọn lại file.',
  agent_upgrade_required:'PC Agent cần cập nhật để nhận file đính kèm.',
  attachment_delivery_failed:'PC chưa nhận đầy đủ file. Codex chưa xử lý tác vụ.',
- invalid_remote_tools_policy:'Cấu hình quyền Desktop/Browser không hợp lệ.'
+ invalid_remote_tools_policy:'Cấu hình quyền Desktop/Browser không hợp lệ.',
+ workflow_not_found:'Không tìm thấy Workflow. Kiểm tra tên gọi @ trong Settings → Workflow.',
+ workflow_disabled:'Workflow đang tắt. Bật lại trong Settings → Workflow.'
 };
 export const messageFor=e=>errorLabels[e?.message]||e?.message||'Có lỗi kết nối';
 export async function api(route,{method='GET',data,timeout=12000}={}){
