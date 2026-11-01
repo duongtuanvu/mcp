@@ -101,10 +101,12 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   assert.equal(session.status, 201);
   const { sessionToken } = await session.json();
 
-  const created = await req(env, 'POST', '/api/ai/jobs', { deviceId, prompt: 'List files', idempotencyKey: 'k1' }, cookie);
+  const created = await req(env, 'POST', '/api/ai/jobs', { deviceId, prompt: 'List files', desktopBrowserEnabled:true, idempotencyKey: 'k1' }, cookie);
   assert.equal(created.status, 201);
   const {jobId,conversationId}=await created.json();
   assert.ok(conversationId);
+  assert.equal(DB.sqlite.prepare('SELECT tool_profile FROM ai_jobs WHERE id=?').get(jobId).tool_profile,
+    'remote_enabled_v1','PC ON must persist as remote enabled');
   const history=await req(env,'GET','/api/ai/conversations',null,cookie);
   assert.equal(history.status,200);
   assert.equal((await history.json()).conversations.length,1);
@@ -114,6 +116,7 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   assert.equal(claim.status, 200);
   const claimed = await claim.json();
   assert.equal(claimed.job.jobId, jobId);
+  assert.equal(claimed.job.remoteToolsEnabled,true,'signed PC Agent claim receives ON');
 
   const evBody = {
     ...signAgent(kp.privateKey, 'events', provisionDeviceId, jobId),
@@ -142,6 +145,29 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   assert.equal((await failed.json()).status,'cancelled');
   const retry=await req(env,'POST',`/api/ai/jobs/${jobId}/cancel`,{},cookie);
   assert.equal((await retry.json()).status,'cancelled');
+
+  const invalidPolicy=await req(env,'POST','/api/ai/jobs',
+    {deviceId,prompt:'Invalid flag',desktopBrowserEnabled:'true',idempotencyKey:'invalid-policy'},cookie);
+  assert.equal(invalidPolicy.status,400,'string flags must not enable remote tools');
+  const off=await req(env,'POST','/api/ai/jobs',
+    {deviceId,prompt:'No desktop access',desktopBrowserEnabled:false,idempotencyKey:'policy-off'},cookie);
+  assert.equal(off.status,201);
+  const offId=(await off.json()).jobId;
+  assert.equal(DB.sqlite.prepare('SELECT tool_profile FROM ai_jobs WHERE id=?').get(offId).tool_profile,
+    'remote_disabled_v1','PC OFF must persist as remote disabled');
+  const offClaim=await req(env,'POST','/api/ai/agent/claim',
+    {...signAgent(kp.privateKey,'claim',provisionDeviceId),sessionToken,modelPolicyV1:true,remoteToolsPolicyV1:true});
+  assert.equal(offClaim.status,200);
+  const offJob=(await offClaim.json()).job;
+  assert.equal(offJob.jobId,offId,'claims the queued PC OFF job');
+  assert.equal(offJob.remoteToolsEnabled,false,'signed PC Agent claim receives OFF');
+
+  const missingPolicy=await req(env,'POST','/api/ai/jobs',
+    {deviceId,prompt:'Missing flag must be OFF',idempotencyKey:'missing-policy'},cookie);
+  assert.equal(missingPolicy.status,201);
+  const missingId=(await missingPolicy.json()).jobId;
+  assert.equal(DB.sqlite.prepare('SELECT tool_profile FROM ai_jobs WHERE id=?').get(missingId).tool_profile,
+    'remote_disabled_v1','a missing switch must fail closed');
 
   const other = await setupUser(env, 'aiuser02');
   const deny = await req(env, 'GET', `/api/ai/jobs/${jobId}`, null, other);
