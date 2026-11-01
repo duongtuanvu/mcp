@@ -326,7 +326,7 @@ export async function routeAiJobsRequest(ctx) {
     const [snapshot,result,promptRows,conversation]=await Promise.all([
       env.DB.prepare("SELECT payload_json FROM ai_job_events WHERE job_id=? AND event_type='sdk.input' ORDER BY seq DESC LIMIT 1").bind(row.id).first(),
       env.DB.prepare('SELECT result_text FROM ai_chat_results WHERE job_id=?').bind(row.id).first(),
-      env.DB.prepare("SELECT payload_json FROM ai_job_events WHERE job_id=? AND event_type='sdk.prompt.part' ORDER BY seq ASC LIMIT 100").bind(row.id).all(),
+      env.DB.prepare("SELECT payload_json FROM ai_job_events WHERE job_id=? AND event_type='sdk.prompt.part' AND seq>(SELECT COALESCE(MAX(seq),0) FROM ai_job_events WHERE job_id=? AND event_type='sdk.input') ORDER BY seq ASC LIMIT 100").bind(row.id,row.id).all(),
       env.DB.prepare('SELECT conversation_id FROM ai_conversation_jobs WHERE job_id=?').bind(row.id).first()
     ]);
     let sdkInput=null;
@@ -393,7 +393,7 @@ export async function routeAiJobsRequest(ctx) {
     const rows = await env.DB.prepare(
       'SELECT seq,event_type,payload_json,source_seq,created_at FROM ai_job_events WHERE job_id=? AND seq>? ORDER BY seq ASC LIMIT 200',
     ).bind(eventsMatch[1], after).all();
-    return json({ events: (rows.results || []).filter(r=>r.event_type!=='sdk.prompt.part').map((r) => ({
+    return json({ events: (rows.results || []).filter(r=>r.event_type!=='sdk.prompt.part'&&r.event_type!=='sdk.input').map((r) => ({
       seq: r.seq,
       type: r.event_type,
       sourceSeq:r.source_seq||null,

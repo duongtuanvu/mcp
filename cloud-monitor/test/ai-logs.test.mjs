@@ -205,5 +205,12 @@ test('Member sees only own prompt; admin audits all chat results and SDK setting
  assert.equal(detail.executionPrompt,pieces.join(''));assert.equal(detail.sdkInput.threadOptions.sandboxMode,'read-only');
  assert.equal((await req(env,'GET','/api/ai/logs?page=1&search='+('x'.repeat(121)),null,admin)).status,400);
  const evt=await(await req(env,'GET','/api/ai/jobs/'+jobId+'/events',null,member)).json();
- assert.equal(evt.events.filter(e=>e.type==='sdk.prompt.part').length,0);
+ assert.equal(evt.events.filter(e=>['sdk.prompt.part','sdk.input'].includes(e.type)).length,0);
+ DB.sqlite.prepare("INSERT INTO ai_job_events(job_id,seq,event_type,payload_json,created_at) VALUES(?,4,'sdk.input',?,?)")
+  .run(jobId,JSON.stringify({model:'gpt-5.6-terra',threadOptions:{sandboxMode:'workspace-write'}}),t);
+ DB.sqlite.prepare("INSERT INTO ai_job_events(job_id,seq,event_type,payload_json,created_at) VALUES(?,5,'sdk.prompt.part',?,?)")
+  .run(jobId,JSON.stringify({index:0,total:1,text:'Latest resumed execution prompt'}),t);
+ const resumed=await(await req(env,'GET','/api/ai/logs/'+jobId,null,admin)).json();
+ assert.equal(resumed.executionPrompt,'Latest resumed execution prompt');
+ assert.equal(resumed.sdkInput.threadOptions.sandboxMode,'workspace-write');
 });
