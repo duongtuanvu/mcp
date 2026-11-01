@@ -38,6 +38,25 @@ const check=async(page,label)=>{
 try{
  await ready();
  browser=await chromium.launch({headless:true});
+ // Public desktop header must keep Login in the top-right and navigation
+ // links together, without horizontal scroll.
+ const desktopContext=await browser.newContext({viewport:{width:1280,height:800}});
+ const desktopPage=await desktopContext.newPage();
+ await desktopPage.goto(base,{waitUntil:'domcontentloaded'});
+ await desktopPage.locator('#public-landing').waitFor({state:'visible'});
+ const header=await desktopPage.locator('.public-topbar').boundingBox();
+ const loginBox=await desktopPage.locator('.public-topbar .public-login').boundingBox();
+ const navBox=await desktopPage.locator('.public-navigation').boundingBox();
+ assert.ok(loginBox.x>navBox.x+navBox.width-2,'desktop Login stays to the right of public menus');
+ assert.ok(loginBox.x+loginBox.width<=header.x+header.width+1,'desktop Login fits header');
+ assert.ok(Math.abs(loginBox.y-navBox.y)<20,'desktop header uses one row');
+ assert.equal(await desktopPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,
+   'desktop public Home has no horizontal overflow');
+ await desktopPage.locator('.public-topbar .public-navigation').getByRole('button',{name:'Hướng dẫn cài đặt',exact:true}).click();
+ await desktopPage.getByRole('heading',{name:'Hướng dẫn cài đặt LinSuMi V4'}).waitFor();
+ await desktopPage.locator('.public-topbar .public-login').click();
+ await desktopPage.locator('#auth-screen').waitFor({state:'visible'});
+ await desktopContext.close();
  const context=await browser.newContext({viewport:{width:375,height:667},deviceScaleFactor:2,isMobile:true,hasTouch:true});
  const page=await context.newPage();
  // Deterministic Web Speech mock: no microphone or third-party STT connection in CI.
