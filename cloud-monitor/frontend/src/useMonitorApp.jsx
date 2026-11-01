@@ -89,8 +89,14 @@ export function useMonitorApp(){
  const persistRemotePolicies=()=>writeSession(remotePolicyKey,JSON.stringify([...remotePolicies.current.entries()]));
  const clearRemotePolicy=id=>{if(remotePolicies.current.delete(id))persistRemotePolicies()};
  const setTabRemoteTools=enabled=>{
-  const id=composerTab.current;
-  if(!id)return;
+  // With no conversations, the composer has no tab ID. Allocate a draft when
+  // the user enables/disables PC tools; do not trigger the iPhone keyboard.
+  let id=composerTab.current;
+  if(!id&&state.current.activeId){
+   id=state.current.activeId;
+   switchComposer(id);
+  }
+  if(!id)id=newConversation({focus:false});
   if(enabled===true)remotePolicies.current.set(id,true);
   else remotePolicies.current.delete(id);
   persistRemotePolicies();
@@ -449,13 +455,13 @@ export function useMonitorApp(){
   setActiveDevice(id);writeSession('linsumi-selected-device',id);setPcOptions(false);
  };
  const selectConversation=id=>{void safe(openConversation(id))};
- const newConversation=()=>{
+ const newConversation=({focus=true}={})=>{
   speech.current?.cancel();writeSession('linsumi-ai-active-conversation',null);
   const id='draft-'+crypto.randomUUID();
   switchComposer(id);
   setConversations(old=>[...old,{id,title:'Chat mới',draft:true,device_id:state.current.activeDevice}]);
   persistTabs([...state.current.tabs,id]);setActiveId(id);setTurns([]);
-  requestAnimationFrame(()=>document.getElementById('chat-text')?.focus());
+  if(focus)requestAnimationFrame(()=>document.getElementById('chat-text')?.focus());
   return id;
  };
  const closeTab=id=>{

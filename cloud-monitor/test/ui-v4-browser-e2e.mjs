@@ -81,6 +81,39 @@ try{
    'toolbar order is plus, PC, Model, voice, Send');
  await attach.click();
  assert.equal(await page.locator('#chat-text').inputValue(),'','attachment click must not send');
+ // Empty-history iPhone regression: the PC toggle must not silently ignore
+ // touches when there is no active conversation/composerTab.
+ const emptyContext=await browser.newContext({viewport:{width:375,height:667},deviceScaleFactor:2,isMobile:true,hasTouch:true});
+ const emptyPage=await emptyContext.newPage();
+ await emptyPage.route('**/api/ai/conversations',route=>route.fulfill({
+  status:200,contentType:'application/json',body:JSON.stringify({conversations:[]})
+ }));
+ await emptyPage.goto(base,{waitUntil:'domcontentloaded'});
+ await emptyPage.locator('#username').fill('demo-user');
+ await emptyPage.locator('#password').fill('demo-only');
+ await emptyPage.locator('#login-form button[type=submit]').tap();
+ await emptyPage.locator('#page-chat').waitFor({state:'visible'});
+ assert.equal(await emptyPage.locator('#conversation-list .conversation-tab').count(),0,
+  'empty account has no composer tab initially');
+ await emptyPage.locator('#chat-remote-toggle').tap();
+ const emptySwitch=emptyPage.locator('#chat-remote-popover [role="switch"]');
+ await emptySwitch.waitFor({state:'visible'});
+ assert.equal(await emptySwitch.getAttribute('aria-checked'),'false');
+ await emptySwitch.tap();
+ assert.equal(await emptySwitch.getAttribute('aria-checked'),'true',
+  'iPhone touch enables PC tools with empty chat history');
+ assert.equal(await emptyPage.locator('#conversation-list .conversation-tab').count(),1,
+  'enabling PC creates one draft conversation');
+ assert.equal(await emptyPage.locator('#chat-text').evaluate(el=>document.activeElement===el),false,
+  'enabling PC does not trigger iPhone keyboard');
+ await emptySwitch.tap();
+ assert.equal(await emptySwitch.getAttribute('aria-checked'),'false',
+  'iPhone touch disables PC tools');
+ assert.equal(await emptyPage.locator('#conversation-list .conversation-tab').count(),1,
+  'disabling PC does not create extra draft tabs');
+ assert.equal(await emptyPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,
+  '375px empty-chat PC popup does not introduce horizontal scrolling');
+ await emptyContext.close();
  const composerGeometry=async()=>page.locator('#composer').evaluate(form=>{
   const rect=selector=>form.querySelector(selector).getBoundingClientRect();
   const attachments=rect('#chat-attachments'),input=rect('.composer-text-row');
@@ -286,8 +319,12 @@ try{
  await pc.click();
  const pcSwitch=page.locator('#chat-remote-popover [role="switch"]');
  assert.equal(await pcSwitch.getAttribute('aria-checked'),'false');
- await pcSwitch.click();
- assert.equal(await pcSwitch.getAttribute('aria-checked'),'true','one toggle enables Desktop and Browser');
+ await pcSwitch.tap();
+ assert.equal(await pcSwitch.getAttribute('aria-checked'),'true','iPhone tap enables Desktop and Browser');
+ await pcSwitch.tap();
+ assert.equal(await pcSwitch.getAttribute('aria-checked'),'false','second iPhone tap disables Desktop and Browser');
+ await pcSwitch.tap();
+ assert.equal(await pcSwitch.getAttribute('aria-checked'),'true','third iPhone tap restores Desktop and Browser');
  await page.locator('#new-chat').click();
  assert.match(await pc.getAttribute('aria-label'),/Đang tắt/,'second new tab defaults OFF');
  await page.locator('#conversation-list .conversation-tab-select').nth(tabA).click();
