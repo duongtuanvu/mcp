@@ -9,7 +9,7 @@ import { sha } from '../src/monitor-security.mjs';
 
 const origin = 'https://monitor.linhsumi.io.vn';
 const devKey = 'a-local-dev-secret-of-more-than-thirty-two-characters';
-const pass = 'initial-password-strong-2026';
+const pass = 'Initial-password-strong-2026!';
 
 class LocalD1 {
   constructor() {

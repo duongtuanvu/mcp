@@ -7,7 +7,7 @@ if(!globalThis.crypto)globalThis.crypto=webcrypto;
 import worker from '../src/worker.mjs';
 import {totp} from '../src/two-factor-api.mjs';
 const origin='https://monitor.linhsumi.io.vn';
-const pass='a-really-strong-2fa-test-password-2026';
+const pass='A-really-strong-2fa-test-password-2026!';
 const bootstrap='test-bootstrap-key-12345678901234567890';
 
 function localEnv(){

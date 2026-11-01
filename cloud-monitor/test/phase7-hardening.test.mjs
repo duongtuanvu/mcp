@@ -59,7 +59,7 @@ test('Admin PC route and details enforce Admin authorization; users only see the
   const reserved = 'reservedadmin7';
   env.MONITOR_ADMIN_USERNAMES += ',' + reserved;
   env.DB.sqlite.prepare('UPDATE users SET must_change_username=1 WHERE id=?').run(users[0].id);
-  const credentials = await call(env, '/api/setup/credentials', { method: 'POST', headers: { cookie: users[0].cookie }, data: { username: reserved, password: 'test-password-at-least-eighteen-characters' } });
+  const credentials = await call(env, '/api/setup/credentials', { method: 'POST', headers: { cookie: users[0].cookie }, data: { username: reserved, password: 'Test-password-at-least-eighteen-characters1!' } });
   assert.equal(credentials.status, 403);
   assert.equal((await credentials.json()).error, 'reserved_username');
 });

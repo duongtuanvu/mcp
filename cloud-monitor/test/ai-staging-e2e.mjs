@@ -151,7 +151,7 @@ async function setupAccount(f) {
   });
   assert.equal(firstLogin.status, 200);
   const firstCookie = firstLogin.headers.get('set-cookie')?.split(';')[0];
-  const nextPassword = randomBytes(32).toString('hex');
+  const nextPassword = 'Aa1@' + randomBytes(32).toString('hex');
   assert.equal(
     (await http('/api/password', 'POST', { oldPassword: signup.body.temporaryPassword, newPassword: nextPassword }, firstCookie))
       .status,
