@@ -109,7 +109,7 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   assert.equal(history.status,200);
   assert.equal((await history.json()).conversations.length,1);
 
-  const claimBody = { ...signAgent(kp.privateKey, 'claim', provisionDeviceId), sessionToken };
+  const claimBody = { ...signAgent(kp.privateKey, 'claim', provisionDeviceId), sessionToken, modelPolicyV1:true, remoteToolsPolicyV1:true };
   const claim = await req(env, 'POST', '/api/ai/agent/claim', claimBody);
   assert.equal(claim.status, 200);
   const claimed = await claim.json();

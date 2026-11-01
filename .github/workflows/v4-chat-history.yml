@@ -55,6 +55,8 @@ jobs:
           node --check extensions/ai-runner-v4/lib/job-runner.mjs
       - name: Liquid Glass live integration regression
         run: node --test cloud-monitor/test/ui-v4-integration.test.mjs
+      - name: Verify AI provider catalog and D1 model resolution
+        run: node --test cloud-monitor/test/ai-models.test.mjs
       - name: Verify authenticated QR enrollment requires one-time TOTP
         run: node --test cloud-monitor/test/2fa-enrollment-modal.test.mjs
       - name: Verify full TOTP login, backup and disable lifecycle

@@ -14,7 +14,7 @@ const pass = 'initial-password-strong-2026';
 class LocalD1 {
   constructor() {
     this.sqlite = new DatabaseSync(':memory:');
-    for (const f of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-chat-history.sql']) {
+    for (const f of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-ai-model-management.sql', 'migration-chat-history.sql']) {
       this.sqlite.exec(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'));
     }
     this.sqlite.exec('CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY, public_key TEXT, key_hash TEXT, phase TEXT)');
@@ -105,7 +105,7 @@ test('AI logs are owner-scoped, paginated, and keep usage after failure', async 
   const failed = await req(env, 'POST', '/api/ai/jobs', { deviceId, prompt: 'Prompt lỗi sau usage' }, cookie);
   assert.equal(failed.status, 201);
   const failedId = (await failed.json()).jobId;
-  const claim = await req(env, 'POST', '/api/ai/agent/claim', { ...signAgent(kp.privateKey, 'claim', provisionDeviceId), sessionToken });
+  const claim = await req(env, 'POST', '/api/ai/agent/claim', { ...signAgent(kp.privateKey, 'claim', provisionDeviceId), sessionToken, modelPolicyV1:true, remoteToolsPolicyV1:true });
   assert.equal(claim.status, 200);
   const claimed = await claim.json();
   const fail = await req(env, 'POST', `/api/ai/agent/jobs/${failedId}/fail`, {
@@ -124,7 +124,7 @@ test('AI logs are owner-scoped, paginated, and keep usage after failure', async 
   const done = await req(env, 'POST', '/api/ai/jobs', { deviceId, prompt: 'Prompt hoàn thành' }, cookie);
   assert.equal(done.status, 201);
   const doneId = (await done.json()).jobId;
-  const claimDone = await req(env, 'POST', '/api/ai/agent/claim', { ...signAgent(kp.privateKey, 'claim', provisionDeviceId), sessionToken });
+  const claimDone = await req(env, 'POST', '/api/ai/agent/claim', { ...signAgent(kp.privateKey, 'claim', provisionDeviceId), sessionToken, modelPolicyV1:true, remoteToolsPolicyV1:true });
   const doneLease = (await claimDone.json()).job.leaseGeneration;
   const complete = await req(env, 'POST', `/api/ai/agent/jobs/${doneId}/complete`, {
     ...signAgent(kp.privateKey, 'complete', provisionDeviceId, doneId),
