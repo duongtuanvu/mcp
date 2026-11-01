@@ -81,6 +81,34 @@ try{
    'toolbar order is plus, PC, voice, Send');
  await attach.click();
  assert.equal(await page.locator('#chat-text').inputValue(),'','attachment click must not send');
+ const composerGeometry=async()=>page.locator('#composer').evaluate(form=>{
+  const rect=selector=>form.querySelector(selector).getBoundingClientRect();
+  const attachments=rect('#chat-attachments'),input=rect('.composer-text-row');
+  const plus=rect('#chat-attach'),pc=rect('#chat-remote-toggle'),mic=rect('#chat-mic'),send=rect('#chat-send-stop');
+  const icons=[plus,pc,mic,send];
+  return {attachmentsBottom:attachments.bottom,attachmentsHeight:attachments.height,
+   inputTop:input.top,inputBottom:input.bottom,
+   iconCenters:icons.map(r=>r.top+r.height/2),
+   iconLefts:icons.map(r=>r.left),
+   inputCenter:(input.top+input.bottom)/2,
+   composerHeight:form.getBoundingClientRect().height,
+   scroll:document.documentElement.scrollWidth,viewport:innerWidth};
+ });
+ const collapsed=await composerGeometry();
+ assert.equal(collapsed.attachmentsHeight,0,'empty attachment row is hidden');
+ assert.ok(collapsed.iconCenters.every(y=>Math.abs(y-collapsed.inputCenter)<13),
+   'unfocused composer places text and icons in one line');
+ assert.ok(collapsed.composerHeight<82,'unfocused composer stays in one compact line');
+ await page.locator('#chat-text').focus();
+ const focused=await composerGeometry();
+ assert.ok(focused.iconCenters.every(y=>y>focused.inputBottom-3),
+   'focusing text separates the toolbar into its own line');
+ assert.ok(focused.composerHeight>collapsed.composerHeight+18,
+   'focused composer expands by one row');
+ await page.locator('#chat-text').evaluate(el=>el.blur());
+ const collapsedAgain=await composerGeometry();
+ assert.ok(Math.abs(collapsedAgain.composerHeight-collapsed.composerHeight)<5,
+   'blur returns to the compact single line without losing controls');
  assert.equal(await page.locator('#chat-files').count(),1,'native multiple-file chooser exists');
  const micBorder=await page.locator('#chat-mic').evaluate(el=>getComputedStyle(el).borderLeftWidth);
  assert.equal(micBorder,'0px','voice icon has no border on mobile');
@@ -273,6 +301,23 @@ try{
  });
  assert.ok(xPosition.right>=0&&xPosition.right<12&&xPosition.top>=0&&xPosition.top<12,
    'image X must overlay the thumbnail in its upper right corner');
+ // With attachments, blur must give exactly two lines:
+ // attachment carousel + compact input/tools row.
+ await page.locator('#chat-text').evaluate(el=>el.blur());
+ const attachedCompact=await composerGeometry();
+ assert.ok(attachedCompact.attachmentsHeight>40,'attached files are a visible separate row');
+ assert.ok(attachedCompact.attachmentsBottom<=attachedCompact.inputTop+5,
+   'attachments stay above the compact text/tools row');
+ assert.ok(attachedCompact.iconCenters.every(y=>Math.abs(y-attachedCompact.inputCenter)<13),
+   'attachments do not force a third line until the input is focused');
+ assert.ok(attachedCompact.composerHeight<170,'two-line attached composer stays compact');
+ await page.locator('#chat-text').focus();
+ const attachedExpanded=await composerGeometry();
+ assert.ok(attachedExpanded.iconCenters.every(y=>y>attachedExpanded.inputBottom-3),
+   'focused composer separates text and tools beneath attachments');
+ assert.ok(attachedExpanded.composerHeight>attachedCompact.composerHeight+18,
+   'focus expands the attached composer from two rows to three');
+ assert.ok(attachedExpanded.scroll<=attachedExpanded.viewport+2,'focus never introduces horizontal overflow');
  const composerLayout=await page.locator('#composer').evaluate(form=>{
   const a=form.querySelector('#chat-attachments').getBoundingClientRect();
   const t=form.querySelector('.composer-text-row').getBoundingClientRect();
@@ -284,6 +329,11 @@ try{
    fits:form.querySelector('.composer-tools').scrollWidth<=form.querySelector('.composer-tools').clientWidth+2};
  });
  assert.ok(composerLayout.attachmentBottom<=composerLayout.textTop+3,'attachment row above textarea');
+ await page.locator('#chat-text').evaluate(el=>el.blur());
+ const returnedCompact=await composerGeometry();
+ assert.ok(returnedCompact.iconCenters.every(y=>Math.abs(y-returnedCompact.inputCenter)<13),
+   'blurring text collapses attached composer back to two rows');
+ await page.locator('#chat-text').focus();
  assert.ok(composerLayout.textBottom<=composerLayout.rowTop+3,'textarea above tool row');
  assert.ok(composerLayout.controls.every(x=>x.width>0),'all tool icons visible');
  assert.ok(composerLayout.controls.every(x=>Math.abs(x.top-composerLayout.controls[0].top)<10),
