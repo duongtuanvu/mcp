@@ -127,6 +127,7 @@ try{
  assert.ok(submenu.x>=0&&submenu.x+submenu.width<=375,'model submenu fits iPhone 375px');
  await check(page,'375px model submenu');
  await page.locator('#chat-model-popover [role="menuitemradio"]').first().click();
+ await page.locator('#chat-model-popover').waitFor({state:'detached'});
  assert.equal(await page.locator('#chat-model-popover').count(),0,'model picker closes on selection');
  assert.equal(await page.locator('#chat-text').inputValue(),'','choosing model does not send message');
  await page.locator('#chat-model-toggle').click();
