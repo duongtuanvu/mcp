@@ -123,7 +123,9 @@ test('Remote Desktop and Browser default off and are scoped per tab and job',asy
  assert.match(hook,/remotePolicies=useRef/);
  assert.match(hook,/setRemoteToolsEnabled\(remotePolicies\.current\.get\(id\)===true\)/);
  assert.match(hook,/const remoteToolsEnabled=remotePolicies\.current\.get\(sourceTabId\)===true/);
- assert.match(hook,/remoteToolsEnabled:submission\.remoteToolsEnabled/);
+ assert.match(hook,/desktopBrowserEnabled:submission\.remoteToolsEnabled/);
+ assert.doesNotMatch(hook,/attachmentIds,remoteToolsEnabled:submission\.remoteToolsEnabled/,'no stale remoteToolsEnabled request field');
+ assert.match(backend,/body\.desktopBrowserEnabled===true\?'remote_enabled_v1':'remote_disabled_v1'/);
  assert.match(view,/role="switch" aria-checked=\{m\.remoteToolsEnabled\}/);
  assert.match(backend,/remote_disabled_v1/);
  assert.match(backend,/remote_enabled_v1/);
