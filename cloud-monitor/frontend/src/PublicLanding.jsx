@@ -1,4 +1,5 @@
 import React from 'react';
+import {QRCodeSVG} from 'qrcode.react';
 import './public-landing.css';
 
 const features=[
@@ -17,6 +18,8 @@ const guide=[
  {title:'Gửi yêu cầu và theo dõi',body:'Nhập yêu cầu, có thể thêm tệp bằng dấu +, rồi nhấn Gửi. Mở Logs để xem trạng thái và mức sử dụng.'},
  {title:'Chạy Workflow',body:'Vào Settings → Workflow để tạo hướng dẫn nhiều bước. Trong Chat gõ @ để tìm Workflow và chọn lệnh gọi.'}
 ];
+const zaloGroupUrl='https://zalo.me/g/qf82kiwmexu91zc3s8tr';
+const zaloQrUrl='https://zaloapp.com/qr/g/qf82kiwmexu91zc3s8tr?src=qr';
 const Arrow=()=> <span aria-hidden="true">↗</span>;
 const cards=(items)=><div className="public-feature-grid">{items.map(item=>
  <article className="public-feature-card" key={item.title}>
@@ -37,9 +40,13 @@ export default function PublicLanding({view='home',onNavigate}){
      <button type="button" className={view==='home'?'is-current':''}
       aria-current={view==='home'?'page':undefined} onClick={()=>select('home')}>Trang chủ</button>
      <button type="button" className={view==='install'?'is-current':''}
-      aria-current={view==='install'?'page':undefined} onClick={()=>select('install')}>Hướng dẫn cài đặt</button>
+      aria-current={view==='install'?'page':undefined} onClick={()=>select('install')} aria-label="Hướng dẫn cài đặt">
+      <span className="public-nav-long">Hướng dẫn cài đặt</span><span className="public-nav-short">Cài đặt</span></button>
      <button type="button" className={view==='guide'?'is-current':''}
-      aria-current={view==='guide'?'page':undefined} onClick={()=>select('guide')}>Hướng dẫn sử dụng</button>
+      aria-current={view==='guide'?'page':undefined} onClick={()=>select('guide')} aria-label="Hướng dẫn sử dụng">
+      <span className="public-nav-long">Hướng dẫn sử dụng</span><span className="public-nav-short">Sử dụng</span></button>
+     <button type="button" className={view==='about'?'is-current':''}
+      aria-current={view==='about'?'page':undefined} onClick={()=>select('about')}>About</button>
     </nav>
     <button type="button" className="public-login" onClick={()=>select('login')}>Login <Arrow/></button>
    </header>
@@ -81,6 +88,45 @@ export default function PublicLanding({view='home',onNavigate}){
      <button type="button" className="public-primary" onClick={()=>select('install')}>Hướng dẫn cài đặt <Arrow/></button>
     </section>
    </>}
+   {view==='about'&&<section className="public-about" aria-labelledby="public-about-title">
+    <div className="public-about-intro">
+     <span className="public-eyebrow"><span className="public-pulse"/> LIN SUMI · ABOUT</span>
+     <h1 id="public-about-title">Kết nối với <span>LinSuMi.</span></h1>
+     <p>Thông tin liên hệ và cộng đồng Zalo dành cho người dùng LinSuMi. Rất vui được đồng hành cùng bạn!</p>
+    </div>
+    <div className="public-about-layout">
+     <article className="public-about-card public-about-person">
+      <div className="public-about-card-top"><span className="public-about-kicker">NGƯỜI LIÊN HỆ</span><span className="public-about-sparkle" aria-hidden="true">✦</span></div>
+      <div className="public-about-avatar" aria-hidden="true">DV</div>
+      <h2>Dương Tuấn Vũ</h2>
+      <p className="public-about-role">Liên hệ và hỗ trợ LinSuMi</p>
+      <div className="public-about-contact-box">
+       <span className="public-about-contact-icon" aria-hidden="true">☎</span>
+       <div><span className="public-about-field">Số điện thoại</span>
+        <a href="tel:0936831312">0936831312</a></div>
+       <span className="public-about-end-icon" aria-hidden="true">↗</span>
+      </div>
+      <p className="public-about-footnote">Có câu hỏi hoặc cần hỗ trợ? Bạn có thể liên hệ trực tiếp qua số điện thoại trên.</p>
+     </article>
+     <article className="public-about-card public-about-zalo">
+      <div className="public-about-card-top"><span className="public-about-kicker">CỘNG ĐỒNG LIN SUMI</span><span className="public-about-community-badge">Zalo Group</span></div>
+      <h2>Tham gia nhóm Zalo</h2>
+      <p>Kết nối, trao đổi kinh nghiệm và nhận hỗ trợ cùng cộng đồng LinSuMi.</p>
+      <div className="public-about-qr-panel">
+       <div className="public-about-qr" aria-label="Mã QR tham gia nhóm Zalo LinSuMi">
+        <QRCodeSVG value={zaloQrUrl} size={252} level="H" marginSize={1}
+         title="Quét mã QR để tham gia nhóm Zalo LinSuMi"/>
+        <span className="public-about-zalo-mark" aria-hidden="true">Zalo</span>
+       </div>
+       <span>Quét mã bằng ứng dụng Zalo</span>
+      </div>
+      <a className="public-primary public-about-join" href={zaloGroupUrl} target="_blank" rel="noopener noreferrer">
+       Tham gia nhóm Zalo <Arrow/>
+      </a>
+      <a className="public-about-group-link" href={zaloGroupUrl} target="_blank" rel="noopener noreferrer">{zaloGroupUrl}</a>
+     </article>
+    </div>
+   </section>}
    {view==='install'&&<div className="public-document">
     <span className="public-kicker">BẮT ĐẦU TRÊN WINDOWS</span>
     <h1>Hướng dẫn cài đặt LinSuMi</h1>

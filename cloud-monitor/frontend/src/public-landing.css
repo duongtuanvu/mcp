@@ -111,3 +111,57 @@ body[data-theme="dark"] .public-command,body[data-theme="neon"] .public-command{
 body[data-theme="dark"] .public-return-home,body[data-theme="neon"] .public-return-home{
  background:#263a55;color:#dceaff;border-color:#496586}
 @media(max-width:559px){.public-return-home{left:15px;top:calc(10px + env(safe-area-inset-top,0px))}}
+
+
+/* About: public-only, no impact on the authenticated navigation. */
+.public-nav-short{display:none}
+.public-about{max-width:1120px;width:100%;margin:0 auto;padding:66px 28px 90px}
+.public-about-intro{text-align:center;max-width:630px;margin:0 auto 39px}
+.public-about-intro h1{font-size:clamp(36px,4.4vw,56px);line-height:1.1;letter-spacing:-2.1px;margin:18px 0 14px;font-weight:850}
+.public-about-intro h1 span{color:var(--public-blue)}
+.public-about-intro p{font-size:15px;line-height:1.75;color:var(--public-muted);margin:0}
+.public-about-layout{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:20px;align-items:stretch}
+.public-about-card{min-width:0;border:1px solid #dfe9f9;border-radius:28px;padding:30px;background:#fff;box-shadow:0 18px 55px #3166a413}
+.public-about-card-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:24px}
+.public-about-kicker{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#5987ca}
+.public-about-sparkle{font-size:26px;color:#68a4ff}
+.public-about-person{display:flex;flex-direction:column;background:radial-gradient(circle at 87% 8%,#dfeeff 0%,transparent 45%),linear-gradient(165deg,#fff,#f7faff)}
+.public-about-avatar{display:grid;place-items:center;width:90px;height:90px;border-radius:27px;background:linear-gradient(145deg,#53b6ff,#3766ed 68%,#7159e8);font-size:30px;font-weight:820;color:#fff;box-shadow:0 12px 25px #2a78da3d;letter-spacing:-1px;margin:13px 0 25px}
+.public-about-card h2{font-size:26px;line-height:1.22;letter-spacing:-.9px;margin:0 0 10px;color:var(--public-text)}
+.public-about-role{font-size:14px;color:var(--public-muted);margin:0 0 36px}
+.public-about-contact-box{display:flex;align-items:center;gap:14px;border:1px solid #dbe6f6;border-radius:19px;background:#ffffffeb;padding:17px 18px}
+.public-about-contact-icon{display:grid;place-items:center;width:43px;height:43px;border-radius:14px;background:#eaf2ff;color:#3878ed;font-size:22px;flex:none}
+.public-about-contact-box>div{display:flex;flex-direction:column;gap:3px;min-width:0}
+.public-about-field{font-size:11px;color:#7890b0}
+.public-about-contact-box a{font-size:19px;font-weight:760;color:#245ac6;text-decoration:none;white-space:nowrap}
+.public-about-contact-box a:hover,.public-about-group-link:hover{text-decoration:underline}
+.public-about-end-icon{margin-left:auto;color:#5d8fdb}
+.public-about-footnote{color:var(--public-muted);font-size:13px;line-height:1.8;margin:auto 0 0;padding-top:24px}
+.public-about-zalo{text-align:center;background:linear-gradient(170deg,#fff 20%,#f2f7ff 100%);display:flex;flex-direction:column;align-items:stretch}
+.public-about-zalo .public-about-card-top{text-align:left}
+.public-about-community-badge{display:inline-block;font-size:11px;font-weight:740;padding:7px 11px;border-radius:999px;color:#2778d8;background:#e7f1ff;white-space:nowrap}
+.public-about-zalo>p{font-size:13px;line-height:1.65;color:var(--public-muted);margin:0 auto 18px;max-width:365px}
+.public-about-qr-panel{margin:4px auto 20px;padding:17px 17px 12px;background:#fff;border:1px solid #e3ebf8;border-radius:24px;box-shadow:0 8px 28px #6494c81c;width:min(100%,320px);display:flex;flex-direction:column;align-items:center;gap:8px}
+.public-about-qr{position:relative;width:min(100%,252px);aspect-ratio:1;display:grid;place-items:center}
+.public-about-qr svg{width:100%;height:auto;display:block}
+.public-about-zalo-mark{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:grid;place-items:center;width:53px;height:53px;border:5px solid white;border-radius:50%;background:#0a0a0a;color:white;font-weight:800;font-size:15px;letter-spacing:-.7px}
+.public-about-qr-panel>span{font-size:12px;color:#8292ad}
+.public-about-join{align-self:center;min-width:min(100%,320px);min-height:49px}
+.public-about-group-link{display:block;align-self:center;max-width:100%;padding:14px 2px 0;font-size:12px;color:#547bad;text-decoration:none;overflow-wrap:anywhere}
+body[data-theme="dark"] .public-about-card,body[data-theme="neon"] .public-about-card{background:linear-gradient(150deg,#1e324f,#16253d);border-color:#3b5276}
+body[data-theme="dark"] .public-about-contact-box,body[data-theme="neon"] .public-about-contact-box{background:#273e5e;border-color:#425c7e}
+body[data-theme="dark"] .public-about-contact-box a,body[data-theme="neon"] .public-about-contact-box a{color:#a3c9ff}
+body[data-theme="dark"] .public-about-community-badge,body[data-theme="neon"] .public-about-community-badge{background:#244b71;color:#b1dbff}
+body[data-theme="dark"] .public-about-qr-panel,body[data-theme="neon"] .public-about-qr-panel{background:#fff;border-color:#4b6380}
+@media(max-width:780px){.public-about-layout{grid-template-columns:1fr;max-width:530px;margin:auto}.public-about-person{min-height:365px}}
+@media(max-width:650px){.public-navigation{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:2px}
+ .public-navigation button{width:100%;min-width:0;padding:9px 4px;font-size:11px}
+ .public-nav-long{display:none}.public-nav-short{display:inline}
+ .public-about{padding:42px 18px 60px}.public-about-intro{margin-bottom:25px}
+ .public-about-intro h1{font-size:36px;letter-spacing:-1.5px}
+ .public-about-intro p{font-size:13px}.public-about-layout{gap:15px}
+ .public-about-card{padding:23px;border-radius:23px}
+ .public-about-person{min-height:330px}.public-about-card h2{font-size:23px}
+ .public-about-qr-panel{padding:14px;width:min(100%,305px)}
+ .public-about-join{width:100%}
+}

@@ -180,3 +180,19 @@ test('Guest Home and guides precede Login without changing authenticated applica
  assert.match(hook,/await boot\(\)/,'existing session bootstrap preserved');
  assert.doesNotMatch(landing,/dangerouslySetInnerHTML/);
 });
+
+
+test('Public About shows contact and a responsive Zalo community QR',async()=>{
+ const landing=await read('frontend/src/PublicLanding.jsx');
+ const styles=await read('frontend/src/public-landing.css');
+ assert.match(landing,/view==='about'/);
+ assert.match(landing,/select\('about'\)/);
+ assert.match(landing,/Dương Tuấn Vũ/);
+ assert.match(landing,/tel:0936831312/);
+ assert.match(landing,/https:\/\/zalo\.me\/g\/qf82kiwmexu91zc3s8tr/);
+ assert.match(landing,/QRCodeSVG/);
+ assert.match(landing,/zaloapp\.com\/qr\/g\/qf82kiwmexu91zc3s8tr/);
+ assert.match(landing,/rel="noopener noreferrer"/);
+ assert.match(styles,/\.public-about-layout/);
+ assert.match(styles,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
+});
