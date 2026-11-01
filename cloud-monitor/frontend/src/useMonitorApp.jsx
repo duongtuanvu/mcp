@@ -324,8 +324,9 @@ export function useMonitorApp(){
    setConversations(x=>x.filter(c=>c.id!==old));
    composerDrafts.current.delete(old);
    if(remotePolicies.current.delete(old)){
-    remotePolicies.current.set(receipt.conversationId,submission.remoteToolsEnabled===true);
-    if(submission.remoteToolsEnabled!==true)remotePolicies.current.delete(receipt.conversationId);
+    // The submitted job uses its immutable snapshot, but the tab itself
+    // retains the user's LATEST switch value if changed during upload.
+    remotePolicies.current.set(receipt.conversationId,true);
     persistRemotePolicies();
    }
    clearAttachmentTab(old);
