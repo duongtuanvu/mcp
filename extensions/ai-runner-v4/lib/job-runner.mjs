@@ -151,16 +151,19 @@ export class LocalJobRunner {
         applyResolvedAuth(resolved, process.env);
         const preflight = preflightOpenAiAuth(resolved, process.env);
         if (!preflight.ok) throw Object.assign(new Error(preflight.code), preflight);
+        const remoteToolsEnabled=job.remoteToolsEnabled!==false;
         const port = gatewayPort ?? resolveGatewayPort();
-        const token = gatewayToken ?? await readGatewayToken();
-        const probe = await probeGatewayAuth(port, token);
-        if (!probe.ok) throw new Error(`GATEWAY_AUTH_FAILED:${probe.status}`);
+        const token = remoteToolsEnabled?(gatewayToken ?? await readGatewayToken()):null;
+        if(remoteToolsEnabled){
+          const probe = await probeGatewayAuth(port, token);
+          if (!probe.ok) throw new Error(`GATEWAY_AUTH_FAILED:${probe.status}`);
+        }
 
         const ctx = await this.provider.createContext({
           workspace: job.workspace,
           gatewayPort: port,
           gatewayToken: token,
-          remoteToolsEnabled:job.remoteToolsEnabled!==false,
+          remoteToolsEnabled,
         });
         activeCodexHome = ctx.codexHome || null;
         if(resumeThreadId){

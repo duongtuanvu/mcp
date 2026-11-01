@@ -45,16 +45,17 @@ export function resolveApiKey(env = process.env) {
 
 export async function buildCodexClient(options = {}) {
   const root = resolveLinsumiRoot();
+  const remoteToolsEnabled=options.remoteToolsEnabled!==false;
   const upstreamPort = options.port ?? gatewayPortForRoot(root);
   let gatewayToken = options.gatewayToken;
-  if (!gatewayToken) {
+  if (remoteToolsEnabled && !gatewayToken) {
     try {
       gatewayToken = await readGatewayToken(root);
     } catch {
       gatewayToken = null;
     }
   }
-  if (!gatewayToken) throw new Error('GATEWAY_TOKEN_UNAVAILABLE');
+  if (remoteToolsEnabled && !gatewayToken) throw new Error('GATEWAY_TOKEN_UNAVAILABLE');
   const installRoot = options.installRoot ?? resolveLinsumiRoot();
   const { codexHome, workspace } = resolveInstallationPaths({ ...options, installRoot });
   await ensurePocLayout({ codexHome, workspace });
@@ -84,7 +85,7 @@ export async function buildCodexClient(options = {}) {
   let filterProxy = null;
   let port = upstreamPort;
   let mcpUrl = gatewayMcpUrl(port);
-  if (options.toolProfile) {
+  if (remoteToolsEnabled && options.toolProfile) {
     const allow = resolveAllowlist(options.toolProfile, options.extraTools || []);
     filterProxy = await startMcpToolFilterProxy({
       upstreamMcpUrl: gatewayMcpUrl(upstreamPort),
@@ -95,10 +96,9 @@ export async function buildCodexClient(options = {}) {
     mcpUrl = filterProxy.mcpUrl;
   }
 
-  const mcpBearer = filterProxy ? filterProxy.clientToken : gatewayToken;
-  // OFF removes the complete LinSuMi Desktop/Browser gateway. Codex native
-  // file/terminal tools stay available; this is NOT an OS sandbox boundary.
-  const remoteToolsEnabled=options.remoteToolsEnabled!==false;
+  const mcpBearer = remoteToolsEnabled ? (filterProxy ? filterProxy.clientToken : gatewayToken) : '';
+  // OFF disables the remote MCP registration and its gateway dependency.
+  // Native Codex file/terminal tools remain available (not an OS sandbox).
 
   const env = {
     ...buildLinSuMiPythonEnv({ installRoot, codexHome, baseEnv: process.env }),
