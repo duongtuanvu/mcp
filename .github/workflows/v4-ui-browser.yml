@@ -10,6 +10,7 @@ on:
       - "cloud-monitor/package-lock.json"
       - "cloud-monitor/vite.config.js"
       - "cloud-monitor/test/ui-v4-browser-e2e.mjs"
+      - "cloud-monitor/test/react-frontend.test.mjs"
       - "cloud-monitor/test/ui-v4-speech.test.mjs"
       - "cloud-monitor/test/local-ui-preview.mjs"
       - ".github/workflows/v4-ui-browser.yml"
