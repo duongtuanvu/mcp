@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import fs from 'node:fs';
 import {randomUUID,webcrypto} from 'node:crypto';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
 import {makeEnv,seedUser,seedDevice,req} from './live-fixture.mjs';
@@ -8,6 +9,7 @@ import {workflowForJob,composeWorkflowJobPrompt} from '../src/workflow-api.mjs';
 test('workflow CRUD, user isolation, admin prompt and immutable job snapshot',async()=>{
  const env=makeEnv(),a=seedUser(env,'flowmember'),b=seedUser(env,'flowother'),admin=seedUser(env,'flowadmin');
  env.LINSUMI_TEST_TRACE_ERROR='1';
+ env.DB.sqlite.exec(fs.readFileSync(new URL('../migration-chat-history.sql',import.meta.url),'utf8'));
  env.DB.sqlite.prepare("UPDATE users SET role='admin' WHERE id=?").run(admin.id);
  const call=(user,path,method='GET',body)=>req(env,path,{cookie:user.cookie,method,body,headers:method==='GET'?{}:{origin:'https://monitor.test'}});
  const path='/api/ai/workflows';
