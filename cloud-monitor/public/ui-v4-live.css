@@ -376,3 +376,58 @@ body[data-theme="neon"] #page-chat .chat-remote-popover{background:#152342;borde
  #page-chat .composer-tools{gap:9px}
  #page-chat .chat-remote-popover{right:-69px}
 }
+
+/* Focus-aware composer. Compact = one text/tools row, expanded = text above
+   tools. Attachments always remain a separate row. All changes are CSS-only,
+   so focus/blur cannot remount the textarea or interrupt iOS dictation. */
+#page-chat .composer-bottom{
+ display:flex;flex-direction:row;align-items:center;
+ gap:5px;width:100%;min-width:0;max-width:100%;box-sizing:border-box;
+}
+#page-chat .composer-bottom .composer-text-row{
+ flex:1 1 0;order:1;min-width:0;width:auto;min-height:42px;
+ align-items:center;
+}
+#page-chat .composer-bottom .composer-text-row #chat-text{
+ flex:1 1 auto;min-height:40px;max-height:44px;min-width:0;
+ align-self:center;overflow-y:auto;
+}
+#page-chat .composer-bottom .composer-tools{display:contents}
+#page-chat .composer-bottom .composer-tools #chat-attach{
+ order:0;flex:0 0 36px;width:36px;height:42px;
+}
+#page-chat .composer-bottom .composer-tools #chat-remote-tools{
+ order:2;flex:0 0 36px;width:36px;margin-left:0;
+}
+#page-chat .composer-bottom .composer-tools #chat-mic{
+ order:3;flex:0 0 36px;width:36px;height:42px;
+}
+#page-chat .composer-bottom .composer-tools #chat-send-stop{
+ order:4;flex:0 0 43px;width:43px;height:43px;
+}
+#page-chat .composer:not(:has(#chat-text:focus)){border-radius:9999px}
+#page-chat .composer:has(#chat-attachments:not(:empty)){border-radius:24px}
+#page-chat .composer:has(#chat-text:focus){border-radius:26px}
+#page-chat .composer:has(#chat-text:focus) .composer-bottom{
+ flex-direction:column;align-items:stretch;gap:4px;
+}
+#page-chat .composer:has(#chat-text:focus) .composer-bottom .composer-text-row{
+ flex:0 0 auto;width:100%;min-height:48px;
+}
+#page-chat .composer:has(#chat-text:focus) .composer-bottom #chat-text{
+ width:100%;min-height:48px;max-height:104px;
+}
+#page-chat .composer:has(#chat-text:focus) .composer-bottom .composer-tools{
+ display:flex;flex:0 0 auto;align-items:center;
+ gap:10px;width:100%;min-width:0;min-height:43px;
+}
+#page-chat .composer:has(#chat-text:focus) .composer-bottom .composer-tools #chat-remote-tools{
+ margin-left:auto;
+}
+@media(max-width:559px){
+ #page-chat .composer-bottom{gap:4px}
+ #page-chat .composer-bottom .composer-tools #chat-attach,
+ #page-chat .composer-bottom .composer-tools #chat-remote-tools,
+ #page-chat .composer-bottom .composer-tools #chat-mic{flex-basis:34px;width:34px}
+ #page-chat .composer:has(#chat-text:focus) .composer-bottom .composer-tools{gap:9px}
+}

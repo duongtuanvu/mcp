@@ -51,6 +51,10 @@ test('Composer shows real attachment previews and upload hooks before dispatch',
  assert.match(shell,/id="chat-files"/);
  assert.match(shell,/class="composer-tools"/);
  assert.match(shell,/class="composer-text-row"/);
+ assert.match(shell,/class="composer-bottom"/);
+ assert.match(style,/#page-chat \.composer:has\(#chat-text:focus\) \.composer-bottom/);
+ assert.match(style,/#page-chat \.composer-bottom \.composer-tools\{display:contents\}/);
+ assert.match(style,/#page-chat \.composer:has\(#chat-attachments:not\(:empty\)\)/);
  const view=await read('frontend/src/ReactViews.jsx');
  assert.match(view,/className="chat-attachment-image"/);
  assert.match(view,/className="chat-attachment-remove is-overlay"/);
