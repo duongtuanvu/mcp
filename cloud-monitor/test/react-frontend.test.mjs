@@ -38,22 +38,27 @@ test('Composer shows real attachment previews and upload hooks before dispatch',
  const logic=await read('frontend/src/useMonitorApp.jsx');
  const style=await read('public/ui-v4-live.css');
  const composer=shell.slice(shell.indexOf('<form class="composer"'),shell.indexOf('</form>',shell.indexOf('<form class="composer"')));
- assert.ok(composer.indexOf('id="chat-attach"')<composer.indexOf('id="chat-text"'));
- assert.ok(composer.indexOf('id="chat-text"')<composer.indexOf('id="chat-mic"'));
- assert.match(composer,/href="#i-paperclip"/);
+ assert.ok(composer.indexOf('id="chat-attachments"')<composer.indexOf('class="composer-text-row"'));
+ assert.ok(composer.indexOf('class="composer-text-row"')<composer.indexOf('class="composer-tools"'));
+ assert.ok(composer.indexOf('id="chat-attach"')<composer.indexOf('id="chat-remote-tools"'));
+ assert.ok(composer.indexOf('id="chat-remote-tools"')<composer.indexOf('id="chat-mic"'));
+ assert.match(composer,/href="#i-plus"/);
  assert.match(logic,/id==='chat-attach'/);
  assert.match(logic,/onFilesSelected=/);
  assert.match(logic,/\/api\/ai\/uploads/);
  assert.match(logic,/attachmentIds/);
  assert.match(shell,/id="chat-attachments"/);
  assert.match(shell,/id="chat-files"/);
- assert.match(shell,/class="composer-main"/);
+ assert.match(shell,/class="composer-tools"/);
+ assert.match(shell,/class="composer-text-row"/);
  const view=await read('frontend/src/ReactViews.jsx');
  assert.match(view,/className="chat-attachment-image"/);
  assert.match(view,/className="chat-attachment-remove is-overlay"/);
  const imageBranch=view.slice(view.indexOf('files.map(item=>item.preview'),view.indexOf(':<div className="chat-attachment-item"',view.indexOf('files.map(item=>item.preview')));
  assert.doesNotMatch(imageBranch,/chat-attachment-label/,'image thumbnail must omit filename');
- assert.match(style,/#page-chat \.composer-main/);
+ assert.match(style,/#page-chat \.composer-tools/);
+ assert.match(style,/#page-chat \.composer-text-row/);
+ assert.match(style,/#page-chat \.chat-remote-popover/);
  assert.match(style,/#page-chat \.chat-mic-button,#page-chat \.chat-mic-button\.is-listening/);
 });
 
@@ -102,4 +107,24 @@ test('Mobile bubble persists drag coordinates and provides a mobile-only backdro
  assert.match(css,/\.mobile-quick-overlay\[hidden\]/);
  assert.match(css,/touch-action:none/);
  assert.match(css,/\.mobile-quick-panel\.is-right/);
+});
+
+test('Remote Desktop and Browser default off and are scoped per tab and job',async()=>{
+ const hook=await read('frontend/src/useMonitorApp.jsx');
+ const view=await read('frontend/src/ReactViews.jsx');
+ const backend=await read('src/ai-jobs-api.mjs');
+ const sdk=await fs.readFile(new URL('../../extensions/ai-runner-v4/spikes/lib/codex-runtime.mjs',import.meta.url),'utf8');
+ const pc=await fs.readFile(new URL('../../extensions/ai-runner-v4/client/pc-agent-core.mjs',import.meta.url),'utf8');
+ const transport=await fs.readFile(new URL('../../extensions/ai-runner-v4/client/cloud-transport.mjs',import.meta.url),'utf8');
+ assert.match(hook,/remotePolicies=useRef/);
+ assert.match(hook,/setRemoteToolsEnabled\(remotePolicies\.current\.get\(id\)===true\)/);
+ assert.match(hook,/const remoteToolsEnabled=remotePolicies\.current\.get\(sourceTabId\)===true/);
+ assert.match(hook,/remoteToolsEnabled:submission\.remoteToolsEnabled/);
+ assert.match(view,/role="switch" aria-checked=\{m\.remoteToolsEnabled\}/);
+ assert.match(backend,/remote_disabled_v1/);
+ assert.match(backend,/remote_enabled_v1/);
+ assert.match(backend,/remoteToolsPolicyV1!==true/);
+ assert.match(transport,/remoteToolsPolicyV1:true/);
+ assert.match(pc,/remoteToolsEnabled:job\.remoteToolsEnabled===true/);
+ assert.match(sdk,/enabled: remoteToolsEnabled/);
 });
