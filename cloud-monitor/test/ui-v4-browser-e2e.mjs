@@ -523,6 +523,31 @@ try{
  await page.locator('#conversation-library-card summary').click();
  await page.getByRole('button',{name:/E2E_APPROVED_LIQUID_GLASS/}).first().waitFor({timeout:10000});
  await check(page,'Settings iPhone SE');
+ // Workflow editor lives in Settings and must not overflow an iPhone SE.
+ await page.locator('#page-settings .setting-card').filter({hasText:'Tạo và gọi quy trình qua @workflow'})
+  .locator(':scope > summary').click();
+ await page.locator('#workflow-settings').getByRole('button',{name:/Tạo mới/}).click();
+ await page.locator('#workflow-settings').getByPlaceholder('Kiểm tra tin nhắn Zalo').fill('Kiểm tra Zalo');
+ await page.locator('#workflow-settings').getByPlaceholder('kiem-tra-zalo').fill('kiem-tra-zalo');
+ await page.locator('#workflow-settings textarea').first().fill('1. Mở Zalo Web\\n2. Tìm AAA\\n3. Tổng hợp');
+ await check(page,'375px Workflow editor');
+ await page.locator('#workflow-settings').getByRole('button',{name:'Lưu Workflow'}).click();
+ await page.locator('#workflow-settings').getByText('@kiem-tra-zalo').waitFor();
+ await check(page,'375px Workflow list');
+ // @autocomplete must select a workflow without sending the message.
+ await page.locator('#mobile-quick-toggle').click();
+ await page.locator('[data-mobile-target="chat"]').click();
+ await page.locator('#page-chat').waitFor({state:'visible'});
+ await page.locator('#chat-text').fill('@kiem');
+ await page.locator('#workflow-mention-popup [role="option"]').first().waitFor({state:'visible'});
+ const suggest=await page.locator('#workflow-mention-popup').boundingBox();
+ assert.ok(suggest.x>=0&&suggest.x+suggest.width<=375,'Workflow mention fits iPhone width');
+ await page.locator('#workflow-mention-popup [role="option"]').first().click();
+ assert.equal(await page.locator('#chat-text').inputValue(),'@kiem-tra-zalo ','mention fills message without dispatch');
+ await check(page,'375px Chat @workflow');
+ await page.locator('#mobile-quick-toggle').click();
+ await page.locator('[data-mobile-target="settings"]').click();
+ await page.locator('#page-settings').waitFor({state:'visible'});
  await page.locator('#page-settings .setting-card').first().locator('summary').click();
  await page.locator('#logout').click();
  await page.locator('#auth-screen').waitFor({state:'visible'});
