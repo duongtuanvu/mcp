@@ -32,6 +32,7 @@ test('workflow CRUD, user isolation, admin prompt and immutable job snapshot',as
  assert.match(composeWorkflowJobPrompt('@kiem-tra-zalo',snapshot),/Tìm AAA/);
  assert.equal(composeWorkflowJobPrompt('normal chat',null),'normal chat');
  assert.equal(await workflowForJob(env,a.id,'normal chat'),null);
+ assert.equal(await workflowForJob(env,a.id,'Please @kiem-tra-zalo'),null,'only leading @ invokes a workflow');
  assert.equal((await call(a,path+'/'+w.id,'PUT',{...w,version:0})).status,409);
  const pc=seedDevice(env,a);
  env.LINSUMI_TEST_LEGACY_DELIVERY='1';
