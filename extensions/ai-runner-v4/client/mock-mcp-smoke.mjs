@@ -2,7 +2,7 @@
 // No model or external API is called. Production Codex never uses this executor.
 import fs from 'node:fs/promises';
 import path from 'node:path';
-import { initializeMcpSession, gatewayPortForRoot, readGatewayToken } from '../spikes/lib/gateway.mjs';
+import { initializeMcpSession, gatewayPortForRoot, readGatewayToken } from '../lib/gateway.mjs';
 import { callTool } from '../spikes/lib/mcp-direct.mjs';
 import { resolveInstallationPaths, pythonExe } from '../runtime/paths.mjs';
 const text=result=>result?.content?.find(c=>c.type==='text')?.text||'';

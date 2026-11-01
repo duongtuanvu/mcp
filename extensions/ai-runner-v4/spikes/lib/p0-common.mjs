@@ -1,9 +1,9 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { Codex } from '@openai/codex-sdk';
-import { readGatewayToken } from './gateway.mjs';
+import { readGatewayToken } from '../../lib/gateway.mjs';
 import { DEFAULT_CODEX_HOME, DEFAULT_WORKSPACE, SPIKE_ROOT } from './paths.mjs';
-import { ensurePocLayout, resolveCodexModel } from './codex-runtime.mjs';
+import { ensurePocLayout, resolveCodexModel } from '../../lib/codex-runtime.mjs';
 import { resolveWorkingGateway, stopPocGateway } from './poc-gateway.mjs';
 import { newReport, recordTest, finalizeReport, writeReport } from './report.mjs';
 import { resolveLinsumiRoot } from './paths.mjs';

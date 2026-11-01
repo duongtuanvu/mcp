@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { resolveLinsumiRoot } from './paths.mjs';
+import { resolveLinsumiRoot } from './runtime-paths.mjs';
 
 const HOST = '127.0.0.1';
 const DEFAULT_PORT = 8386;

@@ -6,7 +6,7 @@ import {
   collectStreamEvents,
   defaultThreadOptions,
   resolveCodexModel,
-} from '../lib/codex-runtime.mjs';
+} from '../../lib/codex-runtime.mjs';
 
 loadSpikeEnv();
 

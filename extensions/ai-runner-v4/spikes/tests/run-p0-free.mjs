@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-import { initializeMcpSession, listMcpTools, mcpJsonRpc, readGatewayToken } from '../lib/gateway.mjs';
+import { initializeMcpSession, listMcpTools, mcpJsonRpc, readGatewayToken } from '../../lib/gateway.mjs';
 import { diagnoseGatewayAuth } from '../lib/gateway-diagnostics.mjs';
 import { runDirectMcpSuite } from '../lib/mcp-direct.mjs';
 import { runSandboxDirectTests } from '../lib/sandbox-direct.mjs';
@@ -7,7 +7,7 @@ import { guiAgentState, tryLaunchGuiAgent, browserReadinessProbe } from '../lib/
 import { DEFAULT_WORKSPACE, REPO_ROOT } from '../lib/paths.mjs';
 import { recordTest } from '../lib/report.mjs';
 import { initP0Report, recordSdkImportTests, finishP0Report } from '../lib/p0-common.mjs';
-import { toolCountForProfiles, TOOL_PROFILES } from '../lib/tool-profiles.mjs';
+import { toolCountForProfiles, TOOL_PROFILES } from '../../lib/tool-profiles.mjs';
 
 async function main() {
   console.log(JSON.stringify({ phase: 'p0-free-start', ts: new Date().toISOString() }));

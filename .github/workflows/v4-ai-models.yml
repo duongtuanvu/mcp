@@ -47,7 +47,7 @@ jobs:
           node --check extensions/ai-runner-v4/lib/codex-provider.mjs
           node --check packaging/stage-v4-source.mjs
           node --check packaging/stage-v4.mjs
-          node --check extensions/ai-runner-v4/spikes/lib/codex-runtime.mjs
+          node --check extensions/ai-runner-v4/lib/codex-runtime.mjs
           node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
       - name: Verify EXE release hygiene and preserved installer dependencies
         run: node --test packaging/release-hygiene.test.mjs

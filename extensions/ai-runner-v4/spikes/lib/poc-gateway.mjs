@@ -4,7 +4,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { randomBytes } from 'node:crypto';
 import { REPO_ROOT } from './paths.mjs';
-import { gatewayMcpUrl, initializeMcpSession, mcpJsonRpc } from './gateway.mjs';
+import { gatewayMcpUrl, initializeMcpSession, mcpJsonRpc } from '../../lib/gateway.mjs';
 
 const POC_GATEWAY_DIR = process.env.LINSUMI_POC_GATEWAY_DIR
   || (process.platform === 'win32'

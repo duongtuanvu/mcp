@@ -6,19 +6,9 @@ import { checkedRoot, noLinks } from '../extensions/ai-runner-v4/lib/safe-files.
 
 const root = await checkedRoot(path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..'));
 const stage = path.join(root, 'packaging', 'stage-v4');
-// Ship only the actual runtime and avoid old PoC/test scripts, while keeping
-// the spikes/lib files still imported by production CodexProvider.
+// Production runtime lives in lib/ and runtime/; PoC stays in source only.
 const excludedDirs = new Set(['.git', 'node_modules', 'secrets', 'logs', 'profiles', 'browser-profile', 'test', 'tests', 'fixtures', '__pycache__', '.pytest_cache', '.wrangler', 'coverage', 'backups', 'cache', 'bin']);
 const privateFiles = new Set(['device.json', 'device-info.json', 'settings.json', 'databases.json', 'gateway-token', 'gateway-port.json', 'clients.json', 'oauth-config.json', 'oauth-clients.json', 'oauth-refresh.json', 'activation-code.txt']);
-// The current CodexProvider still imports codex-runtime.mjs from spikes/lib.
-// Keep its complete transitive runtime dependency set in EXE releases.
-const requiredSpikeFiles = new Set([
-  'extensions/ai-runner-v4/spikes/lib/codex-runtime.mjs',
-  'extensions/ai-runner-v4/spikes/lib/paths.mjs',
-  'extensions/ai-runner-v4/spikes/lib/gateway.mjs',
-  'extensions/ai-runner-v4/spikes/lib/tool-profiles.mjs',
-  'extensions/ai-runner-v4/spikes/lib/mcp-tool-filter-proxy.mjs',
-]);
 async function copy(relative) {
   const source = path.join(root, relative), dest = path.join(stage, relative);
   const stat = await fs.lstat(source);
@@ -28,7 +18,7 @@ async function copy(relative) {
     if (excludedDirs.has(name) || (['runtime', 'python'].includes(name) && !rel.startsWith('extensions/ai-runner-v4/runtime'))) return;
     for (const item of await fs.readdir(source)) await copy(path.join(relative, item));
   } else if (stat.isFile()) {
-    if (rel.startsWith('extensions/ai-runner-v4/spikes/') && !requiredSpikeFiles.has(rel)) return;
+    if (rel.startsWith('extensions/ai-runner-v4/spikes/') || rel === 'extensions/ai-runner-v4/client/mock-mcp-smoke.mjs') return;
     if (privateFiles.has(name) || /\.(pem|key|pfx|p12|token|zip|exe|pyc|log|bak)$/.test(name) || name === '.env' || (name.startsWith('.env.') && name !== '.env.example') || name.endsWith('.test.mjs') || /^(test_|diag_)/.test(name) || (rel.startsWith('desktop-mcp/') && /^dev_.*\.py$/i.test(name))) return;
     await fs.mkdir(path.dirname(dest), { recursive: true });
     await fs.copyFile(source, dest);

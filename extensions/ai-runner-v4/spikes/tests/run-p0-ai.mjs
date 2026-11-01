@@ -17,7 +17,7 @@ import {
   defaultThreadOptions,
   resolveApiKey,
   runCodexTurn,
-} from '../lib/codex-runtime.mjs';
+} from '../../lib/codex-runtime.mjs';
 import { classifyCodexFailure } from '../lib/codex-errors.mjs';
 import { completedMcpCalls, hasCompletedMcp, sumUsage } from '../lib/mcp-assert.mjs';
 import { guiAgentState, tryLaunchGuiAgent } from '../lib/gui-probe.mjs';

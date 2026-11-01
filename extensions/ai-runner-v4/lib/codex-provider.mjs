@@ -5,7 +5,7 @@ import {
   defaultThreadOptions,
   resolveCodexModel,
   DEFAULT_CODEX_MODEL,
-} from '../spikes/lib/codex-runtime.mjs';
+} from './codex-runtime.mjs';
 import {
   ApiBudgetTracker,
   consumeCodexStreamWithBudget,

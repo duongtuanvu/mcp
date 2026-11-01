@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { initializeMcpSession } from './gateway.mjs';
+import { initializeMcpSession } from '../../lib/gateway.mjs';
 import { callTool } from './mcp-direct.mjs';
 
 function textContent(result) {

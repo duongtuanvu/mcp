@@ -1,7 +1,7 @@
 import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
-import { gatewayPortForRoot, gatewayMcpUrl, mcpJsonRpc, readGatewayToken } from './gateway.mjs';
+import { gatewayPortForRoot, gatewayMcpUrl, mcpJsonRpc, readGatewayToken } from '../../lib/gateway.mjs';
 
 async function probeMcp(port, token) {
   try {

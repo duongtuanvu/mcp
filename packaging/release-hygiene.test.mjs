@@ -15,10 +15,7 @@ test('EXE is branded LinSuMi and keeps its stable installation identity',async()
 });
 test('Windows release staging excludes obsolete root launchers and PoC, retains Core',async()=>{
  const stage=await read('packaging/stage-v4-source.mjs'),bundle=await read('packaging/stage-v4.mjs');
- assert.match(stage,/requiredSpikeFiles/);
- for(const runtime of ['codex-runtime.mjs','gateway.mjs','paths.mjs','tool-profiles.mjs','mcp-tool-filter-proxy.mjs'])
-  assert.ok(stage.includes("'extensions/ai-runner-v4/spikes/lib/"+runtime+"'"),'missing Codex dependency '+runtime);
- assert.match(stage,/!requiredSpikeFiles\.has\(rel\)/);
+ assert.match(stage,/rel.startsWith\('extensions\/ai-runner-v4\/spikes\/'\)/);
  for(const basename of ['setup.cmd','setup-v2.cmd','start-v2.cmd','setup-parallel-test.cmd'])
   assert.ok(stage.includes(basename),'missing deny-list item '+basename);
  assert.match(stage,/endsWith\('\.cmd'\)/);
@@ -28,8 +25,8 @@ test('Windows release staging excludes obsolete root launchers and PoC, retains 
  assert.match(bundle,/setup-v4\.ps1/);
  assert.match(bundle,/uninstall-v4\.ps1/);
  assert.match(bundle,/USER-GUIDE\.md/);
- for(const runtime of ['codex-runtime.mjs','gateway.mjs','paths.mjs','tool-profiles.mjs','mcp-tool-filter-proxy.mjs'])
-  assert.ok(bundle.includes("'extensions/ai-runner-v4/spikes/lib/"+runtime+"'"), 'build must verify Codex dependency '+runtime);
+ for(const runtime of ['codex-runtime.mjs','gateway.mjs','runtime-paths.mjs','tool-profiles.mjs','mcp-tool-filter-proxy.mjs'])
+  assert.ok(bundle.includes("'extensions/ai-runner-v4/lib/"+runtime+"'"), 'build must verify Codex dependency '+runtime);
  assert.doesNotMatch(bundle,/\['setup-v4\.ps1', 'uninstall-v4\.ps1', 'README-V4\.md'\]/);
 });
 test('unused public static demos and superseded root documentation are absent',async()=>{

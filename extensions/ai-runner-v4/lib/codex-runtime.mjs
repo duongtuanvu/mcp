@@ -2,14 +2,14 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { Codex } from '@openai/codex-sdk';
-import { DEFAULT_CODEX_HOME, DEFAULT_WORKSPACE } from './paths.mjs';
+import { DEFAULT_CODEX_HOME, DEFAULT_WORKSPACE } from './runtime-paths.mjs';
 import { gatewayMcpUrl, gatewayPortForRoot, readGatewayToken } from './gateway.mjs';
-import { resolveLinsumiRoot } from './paths.mjs';
+import { resolveLinsumiRoot } from './runtime-paths.mjs';
 import { resolveAllowlist } from './tool-profiles.mjs';
 import { startMcpToolFilterProxy } from './mcp-tool-filter-proxy.mjs';
-import { provisionLinSuMiSkills } from '../../runtime/skill-installer.mjs';
-import { defaultLinSuMiDataRoot, resolveInstallRoot, resolveInstallationPaths } from '../../runtime/paths.mjs';
-import { buildLinSuMiPythonEnv } from '../../runtime/python-env.mjs';
+import { provisionLinSuMiSkills } from '../runtime/skill-installer.mjs';
+import { defaultLinSuMiDataRoot, resolveInstallRoot, resolveInstallationPaths } from '../runtime/paths.mjs';
+import { buildLinSuMiPythonEnv } from '../runtime/python-env.mjs';
 import {
   applyResolvedAuth,
   createCodexSdkOptions,
@@ -17,7 +17,7 @@ import {
   preflightOpenAiAuth,
   resolveEndpoint,
   selectApiKey,
-} from '../../lib/openai-auth.mjs';
+} from './openai-auth.mjs';
 
 export const MCP_BEARER_ENV = 'LINSUMI_MCP_GATEWAY_BEARER';
 /** Default Phase 0 model (GPT-5.6 Terra — balanced cost/intelligence). Override via CODEX_MODEL. */
