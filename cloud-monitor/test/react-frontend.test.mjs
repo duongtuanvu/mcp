@@ -150,3 +150,22 @@ test('Composer Model is between PC and Voice with active provider/model API',asy
  assert.match(css,/max-width:calc\(100vw - 28px\)/);
  assert.doesNotMatch(picker,/dangerouslySetInnerHTML/);
 });
+
+test('Guest Home and guides precede Login without changing authenticated application',async()=>{
+ const landing=await read('frontend/src/PublicLanding.jsx');
+ const styles=await read('frontend/src/public-landing.css');
+ const view=await read('frontend/src/ReactViews.jsx');
+ const hook=await read('frontend/src/useMonitorApp.jsx');
+ assert.match(view,/import PublicLanding from '.\/PublicLanding\.jsx'/);
+ assert.match(view,/id==='auth-screen'.*m\.logged\|\|!m\.publicAuthVisible/);
+ assert.match(view,/location\.hash\.startsWith\('#setup='\)\?'login':'home'/);
+ assert.match(view,/m\.profile\|\|m\.challenge\|\|m\.authResult/);
+ assert.match(view,/m\.logged&&<PublicLanding/);
+ assert.match(view,/id="public-back-home"/);
+ for(const text of ['Trang chủ','Hướng dẫn cài đặt','Hướng dẫn sử dụng','Login','setup-v4.ps1','Workflow','Codex SDK'])
+  assert.ok(landing.includes(text),'public content missing '+text);
+ assert.match(styles,/grid-template-columns:minmax\(0,1fr\) auto/,'mobile header must place login at upper right');
+ assert.match(styles,/overflow-x:hidden/);
+ assert.match(hook,/await boot\(\)/,'existing session bootstrap preserved');
+ assert.doesNotMatch(landing,/dangerouslySetInnerHTML/);
+});
