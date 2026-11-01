@@ -12,6 +12,7 @@ const now=()=>Math.floor(Date.now()/1000);
 let sessions=new Set();
 const uploadedFiles=new Map();
 let twoFactorEnabled=false;
+let selectedModel=null;
 let wsClients=new Set();
 let conversations=[{id:'b3456789-1234-4234-8234-123456789abc',title:'Báo cáo tuần',device_id:deviceId,updated_at:now(),turn_count:1},
 {id:'c3456789-1234-4234-8234-123456789abc',title:'Phân tích Excel',device_id:deviceId,updated_at:now()-1800,turn_count:1}];
@@ -61,6 +62,22 @@ const server=http.createServer(async(req,res)=>{
   if(p==='/api/2fa/start')return reply(res,200,{secret:'PREVIEW-ONLY-TEST-SECRET',uri:'otpauth://totp/LinSuMi%20Preview?secret=TESTONLY'});
   if(p==='/api/2fa/confirm'){twoFactorEnabled=true;return reply(res,200,{backupCodes:['TEST-RECOVERY-1','TEST-RECOVERY-2']});}
   if(p==='/api/2fa/disable'){twoFactorEnabled=false;return reply(res,200,{ok:true});}
+  if(p==='/api/ai/models'&&req.method==='GET'){
+    return reply(res,200,{
+      providers:[{id:'openai',label:'ChatGPT',enabled:1},{id:'anthropic',label:'Claude',enabled:1},
+        {id:'google',label:'Gemini',enabled:1},{id:'disabled',label:'Disabled Provider',enabled:0}],
+      models:[{provider:'openai',model:'gpt-6-codex',display_name:'GPT 6 Codex',enabled:1},
+        {provider:'openai',model:'gpt-6-disabled',display_name:'Disabled model',enabled:0},
+        {provider:'anthropic',model:'claude-sonnet-preview',display_name:'Claude Sonnet',enabled:1},
+        {provider:'google',model:'gemini-preview',display_name:'Gemini Preview',enabled:1}],
+      selection:selectedModel,defaultModel:{provider:'openai',model:'gpt-5.6-terra'}
+    });
+  }
+  if(p==='/api/ai/models/selection'&&req.method==='PUT'){
+    const data=await body(req);
+    selectedModel={provider:data.provider,model:data.model};
+    return reply(res,200,{selection:selectedModel});
+  }
   if(p==='/api/ai/logs'){
    const page=Math.max(1,Number(url.searchParams.get('page'))||1),limit=Math.max(1,Number(url.searchParams.get('limit'))||10);
    return reply(res,200,{page,limit,total:1,totalPages:1,logs:page===1?[{id:'preview-log',createdAt:now()-80,

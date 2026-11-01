@@ -76,20 +76,22 @@ try{
  const attach=page.locator('#chat-attach');
  await attach.waitFor({state:'visible'});
  const composerOrder=await page.locator('#composer .composer-tools').evaluate(el=>[...el.children]
-  .filter(x=>x.tagName==='BUTTON'||x.id==='chat-remote-tools').map(x=>x.id));
- assert.deepEqual(composerOrder,['chat-attach','chat-remote-tools','chat-mic','chat-send-stop'],
-   'toolbar order is plus, PC, voice, Send');
+  .filter(x=>x.tagName==='BUTTON'||['chat-remote-tools','chat-model-picker'].includes(x.id)).map(x=>x.id));
+ assert.deepEqual(composerOrder,['chat-attach','chat-remote-tools','chat-model-picker','chat-mic','chat-send-stop'],
+   'toolbar order is plus, PC, Model, voice, Send');
  await attach.click();
  assert.equal(await page.locator('#chat-text').inputValue(),'','attachment click must not send');
  const composerGeometry=async()=>page.locator('#composer').evaluate(form=>{
   const rect=selector=>form.querySelector(selector).getBoundingClientRect();
   const attachments=rect('#chat-attachments'),input=rect('.composer-text-row');
-  const plus=rect('#chat-attach'),pc=rect('#chat-remote-toggle'),mic=rect('#chat-mic'),send=rect('#chat-send-stop');
-  const icons=[plus,pc,mic,send];
+  const plus=rect('#chat-attach'),pc=rect('#chat-remote-toggle'),model=rect('#chat-model-toggle'),mic=rect('#chat-mic'),send=rect('#chat-send-stop');
+  const icons=[plus,pc,model,mic,send];
   return {attachmentsBottom:attachments.bottom,attachmentsHeight:attachments.height,
    inputTop:input.top,inputBottom:input.bottom,
    iconCenters:icons.map(r=>r.top+r.height/2),
    iconLefts:icons.map(r=>r.left),
+   iconRights:icons.map(r=>r.right),
+   inputWidth:input.width,
    inputCenter:(input.top+input.bottom)/2,
    composerHeight:form.getBoundingClientRect().height,
    scroll:document.documentElement.scrollWidth,viewport:innerWidth};
@@ -99,12 +101,37 @@ try{
  assert.ok(collapsed.iconCenters.every(y=>Math.abs(y-collapsed.inputCenter)<13),
    'unfocused composer places text and icons in one line');
  assert.ok(collapsed.composerHeight<82,'unfocused composer stays in one compact line');
+ assert.ok(collapsed.inputWidth>=70,'375px compact composer keeps a usable textarea');
+ assert.ok(collapsed.iconLefts.every((x,i)=>i===0||x>collapsed.iconLefts[i-1]),'five compact buttons do not overlap');
+ assert.ok(collapsed.iconLefts[0]>=0&&collapsed.iconRights.at(-1)<=375,'five compact buttons fit inside 375px');
  await page.locator('#chat-text').focus();
  const focused=await composerGeometry();
  assert.ok(focused.iconCenters.every(y=>y>focused.inputBottom-3),
    'focusing text separates the toolbar into its own line');
  assert.ok(focused.composerHeight>collapsed.composerHeight+18,
    'focused composer expands by one row');
+ assert.ok(focused.iconLefts.every((x,i)=>i===0||x>focused.iconLefts[i-1]),'focused buttons do not overlap');
+ assert.ok(focused.iconLefts[0]>=0&&focused.iconRights.at(-1)<=375,'focused buttons stay inside 375px');
+ await page.locator('#chat-model-toggle').click();
+ await page.locator('#chat-model-popover').waitFor({state:'visible'});
+ assert.equal(await page.locator('#chat-model-popover [role="menuitem"]').count(),3,'only enabled providers appear');
+ const popup=await page.locator('#chat-model-popover').boundingBox();
+ assert.ok(popup.x>=0&&popup.x+popup.width<=375,'provider picker fits iPhone 375px');
+ assert.ok(popup.y>=0&&popup.y+popup.height<=667,'provider picker fits height');
+ await check(page,'375px provider popover');
+ await page.locator('#chat-model-popover [role="menuitem"]').first().click();
+ assert.equal(await page.locator('#chat-model-popover [role="menuitemradio"]').count(),1,'only enabled model appears');
+ const submenu=await page.locator('#chat-model-popover').boundingBox();
+ assert.ok(submenu.x>=0&&submenu.x+submenu.width<=375,'model submenu fits iPhone 375px');
+ await check(page,'375px model submenu');
+ await page.locator('#chat-model-popover [role="menuitemradio"]').first().click();
+ assert.equal(await page.locator('#chat-model-popover').count(),0,'model picker closes on selection');
+ assert.equal(await page.locator('#chat-text').inputValue(),'','choosing model does not send message');
+ await page.locator('#chat-model-toggle').click();
+ await page.locator('#chat-model-popover [role="menuitem"]').first().click();
+ assert.equal(await page.locator('#chat-model-popover [aria-checked="true"]').count(),1,'chosen model stays selected');
+ await page.locator('#chat-model-toggle').click();
+ await check(page,'375px after model selection');
  await page.locator('#chat-text').evaluate(el=>el.blur());
  await page.waitForTimeout(260);
  const collapsedAgain=await composerGeometry();
