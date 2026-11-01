@@ -59,8 +59,9 @@
 .public-lead{font-size:15px;line-height:1.8;color:var(--public-muted);max-width:760px;margin-bottom:31px}
 .public-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .public-guide-card{min-width:0;padding:26px;border:1px solid #e2eafb;border-radius:20px;background:#fffffff0}
-.public-guide-number{display:inline-grid;place-items:center;width:36px;height:36px;border-radius:11px;background:#e9f2ff;color:#2874e9;font-size:13px;font-weight:760}
-.public-guide-card h2{font-size:18px;letter-spacing:-.4px;margin:17px 0 11px}
+.public-guide-heading{display:flex;align-items:center;gap:13px;min-width:0;margin-bottom:14px}
+.public-guide-number{display:grid;place-items:center;flex:0 0 36px;width:36px;height:36px;border-radius:11px;background:#e9f2ff;color:#2874e9;font-size:13px;font-weight:760}
+.public-guide-card h2{min-width:0;font-size:18px;line-height:1.3;letter-spacing:-.4px;margin:0;overflow-wrap:anywhere}
 .public-guide-card p{font-size:13px;line-height:1.75;color:var(--public-muted);margin:0 0 10px}
 .public-guide-card code:not(.public-command){color:#3875c2}
 .public-command{display:block;min-width:0;max-width:100%;overflow-wrap:anywhere;white-space:pre-wrap;padding:14px;margin:10px 0 14px;border-radius:12px;background:#eef4ff;color:#2454a2;font-size:12px;line-height:1.65}
@@ -98,7 +99,7 @@ body[data-theme="dark"] .public-command,body[data-theme="neon"] .public-command{
  .public-bottom-cta{width:calc(100% - 38px);padding:26px 23px;flex-direction:column;align-items:flex-start;margin-bottom:35px}
  .public-footer{padding:20px 19px 25px;flex-direction:column;align-items:flex-start}
  .public-document{padding:44px 19px 65px}.public-guide-grid{grid-template-columns:1fr}
- .public-guide-card{padding:21px}.public-guide-actions .public-primary,.public-guide-actions .public-secondary{min-height:44px}
+ .public-guide-card{padding:21px}.public-guide-heading{gap:12px;margin-bottom:12px}.public-guide-card h2{font-size:16px}.public-guide-actions .public-primary,.public-guide-actions .public-secondary{min-height:44px}
 }
 @media(max-width:359px){.public-navigation button{padding:8px 5px;font-size:10px}.public-hero h1{font-size:34px}.public-primary,.public-secondary{font-size:12px}}
 @media(prefers-reduced-motion:reduce){.public-landing *{scroll-behavior:auto!important;transition:none!important}}
@@ -127,8 +128,11 @@ body[data-theme="dark"] .public-return-home,body[data-theme="neon"] .public-retu
 .public-about-kicker{font-size:11px;font-weight:800;letter-spacing:1.5px;color:#5987ca}
 .public-about-sparkle{font-size:26px;color:#68a4ff}
 .public-about-person{display:flex;flex-direction:column;background:radial-gradient(circle at 87% 8%,#dfeeff 0%,transparent 45%),linear-gradient(165deg,#fff,#f7faff)}
-.public-about-avatar{display:grid;place-items:center;width:90px;height:90px;border-radius:27px;background:linear-gradient(145deg,#53b6ff,#3766ed 68%,#7159e8);font-size:30px;font-weight:820;color:#fff;box-shadow:0 12px 25px #2a78da3d;letter-spacing:-1px;margin:13px 0 25px}
-.public-about-card h2{font-size:26px;line-height:1.22;letter-spacing:-.9px;margin:0 0 10px;color:var(--public-text)}
+.public-about-heading{display:flex;align-items:center;gap:16px;min-width:0;margin-bottom:12px}
+.public-about-avatar{display:grid;place-items:center;flex:0 0 70px;width:70px;height:70px;border-radius:20px;background:linear-gradient(145deg,#53b6ff,#3766ed 68%,#7159e8);font-size:24px;font-weight:820;color:#fff;box-shadow:0 12px 25px #2a78da3d;letter-spacing:-1px}
+.public-about-card h2{min-width:0;font-size:26px;line-height:1.22;letter-spacing:-.9px;margin:0;color:var(--public-text);overflow-wrap:anywhere}
+.public-about-heading-zalo{justify-content:center;gap:12px}
+.public-about-zalo-icon{display:grid;place-items:center;flex:0 0 43px;width:43px;height:43px;border-radius:14px;background:#e7f1ff;color:#2778d8;font-size:20px;font-weight:850}
 .public-about-role{font-size:14px;color:var(--public-muted);margin:0 0 36px}
 .public-about-contact-box{display:flex;align-items:center;gap:14px;border:1px solid #dbe6f6;border-radius:19px;background:#ffffffeb;padding:17px 18px}
 .public-about-contact-icon{display:grid;place-items:center;width:43px;height:43px;border-radius:14px;background:#eaf2ff;color:#3878ed;font-size:22px;flex:none}
@@ -162,7 +166,7 @@ body[data-theme="dark"] .public-about-qr-panel,body[data-theme="neon"] .public-a
  .public-about-intro h1{font-size:36px;letter-spacing:-1.5px}
  .public-about-intro p{font-size:13px}.public-about-layout{gap:15px}
  .public-about-card{padding:23px;border-radius:23px}
- .public-about-person{min-height:330px}.public-about-card h2{font-size:23px}
+ .public-about-person{min-height:330px}.public-about-card h2{font-size:23px}.public-about-avatar{flex-basis:60px;width:60px;height:60px;border-radius:17px;font-size:21px}.public-about-heading{gap:12px}
  .public-about-qr-panel{padding:14px;width:min(100%,305px)}
  .public-about-join{width:100%}
 }

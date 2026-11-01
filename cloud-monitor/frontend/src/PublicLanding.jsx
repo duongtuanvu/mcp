@@ -100,8 +100,10 @@ export default function PublicLanding({view='home',onNavigate}){
     <div className="public-about-layout">
      <article className="public-about-card public-about-person">
       <div className="public-about-card-top"><span className="public-about-kicker">NGƯỜI LIÊN HỆ</span><span className="public-about-sparkle" aria-hidden="true">✦</span></div>
-      <div className="public-about-avatar" aria-hidden="true">DV</div>
-      <h2>Dương Tuấn Vũ</h2>
+      <div className="public-about-heading public-about-heading-person">
+       <div className="public-about-avatar" aria-hidden="true">DV</div>
+       <h2>Dương Tuấn Vũ</h2>
+      </div>
       <p className="public-about-role">Liên hệ và hỗ trợ LinSuMi</p>
       <div className="public-about-contact-box">
        <span className="public-about-contact-icon" aria-hidden="true">☎</span>
@@ -113,7 +115,10 @@ export default function PublicLanding({view='home',onNavigate}){
      </article>
      <article className="public-about-card public-about-zalo">
       <div className="public-about-card-top"><span className="public-about-kicker">CỘNG ĐỒNG LinSuMi</span><span className="public-about-community-badge">Zalo Group</span></div>
-      <h2>Tham gia nhóm Zalo</h2>
+      <div className="public-about-heading public-about-heading-zalo">
+       <span className="public-about-zalo-icon" aria-hidden="true">Z</span>
+       <h2>Tham gia nhóm Zalo</h2>
+      </div>
       <p>Kết nối, trao đổi kinh nghiệm và nhận hỗ trợ cùng cộng đồng LinSuMi.</p>
       <div className="public-about-qr-panel">
        <div className="public-about-qr" aria-label="Mã QR tham gia nhóm Zalo LinSuMi">
@@ -135,17 +140,17 @@ export default function PublicLanding({view='home',onNavigate}){
     <h1>Hướng dẫn cài đặt LinSuMi</h1>
     <p className="public-lead">Chỉ cần cài đặt một lần trên PC Windows 10/11 (64-bit) có Internet. LinSuMi sẽ tự thiết lập các thành phần cần thiết, kết nối thiết bị và mở trang để bạn tạo tài khoản.</p>
     <div className="public-guide-grid">
-     <article className="public-guide-card"><span className="public-guide-number">01</span><h2>Tải bộ cài LinSuMi</h2>
+     <article className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">01</span><h2>Tải bộ cài LinSuMi</h2></div>
       <p>Tải bộ cài LinSuMi dành cho Windows từ nguồn phát hành chính thức. Nếu nhận được tệp nén, hãy giải nén trước khi chạy bộ cài.</p></article>
-     <article className="public-guide-card"><span className="public-guide-number">02</span><h2>Nhấp đúp để cài đặt</h2>
+     <article className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">02</span><h2>Nhấp đúp để cài đặt</h2></div>
       <p>Mở file cài đặt LinSuMi. Khi Windows hiện hộp thoại hỏi cấp quyền thay đổi thiết bị (UAC), chọn <strong>Yes</strong> để tiếp tục.</p>
       <p>Không cần nhập địa chỉ máy chủ hay cấu hình kết nối thủ công. LinSuMi tự cài các thành phần và kết nối máy tính của bạn.</p></article>
-     <article className="public-guide-card"><span className="public-guide-number">03</span><h2>Chờ trang LinSuMi tự mở</h2>
+     <article className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">03</span><h2>Chờ trang LinSuMi tự mở</h2></div>
       <p>Khi quá trình cài đặt hoàn tất, trình duyệt sẽ tự mở trang LinSuMi và chuyển bạn đến bước thiết lập tài khoản lần đầu.</p></article>
-     <article className="public-guide-card"><span className="public-guide-number">04</span><h2>Đổi tên đăng nhập và mật khẩu</h2>
+     <article className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">04</span><h2>Đổi tên đăng nhập và mật khẩu</h2></div>
       <p>Tại màn hình <strong>Hoàn tất tài khoản sau khi setup PC</strong>, nhập <strong>Tên đăng nhập mới</strong>, <strong>Mật khẩu mới</strong> và <strong>Xác nhận mật khẩu</strong>, rồi chọn <strong>Hoàn tất thiết lập</strong>.</p>
       <p>Tên đăng nhập từ 5–40 ký tự, bắt đầu bằng chữ cái thường; mật khẩu từ 8 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt. Đây là thông tin bạn sẽ dùng để đăng nhập về sau.</p></article>
-     <article className="public-guide-card"><span className="public-guide-number">05</span><h2>Bắt đầu sử dụng</h2>
+     <article className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">05</span><h2>Bắt đầu sử dụng</h2></div>
       <p>Sau khi lưu thông tin tài khoản thành công, LinSuMi giữ bạn đăng nhập. Vào Chat để gửi yêu cầu đầu tiên và kiểm tra PC của bạn đã kết nối.</p>
      </article>
     </div>
@@ -156,7 +161,7 @@ export default function PublicLanding({view='home',onNavigate}){
     <span className="public-kicker">SỬ DỤNG LinSuMi</span>
     <h1>Hướng dẫn sử dụng</h1>
     <p className="public-lead">Từ đăng nhập đến gửi yêu cầu cho AI Agent, theo dõi kết quả và gọi Workflow chỉ với vài thao tác.</p>
-    <div className="public-guide-grid">{guide.map((item,i)=><article key={item.title} className="public-guide-card"><span className="public-guide-number">{String(i+1).padStart(2,'0')}</span><h2>{item.title}</h2><p>{item.body}</p></article>)}</div>
+    <div className="public-guide-grid">{guide.map((item,i)=><article key={item.title} className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">{String(i+1).padStart(2,'0')}</span><h2>{item.title}</h2></div><p>{item.body}</p></article>)}</div>
     <div className="public-document-note"><strong>Lưu ý:</strong> Workflow chạy theo hướng dẫn AI và có thể dừng khi gặp lỗi hoặc không xác minh được kết quả. Các thao tác Browser/Desktop chỉ khả dụng khi PC và quyền công cụ cho phép.</div>
     <div className="public-guide-actions"><button type="button" className="public-secondary" onClick={()=>select('install')}>Xem hướng dẫn cài đặt</button><button type="button" className="public-primary" onClick={()=>select('login')}>Mở Login <Arrow/></button></div>
    </div>}

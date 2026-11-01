@@ -250,3 +250,25 @@ test('Public Home keeps LinSuMi brand together and feature icons inline with tit
  assert.match(styles,/\.public-feature-card h3\{[^}]*margin:0/);
  assert.match(styles,/\.public-feature-heading\{gap:12px;margin-bottom:12px\}/);
 });
+
+test('Every public tab aligns card icons or step numbers with titles',async()=>{
+ const landing=await read('frontend/src/PublicLanding.jsx');
+ const styles=await read('frontend/src/public-landing.css');
+ const install=landing.slice(landing.indexOf("{view==='install'"),landing.indexOf("{view==='guide'"));
+ const guide=landing.slice(landing.indexOf("{view==='guide'"),landing.indexOf('</main>'));
+ const about=landing.slice(landing.indexOf("{view==='about'"),landing.indexOf("{view==='install'"));
+ assert.equal((install.match(/className="public-guide-heading"/g)||[]).length,5);
+ for(const number of ['01','02','03','04','05']){
+  assert.match(install,new RegExp('<div className="public-guide-heading"><span className="public-guide-number">'+number+'</span><h2>'));
+ }
+ assert.match(guide,/className="public-guide-heading"><span className="public-guide-number">\{String\(i\+1\)\.padStart\(2,'0'\)\}<\/span><h2>\{item\.title\}<\/h2>/);
+ assert.match(about,/className="public-about-heading public-about-heading-person"/);
+ assert.match(about,/className="public-about-heading public-about-heading-zalo"/);
+ assert.match(about,/className="public-about-avatar"[^>]*>DV<\/div>\s*<h2>Dương Tuấn Vũ<\/h2>/);
+ assert.match(about,/className="public-about-zalo-icon"[^>]*>Z<\/span>\s*<h2>Tham gia nhóm Zalo<\/h2>/);
+ assert.match(styles,/\.public-guide-heading\{display:flex;align-items:center/);
+ assert.match(styles,/\.public-about-heading\{display:flex;align-items:center/);
+ assert.match(styles,/\.public-guide-number\{[^}]*flex:0 0 36px/);
+ assert.doesNotMatch(landing,/LIN SUMI|Lin\s+SuMi|Lin Sumi/);
+ for(const tab of ["home","install","guide","about"])assert.match(landing,new RegExp("view==='"+tab+"'"));
+});
