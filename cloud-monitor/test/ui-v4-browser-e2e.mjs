@@ -100,7 +100,7 @@ try{
  assert.doesNotMatch(visibleGuide,/LinSuMi V4|V2|Provisioner|Cloudflare Worker|PowerShell|D1 migration|Dành cho Admin|setup-v4\.ps1|setup\.cmd/,
   'public guide must not expose administrator or internal installer details');
  await check(page,'Public installation guide iPhone SE 375px');
- await page.getByRole('button',{name:'Hướng dẫn sử dụng'}).click();
+ await page.locator('.public-navigation').getByRole('button',{name:'Hướng dẫn sử dụng',exact:true}).click();
  await page.getByRole('heading',{name:'Hướng dẫn sử dụng'}).waitFor();
  await check(page,'Public usage guide iPhone SE 375px');
  await page.locator('.public-topbar .public-login').click();
