@@ -175,9 +175,13 @@ test('Member sees only own prompt; admin audits all chat results and SDK setting
  const m=DB.sqlite.prepare("SELECT id FROM users WHERE username='memberlog'").get().id;
  const a=DB.sqlite.prepare("SELECT id FROM users WHERE username='adminlogs'").get().id;
  const jobId=randomUUID(),adminJob=randomUUID(),t=Math.floor(Date.now()/1000);
+ const device1=randomUUID(),device2=randomUUID(),provision1=randomUUID(),provision2=randomUUID();
+ const addDevice=DB.sqlite.prepare('INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,created_at,updated_at) VALUES(?,?,?,?,?,?)');
+ addDevice.run(device1,m,'Member PC',provision1,t,t);
+ addDevice.run(device2,a,'Admin PC',provision2,t,t);
  const insert=DB.sqlite.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,created_at,ai_provider,ai_model) VALUES(?,?,?,?,?,?,?,?,?)');
- insert.run(jobId,m,randomUUID(),randomUUID(),'completed','Read private file',t,'openai','gpt-5.6-terra');
- insert.run(adminJob,a,randomUUID(),randomUUID(),'failed','Separate admin task',t-1,'openai','gpt-5.6-terra');
+ insert.run(jobId,m,device1,provision1,'completed','Read private file',t,'openai','gpt-5.6-terra');
+ insert.run(adminJob,a,device2,provision2,'failed','Separate admin task',t-1,'openai','gpt-5.6-terra');
  DB.sqlite.prepare('INSERT INTO ai_chat_results(job_id,result_text) VALUES(?,?)').run(jobId,'Full AI response');
  DB.sqlite.prepare("INSERT INTO ai_job_events(job_id,seq,event_type,payload_json,created_at) VALUES(?,1,'sdk.input',?,?)")
   .run(jobId,JSON.stringify({model:'gpt-5.6-terra',threadOptions:{sandboxMode:'read-only'}}),t);
