@@ -17,6 +17,8 @@ test('AI model catalog: default/member/admin/user override/disabled/runtime',asy
  assert.equal((await publicView.json()).defaultModel.model,'gpt-5.6-terra');
  assert.equal((await req(env,'/api/admin/ai/models',{cookie:member.cookie})).status,403);
  assert.equal((await req(env,'/api/admin/ai/models',{cookie:admin.cookie})).status,200);
+ env.MONITOR_ADMIN_USERNAMES='modelmember';
+ assert.equal((await req(env,'/api/admin/ai/models',{cookie:member.cookie})).status,403,'legacy env username cannot grant AI admin role');
  let result=await resolveJobModel(env,member.id);
  assert.deepEqual(result,{aiProvider:'openai',model:'gpt-5.6-terra'});
  env.DB.sqlite.prepare('INSERT INTO ai_models(provider,model,display_name,updated_at) VALUES(?,?,?,?)')

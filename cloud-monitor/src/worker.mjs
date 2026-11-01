@@ -96,7 +96,7 @@ export default {async fetch(request,env){
     const twoFactorResponse=await routeTwoFactorRequest({request,env,path,readBody:body,getSession:session,hashPassword:passwordHash,json,now,rateLimit:limit,issueSession:createSession});
     if(twoFactorResponse)return twoFactorResponse;
     if(path==='/api/me'&&request.method==='GET'){
-      const user=await session(env,request);return user?json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username),role:user.role||'member',isAdmin:isMonitorAdminUser(env,user)}):json({error:'unauthorized'},401);
+      const user=await session(env,request);return user?json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username),role:user.role||'member',isAdmin:user.role==='admin'}):json({error:'unauthorized'},401);
     }
     if(path==='/api/password'&&request.method==='POST'){
       const user=await session(env,request);if(!user)return json({error:'unauthorized'},401);

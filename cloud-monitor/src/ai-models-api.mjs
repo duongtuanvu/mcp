@@ -56,7 +56,8 @@ export async function routeAiModelRequest({request,env,path,getSession,json}){
   if(!path.startsWith('/api/ai/models')&&!path.startsWith('/api/admin/ai/'))return null;
   const user=await getSession(env,request);
   if(!user)return json({error:'unauthorized'},401);
-  const admin=user.role==='admin'||String(env.MONITOR_ADMIN_USERNAMES||'').split(',').map(s=>s.trim().toLowerCase()).includes(String(user.username||'').toLowerCase());
+  // AI administration relies on D1 role, not legacy env username allowlists.
+  const admin=user.role==='admin';
   if(path.startsWith('/api/admin/ai/')&&!admin)return json({error:'forbidden'},403);
   if(path==='/api/ai/models'&&request.method==='GET')return json(await catalog(env,user,false));
   if(path==='/api/admin/ai/models'&&request.method==='GET')return json(await catalog(env,user,true));
