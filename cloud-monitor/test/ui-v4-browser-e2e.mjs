@@ -53,7 +53,7 @@ try{
  assert.equal(await desktopPage.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true,
    'desktop public Home has no horizontal overflow');
  await desktopPage.locator('.public-topbar .public-navigation').getByRole('button',{name:'Hướng dẫn cài đặt',exact:true}).click();
- await desktopPage.getByRole('heading',{name:'Hướng dẫn cài đặt LinSuMi V4'}).waitFor();
+ await desktopPage.getByRole('heading',{name:'Hướng dẫn cài đặt LinSuMi'}).waitFor();
  await desktopPage.locator('.public-topbar .public-login').click();
  await desktopPage.locator('#auth-screen').waitFor({state:'visible'});
  await desktopContext.close();
@@ -87,9 +87,18 @@ try{
  assert.equal(await page.getByRole('heading',{name:/Trợ lý AI làm việc cùng/}).count(),1);
  await check(page,'Public Home iPhone SE 375px');
  await page.locator('.public-navigation').getByRole('button',{name:'Hướng dẫn cài đặt',exact:true}).click();
- await page.getByRole('heading',{name:'Hướng dẫn cài đặt LinSuMi V4'}).waitFor();
- assert.equal(await page.getByText('setup.cmd',{exact:true}).count()>0,true,'install page warns V2 setup.cmd');
- assert.equal(await page.getByText(/setup-v4.ps1/).count()>0,true,'install page describes V4 script');
+ await page.getByRole('heading',{name:'Hướng dẫn cài đặt LinSuMi'}).waitFor();
+ assert.equal(await page.getByRole('heading',{name:'Nhấp đúp để cài đặt'}).count(),1,
+  'public setup is one-click, without command-line instructions');
+ assert.equal(await page.getByRole('heading',{name:'Đổi tên đăng nhập và mật khẩu'}).count(),1,
+  'public setup explains the mandatory first-time credential change');
+ assert.equal(await page.getByText(/Tên đăng nhập mới/).count()>0,true);
+ assert.equal(await page.getByText(/Xác nhận mật khẩu/).count()>0,true);
+ assert.equal(await page.getByText(/Hoàn tất thiết lập/).count()>0,true);
+ assert.equal(await page.getByText(/chọn.*Yes/i).count()>0,true);
+ const visibleGuide=await page.locator('#public-main').innerText();
+ assert.doesNotMatch(visibleGuide,/LinSuMi V4|V2|Provisioner|Cloudflare Worker|PowerShell|D1 migration|Dành cho Admin|setup-v4\.ps1|setup\.cmd/,
+  'public guide must not expose administrator or internal installer details');
  await check(page,'Public installation guide iPhone SE 375px');
  await page.getByRole('button',{name:'Hướng dẫn sử dụng'}).click();
  await page.getByRole('heading',{name:'Hướng dẫn sử dụng'}).waitFor();
