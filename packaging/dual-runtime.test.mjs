@@ -64,7 +64,7 @@ test('shared setup is a relocation of the existing flow, preserving stable Windo
   const common=await fs.readFile(path.join(root,'extensions/setup/install-common.ps1'),'utf8');
   const original=spawnSync('git',['show','41aec7e:extensions/setup-v2.ps1'],{cwd:root,encoding:'utf8'});
   assert.equal(original.status,0);
-  assert.equal(common,original.stdout.replace("(Join-Path $PSScriptRoot '..')","(Join-Path $PSScriptRoot '../..')"),'shared setup preserves every existing instruction');
+  assert.equal(common,original.stdout.replace("(Join-Path $PSScriptRoot '..')","(Join-Path $PSScriptRoot '../..')").trimEnd()+'\n','shared setup preserves every existing instruction');
   for(const dependency of ['bootstrap-windows.ps1','port-config.mjs','activate.mjs','install-core-service.ps1','install-user-startup.ps1','setup-monitor.mjs'])assert.ok(common.includes(dependency));
   const diff=spawnSync('git',['diff','41aec7e','--','extensions/hybrid/install-core-service.ps1','extensions/hybrid/install-user-startup.ps1','packaging/MCP-Setup-V4.iss','packaging/uninstall-v4.ps1'],{cwd:root,encoding:'utf8'});
   assert.equal(diff.status,0);assert.equal(diff.stdout,'','service/startup/AppId/uninstall implementation must remain unchanged');

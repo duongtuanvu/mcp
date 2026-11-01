@@ -24,4 +24,3 @@ export function resolveLinsumiRoot() {
   }
   return path.resolve(candidates[0] || REPO_ROOT);
 }
-

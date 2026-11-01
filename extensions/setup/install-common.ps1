@@ -74,4 +74,3 @@ Write-Host '[STEP 6] Install GUI and Monitor user logon startup'
 Install-V2UserStartup -DashboardPort 8888 -StartNow
 Complete-MonitorSetup
 Write-Host '[SUCCESS] Core starts at Windows boot; GUI Agent starts hidden at user logon'
-
