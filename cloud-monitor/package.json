@@ -8,7 +8,8 @@
     "test": "node --test test/activity-consent.test.mjs test/activity-flow.test.mjs test/auth.test.mjs test/authenticator-2fa.test.mjs test/device-flow.test.mjs test/ai-jobs-flow.test.mjs test/ai-logs.test.mjs test/ai-full-e2e.test.mjs test/release-update-e2e.test.mjs test/pairing-client.test.mjs test/activity-live.test.mjs test/activity-tracker.test.mjs test/oneclick.test.mjs test/screen-play.test.mjs test/screen-signal.test.mjs test/phase7-hardening.test.mjs test/ui-v4-integration.test.mjs test/ui-v4-speech.test.mjs test/openai-auth-error.test.mjs",
     "build:frontend": "vite build --config vite.config.js",
     "typecheck:frontend": "tsc -p tsconfig.json --noEmit",
-    "test:frontend": "node --test test/react-frontend.test.mjs && npm run typecheck:frontend && npm run build:frontend"
+    "test:frontend": "node --test test/react-frontend.test.mjs && npm run typecheck:frontend && npm run build:frontend",
+    "test:dual-runtime": "node --test --test-timeout=30000 test/dual-runtime-e2e.test.mjs test/ai-models.test.mjs test/ai-full-e2e.test.mjs test/ai-jobs-flow.test.mjs test/workflows.test.mjs"
   },
   "dependencies": {
     "react": "19.2.0",
