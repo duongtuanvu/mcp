@@ -17,7 +17,11 @@ on:
       - 'cloud-monitor/test/ai-full-e2e.test.mjs'
       - 'extensions/ai-runner-v4/client/**'
       - 'extensions/ai-runner-v4/lib/**'
-      - 'extensions/ai-runner-v4/spikes/lib/codex-runtime.mjs'
+      - 'extensions/ai-runner-v4/spikes/lib/**'
+      - 'packaging/stage-v4-source.mjs'
+      - 'packaging/stage-v4.mjs'
+      - 'packaging/MCP-Setup-V4.iss'
+      - 'packaging/release-hygiene.test.mjs'
   workflow_dispatch:
 
 jobs:
@@ -41,8 +45,12 @@ jobs:
           node --check cloud-monitor/src/workflow-api.mjs
           node --check cloud-monitor/src/ai-jobs-api.mjs
           node --check extensions/ai-runner-v4/lib/codex-provider.mjs
+          node --check packaging/stage-v4-source.mjs
+          node --check packaging/stage-v4.mjs
           node --check extensions/ai-runner-v4/spikes/lib/codex-runtime.mjs
           node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
+      - name: Verify EXE release hygiene and preserved installer dependencies
+        run: node --test packaging/release-hygiene.test.mjs
       - name: Verify workflow access, policy and job snapshots
         run: node --test cloud-monitor/test/workflows.test.mjs
       - name: Verify password policy

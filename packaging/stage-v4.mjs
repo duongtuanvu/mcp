@@ -37,13 +37,21 @@ try {
   throw new Error('PYTHON_BUNDLE_MISSING: run build-python-bundle.mjs before stage-v4');
 }
 await fs.mkdir(path.join(stage, 'packaging'), { recursive: true });
-for (const name of ['setup-v4.ps1', 'uninstall-v4.ps1', 'README-V4.md']) await fs.copyFile(path.join(packaging, name), path.join(stage, 'packaging', name));
+for (const name of ['setup-v4.ps1', 'uninstall-v4.ps1']) await fs.copyFile(path.join(packaging, name), path.join(stage, 'packaging', name));
+// Documentation in the distributed EXE is for end users only; internal
+// packaging/README-V4.md remains available to developers in the source.
+await fs.copyFile(path.join(packaging,'USER-GUIDE.md'),path.join(stage,'README.md'));
 const required = [
   'mcp-local/node_modules/tsx/package.json',
   'mcp-aggregator/node_modules/playwright-core/package.json',
   'extensions/ai-runner-v4/client/pc-agent.mjs',
   'extensions/ai-runner-v4/client/pc-agent-core.mjs',
   'extensions/ai-runner-v4/runtime/library-manifest.json',
+  'extensions/ai-runner-v4/spikes/lib/codex-runtime.mjs',
+  'extensions/ai-runner-v4/spikes/lib/gateway.mjs',
+  'extensions/ai-runner-v4/spikes/lib/paths.mjs',
+  'extensions/ai-runner-v4/spikes/lib/tool-profiles.mjs',
+  'extensions/ai-runner-v4/spikes/lib/mcp-tool-filter-proxy.mjs',
   'extensions/ai-runner-v4/runtime/capability-doctor.mjs',
   'extensions/ai-runner-v4/runtime/skill-installer.mjs',
   'extensions/ai-runner-v4/runtime/python/bootstrap-venv.mjs',

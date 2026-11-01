@@ -3,10 +3,10 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 const root=new URL('../',import.meta.url);
 const file=p=>fs.readFile(new URL(p,root),'utf8');
-const [shell,entry,main,view,logic,styles,ios,responsive,legacy,worker]=await Promise.all([
+const [shell,entry,main,view,logic,styles,ios,responsive,worker]=await Promise.all([
  'frontend/shell.html','public/index.html','frontend/src/main.tsx','frontend/src/ReactViews.jsx',
  'frontend/src/useMonitorApp.jsx','public/ui-v4-live.css','public/ui-v4-ios26.css',
- 'public/ui-v4-responsive.css','public/legacy-monitor.html','src/worker.mjs'
+ 'public/ui-v4-responsive.css','src/worker.mjs'
 ].map(file));
 test('React handles all V4 views and old JS controller is not loaded',()=>{
  assert.match(shell,/<main class="app" id="linsumi-app" hidden>/);
@@ -17,7 +17,8 @@ test('React handles all V4 views and old JS controller is not loaded',()=>{
  assert.match(entry,/react-assets\/|\/src\/main\.tsx/);
  for(const path of ['ui-v4-styles.css','ui-v4-ios26.css','ui-v4-responsive.css','ui-v4-live.css'])
   assert.ok(entry.includes('href="/'+path+'"'),path);
- assert.match(legacy,/\/app\.js/);
+ // Legacy static HTML controller was replaced by the React application.
+ // Its removal must not affect the active public entrypoint.
 });
 test('auth, 2FA, recovery and device permissions use existing authenticated endpoints',()=>{
  for(const id of ['login-form','username','password','account-setup-form','force-password-form',

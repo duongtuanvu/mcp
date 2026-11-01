@@ -1,0 +1,42 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+const root=new URL('../',import.meta.url);
+const read=path=>fs.readFile(new URL(path,root),'utf8');
+test('EXE is branded LinSuMi and keeps its stable installation identity',async()=>{
+ const iss=await read('packaging/MCP-Setup-V4.iss');
+ assert.match(iss,/#define MyAppName "LinSuMi"/);
+ assert.match(iss,/AppId=\{\{3B7BB87A-9715-48AB-8861-6C4CE3544DF7\}/);
+ assert.match(iss,/OutputBaseFilename=LinSuMi-V4-Setup/,'preserve release artifact filename');
+ assert.match(iss,/setup-v4\.ps1/);
+ assert.doesNotMatch(iss,/setup\.cmd/);
+ const setup=await read('packaging/setup-v4.ps1');
+ assert.match(setup,/extensions\\setup-v2\.ps1/,'retained dependency required by EXE');
+});
+test('Windows release staging excludes obsolete root launchers and PoC, retains Core',async()=>{
+ const stage=await read('packaging/stage-v4-source.mjs'),bundle=await read('packaging/stage-v4.mjs');
+ assert.match(stage,/requiredSpikeFiles/);
+ for(const runtime of ['codex-runtime.mjs','gateway.mjs','paths.mjs','tool-profiles.mjs','mcp-tool-filter-proxy.mjs'])
+  assert.ok(stage.includes("'extensions/ai-runner-v4/spikes/lib/"+runtime+"'"),'missing Codex dependency '+runtime);
+ assert.match(stage,/!requiredSpikeFiles\.has\(rel\)/);
+ for(const basename of ['setup.cmd','setup-v2.cmd','start-v2.cmd','setup-parallel-test.cmd'])
+  assert.ok(stage.includes(basename),'missing deny-list item '+basename);
+ assert.match(stage,/endsWith\('\.cmd'\)/);
+ assert.ok(stage.includes('^dev_'), 'developer-only Python probes are excluded from EXE');
+ for(const c of ['mcp-gateway','mcp-local','mcp-aggregator','desktop-mcp','installer','extensions'])
+  assert.ok(stage.includes("'"+c+"'"),'missing required module '+c);
+ assert.match(bundle,/setup-v4\.ps1/);
+ assert.match(bundle,/uninstall-v4\.ps1/);
+ assert.match(bundle,/USER-GUIDE\.md/);
+ for(const runtime of ['codex-runtime.mjs','gateway.mjs','paths.mjs','tool-profiles.mjs','mcp-tool-filter-proxy.mjs'])
+  assert.ok(bundle.includes("'extensions/ai-runner-v4/spikes/lib/"+runtime+"'"), 'build must verify Codex dependency '+runtime);
+ assert.doesNotMatch(bundle,/\['setup-v4\.ps1', 'uninstall-v4\.ps1', 'README-V4\.md'\]/);
+});
+test('unused public static demos and superseded root documentation are absent',async()=>{
+ const removed=['ARCHITECTURE-V2.md','README-V2.md','README-VI.md','RELEASE-NOTES-LINSUMI-V2.md',
+ 'cloud-monitor/public/legacy-monitor.html','cloud-monitor/public/app.js','cloud-monitor/public/style.css',
+ 'cloud-monitor/public/ui-v4.html','cloud-monitor/public/ui-v4-login.html','cloud-monitor/public/ui-v4.js',
+ 'packaging/MCP-Setup.iss','packaging/build-v2.ps1','packaging/verify-v2.ps1','packaging/stage-builder.mjs'];
+ for(const path of removed)await assert.rejects(fs.stat(new URL(path,root)),{code:'ENOENT'},path);
+ assert.match(await read('README.md'),/^# LinSuMi\n/);
+});
