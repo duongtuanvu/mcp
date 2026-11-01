@@ -1,0 +1,112 @@
+// Catalog/selection owned by Cloudflare D1. Browser may not choose a job model.
+const providerLabels={openai:'ChatGPT',anthropic:'Claude',google:'Gemini'};
+const validProvider=p=>Object.hasOwn(providerLabels,p);
+const validModel=m=>typeof m==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(m);
+const now=()=>Math.floor(Date.now()/1000);
+const readList=async(q,...args)=>(await q.bind(...args).all()).results||[];
+
+export async function resolveJobModel(env,userId){
+  const choice=await env.DB.prepare('SELECT COALESCE(uam.provider,d.provider) provider,COALESCE(uam.model,d.model) model FROM users u CROSS JOIN ai_global_default d LEFT JOIN user_ai_model uam ON uam.user_id=u.id WHERE u.id=? AND d.singleton=1').bind(userId).first();
+  if(!choice?.provider||!choice?.model)return {error:'ai_default_not_configured'};
+  const active=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(choice.provider,choice.model).first();
+  if(!active?.pe||!active?.me)return {error:'selected_ai_model_disabled'};
+  if(choice.provider!=='openai')return {error:'provider_runtime_unavailable'};
+  return {aiProvider:choice.provider,model:choice.model};
+}
+async function catalog(env,user,admin){
+  const providers=await readList(env.DB.prepare("SELECT id,label,enabled,last_sync_at FROM ai_providers ORDER BY CASE id WHEN 'openai' THEN 0 WHEN 'anthropic' THEN 1 ELSE 2 END"));
+  const models=await readList(env.DB.prepare('SELECT provider,model,display_name,enabled,verified_at FROM ai_models ORDER BY provider,model'));
+  const defaultModel=await env.DB.prepare('SELECT provider,model FROM ai_global_default WHERE singleton=1').first();
+  const selection=await env.DB.prepare('SELECT provider,model FROM user_ai_model WHERE user_id=?').bind(user.id).first();
+  return {providers:admin?providers:providers.filter(p=>p.enabled),models:admin?models:models.filter(m=>m.enabled&&providers.some(p=>p.enabled&&p.id===m.provider)),defaultModel,selection,effective:selection||defaultModel,runtime:'codex-openai-only'};
+}
+async function officialModels(env,provider){
+  const key=provider==='openai'?env.OPENAI_MODELS_API_KEY:provider==='anthropic'?env.ANTHROPIC_MODELS_API_KEY:env.GEMINI_MODELS_API_KEY;
+  if(!key)throw Error('provider_api_key_missing');
+  let url,headers={accept:'application/json'};
+  if(provider==='openai'){url='https://api.openai.com/v1/models';headers.authorization='Bearer '+key;}
+  else if(provider==='anthropic'){url='https://api.anthropic.com/v1/models?limit=100';headers['x-api-key']=key;headers['anthropic-version']='2023-06-01';}
+  else{url='https://generativelanguage.googleapis.com/v1beta/models?pageSize=100';headers['x-goog-api-key']=key;}
+  const models=new Map();
+  for(let n=0;n<30&&url;n++){
+    const res=await fetch(url,{headers,signal:AbortSignal.timeout(15000)});
+    if(!res.ok)throw Error('official_models_api_failed');
+    const data=await res.json(),entries=provider==='google'?data.models:data.data;
+    if(!Array.isArray(entries))throw Error('official_models_invalid_response');
+    for(const item of entries){
+      const id=provider==='google'?String(item.name||'').replace(/^models\//,''):item.id;
+      if(!validModel(id))continue;
+      if(provider==='openai'&&!/^(gpt-|o[1-9]|codex-)/i.test(id))continue;
+      if(provider==='anthropic'&&!/^claude-/i.test(id))continue;
+      if(provider==='google'&&(!/^gemini-/i.test(id)||!item.supportedGenerationMethods?.includes('generateContent')))continue;
+      models.set(id,String(item.display_name||item.displayName||id).slice(0,160));
+    }
+    const cursor=provider==='anthropic'&&data.has_more?data.last_id:provider==='google'?data.nextPageToken:null;
+    if(!cursor)break;
+    const u=new URL(url);u.searchParams.set(provider==='google'?'pageToken':'after_id',cursor);url=u.toString();
+  }
+  if(!models.size)throw Error('official_models_empty');
+  return models;
+}
+export async function routeAiModelRequest({request,env,path,getSession,json}){
+  if(!path.startsWith('/api/ai/models')&&!path.startsWith('/api/admin/ai/'))return null;
+  const user=await getSession(env,request);
+  if(!user)return json({error:'unauthorized'},401);
+  const admin=user.role==='admin'||String(env.MONITOR_ADMIN_USERNAMES||'').split(',').map(s=>s.trim().toLowerCase()).includes(String(user.username||'').toLowerCase());
+  if(path.startsWith('/api/admin/ai/')&&!admin)return json({error:'forbidden'},403);
+  if(path==='/api/ai/models'&&request.method==='GET')return json(await catalog(env,user,false));
+  if(path==='/api/admin/ai/models'&&request.method==='GET')return json(await catalog(env,user,true));
+  if(path==='/api/admin/ai/users'&&request.method==='GET')return json({users:await readList(env.DB.prepare('SELECT id,username,role FROM users ORDER BY username LIMIT 500'))});
+  if(!['POST','PUT'].includes(request.method))return json({error:'method_not_allowed'},405);
+  let b;try{const raw=await request.text();if(raw.length>4096)throw Error();b=JSON.parse(raw);}catch{return json({error:'invalid_json'},400);}
+  const {provider,model}=b||{};
+  if(path==='/api/ai/models/selection'&&request.method==='PUT'){
+    if(provider===null&&model===null)await env.DB.prepare('DELETE FROM user_ai_model WHERE user_id=?').bind(user.id).run();
+    else{
+      if(!validProvider(provider)||!validModel(model))return json({error:'invalid_model'},400);
+      const row=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(provider,model).first();
+      if(!row?.pe||!row?.me)return json({error:'selected_ai_model_disabled'},409);
+      await env.DB.prepare('INSERT INTO user_ai_model(user_id,provider,model,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET provider=excluded.provider,model=excluded.model,updated_at=excluded.updated_at').bind(user.id,provider,model,now()).run();
+    }
+    return json(await catalog(env,user,false));
+  }
+  if(path==='/api/admin/ai/providers'&&request.method==='POST'){
+    if(!validProvider(provider)||typeof b.enabled!=='boolean')return json({error:'invalid_provider'},400);
+    const current=await env.DB.prepare('SELECT provider FROM ai_global_default WHERE singleton=1').first();
+    if(!b.enabled&&current?.provider===provider)return json({error:'clear_default_first'},409);
+    await env.DB.prepare('UPDATE ai_providers SET enabled=? WHERE id=?').bind(Number(b.enabled),provider).run();return json({ok:true});
+  }
+  if(path==='/api/admin/ai/models/toggle'&&request.method==='POST'){
+    if(!validProvider(provider)||!validModel(model)||typeof b.enabled!=='boolean')return json({error:'invalid_model'},400);
+    const current=await env.DB.prepare('SELECT provider,model FROM ai_global_default WHERE singleton=1').first();
+    if(!b.enabled&&current?.provider===provider&&current?.model===model)return json({error:'clear_default_first'},409);
+    const row=await env.DB.prepare('UPDATE ai_models SET enabled=?,updated_at=? WHERE provider=? AND model=? RETURNING model').bind(Number(b.enabled),now(),provider,model).first();
+    return row?json({ok:true}):json({error:'model_not_found'},404);
+  }
+  if(path==='/api/admin/ai/default'&&request.method==='POST'){
+    if(provider===null&&model===null)await env.DB.prepare('UPDATE ai_global_default SET provider=NULL,model=NULL,updated_at=? WHERE singleton=1').bind(now()).run();
+    else{
+      if(!validProvider(provider)||!validModel(model))return json({error:'invalid_model'},400);
+      const row=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(provider,model).first();
+      if(!row?.pe||!row?.me)return json({error:'selected_ai_model_disabled'},409);
+      await env.DB.prepare('UPDATE ai_global_default SET provider=?,model=?,updated_at=? WHERE singleton=1').bind(provider,model,now()).run();
+    }
+    return json({ok:true});
+  }
+  if(path==='/api/admin/ai/users/role'&&request.method==='POST'){
+    if(typeof b.userId!=='string'||!['admin','member'].includes(b.role))return json({error:'invalid_role'},400);
+    if(b.userId===user.id&&b.role!=='admin')return json({error:'cannot_demote_self'},409);
+    const row=await env.DB.prepare('UPDATE users SET role=?,updated_at=? WHERE id=? RETURNING id').bind(b.role,now(),b.userId).first();
+    return row?json({ok:true}):json({error:'user_not_found'},404);
+  }
+  if(path==='/api/admin/ai/models/sync'&&request.method==='POST'){
+    if(!validProvider(provider))return json({error:'invalid_provider'},400);
+    let data;try{data=await officialModels(env,provider);}
+    catch(e){return json({error:e.message==='provider_api_key_missing'?'provider_api_key_missing':'official_models_sync_failed'},502);}
+    const t=now();
+    for(const [id,label] of data)await env.DB.prepare('INSERT INTO ai_models(provider,model,display_name,enabled,verified_at,updated_at) VALUES(?,?,?,1,?,?) ON CONFLICT(provider,model) DO UPDATE SET display_name=excluded.display_name,verified_at=excluded.verified_at,updated_at=excluded.updated_at').bind(provider,id,label,t,t).run();
+    await env.DB.prepare('UPDATE ai_providers SET last_sync_at=? WHERE id=?').bind(t,provider).run();
+    return json({ok:true,count:data.size});
+  }
+  return json({error:'not_found'},404);
+}
