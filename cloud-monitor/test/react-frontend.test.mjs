@@ -196,3 +196,17 @@ test('Public About shows contact and a responsive Zalo community QR',async()=>{
  assert.match(styles,/\.public-about-layout/);
  assert.match(styles,/grid-template-columns:repeat\(4,minmax\(0,1fr\)\)/);
 });
+
+test('Log UI exposes Search, page size and role-aware details',async()=>{
+ const shell=await read('frontend/shell.html');
+ const view=await read('frontend/src/ReactViews.jsx');
+ const hook=await read('frontend/src/useMonitorApp.jsx');
+ const styles=await read('public/ui-v4-live.css');
+ assert.match(shell,/id="log-search"/);
+ assert.match(shell,/id="log-page-size"/);
+ assert.doesNotMatch(shell,/Token của từng yêu cầu|Số dòng\/trang/);
+ assert.match(view,/function LogDetailDialog/);
+ assert.match(view,/m\.logData\.isAdmin/);
+ assert.match(hook,/new URLSearchParams\(\{page:String\(page\),limit:String\(limit\),search\}\)/);
+ assert.match(styles,/#page-logs \.log-toolbar input/);
+});

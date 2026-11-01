@@ -167,3 +167,39 @@ test('AI logs are owner-scoped, paginated, and keep usage after failure', async 
   const hidden = await req(env, 'GET', '/api/ai/logs', null, other);
   assert.deepEqual((await hidden.json()).logs, []);
 });
+
+test('Member sees only own prompt; admin audits all chat results and SDK settings',async()=>{
+ const DB=new LocalD1(),env={DB,PROVISION_DB:DB,MONITOR_BOOTSTRAP_KEY:devKey};
+ const member=await setupUser(env,'memberlog'),admin=await setupUser(env,'adminlogs');
+ DB.sqlite.prepare("UPDATE users SET role='admin' WHERE username='adminlogs'").run();
+ const m=DB.sqlite.prepare("SELECT id FROM users WHERE username='memberlog'").get().id;
+ const a=DB.sqlite.prepare("SELECT id FROM users WHERE username='adminlogs'").get().id;
+ const jobId=randomUUID(),adminJob=randomUUID(),t=Math.floor(Date.now()/1000);
+ const insert=DB.sqlite.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,created_at,ai_provider,ai_model) VALUES(?,?,?,?,?,?,?,?,?)');
+ insert.run(jobId,m,randomUUID(),randomUUID(),'completed','Read private file',t,'openai','gpt-5.6-terra');
+ insert.run(adminJob,a,randomUUID(),randomUUID(),'failed','Separate admin task',t-1,'openai','gpt-5.6-terra');
+ DB.sqlite.prepare('INSERT INTO ai_chat_results(job_id,result_text) VALUES(?,?)').run(jobId,'Full AI response');
+ DB.sqlite.prepare("INSERT INTO ai_job_events(job_id,seq,event_type,payload_json,created_at) VALUES(?,1,'sdk.input',?,?)")
+  .run(jobId,JSON.stringify({model:'gpt-5.6-terra',threadOptions:{sandboxMode:'read-only'}}),t);
+ const pieces=['Safety instruction\\n','User task: Read private file'];
+ for(let i=0;i<pieces.length;i++)DB.sqlite.prepare("INSERT INTO ai_job_events(job_id,seq,event_type,payload_json,created_at) VALUES(?,?,'sdk.prompt.part',?,?)")
+  .run(jobId,i+2,JSON.stringify({index:i,total:pieces.length,text:pieces[i]}),t);
+ const own=await(await req(env,'GET','/api/ai/logs?page=1&limit=10',null,member)).json();
+ assert.equal(own.total,1);assert.equal(own.logs[0].id,jobId);assert.equal(own.logs[0].username,undefined);
+ const d=await(await req(env,'GET','/api/ai/logs/'+jobId,null,member)).json();
+ assert.deepEqual(d,{jobId,prompt:'Read private file'});
+ assert.equal((await req(env,'GET','/api/ai/logs/'+adminJob,null,member)).status,404);
+ const all=await(await req(env,'GET','/api/ai/logs?page=1&limit=10',null,admin)).json();
+ assert.equal(all.total,2);assert.equal(all.isAdmin,true);
+ assert.ok(all.logs.some(x=>x.username==='memberlog'));
+ const filtered=await(await req(env,'GET','/api/ai/logs?page=1&limit=10&search='+encodeURIComponent('Full AI response'),null,admin)).json();
+ assert.equal(filtered.total,1);assert.equal(filtered.logs[0].id,jobId);
+ const hidden=await(await req(env,'GET','/api/ai/logs?page=1&limit=10&search='+encodeURIComponent('Full AI response'),null,member)).json();
+ assert.equal(hidden.total,0);
+ const detail=await(await req(env,'GET','/api/ai/logs/'+jobId,null,admin)).json();
+ assert.equal(detail.username,'memberlog');assert.equal(detail.response,'Full AI response');
+ assert.equal(detail.executionPrompt,pieces.join(''));assert.equal(detail.sdkInput.threadOptions.sandboxMode,'read-only');
+ assert.equal((await req(env,'GET','/api/ai/logs?page=1&search='+('x'.repeat(121)),null,admin)).status,400);
+ const evt=await(await req(env,'GET','/api/ai/jobs/'+jobId+'/events',null,member)).json();
+ assert.equal(evt.events.filter(e=>e.type==='sdk.prompt.part').length,0);
+});

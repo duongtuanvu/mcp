@@ -70,6 +70,8 @@ export function useMonitorApp(){
  const [conversations,setConversations]=useState([]),[tabs,setTabs]=useState(normalizeTabs);
  const [activeId,setActiveId]=useState(null),[turns,setTurns]=useState([]);
  const [logData,setLogData]=useState({logs:[],page:1,total:0,totalPages:1}),[pageSize,setPageSize]=useState(10);
+ const [logSearch,setLogSearch]=useState(''),[logDetail,setLogDetail]=useState(null);
+ const logSearchRef=useRef(''),logSearchTimer=useRef(null),logDetailVersion=useRef(0);
  const [job,setJob]=useState(null),[jobEvents,setJobEvents]=useState([]),[approval,setApproval]=useState(null);
  const [busy,setBusy]=useState(false),[screen,setScreen]=useState({playing:false,label:'Nhấn Play để xem màn hình',url:null});
  const [activity,setActivity]=useState([]);
@@ -183,7 +185,9 @@ export function useMonitorApp(){
   setConversations([]);setTabs([]);setActiveId(null);setTurns([]);setJob(null);
   setJobEvents([]);setApproval(null);jobEventsRef.current.clear();jobIdRef.current=null;
   eventsAfter.current=0;setDevices([]);setActiveDevice('');setPresence({});setPcOptions(false);
-  setLogData({logs:[],page:1,total:0,totalPages:1});setActivity([]);
+  ++logVersion.current;++logDetailVersion.current;clearTimeout(logSearchTimer.current);
+   logSearchRef.current='';setLogSearch('');setLogDetail(null);
+   setLogData({logs:[],page:1,total:0,totalPages:1});setActivity([]);
   setTwoFactor({enabled:false,pending:false,backupRemaining:0});setTwoFactorSetup(null);setBackups(null);
   writeSession('linsumi-ai-active-conversation',null);
   writeSession('linsumi-ai-active-job',null);
@@ -250,11 +254,21 @@ export function useMonitorApp(){
    setActiveId(null);setTurns([]);
   }
  },[openConversation]);
- const loadLogs=useCallback(async(page=1,limit=pageSize)=>{
+ const loadLogs=useCallback(async(page=1,limit=pageSize,search=logSearchRef.current)=>{
   const current=++logVersion.current;
-  const result=await api('/api/ai/logs?page='+page+'&limit='+limit);
+  const query=new URLSearchParams({page:String(page),limit:String(limit),search});
+  const result=await api('/api/ai/logs?'+query.toString());
   if(current===logVersion.current)setLogData(result);
  },[pageSize]);
+ const openLogDetails=async id=>{
+  const version=++logDetailVersion.current;
+  setLogDetail({id,loading:true});
+  try{
+   const result=await api('/api/ai/logs/'+encodeURIComponent(id));
+   if(version===logDetailVersion.current)setLogDetail(result);
+  }catch(error){if(version===logDetailVersion.current)setLogDetail({id,error:messageFor(error)})}
+ };
+ const closeLogDetails=()=>{++logDetailVersion.current;setLogDetail(null)};
  const closeSocket=useCallback(()=>{
   ++wsGen.current;clearTimeout(connectRetry.current);
   if(ws.current){ws.current.onclose=null;ws.current.close();ws.current=null}
@@ -607,6 +621,12 @@ export function useMonitorApp(){
  };
  const onChange=element=>{
   if(element.id==='log-page-size'){setPageSize(Number(element.value)||10);void safe(loadLogs(1,Number(element.value)||10))}
+  if(element.id==='log-search'){
+   const search=element.value;
+   logSearchRef.current=search;setLogSearch(search);
+   clearTimeout(logSearchTimer.current);
+   logSearchTimer.current=setTimeout(()=>void safe(loadLogs(1,pageSize,search)),320);
+  }
   if(element.id==='recovery-device'){}
  };
  const onKeyDown=(element,event)=>{
@@ -686,7 +706,7 @@ export function useMonitorApp(){
   el.addEventListener('input',fit);
   window.addEventListener('pagehide',onPageHide);
   return ()=>{removeExpiryGuard();speech.current?.cancel();el.removeEventListener('input',captureDraft);el.removeEventListener('input',fit);
-   window.removeEventListener('pagehide',onPageHide);clearTimeout(toastTimer.current);closeSocket();closeScreenRef.current()};
+   window.removeEventListener('pagehide',onPageHide);clearTimeout(toastTimer.current);clearTimeout(logSearchTimer.current);closeSocket();closeScreenRef.current()};
  },[]);
  useEffect(()=>{
   if(logged&&activeDevice){state.current={...state.current,logged:true};connectSocket(activeDevice)}
@@ -703,13 +723,13 @@ export function useMonitorApp(){
  const jobStatus=job?adminJobStatus({status:job.status,errorCode:job.error_code,stage:job.error_stage,
   finishedAt:job.finished_at,jobId:job.id,httpStatus:job.error_http_status,relatedCode:job.related_code}):'';
  return {logged,account,profile,challenge,authMessage,authResult,page,toast,theme,twoFactor,twoFactorSetup,backups,
-  devices,activeDevice,presence,pcOptions,conversations,tabs,activeId,turns,logData,pageSize,
+  devices,activeDevice,presence,pcOptions,conversations,tabs,activeId,turns,logData,pageSize,logSearch,logDetail,
   job,jobEvents,approval,busy,screen,activity,stopButton,jobStatus,
   attachments,onFilesSelected,removeAttachment,remoteToolsEnabled,setTabRemoteTools,
   onAction,onForm,onChange,onKeyDown,onClick,selectConversation,newConversation,closeTab,openSaved,
   renameSaved:c=>void safe(renameSaved(c)),deleteSaved:c=>void safe(deleteSaved(c)),
   selectDevice,loadHistory:()=>void safe(loadHistory()),
   refreshJob:()=>void safe(refreshJob()),refreshApprovals:()=>void safe(refreshApprovals()),
-  onLogPage:p=>void safe(loadLogs(p)),setPage,
+  onLogPage:p=>void safe(loadLogs(p)),openLogDetails:id=>void safe(openLogDetails(id)),closeLogDetails,setPage,
   setToast:updateToast};
 }

@@ -204,12 +204,43 @@ function SavedHistory({m}){return <>
 function LogRows({m}){return <>
  {m.logData.logs?.length?m.logData.logs.map((r,i)=><tr className="log-row" key={r.id||i} title={r.status==='cancelled'?'Token có thể chưa gồm lượt xử lý cuối.':undefined}>
  <td>{Number(r.createdAt)?new Date(r.createdAt*1000).toLocaleString('vi-VN'):'—'}</td>
- <td>{r.deviceName||'—'}</td><td>{r.promptPreview||'—'}</td>
+ {m.logData.isAdmin&&<td>{r.username||'—'}</td>}
+ <td>{r.deviceName||'—'}</td><td><button type="button" className="log-prompt-link"
+  onClick={()=>m.openLogDetails(r.id)} aria-label={'Xem log: '+(r.promptPreview||'Prompt')}>
+  {r.promptPreview||'—'}</button></td>
  <td>{({queued:'Đang chờ',claimed:'Đã nhận',running:'Đang chạy',verifying:'Đang kiểm tra',completed:'Hoàn thành',failed:'Lỗi',cancelled:'Đã hủy',needs_review:'Cần xem lại',waiting_approval:'Chờ quyền'})[r.status]||r.status||'—'}</td>
  <td>{token(r.usage,'input_tokens',r.status)}</td><td>{token(r.usage,'output_tokens',r.status)}</td>
  <td>{token(r.usage,'cached_input_tokens',r.status)}</td>
- </tr>):<tr><td className="log-empty" colSpan={7}>Chưa có yêu cầu nào.</td></tr>}
+ </tr>):<tr><td className="log-empty" colSpan={m.logData.isAdmin?8:7}>Không tìm thấy yêu cầu nào.</td></tr>}
  </>}
+
+function LogDetailDialog({m}){
+ const ref=React.useRef(null);
+ React.useEffect(()=>{
+  const node=ref.current;
+  if(node&&!node.open)node.showModal();
+  return ()=>{if(node?.open)node.close()};
+ },[]);
+ const d=m.logDetail;
+ if(!d)return null;
+ return <dialog className="log-detail-dialog" ref={ref} onCancel={event=>{event.preventDefault();m.closeLogDetails()}}>
+  <div className="log-detail-header"><div><small>LIN SUMI · LOG</small><h2>Chi tiết hội thoại</h2></div>
+   <button type="button" className="log-detail-close" aria-label="Đóng chi tiết log" onClick={m.closeLogDetails}>✕</button></div>
+  {d.loading?<p>Đang tải…</p>:d.error?<p role="alert">{d.error}</p>:<div className="log-detail-content">
+   {d.username&&<p className="log-detail-owner"><strong>User:</strong> {d.username}</p>}
+   <section><h3>Prompt của user</h3><pre>{d.prompt||'—'}</pre></section>
+   {d.username&&<>
+    <section><h3>Phản hồi AI</h3><pre>{d.response??'Chưa có phản hồi được lưu.'}</pre></section>
+    <section><h3>Prompt gửi đến AI (kèm hướng dẫn/setting)</h3>
+     <pre>{d.executionPrompt??'Job này chưa lưu bản prompt thực thi đầy đủ.'}</pre></section>
+    <section><h3>SDK / Runtime Settings</h3>
+     <pre>{d.sdkInput?JSON.stringify(d.sdkInput,null,2):'Job này chưa lưu SDK settings.'}</pre></section>
+    <p className="log-detail-note">Các hướng dẫn nội bộ do SDK quản lý không nằm trong snapshot LinSuMi.</p>
+   </>}
+  </div>}
+ </dialog>;
+}
+
 function renderStatic(node,key,m){
  if(node.nodeType===Node.TEXT_NODE)return node.textContent;
  if(node.nodeType!==Node.ELEMENT_NODE)return null;
@@ -259,6 +290,8 @@ function renderStatic(node,key,m){
  if(id==='log-prev')props.disabled=(m.logData.page||1)<=1;
  if(id==='log-next')props.disabled=(m.logData.page||1)>=(m.logData.totalPages||1);
  if(id==='log-page-size'){props.value=String(m.pageSize);delete props.defaultValue;}
+ if(id==='log-search'){props.value=m.logSearch;delete props.defaultValue;props.onChange=ev=>m.onChange(ev.currentTarget);}
+ if(id==='log-user-header')props.hidden=!m.logData.isAdmin;
  if(id==='pc-button')props['aria-expanded']=m.pcOptions;
  if(el.matches('button[data-tab]')){
   const active=el.getAttribute('data-tab')===m.page;
@@ -552,6 +585,6 @@ export default function MonitorView(){
    className="public-return-home" onClick={()=>setGuestView('home')}>
    <span aria-hidden="true">←</span> Về trang chủ
   </button>}
-  <MobileMenu m={m}/>{m.twoFactorSetup&&<TwoFactorSetupModal m={m}/>}
+  <MobileMenu m={m}/>{m.logDetail&&<LogDetailDialog m={m}/>} {m.twoFactorSetup&&<TwoFactorSetupModal m={m}/>}
  </>;
 }
