@@ -322,6 +322,7 @@ try{
  try {
   await page.getByText(/Đã nhận yêu cầu: E2E_APPROVED_LIQUID_GLASS/).waitFor({timeout:15000});
   await page.getByText(/File đã nhận: BANG_DOANH_THU_RAT_DAI_2026.csv/).waitFor({timeout:15000});
+  await page.getByText(/Desktop \+ Browser: ON/).waitFor({timeout:15000});
  } catch (error) {
   console.error('Chat React smoke diagnostics:',JSON.stringify({
     errors,
@@ -350,6 +351,8 @@ try{
  const savedTab=page.locator('#conversation-list .conversation-tab-select').filter({hasText:'E2E_APPROVED_LIQUID_GLASS'});
  await savedTab.waitFor({timeout:10000});
  await savedTab.click();
+ assert.match(await page.locator('#chat-remote-toggle').getAttribute('aria-label'),/Đang bật/,
+  'tab PC permission survives draft-to-saved conversion and browser refresh');
  await page.getByText('Đã nhận yêu cầu: E2E_APPROVED_LIQUID_GLASS').waitFor({timeout:15000});
  await page.locator('#mobile-quick-toggle').click();
  await page.locator('[data-mobile-target="logs"]').click();
