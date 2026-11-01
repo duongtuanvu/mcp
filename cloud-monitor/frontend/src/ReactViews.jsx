@@ -57,7 +57,14 @@ function AttachmentTray({m}){
 function RemoteToolsControl({m}){
  const [open,setOpen]=React.useState(false);
  const panel=React.useRef(null);
- React.useEffect(()=>{setOpen(false)},[m.activeId]);
+ const keepOpenForInitialDraft=React.useRef(false);
+ React.useEffect(()=>{
+  if(keepOpenForInitialDraft.current){
+   keepOpenForInitialDraft.current=false;
+   return;
+  }
+  setOpen(false);
+ },[m.activeId]);
  React.useEffect(()=>{
   if(!open)return;
   const outside=event=>{if(!panel.current?.contains(event.target))setOpen(false)};
@@ -83,7 +90,12 @@ function RemoteToolsControl({m}){
     className={'chat-remote-switch'+(m.remoteToolsEnabled?' is-on':'')}
     aria-label="Cho phép Codex sử dụng Desktop và Browser"
     onPointerDown={keepComposerTextFocus}
-    onClick={()=>m.setTabRemoteTools(!m.remoteToolsEnabled)}>
+    onClick={()=>{
+     // The first PC toggle may create the initial Chat draft. Keep the popup
+     // open so the same switch can be toggled back off on iPhone.
+     if(!m.activeId)keepOpenForInitialDraft.current=true;
+     m.setTabRemoteTools(!m.remoteToolsEnabled);
+    }}>
     <span className="chat-remote-switch-track"><span/></span>
     <span>{m.remoteToolsEnabled?'Đã bật':'Đã tắt'}</span>
    </button>
