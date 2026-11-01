@@ -254,9 +254,13 @@ test('Public Home keeps LinSuMi brand together and feature icons inline with tit
 test('Every public tab aligns card icons or step numbers with titles',async()=>{
  const landing=await read('frontend/src/PublicLanding.jsx');
  const styles=await read('frontend/src/public-landing.css');
- const install=landing.slice(landing.indexOf("{view==='install'"),landing.indexOf("{view==='guide'"));
- const guide=landing.slice(landing.indexOf("{view==='guide'"),landing.indexOf('</main>'));
- const about=landing.slice(landing.indexOf("{view==='about'"),landing.indexOf("{view==='install'"));
+ const installStart=landing.indexOf("{view==='install'&&");
+ const guideStart=landing.indexOf("{view==='guide'&&");
+ const aboutStart=landing.indexOf("{view==='about'&&");
+ assert.ok(aboutStart>=0&&installStart>aboutStart&&guideStart>installStart);
+ const install=landing.slice(installStart,guideStart);
+ const guide=landing.slice(guideStart,landing.indexOf('</main>',guideStart));
+ const about=landing.slice(aboutStart,installStart);
  assert.equal((install.match(/className="public-guide-heading"/g)||[]).length,5);
  for(const number of ['01','02','03','04','05']){
   assert.match(install,new RegExp('<div className="public-guide-heading"><span className="public-guide-number">'+number+'</span><h2>'));
