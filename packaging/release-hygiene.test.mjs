@@ -11,7 +11,9 @@ test('EXE is branded LinSuMi and keeps its stable installation identity',async()
  assert.match(iss,/setup-v4\.ps1/);
  assert.doesNotMatch(iss,/setup\.cmd/);
  const setup=await read('packaging/setup-v4.ps1');
- assert.match(setup,/extensions\\setup-v2\.ps1/,'retained dependency required by EXE');
+ assert.match(setup,/extensions\\setup\\install-common\.ps1/,'shared setup required by EXE');
+ const legacy=await read('extensions/setup-v2.ps1');
+ assert.match(legacy,/setup\\install-common\.ps1/);
 });
 test('Windows release staging excludes obsolete root launchers and PoC, retains Core',async()=>{
  const stage=await read('packaging/stage-v4-source.mjs'),bundle=await read('packaging/stage-v4.mjs');

@@ -3,6 +3,12 @@ $ErrorActionPreference='Stop'
 $Root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')).TrimEnd('\')
 if($Root -ieq 'D:\mcp'){throw 'Production D:\mcp is protected'}
 $node=(Get-Command node.exe -ErrorAction Stop).Source
+# Install at build time only; the EXE carries the complete Windows SDK closure.
+$npm=(Get-Command npm.cmd -ErrorAction Stop).Source
+& $npm ci --prefix (Join-Path $Root 'extensions\ai-runner-v4') --include=optional --omit=dev --ignore-scripts --no-audit --no-fund
+if($LASTEXITCODE -ne 0){throw 'AI runtime dependency resolution failed'}
+& $node (Join-Path $PSScriptRoot 'validate-ai-runtimes.mjs') $Root
+if($LASTEXITCODE -ne 0){throw 'AI runtime binary/dependency validation failed'}
 & $node (Join-Path $PSScriptRoot 'build-python-bundle.mjs')
 if($LASTEXITCODE -ne 0){throw 'Python runtime bundle build failed'}
 & $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\skill-manifest.mjs') validate

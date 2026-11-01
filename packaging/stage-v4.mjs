@@ -3,6 +3,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { stageAiRuntimes, validateStageImports } from './validate-ai-runtimes.mjs';
 
 const packaging = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(packaging, '..');
@@ -17,16 +18,7 @@ for(const component of ['mcp-local','mcp-aggregator']){
   await fs.access(path.join(source,component==='mcp-local'?'tsx/package.json':'playwright-core/package.json'));
   await fs.cp(source,path.join(stage,component,'node_modules'),{recursive:true,dereference:true});
 }
-const modules = path.join(root, 'extensions', 'ai-runner-v4', 'node_modules', '@openai');
-const target = path.join(stage, 'extensions', 'ai-runner-v4', 'node_modules', '@openai');
-await fs.mkdir(target, { recursive: true });
-for (const name of ['codex-sdk', 'codex', 'codex-win32-x64']) {
-  const pkg = JSON.parse(await fs.readFile(path.join(modules, name, 'package.json'), 'utf8'));
-  if (pkg.version !== '0.164.0' && pkg.version !== '0.164.0-win32-x64') throw new Error(`CODEX_VERSION_MISMATCH:${name}:${pkg.version}`);
-  await fs.cp(path.join(modules, name), path.join(target, name), { recursive: true });
-}
-const binary = path.join(target, 'codex-win32-x64', 'vendor', 'x86_64-pc-windows-msvc', 'bin', 'codex.exe');
-if (!(await fs.stat(binary)).isFile()) throw new Error('CODEX_BINARY_MISSING');
+const aiRuntimes = await stageAiRuntimes(root, stage);
 const pyBundle = path.join(packaging, 'artifacts', 'python-win64');
 const pyTarget = path.join(stage, 'runtime', 'bundled', 'python-win64');
 try {
@@ -37,7 +29,7 @@ try {
   throw new Error('PYTHON_BUNDLE_MISSING: run build-python-bundle.mjs before stage-v4');
 }
 await fs.mkdir(path.join(stage, 'packaging'), { recursive: true });
-for (const name of ['setup-v4.ps1', 'uninstall-v4.ps1']) await fs.copyFile(path.join(packaging, name), path.join(stage, 'packaging', name));
+for (const name of ['setup-v4.ps1', 'uninstall-v4.ps1', 'ai-runtime-manifest.json', 'validate-ai-runtimes.mjs']) await fs.copyFile(path.join(packaging, name), path.join(stage, 'packaging', name));
 // Documentation in the distributed EXE is for end users only; internal
 // packaging/README-V4.md remains available to developers in the source.
 await fs.copyFile(path.join(packaging,'USER-GUIDE.md'),path.join(stage,'README.md'));
@@ -47,6 +39,10 @@ const required = [
   'extensions/ai-runner-v4/client/pc-agent.mjs',
   'extensions/ai-runner-v4/client/pc-agent-core.mjs',
   'extensions/ai-runner-v4/runtime/library-manifest.json',
+  'extensions/setup/install-common.ps1',
+  'extensions/ai-runner-v4/lib/claude-provider.mjs',
+  'extensions/ai-runner-v4/lib/provider-router.mjs',
+  'extensions/ai-runner-v4/lib/mcp-direct.mjs',
   'extensions/ai-runner-v4/lib/codex-runtime.mjs',
   'extensions/ai-runner-v4/lib/gateway.mjs',
   'extensions/ai-runner-v4/lib/runtime-paths.mjs',
@@ -69,4 +65,5 @@ required.push('extensions/ai-runner-v4/skill-packs/manifest.json');
 for (const relative of required) {
   await fs.access(path.join(stage, relative));
 }
-console.log(JSON.stringify({ stage, codexSdk: '0.164.0', codexCli: '0.164.0', bundledBinary: true }));
+await validateStageImports(stage);
+console.log(JSON.stringify({ stage, ...aiRuntimes, codexCli: '0.164.0', bundledBinary: true }));

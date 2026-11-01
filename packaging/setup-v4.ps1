@@ -93,7 +93,7 @@ try {
     $env:MCP_SETUP_SKIP_CLIENTS='1'
     $env:MCP_V2_STARTUP_NAME='LinSuMi V4.lnk'
     $env:MCP_V2_MONITOR_LINK_NAME='LinSuMi V4 Monitor Control.lnk'
-    & (Join-Path $Root 'extensions\setup-v2.ps1')
+    & (Join-Path $Root 'extensions\setup\install-common.ps1')
     if($LASTEXITCODE -ne 0){throw 'Base setup failed'}
   }
   $node=Join-Path $Root 'runtime\node\node.exe'
@@ -102,6 +102,9 @@ try {
   $cli=Join-Path $Root 'extensions\ai-runner-v4\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex.exe'
   if(-not(Test-Path -LiteralPath $sdk) -or -not(Test-Path -LiteralPath $cli)){throw 'Bundled Codex SDK/CLI runtime missing'}
   if((Get-Content -LiteralPath $sdk -Raw|ConvertFrom-Json).version -ne '0.164.0'){throw 'Codex SDK version mismatch'}
+  # Validate both SDKs and native Windows binaries without login or model calls.
+  & $node (Join-Path $Root 'packaging\validate-ai-runtimes.mjs') $Root
+  if($LASTEXITCODE -ne 0){throw 'Bundled AI runtime validation failed'}
   $skillManifest=Join-Path $Root 'extensions\ai-runner-v4\skill-packs\manifest.json'
   if(-not(Test-Path -LiteralPath $skillManifest)){throw 'Master skill manifest missing from install tree'}
   & $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\skill-manifest.mjs') validate

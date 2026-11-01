@@ -18,7 +18,7 @@ async function copy(relative) {
     if (excludedDirs.has(name) || (['runtime', 'python'].includes(name) && !rel.startsWith('extensions/ai-runner-v4/runtime'))) return;
     for (const item of await fs.readdir(source)) await copy(path.join(relative, item));
   } else if (stat.isFile()) {
-    if (rel.startsWith('extensions/ai-runner-v4/spikes/') || rel === 'extensions/ai-runner-v4/client/mock-mcp-smoke.mjs') return;
+    if (rel.startsWith('extensions/ai-runner-v4/spikes/')) return;
     if (privateFiles.has(name) || /\.(pem|key|pfx|p12|token|zip|exe|pyc|log|bak)$/.test(name) || name === '.env' || (name.startsWith('.env.') && name !== '.env.example') || name.endsWith('.test.mjs') || /^(test_|diag_)/.test(name) || (rel.startsWith('desktop-mcp/') && /^dev_.*\.py$/i.test(name))) return;
     await fs.mkdir(path.dirname(dest), { recursive: true });
     await fs.copyFile(source, dest);
