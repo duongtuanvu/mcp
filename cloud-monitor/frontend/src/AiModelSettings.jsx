@@ -5,7 +5,12 @@ const api=async(path,method='GET',data)=>{
  const response=await fetch(path,{method,credentials:'same-origin',cache:'no-store',
   ...(data===undefined?{}:{headers:{'content-type':'application/json'},body:JSON.stringify(data)})});
  const value=await response.json();
- if(!response.ok)throw Error(value.error||'HTTP_'+response.status);
+ if(!response.ok){
+  if(value.error==='provider_api_key_missing')throw Error('Worker chưa có '+(value.secretName||'API key')+'. Vào Cloudflare Worker → Settings → Variables and Secrets, thêm key rồi tải lại trang.');
+  if(value.error==='official_models_auth_failed')throw Error('API key '+(value.secretName||'')+' bị từ chối (401/403). Kiểm tra lại secret hoặc quyền truy cập API.');
+  if(value.error==='official_models_sync_failed')throw Error('Đồng bộ model thất bại. Kiểm tra API key, quyền provider và kết nối mạng Worker.');
+  throw Error(value.error||'HTTP_'+response.status);
+ }
  return value;
 };
 export default function AiModelSettings({account,logged,notify}){
@@ -29,6 +34,7 @@ export default function AiModelSettings({account,logged,notify}){
  const selection=mine?.selection,choice=selection?selection.provider+':'+selection.model:'';
  const available=!selection||mine?.models?.some(x=>x.provider===selection.provider&&x.model===selection.model);
  const def=admin?.defaultModel,hasDefault=Boolean(def?.provider&&def?.model);
+ const keyNames={openai:'OPENAI_MODELS_API_KEY',anthropic:'ANTHROPIC_MODELS_API_KEY',google:'GEMINI_MODELS_API_KEY'};
  return <div className="ai-settings-panel">
   <strong>Model của tôi</strong><small>Chưa chọn model sẽ sử dụng Global Default.</small>
   {error&&<p className="ai-settings-error" role="alert">{error}</p>}
@@ -58,8 +64,14 @@ export default function AiModelSettings({account,logged,notify}){
      <div><strong>{p.label}</strong><small>{def?.provider===p.id?'Default: '+def.model:(admin.models||[]).filter(x=>x.provider===p.id).length+' model'}</small></div>
      <label><input type="checkbox" checked={Boolean(p.enabled)} disabled={busy}
        onChange={e=>void update('/api/admin/ai/providers','POST',{provider:p.id,enabled:e.target.checked})}/> Bật provider</label>
-     <button disabled={busy} type="button" onClick={()=>void update('/api/admin/ai/models/sync','POST',{provider:p.id})}>Cập nhật model</button>
+     <button disabled={busy||admin.apiKeysConfigured?.[p.id]===false} type="button"
+      onClick={()=>void update('/api/admin/ai/models/sync','POST',{provider:p.id})}>
+      {admin.apiKeysConfigured?.[p.id]===false?'Thiếu API key':'Cập nhật model'}
+     </button>
     </div>
+    {admin.apiKeysConfigured?.[p.id]===false&&<small role="status">
+      Chưa có Worker Secret <strong>{keyNames[p.id]}</strong>. Vào Cloudflare Worker → Settings → Variables and Secrets để thêm key, rồi tải lại trang.
+    </small>}
     {(admin.models||[]).filter(x=>x.provider===p.id).map(x=>{
       const isDefault=def?.provider===p.id&&def?.model===x.model;
       return <div key={x.model} className="ai-model-settings-row">

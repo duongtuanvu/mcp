@@ -1,6 +1,11 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
 import {setupSpeechInput} from '../../public/ui-v4-speech.mjs';
 import {jobFailureText,adminJobStatus} from '../../public/job-errors.mjs';
+import {passwordMeetsPolicy} from '../../src/auth-policy.mjs';
+const requireStrongPassword=value=>{
+ if(!passwordMeetsPolicy(value))throw Error('Mật khẩu cần từ 8 đến 128 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt như @, #, !.');
+ return value;
+};
 
 export const terminal=new Set(['completed','failed','cancelled','needs_review']);
 let sessionExpiredHandler=null;
@@ -11,6 +16,9 @@ const errorLabels={
  pc_offline:'PC Agent chưa kết nối WebSocket với Cloudflare.',
  pc_agent_rejected:'PC Agent chưa nhận được job.',pc_delivery_unconfirmed:'Chưa xác nhận PC đã nhận job.',
  invalid_credentials:'Tên tài khoản hoặc mật khẩu không đúng.',
+ invalid_new_password:'Mật khẩu cần tối thiểu 8 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.',
+ invalid_new_credentials:'Tên đăng nhập hoặc mật khẩu không hợp lệ (mật khẩu cần tối thiểu 8 ký tự, đủ hoa, thường, số và ký tự đặc biệt).',
+ invalid_recovery_request:'Thông tin khôi phục hoặc mật khẩu mới không hợp lệ (tối thiểu 8 ký tự, đủ hoa, thường, số và ký tự đặc biệt).',
  too_many_attempts:'Thao tác quá nhiều lần, hãy thử lại sau.',
  device_not_owned:'PC không thuộc tài khoản.',
  invalid_two_factor_code:'Mã Authenticator không đúng hoặc hết hạn.',
@@ -547,13 +555,13 @@ export function useMonitorApp(){
    setChallenge(null);clearForm(id);await boot();return;
   }
   if(id==='account-setup-form'){
-   const password=readInput('setup-password');
+   const password=requireStrongPassword(readInput('setup-password'));
    if(password!==readInput('setup-password-confirm'))throw Error('Hai mật khẩu chưa trùng nhau.');
    await api('/api/setup/credentials',{method:'POST',data:{username:readInput('setup-username').trim(),password}});
    clearForm(id);await boot();return;
   }
   if(id==='force-password-form'){
-   await api('/api/password',{method:'POST',data:{oldPassword:readInput('force-old-password'),newPassword:readInput('force-new-password')}});
+   await api('/api/password',{method:'POST',data:{oldPassword:readInput('force-old-password'),newPassword:requireStrongPassword(readInput('force-new-password'))}});
    clearForm(id);logoutLocal();setAuthMessage('Đã đổi mật khẩu. Vui lòng đăng nhập lại.');return;
   }
   if(id==='create-form'){
@@ -562,11 +570,11 @@ export function useMonitorApp(){
    clearForm(id);return;
   }
   if(id==='recovery-form'){
-   const result=await api('/api/recovery/reset',{method:'POST',data:{username:readInput('recovery-username').trim(),recoveryCode:readInput('recovery-code').trim().toLowerCase(),newPassword:readInput('recovery-password')}});
+   const result=await api('/api/recovery/reset',{method:'POST',data:{username:readInput('recovery-username').trim(),recoveryCode:readInput('recovery-code').trim().toLowerCase(),newPassword:requireStrongPassword(readInput('recovery-password'))}});
    setAuthResult({title:'Mã dự phòng mới',text:result.recoveryCode});clearForm(id);return;
   }
   if(id==='password-form'){
-   await api('/api/password',{method:'POST',data:{oldPassword:readInput('old-password'),newPassword:readInput('new-password-input')}});
+   await api('/api/password',{method:'POST',data:{oldPassword:readInput('old-password'),newPassword:requireStrongPassword(readInput('new-password-input'))}});
    clearForm(id);logoutLocal();updateToast('Đã đổi mật khẩu. Đăng nhập lại.');return;
   }
   if(id==='rotate-recovery-form'){
