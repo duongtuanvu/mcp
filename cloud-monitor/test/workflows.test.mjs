@@ -34,7 +34,7 @@ test('workflow CRUD, user isolation, admin prompt and immutable job snapshot',as
  assert.equal(composeWorkflowJobPrompt('normal chat',null),'normal chat');
  assert.equal(await workflowForJob(env,a.id,'normal chat'),null);
  assert.equal(await workflowForJob(env,a.id,'Please @kiem-tra-zalo'),null,'only leading @ invokes a workflow');
- assert.equal((await call(a,path+'/'+w.id,'PUT',{...w,version:0})).status,409);
+ assert.equal((await call(a,path+'/'+w.id,'PUT',{...w,enabled:true,version:0})).status,409);
  const pc=seedDevice(env,a);
  env.LINSUMI_TEST_LEGACY_DELIVERY='1';
  env.DB.sqlite.prepare('INSERT INTO ai_agent_presence(device_id,last_seen_at) VALUES(?,?)').run(pc.logicalDeviceId,Math.floor(Date.now()/1000));
@@ -45,7 +45,7 @@ test('workflow CRUD, user isolation, admin prompt and immutable job snapshot',as
  const saved=env.DB.sqlite.prepare('SELECT prompt,workflow_snapshot FROM ai_jobs WHERE id=?').get(id);
  assert.equal(saved.prompt,'@kiem-tra-zalo nickname=AAA');
  assert.equal(JSON.parse(saved.workflow_snapshot).description,'1. Mở Zalo\n2. Tìm AAA');
- res=await call(a,path+'/'+w.id,'PUT',{...w,description:'Changed description',version:1});
+ res=await call(a,path+'/'+w.id,'PUT',{...w,enabled:true,description:'Changed description',version:1});
  assert.equal(res.status,200);assert.equal((await res.json()).workflow.version,2);
  assert.equal(JSON.parse(saved.workflow_snapshot).description,'1. Mở Zalo\n2. Tìm AAA');
  assert.equal(JSON.parse(await workflowForJob(env,a.id,'@kiem-tra-zalo')).description,'Changed description');
