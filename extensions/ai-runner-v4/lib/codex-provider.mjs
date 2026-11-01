@@ -33,6 +33,10 @@ export class CodexProvider {
     return ctx;
   }
 
+  resumeThread(context, id, workspace, extra = {}) {
+    return context.codex.resumeThread(id, defaultThreadOptions(workspace, extra));
+  }
+
   buildBudgetTracker(approvalRaw) {
     const approval = typeof approvalRaw === 'string' ? parseApprovalJson(approvalRaw) : approvalRaw;
     const pricing = loadPricingConfig();

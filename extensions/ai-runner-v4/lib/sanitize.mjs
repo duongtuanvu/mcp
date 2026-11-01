@@ -2,6 +2,7 @@ const SECRET_PATTERNS = [
   /\b(sk-[A-Za-z0-9_-]{20,})\b/g,
   /\bBearer\s+[A-Za-z0-9._-]+\b/gi,
   /\bOPENAI_API_KEY\s*=\s*\S+/gi,
+  /\bANTHROPIC_API_KEY\s*=\s*\S+/gi,
   /\bCODEX_API_KEY\s*=\S+/gi,
 ];
 

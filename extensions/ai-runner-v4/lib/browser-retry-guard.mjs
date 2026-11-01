@@ -17,7 +17,10 @@ export function createBrowserRetryGuard() {
   return {
     observe(event) {
       if (event?.type !== 'item.completed' || event.item?.type !== 'mcp_tool_call') return null;
-      const item = event.item;
+      return this.observeTool(event.item);
+    },
+    observeTool(item) {
+      if (item?.type !== 'mcp_tool_call') return null;
       const match = String(item.tool || '').match(/(?:^|__)browser__(Open|Tabs)$/);
       if (!match) return null; // Never interfere with Desktop/UIA Allow actions.
       const args = argsOf(item.arguments);

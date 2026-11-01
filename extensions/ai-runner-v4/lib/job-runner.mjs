@@ -4,17 +4,19 @@ import path from 'node:path';
 import { JobStore, defaultDataDir } from './job-store.mjs';
 import { createEventEmitter } from './runner-events.mjs';
 import { describeToolActivity } from './tool-activity.mjs';
-import { MAX_CDP_RECOVERY_TURNS, newCdpRecoveryState, recordCdpEvent, cdpRecoveryPrompt } from './cdp-recovery.mjs';
-import { appendCodexToolTrace } from './tool-trace.mjs';
+import { MAX_CDP_RECOVERY_TURNS, newCdpRecoveryState, recordCdpToolResult, cdpRecoveryPrompt } from './cdp-recovery.mjs';
+import { appendCodexToolTrace, appendToolTrace } from './tool-trace.mjs';
 import { createBrowserRetryGuard } from './browser-retry-guard.mjs';
 import { CodexProvider } from './codex-provider.mjs';
+import { ProviderRouter } from './provider-router.mjs';
+import { describeClaudeError } from './claude-errors.mjs';
+import { buildExecutionPrompt } from './execution-prompt.mjs';
 import { MockCodexProvider } from './mock-codex-provider.mjs';
 import { runPostVerify } from './verification.mjs';
 import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gateway-resolver.mjs';
 import { accumulateUsage, usageSnapshot } from './usage-tracker.mjs';
 import { readCodexSessionTotals, reconcileSessionUsage } from './codex-session-usage.mjs';
 import { isTerminal } from './state-machine.mjs';
-import { defaultThreadOptions } from './codex-provider.mjs';
 import { acquireMaintenanceLock } from './safe-files.mjs';
 import { recoverUpdate } from './update-transaction.mjs';
 import { provisionLinSuMiSkills } from '../runtime/skill-installer.mjs';
@@ -26,6 +28,7 @@ export class LocalJobRunner {
   constructor(options = {}) {
     this.store = options.store || new JobStore(options.dataDir || defaultDataDir());
     this.provider = options.provider || new CodexProvider();
+    this.providerRouter = options.providerRouter || new ProviderRouter({ codex: this.provider, claude: options.claudeProvider });
     this.useMock = options.useMock || process.env.LINSUMI_RUNNER_MOCK_CODEX === '1';
     this.mockProvider = options.mockProvider || new MockCodexProvider();
     this.activeControllers = new Map();
@@ -99,9 +102,15 @@ export class LocalJobRunner {
     let activeThreadId = null;
     let sessionBaseline = null;
     let resumedSession = false;
-    const rememberUsage = async (event) => {
-      if (event?.type !== 'turn.completed') return;
-      const next = accumulateUsage(usage, event.usage);
+    const isClaude = job.aiProvider === 'anthropic';
+    const describeError = error => {
+      const code = String(error?.message || '');
+      if (['PROVIDER_RUNTIME_UNSUPPORTED','UNSUPPORTED_JOB_MODEL','SESSION_PROVIDER_MODEL_MISMATCH'].includes(code))
+        return { code, stage:'provider_router', httpStatus:null, relatedCode:null, safeMessage:code, detail:null, stateHint:'needs_review' };
+      return isClaude ? describeClaudeError(error) : describeRunnerError(error);
+    };
+    const rememberUsage = async (raw) => {
+      const next = accumulateUsage(usage, raw);
       if (next === usage) return;
       usage = next;
       await this.store.updateJob(jobId, { usage });
@@ -113,6 +122,7 @@ export class LocalJobRunner {
       await this.store.transition(jobId, 'starting', { startedAt: new Date().toISOString(), executionToken });
       await emit('job.started', {});
 
+      const provider = this.providerRouter.resolve(job.aiProvider || 'openai', job.model || null);
       await fsp.mkdir(job.workspace, { recursive: true });
 
       let log;
@@ -120,13 +130,20 @@ export class LocalJobRunner {
       let cdpRecovery = null;
 
       const resumeThreadId = job.resumeRequested ? job.threadId : job.continuationThreadId;
+      if (resumeThreadId) {
+        const owner = this.store.listJobs().find(item => item.threadId === resumeThreadId);
+        if (owner && ((owner.aiProvider || 'openai') !== (job.aiProvider || 'openai')
+          || (owner.model && job.model && owner.model !== job.model)
+          || path.resolve(owner.workspace) !== path.resolve(job.workspace)))
+          throw Object.assign(new Error('SESSION_PROVIDER_MODEL_MISMATCH'), { code: 'CLAUDE_SESSION_MISMATCH' });
+      }
       activeThreadId = resumeThreadId || null;
       resumedSession = Boolean(resumeThreadId);
       const turnPrompt = job.resumeRequested
         ? 'Continue the existing thread. Inspect prior actions and do not repeat completed side effects. Report any uncertain action for review.'
         : job.prompt;
 
-      if (this.useMock) {
+      if (this.useMock && !isClaude) {
         await this.store.transition(jobId, 'running');
         const thread = resumeThreadId
           ? this.mockProvider.resumeThread(resumeThreadId, { workingDirectory: job.workspace })
@@ -137,7 +154,7 @@ export class LocalJobRunner {
         const mockCalls = [];
         for await (const event of events) {
           if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
-          await rememberUsage(event);
+          if (event.type === 'turn.completed') await rememberUsage(event.usage);
           await appendCodexToolTrace(this.store,jobId,event);
           await this._mapCodexEvent(emit, event);
           if (event.type === 'turn.failed') mockFailed = event.error?.message || 'MOCK_FAIL';
@@ -147,10 +164,15 @@ export class LocalJobRunner {
         threadId = thread.id;
         log = { finalResponse: `MOCK:${turnPrompt.slice(0, 40)}`, turnCompleted: mockCompleted, turnFailed: mockFailed, mcpToolCalls: mockCalls };
       } else {
+        if (isClaude) provider.preflight?.();
+        if (isClaude && this.useMock && !provider.options?.sdk)
+          throw Object.assign(new Error('CLAUDE_MOCK_SDK_REQUIRED'), { code:'CLAUDE_MOCK_SDK_REQUIRED' });
+        if (!isClaude) {
         const resolved = await loadOpenAiAuth({ installRoot: this.installRoot, env: process.env });
         applyResolvedAuth(resolved, process.env);
         const preflight = preflightOpenAiAuth(resolved, process.env);
         if (!preflight.ok) throw Object.assign(new Error(preflight.code), preflight);
+        }
         const remoteToolsEnabled=job.remoteToolsEnabled!==false;
         const port = gatewayPort ?? resolveGatewayPort();
         const token = remoteToolsEnabled?(gatewayToken ?? await readGatewayToken()):null;
@@ -159,7 +181,8 @@ export class LocalJobRunner {
           if (!probe.ok) throw new Error(`GATEWAY_AUTH_FAILED:${probe.status}`);
         }
 
-        const ctx = await this.provider.createContext({
+        const ctx = await provider.createContext({
+          installRoot: this.installRoot,
           workspace: job.workspace,
           gatewayPort: port,
           gatewayToken: token,
@@ -167,8 +190,8 @@ export class LocalJobRunner {
           aiProvider:job.aiProvider||'openai',
           model:job.model||undefined,
         });
-        activeCodexHome = ctx.codexHome || null;
-        if(resumeThreadId){
+        activeCodexHome = isClaude ? null : ctx.codexHome || null;
+        if(resumeThreadId && !isClaude){
           sessionBaseline = await readCodexSessionTotals(activeCodexHome,resumeThreadId).catch(()=>null);
         }
 
@@ -176,35 +199,39 @@ export class LocalJobRunner {
           await this.store.transition(jobId, 'running');
           // Give Codex an explicit recovery procedure for Chrome CDP consent.
           // MCP server instructions and tool descriptions alone may be skipped.
-          const sdkPrompt = [
-            ...(job.remoteToolsEnabled===false
-             ?['Desktop and Browser tools are DISABLED for this conversation. Do not attempt to use browser__*, desktop__* or the LinSuMi MCP server. If the user requests remote interaction, ask them to enable the PC toggle in this Chat tab.']
-             :[]),
-            'LinSuMi browser policy: ALWAYS use the existing personal Chrome/Edge profile, even if a prompt requests another browser mode. NEVER select isolated mode, create a Playwright profile, or switch to another profile. If personal browser access fails, report PERSONAL_BROWSER_UNAVAILABLE instead of opening a separate profile.',
-            'LinSuMi Browser consent rule: browser__Open/browser__Tabs checks CDP and native Chrome UIA directly. If CDP is connected continue normally; NO Allow action is needed. If the tool returns CDP_ALLOW_REQUIRED, the exact native Chrome Allow remote debugging dialog and button have already been independently verified. Immediately call desktop__Act with EXACTLY the returned expectedAction (same observationId, tool Click, button left, clicks 1 and loc); the native UIA helper will re-verify the same Chrome PID/HWND and invoke the Allow button. Retry the ORIGINAL browser tool ONCE and verify the requested site. Do NOT call desktop__Observe, do not click taskbar/foreground or guess coordinates just to handle CDP. If CDP_ATTACH_BLOCKED, report the blocker and UIA status without repeated retry. Always keep the personal browser profile and never click unrelated popups.',
-            `User task:\n${turnPrompt}`,
-          ].join('\n\n');
+          const sdkPrompt = buildExecutionPrompt(job, turnPrompt);
           // Persist pre-SDK metadata before the model turn; never capture credentials.
           const sdkInput = await snapshotSdkInput({ job, context: ctx, prompt: sdkPrompt, resumeThreadId });
           await emit('sdk.input', sdkInput);
           const codexThread = resumeThreadId
-            ? ctx.codex.resumeThread(resumeThreadId, defaultThreadOptions(job.workspace,job.model?{model:job.model}:{}))
+            ? provider.resumeThread(ctx, resumeThreadId, job.workspace, job.model?{model:job.model}:{})
             : null;
           cdpRecovery = newCdpRecoveryState();
           const onCodexEvent = async (event) => {
+            if (isClaude && event.type === 'usage.reported') { await rememberUsage(event.usage); return; }
             if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
-            await rememberUsage(event);
+            if (event.type === 'turn.completed') await rememberUsage(event.usage);
             if (event.type === 'thread.started' && event.thread_id) {
               activeThreadId = event.thread_id;
               await this.store.updateJob(jobId, { threadId: event.thread_id });
             }
-            // Track the actual SDK tool result; never infer consent from prose.
-            recordCdpEvent(cdpRecovery, event);
-            await appendCodexToolTrace(this.store,jobId,event);
-            await this._mapCodexEvent(emit, event);
-            // Stop the same browser failure repeating INSIDE a single turn.
-            // CDP_ALLOW_REQUIRED is exempt: allow its verified UIA action.
-            const blocked = browserRetryGuard.observe(event);
+            if (isClaude && event.type === 'session.started') {
+              activeThreadId = event.sessionId;
+              await this.store.updateJob(jobId, { threadId: event.sessionId });
+            }
+            // Both SDKs feed the same verified MCP result guards, not prose.
+            const toolItem = isClaude
+              ? (event.type === 'tool.completed' ? event.item : null)
+              : (event.type === 'item.completed' ? event.item : null);
+            if (toolItem) recordCdpToolResult(cdpRecovery, toolItem);
+            if (isClaude) {
+              if (event.item) await appendToolTrace(this.store,jobId,event.type,event.item,'anthropic');
+              await this._mapClaudeEvent(emit, event);
+            } else {
+              await appendCodexToolTrace(this.store,jobId,event);
+              await this._mapCodexEvent(emit, event);
+            }
+            const blocked = toolItem ? browserRetryGuard.observeTool(toolItem) : null;
             if (blocked) {
               browserRetryBlocked = blocked;
               await emit('browser.retry.blocked', blocked);
@@ -212,7 +239,8 @@ export class LocalJobRunner {
               throw new Error('BROWSER_RETRY_EXHAUSTED');
             }
           };
-          let result = await this.provider.runTurn({
+          let result = await provider.runTurn({
+            context: ctx,
             codex: ctx.codex,
             workspace: job.workspace,
             prompt: sdkPrompt,
@@ -232,7 +260,8 @@ export class LocalJobRunner {
             await emit('cdp.recovery.attempt', {
               attempt, maxAttempts: MAX_CDP_RECOVERY_TURNS, stage: cdpRecovery.stage,
             });
-            const resumed = await this.provider.runTurn({
+            const resumed = await provider.runTurn({
+            context: ctx,
               codex: ctx.codex,
               workspace: job.workspace,
               thread: result.thread,
@@ -268,7 +297,7 @@ export class LocalJobRunner {
 
       if (log.turnFailed || !log.turnCompleted) {
         const described = log.turnFailed
-          ? describeRunnerError(log.turnFailed)
+          ? describeError(log.turnFailed)
           : { code: 'CODEX_TURN_INCOMPLETE', stage: 'codex_turn', httpStatus: null, relatedCode: null, safeMessage: 'Codex chưa trả kết quả hoàn chỉnh.', detail: null };
         const state = log.turnFailed ? 'failed' : 'needs_review';
         await this.store.transition(jobId, state, {
@@ -373,11 +402,13 @@ export class LocalJobRunner {
         detail: 'Repeated browser tool failure: ' + browserRetryBlocked.tool +
           ', attempts=' + browserRetryBlocked.failuresForTarget,
         stateHint: 'needs_review'
-      } : describeRunnerError(error);
+      } : describeError(error);
       const raw = String(error?.message || error);
-      const state = controller.signal.aborted || described.code === 'cancelled'
+      let state = controller.signal.aborted || described.code === 'cancelled'
         ? 'cancelled'
         : (described.stateHint === 'needs_review' || raw.includes('VERIFY') ? 'needs_review' : 'failed');
+      // Admission failed before SDK execution; starting has no needs_review edge.
+      if (state === 'needs_review' && this.store.getJob(jobId)?.state === 'starting') state = 'failed';
       const fields = state === 'cancelled'
         ? { code: 'cancelled', stage: 'runner', httpStatus: null, relatedCode: null, safeMessage: 'Đã hủy.', detail: null }
         : described;
@@ -399,6 +430,20 @@ export class LocalJobRunner {
       await this.store.releaseRunLock(jobId, executionToken);
       await releaseMaintenance?.();
     }
+  }
+
+  async _mapClaudeEvent(emit, event) {
+    if (event.type === 'session.started') return emit('thread.started', { threadId: event.sessionId });
+    if (event.type === 'assistant.delta') return emit('agent.message', { preview: event.text.slice(0, 300) });
+    if (event.type === 'assistant.message') return emit('agent.message', { preview: event.text.slice(0, 300) });
+    if (event.type === 'usage.detail') return emit('usage.detail', { provider: 'anthropic', cacheCreationInputTokens: event.cacheCreationInputTokens });
+    if (!event.item) return;
+    const item = event.item;
+    const unusable = /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(item.error || item.result || ''));
+    const type = event.type === 'tool.started' ? 'tool.started'
+      : item.status === 'completed' && !unusable ? 'tool.completed' : 'tool.failed';
+    return emit(type, { tool: item.tool, server: item.server, status: item.status,
+      description: describeToolActivity(item, type) });
   }
 
   async _mapCodexEvent(emit, event) {

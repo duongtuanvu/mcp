@@ -23,7 +23,18 @@ async function installedSkillMetadata(workspace, codexHome) {
 }
 
 export async function snapshotSdkInput({ job, context, prompt, resumeThreadId }) {
-  const options = defaultThreadOptions(job.workspace);
+  if (job.aiProvider === 'anthropic') return {
+    version: 1, capturedAt: new Date().toISOString(), provider: 'anthropic',
+    runtime: 'claude-agent-sdk', model: job.model, resumeThreadId: resumeThreadId || null,
+    promptKind: job.resumeRequested ? 'resume_instruction' : 'user_prompt',
+    threadOptions: { model: job.model, workingDirectory: job.workspace, permissionMode: 'default' },
+    sdkConfig: { mcpServer: 'linsumi_local', mcpEnabled: context.remoteToolsEnabled,
+      strictMcpConfig: true, persistSession: true },
+    mcpToolMode: context.remoteToolsEnabled ? 'gateway_auto' : 'disabled',
+    installedSkills: [], sdkInternalInstructionsCaptured: false,
+    sdkInternalToolSchemasCaptured: false, sdkThreadHistoryCaptured: false,
+  };
+  const options = defaultThreadOptions(job.workspace, job.model ? { model: job.model } : {});
   const skills = await installedSkillMetadata(job.workspace, context.codexHome);
   // Keep this event below the Cloud Monitor 4 KB per-event sanitizer limit.
   const snapshot = {
@@ -44,10 +55,10 @@ export async function snapshotSdkInput({ job, context, prompt, resumeThreadId })
     sdkConfig: {
       approvalPolicy: 'never',
       mcpServer: 'linsumi_local',
-      mcpEnabled: true,
+      mcpEnabled: context.remoteToolsEnabled !== false,
       mcpDefaultToolsApprovalMode: 'approve',
     },
-    mcpToolMode: 'gateway_auto',
+    mcpToolMode: context.remoteToolsEnabled !== false ? 'gateway_auto' : 'disabled',
     mcpToolListCaptured: false,
     installedSkills: skills,
     sdkInternalInstructionsCaptured: false,

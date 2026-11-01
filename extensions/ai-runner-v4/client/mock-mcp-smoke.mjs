@@ -3,7 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { initializeMcpSession, gatewayPortForRoot, readGatewayToken } from '../lib/gateway.mjs';
-import { callTool } from '../spikes/lib/mcp-direct.mjs';
+import { callTool } from '../lib/mcp-direct.mjs';
 import { resolveInstallationPaths, pythonExe } from '../runtime/paths.mjs';
 const text=result=>result?.content?.find(c=>c.type==='text')?.text||'';
 const quote=value=>"'"+value.replaceAll("'","''")+"'";

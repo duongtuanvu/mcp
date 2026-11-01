@@ -73,7 +73,12 @@ export function newCdpRecoveryState() {
 
 export function recordCdpEvent(state, event) {
   if (event?.type !== 'item.completed' || event.item?.type !== 'mcp_tool_call') return;
-  const item = event.item;
+  return recordCdpToolResult(state, event.item);
+}
+
+// Provider-neutral MCP result; the Codex wrapper above preserves its API.
+export function recordCdpToolResult(state, item) {
+  if (item?.type !== 'mcp_tool_call') return;
   const kind = toolKind(item.tool);
   const response = rawResponse(item);
   const payload = decode(item.result);

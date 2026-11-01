@@ -1,35 +1,18 @@
-import fs from 'node:fs';
-import fsp from 'node:fs/promises';
-import path from 'node:path';
-
-const HOST = '127.0.0.1';
-const DEFAULT_PORT = 8386;
+import { gatewayMcpUrl, gatewayPortForRoot, readGatewayToken as readToken } from './gateway.mjs';
+export { gatewayMcpUrl };
 
 export function resolveInstallRoot() {
   return process.env.LINSUMI_MCP_ROOT || 'D:\\mcp';
 }
 
 export function resolveGatewayPort(root = resolveInstallRoot()) {
-  const portFile = path.join(root, 'mcp-gateway', 'gateway-port.json');
-  if (fs.existsSync(portFile)) {
-    const cfg = JSON.parse(fs.readFileSync(portFile, 'utf8'));
-    if (Number.isInteger(cfg?.port)) return cfg.port;
-  }
   const envPort = Number(process.env.LINSUMI_MCP_GATEWAY_PORT);
-  if (Number.isInteger(envPort) && envPort > 0) return envPort;
-  return DEFAULT_PORT;
+  return gatewayPortForRoot(root, Number.isInteger(envPort) && envPort > 0 ? envPort : undefined);
 }
 
+// Preserve the runner's historical default root while sharing token validation.
 export async function readGatewayToken(root = resolveInstallRoot()) {
-  const override = process.env.LINSUMI_MCP_GATEWAY_TOKEN_FILE;
-  const tokenFile = override || path.join(root, 'mcp-gateway', 'secrets', 'gateway-token');
-  const raw = (await fsp.readFile(tokenFile, 'utf8')).trim();
-  if (raw.length < 32) throw new Error('GATEWAY_TOKEN_TOO_SHORT');
-  return raw;
-}
-
-export function gatewayMcpUrl(port) {
-  return `http://${HOST}:${port}/mcp`;
+  return readToken(root);
 }
 
 export async function probeGatewayAuth(port, token) {

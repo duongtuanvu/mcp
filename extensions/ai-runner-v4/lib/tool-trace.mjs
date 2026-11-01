@@ -53,19 +53,25 @@ export async function appendCodexToolTrace(store,jobId,event){
   const item=event?.item;
   if(!item||!['item.started','item.updated','item.completed'].includes(event.type))return;
   if(!['mcp_tool_call','command_execution','file_change'].includes(item.type))return;
+  return appendToolTrace(store,jobId,event.type,item);
+}
+
+export async function appendToolTrace(store,jobId,phase,item,provider=null){
+  const native=item.type==='native_tool_call';
   const isMcp=item.type==='mcp_tool_call';
   const record={
     at:new Date().toISOString(),
     jobId,
     itemId:item.id??null,
-    phase:event.type,
+    phase,
+    ...(provider?{provider}:{}),
     kind:item.type,
-    tool:isMcp?item.tool:item.type==='command_execution'?'terminal':'file_edit',
+    tool:isMcp||native?item.tool:item.type==='command_execution'?'terminal':'file_edit',
     server:isMcp?item.server:null,
-    params:safeValue(isMcp?item.arguments:item.type==='command_execution'?{command:item.command}:item.changes),
+    params:safeValue(isMcp||native?item.arguments:item.type==='command_execution'?{command:item.command}:item.changes),
     status:item.status??null,
     error:safeValue(item.error??null),
-    result:event.type==='item.completed'?(isMcp?toolResult(item.result):item.type==='command_execution'?safeValue({exitCode:item.exit_code,aggregatedOutput:item.aggregated_output}):safeValue(item.changes)):null,
+    result:(phase==='item.completed'||phase==='tool.completed')?(isMcp||native?toolResult(item.result):item.type==='command_execution'?safeValue({exitCode:item.exit_code,aggregatedOutput:item.aggregated_output}):safeValue(item.changes)):null,
   };
   const traceFile=path.join(store.jobsDir,jobId,'tool-trace.jsonl');
   // Not sent via createEventEmitter; credentials and binary payloads are never written verbatim.

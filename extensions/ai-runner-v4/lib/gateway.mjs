@@ -6,13 +6,13 @@ import { resolveLinsumiRoot } from './runtime-paths.mjs';
 const HOST = '127.0.0.1';
 const DEFAULT_PORT = 8386;
 
-export function gatewayPortForRoot(root = resolveLinsumiRoot()) {
+export function gatewayPortForRoot(root = resolveLinsumiRoot(), fallback = DEFAULT_PORT) {
   const portFile = path.join(root, 'mcp-gateway', 'gateway-port.json');
   if (fs.existsSync(portFile)) {
     const cfg = JSON.parse(fs.readFileSync(portFile, 'utf8'));
     if (Number.isInteger(cfg?.port)) return cfg.port;
   }
-  return DEFAULT_PORT;
+  return fallback;
 }
 
 export async function readGatewayToken(root = resolveLinsumiRoot()) {

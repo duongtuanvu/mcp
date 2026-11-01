@@ -2,7 +2,7 @@ import fs from 'node:fs';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { initializeMcpSession } from '../../lib/gateway.mjs';
-import { callTool } from './mcp-direct.mjs';
+import { callTool } from '../../lib/mcp-direct.mjs';
 
 function textContent(result) {
   const block = result?.content?.find((c) => c.type === 'text');

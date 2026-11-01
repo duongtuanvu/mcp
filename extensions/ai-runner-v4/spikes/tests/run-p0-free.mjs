@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 import { initializeMcpSession, listMcpTools, mcpJsonRpc, readGatewayToken } from '../../lib/gateway.mjs';
 import { diagnoseGatewayAuth } from '../lib/gateway-diagnostics.mjs';
-import { runDirectMcpSuite } from '../lib/mcp-direct.mjs';
+import { runDirectMcpSuite } from '../../lib/mcp-direct.mjs';
 import { runSandboxDirectTests } from '../lib/sandbox-direct.mjs';
 import { guiAgentState, tryLaunchGuiAgent, browserReadinessProbe } from '../lib/gui-probe.mjs';
 import { DEFAULT_WORKSPACE, REPO_ROOT } from '../lib/paths.mjs';
