@@ -55,5 +55,7 @@ Spike runners still **must refuse** to start without a valid, user-approved budg
 
 - Product Chat/Resume: `extensions/ai-runner-v4/lib/usage-tracker.mjs` records SDK token counts. No budget approval id.
 - Phase 0: `npm run p0` runs **free** tests only; `npm run p0:ai` runs **paid** tests with `LINSUMI_P0_AI_APPROVAL` and `extensions/ai-runner-v4/lib/api-budget.mjs`.
-- MCP tool exposure: **per-job allowlists** via `extensions/ai-runner-v4/spikes/lib/mcp-tool-filter-proxy.mjs` (Codex SDK does not expose server-side tool filtering in 0.164.0).
+- MCP tool exposure: production Gateway auto-discovery; optional developer allowlists via `extensions/ai-runner-v4/lib/mcp-tool-filter-proxy.mjs` (Codex SDK does not expose server-side tool filtering in 0.164.0).
 - Pricing: `extensions/ai-runner-v4/lib/api-pricing.json` — update when OpenAI publishes rates; paid runs fail if pricing is missing or unconfirmed.
+
+The production Anthropic runtime and its offline-only implementation tests are described in [DUAL-RUNTIME-IMPLEMENTATION.md](DUAL-RUNTIME-IMPLEMENTATION.md). Historical paid spike rules remain in effect; no live calls were authorized for this refactor.

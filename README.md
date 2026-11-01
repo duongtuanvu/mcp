@@ -22,11 +22,13 @@ Nhánh phát triển hiện tại: `v4`. Nhánh `v4-backup` là bản chụp ngu
 
 - **Windows EXE**: `packaging/MCP-Setup-V4.iss` gọi `packaging/setup-v4.ps1`.
 - **Build EXE**: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\packaging\build-v4.ps1 -BuildExe` (Windows x64, Inno Setup 6).
-- **Core/GUI compatibility**: `setup-v4.ps1` **vẫn dùng** `extensions/setup-v2.ps1` bên trong để cấu hình các service/Core phụ thuộc; **không được xóa** các module nền tảng chỉ vì có tên V2.
-- **Runner**: `extensions/ai-runner-v4/` (Codex SDK, PC Agent, tools, skills).
+- **Core/GUI compatibility**: `setup-v4.ps1` dùng chung `extensions/setup/install-common.ps1`; `extensions/setup-v2.ps1` được giữ làm compatibility entrypoint; **không được xóa** các module nền tảng chỉ vì có tên V2.
+- **Runner**: `extensions/ai-runner-v4/` (Codex SDK + Claude Agent SDK, PC Agent, tools, skills).
 - **Frontend/Cloud Monitor**: `cloud-monitor/frontend/` và `cloud-monitor/src/`.
 - **Provisioning**: `cloudflare-provisioner/`.
 - **Kiểm thử**: `npm run test:frontend --prefix cloud-monitor`, `node --test packaging/release-hygiene.test.mjs`; kiểm thử Windows EXE trong `packaging/test-v4.ps1`.
 - **Nội bộ**: `packaging/README-V4.md`, `cloud-monitor/README.md`, `docs/v4/`.
 
 Release cần build frontend, các migration Cloudflare D1 và kiểm chứng EXE trên Windows trước khi phân phối; chỉ chạy migration còn thiếu theo lịch sử DB hiện hữu. Các thử nghiệm `extensions/ai-runner-v4/spikes/` phục vụ CI/PoC, **không được đóng gói** vào EXE.
+
+Báo cáo refactor và dual runtime: [docs/v4/DUAL-RUNTIME-IMPLEMENTATION.md](docs/v4/DUAL-RUNTIME-IMPLEMENTATION.md).
