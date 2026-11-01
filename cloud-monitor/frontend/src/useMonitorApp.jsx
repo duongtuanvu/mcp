@@ -418,7 +418,7 @@ export function useMonitorApp(){
    let receipt=null;
    try{
     receipt=await api('/api/ai/jobs',{method:'POST',timeout:25000,data:{
-     prompt,deviceId,attachmentIds,remoteToolsEnabled:submission.remoteToolsEnabled,
+     prompt,deviceId,attachmentIds,desktopBrowserEnabled:submission.remoteToolsEnabled,
      conversationId:submission.conversationId||undefined,
      idempotencyKey:submission.idempotencyKey
     }});
