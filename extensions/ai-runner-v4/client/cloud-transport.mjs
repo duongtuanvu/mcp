@@ -167,7 +167,7 @@ export class CloudJobTransport {
     return this.withSession(async () => {
       const signed = signAgentRequest(this.identity.privateKeyPem, 'claim', this.identity.deviceId, jobId || '');
       return this.post('/api/ai/agent/claim', {
-        ...signed, sessionToken: this.sessionToken, attachmentsV1:true, remoteToolsPolicyV1:true
+        ...signed, sessionToken: this.sessionToken, attachmentsV1:true, remoteToolsPolicyV1:true, modelPolicyV1:true
       });
     });
   }

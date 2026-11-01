@@ -6,6 +6,7 @@ import {readonlyRegistry} from './readonly-registry.mjs';
 import {routeSetupRequest} from './setup-api.mjs';
 import {routeScreenRequest} from './screen-api.mjs';
 import {routeAiJobsRequest} from './ai-jobs-api.mjs';
+import {routeAiModelRequest} from './ai-models-api.mjs';
 import {routeUploads,pruneUploads} from './ai-upload-api.mjs';
 import {routeChatHistoryRequest} from './chat-history-api.mjs';
 import {routeTwoFactorRequest,startTwoFactorLogin} from './two-factor-api.mjs';
@@ -43,12 +44,12 @@ async function limit(env,request,username) {
 async function session(env,req) {
   const token=parseCookie(req);
   if(!token||!/^[a-f0-9]{64}$/.test(token))return null;
-  return env.DB.prepare('SELECT u.id,u.username,u.must_change_password,u.must_change_username,s.id_hash,s.scope FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=? AND s.expires_at>? AND s.revoked_at IS NULL').bind(await sha(token),now()).first();
+  return env.DB.prepare('SELECT u.id,u.username,u.role,u.must_change_password,u.must_change_username,s.id_hash,s.scope FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=? AND s.expires_at>? AND s.revoked_at IS NULL').bind(await sha(token),now()).first();
 }
 async function createSession(env,user) {
   const token=random(32);
   await env.DB.prepare('INSERT INTO sessions(id_hash,user_id,created_at,expires_at) VALUES (?,?,?,?)').bind(await sha(token),user.id,now(),now()+SESSION_TTL).run();
-  return json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username)},200,{'set-cookie':cookie(token,SESSION_TTL)});
+  return json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username),role:user.role||'member'},200,{'set-cookie':cookie(token,SESSION_TTL)});
 }
 async function authorizeBootstrap(env,req){
   const expected=env.MONITOR_BOOTSTRAP_KEY;
@@ -61,10 +62,10 @@ export default {async fetch(request,env){
     if(path==='/api/health'&&request.method==='GET')return json({service:'linsumi-monitor',ready:Boolean(env.DB)});
     if(!env.DB)return json({error:'database_unconfigured'},503);
     const adminReleasePost=request.method==='POST'&&path.startsWith('/api/admin/releases')&&authorizeReleaseAdmin(env,request);
-    if(['POST','DELETE'].includes(request.method)&&!sameOrigin(request)&&!adminReleasePost)return json({error:'invalid_origin'},403);
+    if(['POST','PUT','PATCH','DELETE'].includes(request.method)&&!sameOrigin(request)&&!adminReleasePost)return json({error:'invalid_origin'},403);
     // Signed device clients have no browser cookie. Authenticated browser writes require an
     // exact Origin even when the caller comes from another subdomain of the same site.
-    if(['POST','DELETE'].includes(request.method)&&parseCookie(request)&&request.headers.get('origin')!==corsOrigin(request))
+    if(['POST','PUT','PATCH','DELETE'].includes(request.method)&&parseCookie(request)&&request.headers.get('origin')!==corsOrigin(request))
       return json({error:'invalid_origin'},403);
     if(parseCookie(request)){const current=await session(env,request);if(current?.must_change_username&&!['/api/me','/api/setup/credentials','/api/setup/session','/api/connections','/api/logout'].includes(path))return json({error:'credentials_change_required'},403);}
     const setupResponse=await routeSetupRequest({request,env,path,readBody:body,getSession:session,hashPassword:passwordHash,json,now,cookie});
@@ -95,7 +96,7 @@ export default {async fetch(request,env){
     const twoFactorResponse=await routeTwoFactorRequest({request,env,path,readBody:body,getSession:session,hashPassword:passwordHash,json,now,rateLimit:limit,issueSession:createSession});
     if(twoFactorResponse)return twoFactorResponse;
     if(path==='/api/me'&&request.method==='GET'){
-      const user=await session(env,request);return user?json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username),isAdmin:isMonitorAdminUser(env,user)}):json({error:'unauthorized'},401);
+      const user=await session(env,request);return user?json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username),role:user.role||'member',isAdmin:isMonitorAdminUser(env,user)}):json({error:'unauthorized'},401);
     }
     if(path==='/api/password'&&request.method==='POST'){
       const user=await session(env,request);if(!user)return json({error:'unauthorized'},401);
@@ -123,6 +124,8 @@ export default {async fetch(request,env){
     if(historyResponse)return historyResponse;
     const uploadResponse=await routeUploads({request,env,path,getSession:session,now});
     if(uploadResponse)return uploadResponse;
+    const modelResponse=await routeAiModelRequest({request,env,path,getSession:session,json});
+    if(modelResponse)return modelResponse;
     const aiResponse = await routeAiJobsRequest({request,env,path,readBody:body,getSession:session,json,now});
     if (aiResponse) return aiResponse;
     const releaseResponse = await routeReleaseRequest({request,env,path,readBody:body,getSession:session,json,now});

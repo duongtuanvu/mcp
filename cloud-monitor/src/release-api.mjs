@@ -27,7 +27,7 @@ export function authorizeReleaseAdmin(env, request) {
 
 export function isMonitorAdminUser(env, user) {
   const list = String(env.MONITOR_ADMIN_USERNAMES || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return list.includes(String(user.username || '').toLowerCase());
+  return user?.role==='admin'||list.includes(String(user.username || '').toLowerCase());
 }
 
 async function trustedPublicJwk(env, signingKeyId, channel) {

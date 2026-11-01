@@ -23,9 +23,10 @@ export const MCP_BEARER_ENV = 'LINSUMI_MCP_GATEWAY_BEARER';
 /** Default Phase 0 model (GPT-5.6 Terra — balanced cost/intelligence). Override via CODEX_MODEL. */
 export const DEFAULT_CODEX_MODEL = 'gpt-5.6-terra';
 
-export function resolveCodexModel() {
-  const m = (process.env.CODEX_MODEL || DEFAULT_CODEX_MODEL).trim();
-  return m || DEFAULT_CODEX_MODEL;
+export function resolveCodexModel(preferred = null) {
+  const m = String(preferred || process.env.CODEX_MODEL || DEFAULT_CODEX_MODEL).trim();
+  if(!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(m))throw Error('INVALID_CODEX_MODEL');
+  return m;
 }
 
 export async function ensurePocLayout({
@@ -70,10 +71,8 @@ export async function buildCodexClient(options = {}) {
     });
   }
 
-  const model = resolveCodexModel();
-  if (model !== DEFAULT_CODEX_MODEL) {
-    throw new Error(`MODEL_NOT_ALLOWED:${model}; only ${DEFAULT_CODEX_MODEL} is permitted`);
-  }
+  if(options.aiProvider&&options.aiProvider!=='openai')throw Error('CODEX_PROVIDER_UNSUPPORTED');
+  const model=resolveCodexModel(options.model);
   const resolved = options.apiKey
     ? selectApiKey({ openai: options.apiKey })
     : (options.auth || await loadOpenAiAuth({ installRoot, env: options.env || process.env }));

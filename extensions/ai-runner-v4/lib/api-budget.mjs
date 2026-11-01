@@ -57,9 +57,7 @@ export function parseApprovalJson(raw) {
     throw new BudgetApprovalError('Approval payload must be an object');
   }
   const model = String(parsed.model || '').trim();
-  if (model !== REQUIRED_MODEL) {
-    throw new BudgetApprovalError(`Model must be ${REQUIRED_MODEL}, got: ${model || '(empty)'}`);
-  }
+  if(!/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(model))throw new BudgetApprovalError('Invalid model in approval payload');
   const purpose = String(parsed.purpose || '').trim();
   if (!purpose) throw new BudgetApprovalError('Approval must include purpose');
 
@@ -98,10 +96,10 @@ export function assertApprovalNotExpired(approval) {
   }
 }
 
-export function loadPricingConfig(pricingPath = DEFAULT_PRICING_PATH) {
+export function loadPricingConfig(pricingPath = DEFAULT_PRICING_PATH, model = REQUIRED_MODEL) {
   const raw = fs.readFileSync(pricingPath, 'utf8');
   const cfg = JSON.parse(raw);
-  const entry = cfg?.models?.[REQUIRED_MODEL];
+  const entry = cfg?.models?.[model];
   if (!entry) return null;
   const { inputUsdPer1M, cachedInputUsdPer1M, outputUsdPer1M, reasoningOutputUsdPer1M } = entry;
   if (

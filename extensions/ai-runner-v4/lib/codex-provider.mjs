@@ -20,12 +20,14 @@ export class CodexProvider {
     this.options = options;
   }
 
-  async createContext({ workspace, gatewayPort, gatewayToken, remoteToolsEnabled = true }) {
+  async createContext({ workspace, gatewayPort, gatewayToken, remoteToolsEnabled = true, aiProvider = 'openai', model = null }) {
     const ctx = await buildCodexClient({
       workspace,
       port: gatewayPort,
       gatewayToken,
       remoteToolsEnabled,
+      aiProvider,
+      model,
       provisionSkills: false,
     });
     return ctx;
@@ -38,11 +40,7 @@ export class CodexProvider {
   }
 
   startThread(codex, workspace, extra = {}) {
-    const model = resolveCodexModel();
-    if (model !== REQUIRED_MODEL) {
-      throw new Error(`MODEL_NOT_ALLOWED:${model}`);
-    }
-    return codex.startThread(defaultThreadOptions(workspace, extra));
+    return codex.startThread(defaultThreadOptions(workspace,{...extra,model:resolveCodexModel(extra.model)}));
   }
 
   async runTurn({

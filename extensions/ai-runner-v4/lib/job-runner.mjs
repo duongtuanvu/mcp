@@ -164,6 +164,8 @@ export class LocalJobRunner {
           gatewayPort: port,
           gatewayToken: token,
           remoteToolsEnabled,
+          aiProvider:job.aiProvider||'openai',
+          model:job.model||undefined,
         });
         activeCodexHome = ctx.codexHome || null;
         if(resumeThreadId){
@@ -186,7 +188,7 @@ export class LocalJobRunner {
           const sdkInput = await snapshotSdkInput({ job, context: ctx, prompt: sdkPrompt, resumeThreadId });
           await emit('sdk.input', sdkInput);
           const codexThread = resumeThreadId
-            ? ctx.codex.resumeThread(resumeThreadId, defaultThreadOptions(job.workspace))
+            ? ctx.codex.resumeThread(resumeThreadId, defaultThreadOptions(job.workspace,job.model?{model:job.model}:{}))
             : null;
           cdpRecovery = newCdpRecoveryState();
           const onCodexEvent = async (event) => {
@@ -217,6 +219,7 @@ export class LocalJobRunner {
             thread: codexThread,
             signal: codexController.signal,
             onEvent: onCodexEvent,
+            threadExtra:job.model?{model:job.model}:{},
           });
           const allMcpCalls = [...(result.log?.mcpToolCalls || [])];
           // Continue the SAME SDK thread, not the whole job, if browser CDP

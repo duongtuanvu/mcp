@@ -242,8 +242,11 @@ export class PcAgent {
     let local = this.runner.getJob(jobId);
     // Missing/invalid policy always disables remote MCP tools for cloud jobs.
     const remoteToolsEnabled=cloudJob.remoteToolsEnabled===true;
+    if(cloudJob.aiProvider!=='openai'||typeof cloudJob.model!=='string'||!cloudJob.model)
+      throw Error('UNSUPPORTED_JOB_MODEL');
     if (!local)local=await this.runner.createJob({jobId,prompt,workspace,
-      continuationThreadId:cloudJob.continuationThreadId||null,remoteToolsEnabled});
+      continuationThreadId:cloudJob.continuationThreadId||null,remoteToolsEnabled,
+      aiProvider:cloudJob.aiProvider,model:cloudJob.model});
     else if(local.remoteToolsEnabled!==remoteToolsEnabled&&local.state==='queued')
       local=await this.runner.store.updateJob(jobId,{remoteToolsEnabled});
     const delivery = await this.delivery(jobId);
