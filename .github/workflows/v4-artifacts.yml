@@ -30,6 +30,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Install pinned AI runner dependencies without lifecycle scripts
+        run: npm ci --prefix extensions/ai-runner-v4 --ignore-scripts --no-audit --no-fund
       - name: Syntax and private R2 output contract
         run: |
           node --check cloud-monitor/src/ai-artifacts-api.mjs
