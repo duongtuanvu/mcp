@@ -485,12 +485,12 @@ try{
  await page.locator('#mobile-quick-toggle').click();
  await page.locator('[data-mobile-target="settings"]').click();
  await page.locator('#page-settings').waitFor({state:'visible'});
- await page.locator('#page-settings .setting-card').nth(4).locator('summary').click();
+ await page.locator('#page-settings .setting-card').filter({hasText:'Giao diện'}).locator(':scope > summary').click();
  await page.locator('#page-settings [data-theme="neon"]').click();
  assert.equal(await page.evaluate(()=>document.body.dataset.theme),'neon','React owns the theme');
  await page.locator('#page-settings .setting-card').nth(1).locator(':scope > summary').click();
  await page.locator('#settings-device-list').getByText('My Work PC').waitFor();
- await page.locator('#page-settings .setting-card').nth(3).locator(':scope > summary').click();
+ await page.locator('#page-settings .setting-card').filter({hasText:'Quyền riêng tư'}).locator(':scope > summary').click();
  await page.locator('#two-factor-enable').click();
  await page.locator('#two-factor-setup-modal').waitFor({state:'visible'});
  const qr=page.locator('#two-factor-qr svg');

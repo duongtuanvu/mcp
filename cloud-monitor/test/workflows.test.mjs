@@ -8,7 +8,7 @@ import {workflowForJob,composeWorkflowJobPrompt} from '../src/workflow-api.mjs';
 test('workflow CRUD, user isolation, admin prompt and immutable job snapshot',async()=>{
  const env=makeEnv(),a=seedUser(env,'flowmember'),b=seedUser(env,'flowother'),admin=seedUser(env,'flowadmin');
  env.DB.sqlite.prepare("UPDATE users SET role='admin' WHERE id=?").run(admin.id);
- const call=(user,path,method='GET',body)=>req(env,path,{cookie:user.cookie,method,body});
+ const call=(user,path,method='GET',body)=>req(env,path,{cookie:user.cookie,method,body,headers:method==='GET'?{}:{origin:'https://monitor.test'}});
  const path='/api/ai/workflows';
  assert.deepEqual((await (await call(a,path)).json()).workflows,[]);
  assert.equal((await call(a,'/api/admin/workflow-prompt')).status,403);
