@@ -29,7 +29,7 @@ export async function workflowForJob(env,userId,prompt){
  const w=await env.DB.prepare('SELECT id,name,slug,description,version,enabled FROM ai_workflows WHERE owner_user_id=? AND slug=? AND deleted_at IS NULL').bind(userId,match[1].toLowerCase()).first();
  if(!w)throw Error('workflow_not_found');
  if(!w.enabled)throw Error('workflow_disabled');
- const admin=await env.DB.prepare("SELECT prompt,version FROM ai_workflow_admin_policy WHERE id='execution'").first();
+ const admin=await env.DB.prepare("SELECT prompt,version FROM ai_workflow_admin_policy WHERE id='execution'").bind().first();
  return JSON.stringify({id:w.id,name:w.name,slug:w.slug,description:w.description,version:w.version,
   policy:admin?.prompt||DEFAULT_WORKFLOW_PROMPT,policyVersion:admin?.version||1,
   additionalRequest:prompt.slice(match[0].length).trim()});
@@ -52,13 +52,13 @@ export async function routeWorkflowRequest({request,env,path,getSession,json,now
  if(path==='/api/admin/workflow-prompt'){
   if(user.role!=='admin')return json({error:'forbidden'},403);
   if(method==='GET'){
-   const row=await env.DB.prepare("SELECT prompt,version,updated_at FROM ai_workflow_admin_policy WHERE id='execution'").first();
+   const row=await env.DB.prepare("SELECT prompt,version,updated_at FROM ai_workflow_admin_policy WHERE id='execution'").bind().first();
    return json({prompt:row?.prompt||DEFAULT_WORKFLOW_PROMPT,version:row?.version||1,updatedAt:row?.updated_at||null});
   }
   if(method!=='PUT')return json({error:'method_not_allowed'},405);
   const b=await body(request),p=typeof b.prompt==='string'?b.prompt.trim():'';
   if(!p||p.length>MAX_POLICY)return json({error:'invalid_workflow_policy'},400);
-  const existing=await env.DB.prepare("SELECT version FROM ai_workflow_admin_policy WHERE id='execution'").first();
+  const existing=await env.DB.prepare("SELECT version FROM ai_workflow_admin_policy WHERE id='execution'").bind().first();
   const version=(existing?.version||1)+1;
   await env.DB.prepare("INSERT INTO ai_workflow_admin_policy(id,prompt,version,updated_at) VALUES('execution',?,?,?) ON CONFLICT(id) DO UPDATE SET prompt=excluded.prompt,version=excluded.version,updated_at=excluded.updated_at").bind(p,version,t).run();
   return json({prompt:p,version,updatedAt:t});
