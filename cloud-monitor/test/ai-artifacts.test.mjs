@@ -5,6 +5,8 @@ import {readFile} from 'node:fs/promises';
 import {randomUUID,generateKeyPairSync,createHash} from 'node:crypto';
 import {routeArtifacts,pruneArtifacts,ARTIFACT_TTL_SECONDS,validateArtifactBytes} from '../src/ai-artifacts-api.mjs';
 import {signAgentRequest} from '../../extensions/ai-runner-v4/client/agent-sign.mjs';
+import {CloudJobTransport} from '../../extensions/ai-runner-v4/client/cloud-transport.mjs';
+import {routeChatHistoryRequest} from '../src/chat-history-api.mjs';
 import {sha} from '../src/monitor-security.mjs';
 
 async function setup(){
@@ -57,7 +59,7 @@ async function setup(){
   return call('/api/ai/agent/jobs/'+jobId+'/artifacts',{method:'POST',user:null,body:bytes,
    headers:{'x-linsumi-artifact':encodeURIComponent(JSON.stringify({...signed,sessionToken:token,meta}))}});
  };
- return {sqlite,env,userId,otherId,deviceId,jobId,saved,time,call,upload,setClock:t=>{clock=t},close:()=>sqlite.close()};
+ return {sqlite,env,userId,otherId,deviceId,jobId,provisionId,key,token,saved,time,call,upload,setClock:t=>{clock=t},close:()=>sqlite.close()};
 }
 
 test('signed PC uploads outputs and only owner can download',async()=>{
@@ -115,5 +117,60 @@ test('rejects tampering, traversal, executable types and invalid Job state',asyn
   f.sqlite.prepare("UPDATE ai_jobs SET status='running' WHERE id=?").run(f.jobId);
   assert.equal((await f.upload()).status,409);
   assert.equal(f.saved.size,0);
+ }finally{f.close()}
+});
+
+test('actual CloudJobTransport signs bytes for the private Worker route',async()=>{
+ const f=await setup();
+ try{
+  const transport=new CloudJobTransport({
+   monitorBaseUrl:'https://monitor.example',
+   identity:{deviceId:f.provisionId,privateKeyPem:f.key},
+   fetchFn:(url,options)=>routeArtifacts({
+    request:new Request(url,options),env:f.env,path:new URL(url).pathname,
+    getSession:async()=>null,now:()=>f.time
+   })
+  });
+  transport.sessionToken=f.token;
+  transport.expiresAt=Date.now()+3600000;
+  const bytes=Buffer.from('created by agent\n'),sha256=createHash('sha256').update(bytes).digest('hex');
+  const first=await transport.uploadArtifact(f.jobId,{name:'result.txt',size:bytes.length,sha256,bytes},1);
+  assert.equal(first.artifact.name,'result.txt');
+  const again=await transport.uploadArtifact(f.jobId,{name:'result.txt',size:bytes.length,sha256,bytes},1);
+  assert.equal(again.idempotent,true);
+  assert.equal(f.saved.size,1);
+ }finally{f.close()}
+});
+
+test('Chat history includes only owned unexpired output file cards',async()=>{
+ const f=await setup();
+ try{
+  const created=await f.upload();
+  assert.equal(created.status,201);
+  const artifact=(await created.json()).artifact;
+  const conversationId=randomUUID();
+  f.sqlite.exec('CREATE TABLE ai_conversations(id TEXT PRIMARY KEY,owner_user_id TEXT,device_id TEXT,title TEXT,thread_id TEXT,created_at INTEGER,updated_at INTEGER,deleted_at INTEGER);'+
+   'CREATE TABLE ai_conversation_jobs(conversation_id TEXT,job_id TEXT,created_at INTEGER);'+
+   'CREATE TABLE ai_chat_results(job_id TEXT,result_text TEXT);');
+  f.sqlite.exec('ALTER TABLE ai_jobs ADD COLUMN prompt TEXT; ALTER TABLE ai_jobs ADD COLUMN created_at INTEGER;'+
+   'ALTER TABLE ai_jobs ADD COLUMN error_code TEXT; ALTER TABLE ai_jobs ADD COLUMN result_preview TEXT;');
+  f.sqlite.prepare('UPDATE ai_jobs SET prompt=?,created_at=?,result_preview=? WHERE id=?')
+   .run('Make a report',f.time,'Report ready',f.jobId);
+  f.sqlite.prepare('INSERT INTO ai_conversations(id,owner_user_id,device_id,title,created_at,updated_at) VALUES(?,?,?,?,?,?)')
+   .run(conversationId,f.userId,f.deviceId,'Report',f.time,f.time);
+  f.sqlite.prepare('INSERT INTO ai_conversation_jobs(conversation_id,job_id,created_at) VALUES(?,?,?)')
+   .run(conversationId,f.jobId,f.time);
+  const read=async(user,clock)=>routeChatHistoryRequest({
+   request:new Request('https://monitor.example/api/ai/conversations/'+conversationId),
+   env:f.env,path:'/api/ai/conversations/'+conversationId,getSession:async()=>user?{id:user}:null,
+   readBody:async()=>({}),now:()=>clock,
+   json:(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{'content-type':'application/json'}})
+  });
+  const owner=await read(f.userId,f.time);
+  assert.equal(owner.status,200);
+  assert.deepEqual((await owner.json()).turns[0].artifacts.map(a=>a.id),[artifact.id]);
+  assert.equal((await read(f.otherId,f.time)).status,404);
+  const after=await read(f.userId,f.time+ARTIFACT_TTL_SECONDS);
+  assert.deepEqual((await after.json()).turns[0].artifacts,[]);
  }finally{f.close()}
 });
