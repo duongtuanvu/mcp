@@ -63,6 +63,24 @@ try{
  });
  page.on('pageerror',e=>errors.push(e.message));
  await page.goto(base,{waitUntil:'domcontentloaded'});
+ await page.locator('#public-landing').waitFor({state:'visible'});
+ assert.equal(await page.locator('#auth-screen').isVisible(),false,'visitors land on public Home, not Login');
+ assert.equal(await page.getByRole('heading',{name:/Trợ lý AI làm việc cùng/}).count(),1);
+ await check(page,'Public Home iPhone SE 375px');
+ await page.getByRole('button',{name:'Hướng dẫn cài đặt'}).click();
+ await page.getByRole('heading',{name:'Hướng dẫn cài đặt LinSuMi V4'}).waitFor();
+ assert.equal(await page.getByText('setup.cmd',{exact:true}).count()>0,true,'install page warns V2 setup.cmd');
+ assert.equal(await page.getByText(/setup-v4.ps1/).count()>0,true,'install page describes V4 script');
+ await check(page,'Public installation guide iPhone SE 375px');
+ await page.getByRole('button',{name:'Hướng dẫn sử dụng'}).click();
+ await page.getByRole('heading',{name:'Hướng dẫn sử dụng'}).waitFor();
+ await check(page,'Public usage guide iPhone SE 375px');
+ await page.locator('.public-topbar .public-login').click();
+ await page.locator('#auth-screen').waitFor({state:'visible'});
+ assert.equal(await page.locator('#public-landing').count(),0,'Login replaces the public page');
+ await page.locator('#public-back-home').click();
+ await page.locator('#public-landing').waitFor({state:'visible'});
+ await page.locator('.public-topbar .public-login').click();
  await page.locator('#auth-screen').waitFor({state:'visible'});
  await check(page,'Login iPhone SE');
  await page.locator('#username').fill('demo-user');
@@ -89,6 +107,7 @@ try{
   status:200,contentType:'application/json',body:JSON.stringify({conversations:[]})
  }));
  await emptyPage.goto(base,{waitUntil:'domcontentloaded'});
+ await emptyPage.locator('.public-topbar .public-login').click();
  await emptyPage.locator('#username').fill('demo-user');
  await emptyPage.locator('#password').fill('demo-only');
  await emptyPage.locator('#login-form button[type=submit]').tap();
@@ -550,14 +569,16 @@ try{
  await page.locator('#page-settings').waitFor({state:'visible'});
  await page.locator('#page-settings .setting-card').first().locator('summary').click();
  await page.locator('#logout').click();
- await page.locator('#auth-screen').waitFor({state:'visible'});
- await check(page,'Logout iPhone SE');
+ await page.locator('#public-landing').waitFor({state:'visible'});
+ assert.equal(await page.locator('#auth-screen').isVisible(),false,'Logout returns to public Home');
+ await check(page,'Logout to public Home iPhone SE');
  assert.equal(await page.locator('#account-name').innerText(),'Tài khoản: ',
    'logout must not retain the previous account name in hidden dashboard');
  assert.equal(await page.locator('#conversation-list .conversation-tab').count(),0,
    'logout must remove old-user conversation tabs');
  // Session-expiry requests must immediately clear the UI, not leave an
  // authenticated React dashboard showing stale PC or prior-user content.
+ await page.locator('.public-topbar .public-login').click();
  await page.locator('#username').fill('demo-user');
  await page.locator('#password').fill('demo-only');
  await page.locator('#login-form button[type=submit]').click();
@@ -567,7 +588,7 @@ try{
  }));
  await page.locator('#mobile-quick-toggle').click();
  await page.locator('[data-mobile-target="logs"]').click();
- await page.locator('#auth-screen').waitFor({state:'visible',timeout:10000});
+ await page.locator('#public-landing').waitFor({state:'visible',timeout:10000});
  assert.equal(await page.locator('#conversation-list .conversation-tab').count(),0,
    '401 session expiration must clear account-bound chat history');
  assert.deepEqual(errors,[],'No uncaught client JavaScript errors');
