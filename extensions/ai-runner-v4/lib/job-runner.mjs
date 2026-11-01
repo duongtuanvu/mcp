@@ -11,6 +11,7 @@ import { CodexProvider } from './codex-provider.mjs';
 import { ProviderRouter } from './provider-router.mjs';
 import { describeClaudeError } from './claude-errors.mjs';
 import { buildExecutionPrompt } from './execution-prompt.mjs';
+import { redactSecrets } from './sanitize.mjs';
 import { MockCodexProvider } from './mock-codex-provider.mjs';
 import { runPostVerify } from './verification.mjs';
 import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gateway-resolver.mjs';
@@ -203,6 +204,11 @@ export class LocalJobRunner {
           // Persist pre-SDK metadata before the model turn; never capture credentials.
           const sdkInput = await snapshotSdkInput({ job, context: ctx, prompt: sdkPrompt, resumeThreadId });
           await emit('sdk.input', sdkInput);
+          // Capture exact prepared task and LinSuMi instructions in 1.2K chunks.
+          const auditedPrompt=redactSecrets(sdkPrompt);
+          const promptParts=auditedPrompt.match(/[\s\S]{1,1200}/g)||[];
+          for(let index=0;index<promptParts.length;index++)
+            await emit('sdk.prompt.part',{index,total:promptParts.length,text:promptParts[index]});
           const codexThread = resumeThreadId
             ? provider.resumeThread(ctx, resumeThreadId, job.workspace, job.model?{model:job.model}:{})
             : null;

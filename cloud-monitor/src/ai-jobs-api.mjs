@@ -252,24 +252,25 @@ export async function routeAiJobsRequest(ctx) {
     }
     const rawPage = url.searchParams.get('page');
     if (rawPage !== null) {
-      if (!/^[1-9]\d{0,7}$/.test(rawPage)) return json({ error: 'invalid_page' }, 400);
-      const page = Number(rawPage);
-      const offset = (page - 1) * limit;
-      const count = await env.DB.prepare('SELECT COUNT(*) AS total FROM ai_jobs WHERE owner_user_id=?').bind(user.id).first();
-      const total = Number(count?.total || 0);
-      const rows = await env.DB.prepare(
-        'SELECT j.id,j.status,j.created_at,j.finished_at,d.display_name AS device_name,j.usage_json,'
-        + 'SUBSTR(j.prompt,1,160) AS prompt_preview '
-        + 'FROM ai_jobs j LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id '
-        + 'WHERE j.owner_user_id=? ORDER BY j.created_at DESC,j.id DESC LIMIT ? OFFSET ?'
-      ).bind(user.id,limit,offset).all();
+      if (!/^[1-9]\d{0,7}$/.test(rawPage)) return json({error:'invalid_page'},400);
+      const page=Number(rawPage),offset=(page-1)*limit;
+      const search=(url.searchParams.get('search')||'').trim();
+      if(search.length>120)return json({error:'invalid_search'},400);
+      const admin=user.role==='admin';
+      const filter=admin
+        ? "(?='' OR instr(lower(j.prompt),lower(?))>0 OR instr(lower(u.username),lower(?))>0 OR EXISTS (SELECT 1 FROM ai_chat_results r WHERE r.job_id=j.id AND instr(lower(r.result_text),lower(?))>0))"
+        : "j.owner_user_id=? AND (?='' OR instr(lower(j.prompt),lower(?))>0)";
+      const values=admin?[search,search,search,search]:[user.id,search,search];
+      const source=' FROM ai_jobs j JOIN users u ON u.id=j.owner_user_id LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id WHERE '+filter;
+      const count=await env.DB.prepare('SELECT COUNT(*) AS total'+source).bind(...values).first();
+      const total=Number(count?.total||0);
+      const rows=await env.DB.prepare('SELECT j.id,j.status,j.created_at,j.finished_at,d.display_name AS device_name,j.usage_json,SUBSTR(j.prompt,1,160) AS prompt_preview'+(admin?',u.username AS username':'')+source+' ORDER BY j.created_at DESC,j.id DESC LIMIT ? OFFSET ?').bind(...values,limit,offset).all();
       const logs=(rows.results||[]).map(row=>{
         let usage=null;
-        if(row.usage_json){try{usage=sanitizeUsage(JSON.parse(row.usage_json));}catch{usage=null;}}
-        return {id:row.id,promptPreview:row.prompt_preview,status:row.status,createdAt:row.created_at,
-          finishedAt:row.finished_at,deviceName:row.device_name||null,usage};
+        if(row.usage_json)try{usage=sanitizeUsage(JSON.parse(row.usage_json))}catch{}
+        return {id:row.id,promptPreview:row.prompt_preview,status:row.status,createdAt:row.created_at,finishedAt:row.finished_at,deviceName:row.device_name||null,usage,...(admin?{username:row.username}:{})};
       });
-      return json({logs,page,pageSize:limit,total,totalPages:Math.max(1,Math.ceil(total/limit))});
+      return json({logs,page,pageSize:limit,total,totalPages:Math.max(1,Math.ceil(total/limit)),isAdmin:admin});
     }
     const rawCursor = url.searchParams.get('cursor');
     let cursorCreated = null;
@@ -313,24 +314,29 @@ export async function routeAiJobsRequest(ctx) {
     return json({ logs, nextCursor });
   }
 
-  // Exact user prompt from the job; Codex's internal system/tool context is separate.
-  const logDetail = path.match(/^\/api\/ai\/logs\/([0-9a-f-]{36})$/i);
-  if (logDetail && method === 'GET') {
-    const user = await getSession(env, request);
-    if (!user) return json({ error: 'unauthorized' }, 401);
-    const row = await env.DB.prepare(
-      'SELECT id,prompt,resume_requested FROM ai_jobs WHERE id=? AND owner_user_id=?'
-    ).bind(logDetail[1],user.id).first();
-    if (!row) return json({ error: 'not_found' }, 404);
-    // Snapshot produced on the PC immediately before Codex SDK runStreamed.
-    // Older jobs legitimately have no snapshot: never fabricate their settings.
-    const snapshotRow = await env.DB.prepare(
-      "SELECT payload_json FROM ai_job_events WHERE job_id=? AND event_type='sdk.input' ORDER BY seq DESC LIMIT 1"
-    ).bind(row.id).first();
+  // Members see only their own prompt; admins may inspect all completed chats.
+  const logDetail=path.match(/^\/api\/ai\/logs\/([0-9a-f-]{36})$/i);
+  if(logDetail&&method==='GET'){
+    const user=await getSession(env,request);
+    if(!user)return json({error:'unauthorized'},401);
+    const admin=user.role==='admin';
+    const row=await env.DB.prepare('SELECT j.id,j.owner_user_id,j.prompt,j.resume_requested,j.status,j.ai_provider,j.ai_model,u.username FROM ai_jobs j JOIN users u ON u.id=j.owner_user_id WHERE j.id=?'+(admin?'':' AND j.owner_user_id=?')).bind(...(admin?[logDetail[1]]:[logDetail[1],user.id])).first();
+    if(!row)return json({error:'not_found'},404);
+    if(!admin)return json({jobId:row.id,prompt:row.prompt});
+    const [snapshot,result,promptRows,conversation]=await Promise.all([
+      env.DB.prepare("SELECT payload_json FROM ai_job_events WHERE job_id=? AND event_type='sdk.input' ORDER BY seq DESC LIMIT 1").bind(row.id).first(),
+      env.DB.prepare('SELECT result_text FROM ai_chat_results WHERE job_id=?').bind(row.id).first(),
+      env.DB.prepare("SELECT payload_json FROM ai_job_events WHERE job_id=? AND event_type='sdk.prompt.part' ORDER BY seq ASC LIMIT 100").bind(row.id).all(),
+      env.DB.prepare('SELECT conversation_id FROM ai_conversation_jobs WHERE job_id=?').bind(row.id).first()
+    ]);
     let sdkInput=null;
-    if(snapshotRow?.payload_json){try{sdkInput=JSON.parse(snapshotRow.payload_json);}catch{sdkInput=null;}}
-    return json({jobId:row.id,prompt:row.prompt,
-      resumeRequested:Boolean(row.resume_requested),sdkInput});
+    if(snapshot?.payload_json)try{sdkInput=JSON.parse(snapshot.payload_json)}catch{}
+    const parts=(promptRows.results||[]).map(r=>{try{return JSON.parse(r.payload_json)}catch{return null}});
+    const executionPrompt=parts.length&&parts.every((p,i)=>p?.index===i&&p?.total===parts.length&&typeof p.text==='string')?parts.map(p=>p.text).join(''):null;
+    return json({jobId:row.id,username:row.username,prompt:row.prompt,status:row.status,
+      response:result?.result_text??null,aiProvider:row.ai_provider,aiModel:row.ai_model,
+      conversationId:conversation?.conversation_id||null,resumeRequested:Boolean(row.resume_requested),
+      sdkInput,executionPrompt});
   }
 
   const jobMatch = path.match(/^\/api\/ai\/jobs\/([0-9a-f-]{36})$/);
@@ -387,7 +393,7 @@ export async function routeAiJobsRequest(ctx) {
     const rows = await env.DB.prepare(
       'SELECT seq,event_type,payload_json,source_seq,created_at FROM ai_job_events WHERE job_id=? AND seq>? ORDER BY seq ASC LIMIT 200',
     ).bind(eventsMatch[1], after).all();
-    return json({ events: (rows.results || []).map((r) => ({
+    return json({ events: (rows.results || []).filter(r=>r.event_type!=='sdk.prompt.part').map((r) => ({
       seq: r.seq,
       type: r.event_type,
       sourceSeq:r.source_seq||null,
