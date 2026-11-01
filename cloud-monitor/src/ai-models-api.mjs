@@ -20,7 +20,7 @@ export async function resolveJobModel(env,userId){
 async function catalog(env,user,admin){
   const providers=await readList(env.DB.prepare("SELECT id,label,enabled,last_sync_at FROM ai_providers ORDER BY CASE id WHEN 'openai' THEN 0 WHEN 'anthropic' THEN 1 ELSE 2 END"));
   const models=await readList(env.DB.prepare('SELECT provider,model,display_name,enabled,verified_at FROM ai_models ORDER BY provider,model'));
-  const defaultModel=await env.DB.prepare('SELECT provider,model FROM ai_global_default WHERE singleton=1').first();
+  const defaultModel=await env.DB.prepare('SELECT provider,model FROM ai_global_default WHERE singleton=1').bind().first();
   const selection=await env.DB.prepare('SELECT provider,model FROM user_ai_model WHERE user_id=?').bind(user.id).first();
   return {providers:admin?providers:providers.filter(p=>p.enabled),models:admin?models:models.filter(m=>m.enabled&&providers.some(p=>p.enabled&&p.id===m.provider)),defaultModel,selection,effective:selection||defaultModel,runtime:'codex-openai-only'};
 }
@@ -77,13 +77,13 @@ export async function routeAiModelRequest({request,env,path,getSession,json}){
   }
   if(path==='/api/admin/ai/providers'&&request.method==='POST'){
     if(!validProvider(provider)||typeof b.enabled!=='boolean')return json({error:'invalid_provider'},400);
-    const current=await env.DB.prepare('SELECT provider FROM ai_global_default WHERE singleton=1').first();
+    const current=await env.DB.prepare('SELECT provider FROM ai_global_default WHERE singleton=1').bind().first();
     if(!b.enabled&&current?.provider===provider)return json({error:'clear_default_first'},409);
     await env.DB.prepare('UPDATE ai_providers SET enabled=? WHERE id=?').bind(Number(b.enabled),provider).run();return json({ok:true});
   }
   if(path==='/api/admin/ai/models/toggle'&&request.method==='POST'){
     if(!validProvider(provider)||!validModel(model)||typeof b.enabled!=='boolean')return json({error:'invalid_model'},400);
-    const current=await env.DB.prepare('SELECT provider,model FROM ai_global_default WHERE singleton=1').first();
+    const current=await env.DB.prepare('SELECT provider,model FROM ai_global_default WHERE singleton=1').bind().first();
     if(!b.enabled&&current?.provider===provider&&current?.model===model)return json({error:'clear_default_first'},409);
     const row=await env.DB.prepare('UPDATE ai_models SET enabled=?,updated_at=? WHERE provider=? AND model=? RETURNING model').bind(Number(b.enabled),now(),provider,model).first();
     return row?json({ok:true}):json({error:'model_not_found'},404);
