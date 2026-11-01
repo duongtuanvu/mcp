@@ -15,9 +15,14 @@ Routes:
 
 Limits: 5 files, 20 MiB each, 50 MiB per Job.
 File types: xlsx, docx, pptx, pdf, csv, txt, md, json, png, jpg, webp, gif.
-The first upload starts an immutable 72-hour TTL. Listings/downloads stop
+The Job's completed timestamp starts an immutable 72-hour TTL, so a delayed
+upload cannot extend retention. Listings/downloads stop
 immediately at expiry; scheduled cleanup physically removes R2 objects and
 metadata (hourly artifact cron deletes within approximately one hour of expiry).
+
+From the cloud-monitor directory, the production migration command is:
+
+    npx wrangler d1 execute linsumi-monitor-v2-db --remote --config wrangler.release.toml --file migration-ai-artifacts.sql
 
 Apply migration-ai-artifacts.sql to the Cloud Monitor D1 BEFORE deploying
 the new Worker. Then deploy Worker and update the PC Agent. No separate Files
