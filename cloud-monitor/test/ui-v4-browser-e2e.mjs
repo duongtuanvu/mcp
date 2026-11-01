@@ -75,9 +75,10 @@ try{
  // Attachment button is first in the composer and opens the native picker.
  const attach=page.locator('#chat-attach');
  await attach.waitFor({state:'visible'});
- const composerOrder=await page.locator('#composer .composer-main').evaluate(el=>[...el.children].filter(x=>x.tagName==='BUTTON').map(x=>x.id));
- assert.deepEqual(composerOrder,['chat-attach','chat-mic','chat-send-stop'],
-   'attach icon leads the composer, before mic and Send');
+ const composerOrder=await page.locator('#composer .composer-tools').evaluate(el=>[...el.children]
+  .filter(x=>x.tagName==='BUTTON'||x.id==='chat-remote-tools').map(x=>x.id));
+ assert.deepEqual(composerOrder,['chat-attach','chat-remote-tools','chat-mic','chat-send-stop'],
+   'toolbar order is plus, PC, voice, Send');
  await attach.click();
  assert.equal(await page.locator('#chat-text').inputValue(),'','attachment click must not send');
  assert.equal(await page.locator('#chat-files').count(),1,'native multiple-file chooser exists');
