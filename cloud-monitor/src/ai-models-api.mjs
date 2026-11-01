@@ -6,6 +6,14 @@ const validModel=m=>typeof m==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.t
 export const codexCompatibleModel=m=>validModel(m)&&/^(?:gpt-(?:4|5|6|7)(?:[.\-]|$)|o[3-9](?:[.\-]|$)|codex-)/i.test(m)
   &&!/(?:image|audio|realtime|transcribe|tts|embedding|moderation|search|live)/i.test(m);
 const now=()=>Math.floor(Date.now()/1000);
+// Server-side secrets only; credentials never travel to the browser or the PC Agent.
+const modelApiKey=(env,p)=>p==='openai'
+  ?(env.OPENAI_MODELS_API_KEY||env.OPENAI_API_KEY)
+  :p==='anthropic'
+    ?(env.ANTHROPIC_MODELS_API_KEY||env.ANTHROPIC_API_KEY)
+    :(env.GEMINI_MODELS_API_KEY||env.GEMINI_API_KEY||env.GOOGLE_API_KEY);
+const requiredSecret=p=>({openai:'OPENAI_MODELS_API_KEY',anthropic:'ANTHROPIC_MODELS_API_KEY',google:'GEMINI_MODELS_API_KEY'})[p];
+
 const readList=async(q,...args)=>(await q.bind(...args).all()).results||[];
 
 export async function resolveJobModel(env,userId){
@@ -22,10 +30,11 @@ async function catalog(env,user,admin){
   const models=await readList(env.DB.prepare('SELECT provider,model,display_name,enabled,verified_at FROM ai_models ORDER BY provider,model'));
   const defaultModel=await env.DB.prepare('SELECT provider,model FROM ai_global_default WHERE singleton=1').bind().first();
   const selection=await env.DB.prepare('SELECT provider,model FROM user_ai_model WHERE user_id=?').bind(user.id).first();
-  return {providers:admin?providers:providers.filter(p=>p.enabled),models:admin?models:models.filter(m=>m.enabled&&providers.some(p=>p.enabled&&p.id===m.provider)),defaultModel,selection,effective:selection||defaultModel,runtime:'codex-openai-only'};
+  return {providers:admin?providers:providers.filter(p=>p.enabled),models:admin?models:models.filter(m=>m.enabled&&providers.some(p=>p.enabled&&p.id===m.provider)),defaultModel,selection,effective:selection||defaultModel,runtime:'codex-openai-only',
+    ...(admin?{apiKeysConfigured:Object.fromEntries(Object.keys(providerLabels).map(id=>[id,Boolean(modelApiKey(env,id))]))}:{})};
 }
 async function officialModels(env,provider){
-  const key=provider==='openai'?env.OPENAI_MODELS_API_KEY:provider==='anthropic'?env.ANTHROPIC_MODELS_API_KEY:env.GEMINI_MODELS_API_KEY;
+  const key=modelApiKey(env,provider);
   if(!key)throw Error('provider_api_key_missing');
   let url,headers={accept:'application/json'};
   if(provider==='openai'){url='https://api.openai.com/v1/models';headers.authorization='Bearer '+key;}
@@ -34,7 +43,7 @@ async function officialModels(env,provider){
   const models=new Map();
   for(let n=0;n<30&&url;n++){
     const res=await fetch(url,{headers,signal:AbortSignal.timeout(15000)});
-    if(!res.ok)throw Error('official_models_api_failed');
+    if(!res.ok)throw Error([401,403].includes(res.status)?'official_models_auth_failed':'official_models_api_failed');
     const data=await res.json(),entries=provider==='google'?data.models:data.data;
     if(!Array.isArray(entries))throw Error('official_models_invalid_response');
     for(const item of entries){
@@ -109,7 +118,11 @@ export async function routeAiModelRequest({request,env,path,getSession,json}){
   if(path==='/api/admin/ai/models/sync'&&request.method==='POST'){
     if(!validProvider(provider))return json({error:'invalid_provider'},400);
     let data;try{data=await officialModels(env,provider);}
-    catch(e){return json({error:e.message==='provider_api_key_missing'?'provider_api_key_missing':'official_models_sync_failed'},502);}
+    catch(e){
+      if(e.message==='provider_api_key_missing')return json({error:'provider_api_key_missing',provider,secretName:requiredSecret(provider)},503);
+      if(e.message==='official_models_auth_failed')return json({error:'official_models_auth_failed',provider,secretName:requiredSecret(provider)},502);
+      return json({error:'official_models_sync_failed',provider},502);
+    }
     const t=now();
     for(const [id,label] of data)await env.DB.prepare('INSERT INTO ai_models(provider,model,display_name,enabled,verified_at,updated_at) VALUES(?,?,?,1,?,?) ON CONFLICT(provider,model) DO UPDATE SET display_name=excluded.display_name,verified_at=excluded.verified_at,updated_at=excluded.updated_at').bind(provider,id,label,t,t).run();
     await env.DB.prepare('UPDATE ai_providers SET last_sync_at=? WHERE id=?').bind(t,provider).run();

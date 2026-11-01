@@ -1,4 +1,4 @@
-import {PASSWORD_ITERATIONS} from './auth-policy.mjs';
+import {PASSWORD_ITERATIONS,passwordMeetsPolicy} from './auth-policy.mjs';
 import {UUID,randomHex,sha,changed,fixedEqual,encryptSecret,decryptSecret,attested} from './monitor-security.mjs';
 const usernameRE=/^[a-z][a-z0-9_-]{4,39}$/;
 const safeUrl=(url,id)=>url==='https://pc-'+id.replaceAll('-','').toLowerCase()+'.linhsumi.io.vn/mcp';
@@ -68,7 +68,7 @@ export async function routeSetupRequest({request,env,path,readBody,getSession,ha
   const user=await getSession(env,request);if(!user)return json({error:'unauthorized'},401);
   if(!user.must_change_username)return json({error:'initial_setup_only'},403);
   const b=await readBody(request),name=typeof b?.username==='string'?b.username.trim().toLowerCase():'';
-  if(!usernameRE.test(name)||name===user.username||typeof b?.password!=='string'||b.password.length<18||b.password.length>128)return json({error:'invalid_new_credentials'},400);
+  if(!usernameRE.test(name)||name===user.username||!passwordMeetsPolicy(b?.password))return json({error:'invalid_new_credentials'},400);
   if(String(env.MONITOR_ADMIN_USERNAMES||'').split(',').map(n=>n.trim().toLowerCase()).includes(name))return json({error:'reserved_username'},403);
   if(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(name).first())return json({error:'username_exists'},409);
   const salt=randomHex(16),pwHash=await hashPassword(b.password,salt),nonce=crypto.randomUUID(),token=randomHex(32);

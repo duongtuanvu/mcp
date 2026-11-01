@@ -15,7 +15,7 @@ export {AiConnectionHub} from './ai-connection-hub.mjs';
 import {routeReleaseRequest,authorizeReleaseAdmin,isMonitorAdminUser} from './release-api.mjs';
 export {ScreenHub} from './screen-hub.mjs';
 const encoder = new TextEncoder();
-import {PASSWORD_ITERATIONS as ITERATIONS} from './auth-policy.mjs';
+import {PASSWORD_ITERATIONS as ITERATIONS,passwordMeetsPolicy} from './auth-policy.mjs';
 const MAX_ATTEMPTS = 8;
 const SESSION_TTL = 7 * 24 * 60 * 60;
 const headers = { 'cache-control':'no-store', 'x-content-type-options':'nosniff', 'referrer-policy':'no-referrer', 'content-security-policy':"default-src 'none'; frame-ancestors 'none'", 'x-frame-options':'DENY' };
@@ -75,7 +75,7 @@ export default {async fetch(request,env){
     if(path==='/api/bootstrap'&&request.method==='POST'){
       if(!await authorizeBootstrap(env,request))return json({error:'unauthorized'},401);
       const b=await body(request);const username=String(b.username||'').toLowerCase(),password=b.password;
-      if(!userPattern.test(username)||typeof password!=='string'||password.length<18||password.length>128)return json({error:'invalid_credentials'},400);
+      if(!userPattern.test(username)||!passwordMeetsPolicy(password))return json({error:'invalid_credentials'},400);
       const existing=await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first();
       if(existing)return json({error:'username_exists'},409);
       const id=crypto.randomUUID(),salt=random(16),hash=await passwordHash(password,salt),timestamp=now();
@@ -101,7 +101,7 @@ export default {async fetch(request,env){
     if(path==='/api/password'&&request.method==='POST'){
       const user=await session(env,request);if(!user)return json({error:'unauthorized'},401);
       if(user.must_change_username)return json({error:'credentials_change_required'},403);
-      const b=await body(request);if(typeof b.newPassword!=='string'||b.newPassword.length<18||b.newPassword.length>128||b.newPassword===b.oldPassword)return json({error:'invalid_new_password'},400);
+      const b=await body(request);if(!passwordMeetsPolicy(b.newPassword)||b.newPassword===b.oldPassword)return json({error:'invalid_new_password'},400);
       const old=await env.DB.prepare('SELECT password_salt,password_hash,password_iterations FROM users WHERE id=?').bind(user.id).first();
       if(!old||typeof b.oldPassword!=='string'||!equal(await passwordHash(b.oldPassword,old.password_salt,old.password_iterations),old.password_hash))return json({error:'invalid_credentials'},401);
       const salt=random(16),hash=await passwordHash(b.newPassword,salt);

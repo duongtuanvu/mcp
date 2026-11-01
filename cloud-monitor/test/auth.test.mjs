@@ -30,7 +30,7 @@ const origin='https://monitor.linhsumi.io.vn';
 const post=(path,data,h={})=>handler.fetch(new Request(origin+path,{method:'POST',headers:{origin,'content-type':'application/json',...h},body:JSON.stringify(data)}),env);
 const get=(path,h={})=>handler.fetch(new Request(origin+path,{headers:h}),env);
 test('account lifecycle and session revocation',async()=>{
- const username='tester01',password='first-initial-password-strong-2026';
+ const username='tester01',password='First-initial-password-strong-2026!';
  assert.equal((await post('/api/bootstrap',{username,password})).status,401);
  const key={'x-monitor-bootstrap-key':env.MONITOR_BOOTSTRAP_KEY};
  assert.equal((await post('/api/bootstrap',{username,password},key)).status,201);
@@ -42,9 +42,9 @@ test('account lifecycle and session revocation',async()=>{
  const cookie=login.headers.get('set-cookie').split(';')[0];
  assert.equal((await get('/api/me')).status,401);
  assert.equal((await get('/api/me',{cookie})).status,200);
- assert.equal((await post('/api/password',{oldPassword:password,newPassword:'a brand new password with 1234'},{cookie})).status,200);
+ assert.equal((await post('/api/password',{oldPassword:password,newPassword:'A brand new password with 1234!'},{cookie})).status,200);
  assert.equal((await get('/api/me',{cookie})).status,401);
- const second=await post('/api/login',{username,password:'a brand new password with 1234'});
+ const second=await post('/api/login',{username,password:'A brand new password with 1234!'});
  assert.equal(second.status,200);assert.equal((await second.clone().json()).mustChangePassword,false);
  const c2=second.headers.get('set-cookie').split(';')[0];
  assert.equal((await post('/api/logout',{}, {cookie:c2})).status,200);

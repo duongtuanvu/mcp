@@ -39,6 +39,8 @@ jobs:
           node --check extensions/ai-runner-v4/lib/codex-provider.mjs
           node --check extensions/ai-runner-v4/spikes/lib/codex-runtime.mjs
           node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
+      - name: Verify password policy
+        run: node --test cloud-monitor/test/password-policy.test.mjs
       - name: Verify model catalog, default, per-user choice and roles
         run: node --test cloud-monitor/test/ai-models.test.mjs
       - name: Verify Cloudflare job claim and model snapshot
