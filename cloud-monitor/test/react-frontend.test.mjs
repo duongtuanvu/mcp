@@ -154,16 +154,16 @@ test('Composer Model is between PC and Voice with active provider/model API',asy
  assert.doesNotMatch(picker,/dangerouslySetInnerHTML/);
 });
 
-test('Public Home and install guide use fixed R2 latest EXE route',async()=>{
+test('Public Home and installation guide use the stable latest installer URL',async()=>{
  const landing=await read('frontend/src/PublicLanding.jsx');
- assert.match(landing,/const installerHref='\\/download'/);
- assert.equal((landing.match(/href=\\{installerHref\\}/g)||[]).length,2);
- assert.doesNotMatch(landing,/VITE_LINSUMI_INSTALLER_URL/);
+ assert.ok(landing.includes("const installerHref='/download';"));
+ assert.equal(landing.split('href={installerHref}').length-1,2);
+ assert.ok(!landing.includes('VITE_LINSUMI_INSTALLER_URL'));
  const worker=await read('src/worker.mjs');
- assert.match(worker,/path==='\\/download'/);
- assert.match(worker,/https:\\/\\/download\\.linhsumi\\.io\\.vn\\/LinSuMi-Setup\\.exe/);
+ assert.ok(worker.includes("path==='/download'"));
+ assert.ok(worker.includes('https://download.linhsumi.io.vn/LinSuMi-Setup.exe'));
  for(const name of ['wrangler.toml','wrangler.release.toml','wrangler.staging.toml','wrangler.staging.template.toml']){
-  assert.match(await read(name),/run_worker_first = \\["\\/api\\/\\*", "\\/download"\\]/);
+  assert.ok((await read(name)).includes('run_worker_first = ["/api/*", "/download"]'));
  }
 });
 

@@ -37,7 +37,7 @@ jobs:
         run: |
           node --test packaging/release-hygiene.test.mjs packaging/dual-runtime.test.mjs
           if ($LASTEXITCODE -ne 0) { throw 'regression failed' }
-          node --test cloud-monitor/test/installer-download.test.mjs
+          node --test cloud-monitor/test/installer-download.test.mjs cloud-monitor/test/react-frontend.test.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Download routing regression failed' }
           python -m unittest discover -s packaging -p 'test_publish_installer_r2.py' -v
           if ($LASTEXITCODE -ne 0) { throw 'R2 publisher regression failed' }
