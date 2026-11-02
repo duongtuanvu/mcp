@@ -70,6 +70,8 @@ async function setup(t) {
   const user=seedUser(env,'dualruntime'), pc=seedDevice(env,user);
   for(const model of ['claude-selected-fixture','claude-other-fixture'])
     env.DB.sqlite.prepare('INSERT INTO ai_models(provider,model,display_name,updated_at) VALUES(?,?,?,?)').run('anthropic',model,model,1);
+  for(const model of ['claude-selected-fixture','claude-other-fixture'])
+    env.DB.sqlite.prepare("INSERT INTO ai_model_prices(provider,model,input_usd_per_million,output_usd_per_million,cache_read_usd_per_million,pricing_source,pricing_updated_at) VALUES('anthropic',?,3,15,0.3,'test-fixture',1)").run(model);
   const dir=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-dual-e2e-'));
   t.after(()=>fs.rm(dir,{recursive:true,force:true}));
   const platform=websocketPlatform(t,env), mock=mockClaudeSdk();
