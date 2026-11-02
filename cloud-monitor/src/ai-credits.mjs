@@ -22,7 +22,7 @@ export function calculateCredits(usage,policy){
 }
 
 // An agent can report usage after failed/cancelled jobs, or replay a completion.
-// Recalculate total job charge and debit ONLY its incremental difference.
+// Recalculate total job charge and apply ONLY the balance difference.
 // D1 batch is a single SQLite transaction, so wallet and per-job ledger agree.
 export async function settleJobCredits(env,jobId){
  const row=await env.DB.prepare(
@@ -33,17 +33,16 @@ export async function settleJobCredits(env,jobId){
  if(!row||!['completed','failed','cancelled','needs_review'].includes(row.status))return null;
  let usage=null;try{usage=JSON.parse(row.usage_json||'null')}catch{}
  const computed=calculateCredits(usage,row);
- if(!computed||computed.credits===0)return null;
+ if(!computed)return null;
  const t=Math.floor(Date.now()/1000);
  await env.DB.batch([
-  env.DB.prepare('UPDATE ai_credit_wallets SET balance_credits=balance_credits-MAX(0,?-COALESCE('
-   +'(SELECT credits_charged FROM ai_job_credit_charges WHERE job_id=?),0)),updated_at=? WHERE user_id=?')
-    .bind(computed.credits,jobId,t,row.owner_user_id),
+  env.DB.prepare('UPDATE ai_credit_wallets SET balance_credits=balance_credits+COALESCE('
+   +'(SELECT credits_charged FROM ai_job_credit_charges WHERE job_id=?),0)-?,updated_at=? WHERE user_id=?')
+    .bind(jobId,computed.credits,t,row.owner_user_id),
   env.DB.prepare('INSERT INTO ai_job_credit_charges(job_id,owner_user_id,input_tokens,output_tokens,cache_tokens,cost_usd,credits_charged,updated_at)'
    +' VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(job_id) DO UPDATE SET input_tokens=excluded.input_tokens,'
    +'output_tokens=excluded.output_tokens,cache_tokens=excluded.cache_tokens,cost_usd=excluded.cost_usd,'
-   +'credits_charged=excluded.credits_charged,updated_at=excluded.updated_at '
-   +'WHERE excluded.credits_charged>ai_job_credit_charges.credits_charged')
+   +'credits_charged=excluded.credits_charged,updated_at=excluded.updated_at')
    .bind(jobId,row.owner_user_id,computed.input,computed.output,computed.cache,computed.costUsd,computed.credits,t)
  ]);
  return computed;

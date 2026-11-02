@@ -69,7 +69,7 @@ export default function AiModelSettings({account,logged,notify}){
   setCreditBusy(true);setError('');
   try{
    const settings=await api('/api/admin/ai/credits','PUT',creditSettings);
-   setCreditSettings(settings);
+   setCreditSettings({rate:settings.rate,defaultCredit:settings.defaultCredit});
    notify?.('Đã lưu cấu hình Credit.');
   }catch(e){setError(e.message);notify?.('Lưu Credit: '+e.message,true);}
   finally{setCreditBusy(false);}
