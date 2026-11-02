@@ -1,0 +1,2 @@
+# Preserve LF: skill manifest SHA-256 hashes raw file bytes.
+extensions/ai-runner-v4/skill-packs/**/SKILL.md text eol=lf

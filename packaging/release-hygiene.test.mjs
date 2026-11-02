@@ -46,6 +46,21 @@ test('Windows release staging excludes obsolete root launchers and PoC, retains 
   assert.ok(bundle.includes("'extensions/ai-runner-v4/lib/"+runtime+"'"), 'build must verify Codex dependency '+runtime);
  assert.doesNotMatch(bundle,/\['setup-v4\.ps1', 'uninstall-v4\.ps1', 'README-V4\.md'\]/);
 });
+test('hashed skill files must keep LF and match the master manifest on Windows checkout',async()=>{
+ const {createHash}=await import('node:crypto');
+ const attrs=await read('.gitattributes');
+ assert.match(attrs,/^extensions\/ai-runner-v4\/skill-packs\/\*\*\/SKILL\.md text eol=lf$/m);
+ const packRoot=new URL('../extensions/ai-runner-v4/skill-packs/',import.meta.url);
+ const manifest=JSON.parse(await fs.readFile(new URL('manifest.json',packRoot),'utf8'));
+ for(const skill of manifest.skills){
+  for(const entry of skill.files){
+   const bytes=await fs.readFile(new URL(skill.path+'/'+entry.path,packRoot));
+   assert.equal(bytes.includes(Buffer.from('\r\n')),false,skill.id+'/'+entry.path+' must remain LF');
+   assert.equal(createHash('sha256').update(bytes).digest('hex'),entry.sha256,'skill hash differs for '+skill.id+'/'+entry.path);
+  }
+ }
+});
+
 test('unused public static demos and superseded root documentation are absent',async()=>{
  const removed=['ARCHITECTURE-V2.md','README-V2.md','README-VI.md','RELEASE-NOTES-LINSUMI-V2.md',
  'cloud-monitor/public/legacy-monitor.html','cloud-monitor/public/app.js','cloud-monitor/public/style.css',
