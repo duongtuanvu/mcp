@@ -1,15 +1,9 @@
 name: LinSuMi Windows Installer
-# v4-only workflow: use push trigger for releases; manual Run workflow requires default-branch registration.
+# Production release: every push/merge into product builds and publishes the installer.
+# Development v4 never publishes to the public installer bucket.
 on:
   push:
-    branches: [v4]
-    paths:
-      - 'packaging/**'
-      - 'installer/**'
-      - 'desktop-mcp/**'
-      - 'extensions/hybrid/**'
-      - 'extensions/ai-runner-v4/**'
-      - '.github/workflows/linsumi-installer.yml'
+    branches: [product]
   workflow_dispatch:
 permissions:
   contents: read
@@ -75,7 +69,7 @@ jobs:
   publish-r2:
     name: Publish latest LinSuMi EXE to R2
     needs: installer
-    if: ${{ github.ref == 'refs/heads/v4' && vars.LINSUMI_R2_PUBLISH_ENABLED == 'true' }}
+    if: ${{ github.ref == 'refs/heads/product' && vars.LINSUMI_R2_PUBLISH_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     concurrency:

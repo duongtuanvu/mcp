@@ -4,13 +4,14 @@ from pathlib import Path
 from urllib.request import Request,urlopen
 BUCKET="linsumi-downloads"
 NAME="LinSuMi-Setup.exe"
+RELEASE_BRANCH="product"
 def checksum(file):
  h=hashlib.sha256()
  with open(file,"rb") as f:
   for block in iter(lambda:f.read(8*1024*1024),b""):h.update(block)
  return h.hexdigest()
 def current_head(token):
- req=Request("https://api.github.com/repos/duongtuanvu/mcp/git/ref/heads/v4",headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","User-Agent":"LinSuMi-Publisher"})
+ req=Request(f"https://api.github.com/repos/duongtuanvu/mcp/git/ref/heads/{RELEASE_BRANCH}",headers={"Authorization":"Bearer "+token,"Accept":"application/vnd.github+json","User-Agent":"LinSuMi-Publisher"})
  with urlopen(req,timeout=20) as resp:return json.load(resp)["object"]["sha"]
 def verify(s3,key,size,sha,commit):
  obj=s3.head_object(Bucket=BUCKET,Key=key)
@@ -24,10 +25,12 @@ def verify(s3,key,size,sha,commit):
 def publish(s3,file,key,commit,sha):
  s3.upload_file(str(file),BUCKET,key,ExtraArgs={"ContentType":"application/octet-stream","ContentDisposition":'attachment; filename="LinSuMi-Setup.exe"',"CacheControl":"no-store, no-cache, must-revalidate","Metadata":{"sha256":sha,"commit":commit}})
  verify(s3,key,file.stat().st_size,sha,commit)
+def valid_release_source():
+ return os.environ.get("GITHUB_REPOSITORY")=="duongtuanvu/mcp" and os.environ.get("GITHUB_REF")==f"refs/heads/{RELEASE_BRANCH}"
 def main():
  commit=os.environ["GITHUB_SHA"]
  if len(commit)!=40 or any(c not in "0123456789abcdef" for c in commit):raise RuntimeError("Invalid commit SHA")
- if os.environ.get("GITHUB_REPOSITORY")!="duongtuanvu/mcp" or os.environ.get("GITHUB_REF")!="refs/heads/v4":raise RuntimeError("Invalid release source")
+ if not valid_release_source():raise RuntimeError("Invalid release source")
  file=Path(os.environ.get("INSTALLER_PATH","dist/LinSuMi-Setup.exe")).resolve()
  if file.name!=NAME or not file.is_file() or file.stat().st_size<1000000:raise RuntimeError("Installer missing or too small")
  with open(file,"rb") as fp:

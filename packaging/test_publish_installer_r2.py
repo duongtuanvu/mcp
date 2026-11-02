@@ -1,4 +1,5 @@
-import hashlib,io,tempfile,unittest
+import hashlib,io,os,tempfile,unittest
+from unittest import mock
 from pathlib import Path
 from importlib.machinery import SourceFileLoader
 p=SourceFileLoader("publisher",str(Path(__file__).with_name("publish-installer-r2.py"))).load_module()
@@ -20,3 +21,18 @@ class TestUpload(unittest.TestCase):
    p.publish(s,file,p.NAME,"a"*40,sha)
    s.items[p.NAME]=(b"damaged",s.items[p.NAME][1])
    with self.assertRaises(RuntimeError):p.verify(s,p.NAME,file.stat().st_size,sha,"a"*40)
+
+class TestReleaseBranch(unittest.TestCase):
+ def test_only_product_is_public_release_source(self):
+  self.assertEqual(p.RELEASE_BRANCH,"product")
+  with mock.patch.dict(os.environ,{"GITHUB_REPOSITORY":"duongtuanvu/mcp","GITHUB_REF":"refs/heads/product"}):
+   self.assertTrue(p.valid_release_source())
+   with mock.patch.dict(os.environ,{"GITHUB_REF":"refs/heads/v4"}):
+    self.assertFalse(p.valid_release_source())
+   with mock.patch.dict(os.environ,{"GITHUB_REPOSITORY":"other/repo"}):
+    self.assertFalse(p.valid_release_source())
+ def test_latest_head_is_checked_against_product(self):
+  sha="a"*40
+  with mock.patch.object(p,"urlopen",return_value=io.BytesIO(('{"object":{"sha":"'+sha+'"}}').encode())) as opener:
+   self.assertEqual(p.current_head("test-token"),sha)
+   self.assertEqual(opener.call_args.args[0].full_url,"https://api.github.com/repos/duongtuanvu/mcp/git/ref/heads/product")
