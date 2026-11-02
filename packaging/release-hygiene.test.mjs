@@ -52,5 +52,5 @@ test('unused public static demos and superseded root documentation are absent',a
  'cloud-monitor/public/ui-v4.html','cloud-monitor/public/ui-v4-login.html','cloud-monitor/public/ui-v4.js',
  'packaging/MCP-Setup.iss','packaging/build-v2.ps1','packaging/verify-v2.ps1','packaging/stage-builder.mjs'];
  for(const path of removed)await assert.rejects(fs.stat(new URL(path,root)),{code:'ENOENT'},path);
- assert.match(await read('README.md'),/^# LinSuMi\n/);
+ assert.match(await read('README.md'),/^# LinSuMi\r?\n/);
 });

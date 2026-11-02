@@ -64,7 +64,7 @@ test('shared setup is a relocation of the existing flow, preserving stable Windo
   const common=await fs.readFile(path.join(root,'extensions/setup/install-common.ps1'),'utf8');
   const original=spawnSync('git',['show','41aec7e:extensions/setup-v2.ps1'],{cwd:root,encoding:'utf8'});
   assert.equal(original.status,0);
-  assert.equal(common,original.stdout.replace("(Join-Path $PSScriptRoot '..')","(Join-Path $PSScriptRoot '../..')").trimEnd()+'\n','shared setup preserves every existing instruction');
+  assert.equal(common.replace(/\r\n/g,'\n'),original.stdout.replace(/\r\n/g,'\n').replace("(Join-Path $PSScriptRoot '..')","(Join-Path $PSScriptRoot '../..')").trimEnd()+'\n','shared setup preserves every existing instruction');
   for(const dependency of ['bootstrap-windows.ps1','port-config.mjs','activate.mjs','install-core-service.ps1','install-user-startup.ps1','setup-monitor.mjs'])assert.ok(common.includes(dependency));
   const svc=await fs.readFile(path.join(root,'extensions/hybrid/install-core-service.ps1'),'utf8');
   assert.match(svc,/LinSuMiCore/);
