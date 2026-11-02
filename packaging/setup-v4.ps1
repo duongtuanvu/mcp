@@ -128,7 +128,7 @@ try {
   if($LASTEXITCODE -ne 0){throw 'Skill/library provisioning failed'}
   $doctor=& $node (Join-Path $Root 'extensions\ai-runner-v4\runtime\capability-doctor.mjs') --check --json | ConvertFrom-Json
   if($SkipBaseSetup -and $Mock){
-    $unexpected=@($doctor.requiredUnknown|Where-Object {$_ -notin @('mcp.gateway','mcp.file_terminal')})
+    $unexpected=@($doctor.requiredUnknown|Where-Object {$_ -notin @('mcp.gateway','mcp.gateway_control')})
     if($doctor.requiredMissing.Count -or $doctor.requiredDegraded.Count -or $doctor.skillsInvalid.Count -or $unexpected.Count){throw 'Offline package capability checks failed'}
     Write-Host '[OFFLINE] Local libraries and skills verified; live MCP health is NOT_TESTED.'
   }elseif($LASTEXITCODE -ne 0 -or -not $doctor.ok){throw 'Capability doctor failed required checks after provisioning'}

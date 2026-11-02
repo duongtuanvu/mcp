@@ -22,6 +22,23 @@ export async function checkPythonImport(pythonPath, moduleName, expectedVersion 
   return expectedVersion && actual !== expectedVersion ? { status: 'DEGRADED', detail: `expected ${expectedVersion}, installed ${actual}` } : { status: 'READY', detail: actual };
 }
 
+// LinSuMi V4 intentionally exposes only GUI and Gateway lifecycle MCP tools.
+// Codex owns native file, terminal, Git and database operations; they must NOT be
+// required from the local MCP gateway during installer provisioning.
+export const REQUIRED_GATEWAY_CONTROL_TOOLS = Object.freeze([
+  'gateway_status',
+  'gateway_desktop_acquire',
+  'gateway_desktop_release',
+]);
+
+export function evaluateGatewayToolCatalog(names) {
+  const catalog = Array.isArray(names) ? names : [];
+  const missing = REQUIRED_GATEWAY_CONTROL_TOOLS.filter(name => !catalog.includes(name));
+  return missing.length
+    ? { status: 'MISSING', detail: `required gateway lifecycle tools missing: ${missing.join(', ')}` }
+    : { status: 'READY', detail: 'authenticated Gateway lifecycle tool discovery verified' };
+}
+
 const REQUIRED_IMPORTS = [
   ['lib.openpyxl', 'openpyxl'],
   ['lib.pandas', 'pandas'],
@@ -161,11 +178,13 @@ export async function runDependencyChecks(ctx) {
       const res = await rpc('tools/list', {}, 2);
       const body = await res.json();
       const names = (body.result?.tools || []).map(t => t.name);
-      toolStatus = res.ok && names.includes('terminal_preview') && names.some(n => /^(file_|read_file)/.test(n)) ? { status: 'READY', detail: 'authenticated installation MCP tool discovery verified' } : { status: 'MISSING', detail: 'required file/terminal tools missing' };
+      toolStatus = res.ok
+        ? evaluateGatewayToolCatalog(names)
+        : { status: 'MISSING', detail: `MCP tools/list failed (HTTP ${res.status})` };
     } catch (e) { toolStatus = { status: 'MISSING', detail: e.message }; }
     finally { if (sessionId) await fetch(url, { method: 'DELETE', headers: { authorization: `Bearer ${token}`, 'mcp-session-id': sessionId }, signal: AbortSignal.timeout(3000) }).catch(() => {}); }
   }
-  checks.push({ id: 'mcp.file_terminal', ...toolStatus });
+  checks.push({ id: 'mcp.gateway_control', ...toolStatus });
   checks.push({ id: 'mcp.desktop_browser', status: 'NOT_TESTED', detail: 'requires signed-in GUI session' });
   checks.push({ id: 'mcp.postgres', status: 'NOT_TESTED', detail: 'requires databases.json configuration' });
   checks.push({ id: 'office.excel_com', status: 'UNSUPPORTED', detail: 'optional; probe via desktop-mcp when Excel installed' });
