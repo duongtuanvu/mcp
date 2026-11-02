@@ -154,15 +154,17 @@ test('Composer Model is between PC and Voice with active provider/model API',asy
  assert.doesNotMatch(picker,/dangerouslySetInnerHTML/);
 });
 
-test('Public download entry points remain safe before installer publication',async()=>{
+test('Public Home and install guide use fixed R2 latest EXE route',async()=>{
  const landing=await read('frontend/src/PublicLanding.jsx');
- const styles=await read('frontend/src/public-landing.css');
- assert.match(landing,/VITE_LINSUMI_INSTALLER_URL/);
- assert.match(landing,/installerHref\s*\?/);
- assert.match(landing,/onClick=\{\(\)=>select\('install'\)\}>↓ Tải LinSuMi cho Windows/);
- assert.match(landing,/className="public-primary" disabled>↓ Tải LinSuMi cho Windows/);
- assert.match(landing,/Bộ cài đang được chuẩn bị/);
- assert.match(styles,/\.public-primary:disabled/);
+ assert.match(landing,/const installerHref='\\/download'/);
+ assert.equal((landing.match(/href=\\{installerHref\\}/g)||[]).length,2);
+ assert.doesNotMatch(landing,/VITE_LINSUMI_INSTALLER_URL/);
+ const worker=await read('src/worker.mjs');
+ assert.match(worker,/path==='\\/download'/);
+ assert.match(worker,/https:\\/\\/download\\.linhsumi\\.io\\.vn\\/LinSuMi-Setup\\.exe/);
+ for(const name of ['wrangler.toml','wrangler.release.toml','wrangler.staging.toml','wrangler.staging.template.toml']){
+  assert.match(await read(name),/run_worker_first = \\["\\/api\\/\\*", "\\/download"\\]/);
+ }
 });
 
 test('Guest Home and guides precede Login without changing authenticated application',async()=>{

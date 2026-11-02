@@ -20,10 +20,8 @@ const guide=[
 ];
 const zaloGroupUrl='https://zalo.me/g/qf82kiwmexu91zc3s8tr';
 const zaloQrUrl='https://zaloapp.com/qr/g/qf82kiwmexu91zc3s8tr?src=qr';
-// Keep the public download disabled until a verified EXE has been uploaded to R2.
-// Configure this public build-time URL when the stable installer is released.
-const downloadUrl=String(import.meta.env.VITE_LINSUMI_INSTALLER_URL||'').trim();
-const installerHref=/^https:\/\/[a-z0-9.-]+\/.+\.exe(?:\?.*)?$/i.test(downloadUrl)?downloadUrl:'';
+// Stable latest-version URL; new releases need no Vite environment changes.
+const installerHref='/download';
 const Arrow=()=> <span aria-hidden="true">↗</span>;
 const cards=(items)=><div className="public-feature-grid">{items.map(item=>
  <article className="public-feature-card" key={item.title}>
@@ -65,9 +63,7 @@ export default function PublicLanding({view='home',onNavigate}){
       <h1 id="public-title">Trợ lý AI làm việc cùng <span>máy tính của bạn.</span></h1>
       <p>Không chỉ trò chuyện. LinSuMi kết nối AI với công cụ trên PC để hỗ trợ xử lý tài liệu, làm việc trên Browser và tự động hóa các nhiệm vụ theo yêu cầu.</p>
       <div className="public-hero-actions">
-       {installerHref
-        ? <a className="public-primary" href={installerHref}>↓ Tải LinSuMi cho Windows</a>
-        : <button type="button" className="public-primary" onClick={()=>select('install')}>↓ Tải LinSuMi cho Windows <Arrow/></button>}
+       <a className="public-primary" href={installerHref}>↓ Tải LinSuMi cho Windows</a>
        <button type="button" className="public-secondary" onClick={()=>select('login')}>Đăng nhập <Arrow/></button>
        <button type="button" className="public-secondary" onClick={()=>select('guide')}>Khám phá cách sử dụng</button>
       </div>
@@ -150,10 +146,7 @@ export default function PublicLanding({view='home',onNavigate}){
      <article className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">01</span><h2>Tải bộ cài LinSuMi</h2></div>
       <p>Tải bộ cài LinSuMi dành cho Windows từ nguồn phát hành chính thức. Nếu nhận được tệp nén, hãy giải nén trước khi chạy bộ cài.</p>
       <div className="public-download-action">
-       {installerHref
-        ? <a className="public-primary" href={installerHref}>↓ Tải LinSuMi cho Windows</a>
-        : <button type="button" className="public-primary" disabled>↓ Tải LinSuMi cho Windows</button>}
-       {!installerHref&&<p className="public-download-note" role="status">Bộ cài đang được chuẩn bị. Nút tải sẽ mở sau khi phiên bản ổn định được phát hành.</p>}
+       <a className="public-primary" href={installerHref}>↓ Tải LinSuMi cho Windows</a>
       </div></article>
      <article className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">02</span><h2>Nhấp đúp để cài đặt</h2></div>
       <p>Mở file cài đặt LinSuMi. Khi Windows hiện hộp thoại hỏi cấp quyền thay đổi thiết bị (UAC), chọn <strong>Yes</strong> để tiếp tục.</p>

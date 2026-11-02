@@ -62,6 +62,12 @@ export default {async fetch(request,env){
   try {
     if(env.PROVISION_DB)env={...env,PROVISION_DB:readonlyRegistry(env.PROVISION_DB)};
     const path=new URL(request.url).pathname;
+    // Public stable download: redirect to the verified latest R2 object.
+    // No auth, DB dependency, or large-file buffering in this Worker.
+    if(path==='/download'){
+      if(request.method!=='GET'&&request.method!=='HEAD')return new Response(null,{status:405,headers:{allow:'GET, HEAD','cache-control':'no-store'}});
+      return new Response(null,{status:302,headers:{location:'https://download.linhsumi.io.vn/LinSuMi-Setup.exe','cache-control':'no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff'}});
+    }
     if(path==='/api/health'&&request.method==='GET')return json({service:'linsumi-monitor',ready:Boolean(env.DB)});
     if(!env.DB)return json({error:'database_unconfigured'},503);
     const adminReleasePost=request.method==='POST'&&path.startsWith('/api/admin/releases')&&authorizeReleaseAdmin(env,request);

@@ -37,6 +37,10 @@ jobs:
         run: |
           node --test packaging/release-hygiene.test.mjs packaging/dual-runtime.test.mjs
           if ($LASTEXITCODE -ne 0) { throw 'regression failed' }
+          node --test cloud-monitor/test/installer-download.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Download routing regression failed' }
+          python -m unittest discover -s packaging -p 'test_publish_installer_r2.py' -v
+          if ($LASTEXITCODE -ne 0) { throw 'R2 publisher regression failed' }
       - name: Install Inno Setup
         shell: pwsh
         run: |
@@ -66,3 +70,32 @@ jobs:
             packaging/dist/LinSuMi-Standalone-Windows-x64.zip.sha256
           retention-days: 3
           if-no-files-found: error
+
+  publish-r2:
+    name: Publish latest LinSuMi EXE to R2
+    needs: installer
+    if: ${{ github.ref == 'refs/heads/v4' && vars.LINSUMI_R2_PUBLISH_ENABLED == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    concurrency:
+      group: linsumi-installer-r2-latest
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: LinSuMi-Setup
+          path: dist
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install S3 client
+        run: python -m pip install 'boto3==1.40.60'
+      - name: Publish EXE and latest manifest
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          R2_ACCESS_KEY_ID: ${{ secrets.LINSUMI_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.LINSUMI_R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: cdadc931cb2764297764e70159c2710c
+          INSTALLER_PATH: dist/LinSuMi-Setup.exe
+        run: python packaging/publish-installer-r2.py
