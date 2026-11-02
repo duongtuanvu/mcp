@@ -181,9 +181,9 @@
       "license": "Proprietary-LinSuMi"
     },
     {
-      "id": "mcp.file_terminal",
+      "id": "mcp.gateway_control",
       "required": true,
-      "healthCheck": "mcp_tools_file_terminal",
+      "healthCheck": "mcp_tools_gateway_lifecycle",
       "license": "Proprietary-LinSuMi"
     },
     {

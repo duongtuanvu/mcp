@@ -29,6 +29,6 @@ const report = await runCapabilityDoctor({
   provisionSkills: true,
 });
 const offline = process.argv.includes('--offline');
-const offlineReady = report.requiredMissing.length === 0 && report.requiredDegraded.length === 0 && report.skillsInvalid.length === 0 && report.requiredUnknown.every(id => ['mcp.gateway', 'mcp.file_terminal'].includes(id));
+const offlineReady = report.requiredMissing.length === 0 && report.requiredDegraded.length === 0 && report.skillsInvalid.length === 0 && report.requiredUnknown.every(id => ['mcp.gateway', 'mcp.gateway_control'].includes(id));
 console.log(JSON.stringify({ ok: report.ok, offlineReady, healthStatus: report.healthStatus, requiredMissing: report.requiredMissing, requiredDegraded: report.requiredDegraded, requiredUnknown: report.requiredUnknown }, null, 2));
 if (!(offline ? offlineReady : report.ok)) process.exit(1);

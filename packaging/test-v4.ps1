@@ -69,7 +69,7 @@ $env:LINSUMI_CODEX_WORKSPACE=Join-Path $target 'runtime\codex-workspace'
 $env:LINSUMI_V4_LIBRARY_DIR=Join-Path $target 'runtime\library-runtime'
 $doctorJson=& $nodeT (Join-Path $target 'extensions\ai-runner-v4\runtime\capability-doctor.mjs') --check --json | ConvertFrom-Json
 if($doctorJson.requiredMissing.Count -or $doctorJson.requiredDegraded.Count -or $doctorJson.skillsInvalid.Count){throw ('Doctor local checks failed after setup: '+($doctorJson.requiredMissing -join ', '))}
-if(@($doctorJson.requiredUnknown|Where-Object {$_ -notin @('mcp.gateway','mcp.file_terminal')}).Count){throw 'Unexpected unchecked required capability'}
+if(@($doctorJson.requiredUnknown|Where-Object {$_ -notin @('mcp.gateway','mcp.gateway_control')}).Count){throw 'Unexpected unchecked required capability'}
 if($doctorJson.healthStatus -ne 'unknown' -or $doctorJson.ok){throw 'Offline acceptance must not claim live installation is healthy'}
 if($doctorJson.requiredMissing.Count -gt 0){throw 'Doctor reported requiredMissing'}
 $cli=Join-Path $target 'extensions\ai-runner-v4\node_modules\@openai\codex-win32-x64\vendor\x86_64-pc-windows-msvc\bin\codex.exe'
