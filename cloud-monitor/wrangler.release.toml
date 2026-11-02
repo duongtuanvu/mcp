@@ -49,4 +49,4 @@ new_sqlite_classes = ["AiConnectionHub"]
 # Private R2 bucket must be provisioned before deployment.
 [[r2_buckets]]
 binding = "AI_UPLOADS"
-bucket_name = "linsumi-ai-uploads-product"
+bucket_name = "linsumi-files"
