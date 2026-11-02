@@ -1,4 +1,5 @@
 // Catalog/selection owned by Cloudflare D1. Browser may not choose a job model.
+import {fetchModelPriceMap,priceForModel,MODEL_PRICE_SOURCE} from './ai-model-pricing.mjs';
 const providerLabels={openai:'ChatGPT',anthropic:'Claude',google:'Gemini'};
 const validProvider=p=>Object.hasOwn(providerLabels,p);
 const validModel=m=>typeof m==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(m);
@@ -29,7 +30,11 @@ export async function resolveJobModel(env,userId){
 }
 async function catalog(env,user,admin){
   const providers=await readList(env.DB.prepare("SELECT id,label,enabled,last_sync_at FROM ai_providers ORDER BY CASE id WHEN 'openai' THEN 0 WHEN 'anthropic' THEN 1 ELSE 2 END"));
-  const models=await readList(env.DB.prepare('SELECT provider,model,display_name,enabled,verified_at FROM ai_models ORDER BY provider,model'));
+  const models=await readList(env.DB.prepare(
+    'SELECT m.provider,m.model,m.display_name,m.enabled,m.verified_at,p.input_usd_per_million,'
+    +'p.output_usd_per_million,p.cache_read_usd_per_million,p.pricing_source,p.pricing_updated_at '
+    +'FROM ai_models m LEFT JOIN ai_model_prices p ON p.provider=m.provider AND p.model=m.model ORDER BY m.provider,m.model'
+  ));
   const defaultModel=await env.DB.prepare('SELECT provider,model FROM ai_global_default WHERE singleton=1').bind().first();
   const selection=await env.DB.prepare('SELECT provider,model FROM user_ai_model WHERE user_id=?').bind(user.id).first();
   return {providers:admin?providers:providers.filter(p=>p.enabled),models:admin?models:models.filter(m=>m.enabled&&providers.some(p=>p.enabled&&p.id===m.provider)),defaultModel,selection,effective:selection||defaultModel,runtime:'codex-openai-and-claude-anthropic',
@@ -127,10 +132,26 @@ export async function routeAiModelRequest({request,env,path,getSession,json}){
       if(e.message==='official_models_auth_failed')return json({error:'official_models_auth_failed',provider,secretName:requiredSecret(provider)},502);
       return json({error:'official_models_sync_failed',provider},502);
     }
-    const t=now();
-    for(const [id,label] of data)await env.DB.prepare('INSERT INTO ai_models(provider,model,display_name,enabled,verified_at,updated_at) VALUES(?,?,?,1,?,?) ON CONFLICT(provider,model) DO UPDATE SET display_name=excluded.display_name,verified_at=excluded.verified_at,updated_at=excluded.updated_at').bind(provider,id,label,t,t).run();
-    await env.DB.prepare('UPDATE ai_providers SET last_sync_at=? WHERE id=?').bind(t,provider).run();
-    return json({ok:true,count:data.size});
+    let priceMap;try{priceMap=await fetchModelPriceMap();}
+    catch(e){return json({error:e.message==='model_pricing_invalid_response'?'model_pricing_invalid_response':'model_pricing_unavailable'},502);}
+    const priced=[...data].map(([id,label])=>({id,label,rates:priceForModel(provider,id,priceMap)})).filter(row=>row.rates!==null);
+    if(!priced.length)return json({error:'no_models_with_complete_pricing',provider,total:data.size},409);
+    const t=now(),statements=[];
+    for(const {id,label,rates} of priced){
+      statements.push(env.DB.prepare(
+        'INSERT INTO ai_models(provider,model,display_name,enabled,verified_at,updated_at) VALUES(?,?,?,1,?,?) '
+        +'ON CONFLICT(provider,model) DO UPDATE SET display_name=excluded.display_name,verified_at=excluded.verified_at,updated_at=excluded.updated_at'
+      ).bind(provider,id,label,t,t));
+      statements.push(env.DB.prepare(
+        'INSERT INTO ai_model_prices(provider,model,input_usd_per_million,output_usd_per_million,cache_read_usd_per_million,pricing_source,pricing_updated_at) VALUES(?,?,?,?,?,?,?) '
+        +'ON CONFLICT(provider,model) DO UPDATE SET input_usd_per_million=excluded.input_usd_per_million,'
+        +'output_usd_per_million=excluded.output_usd_per_million,cache_read_usd_per_million=excluded.cache_read_usd_per_million,'
+        +'pricing_source=excluded.pricing_source,pricing_updated_at=excluded.pricing_updated_at'
+      ).bind(provider,id,rates.inputUsdPerMillion,rates.outputUsdPerMillion,rates.cacheReadUsdPerMillion,MODEL_PRICE_SOURCE,t));
+    }
+    statements.push(env.DB.prepare('UPDATE ai_providers SET last_sync_at=? WHERE id=?').bind(t,provider));
+    await env.DB.batch(statements);
+    return json({ok:true,count:priced.length,skipped:data.size-priced.length,total:data.size,pricingSource:MODEL_PRICE_SOURCE});
   }
   return json({error:'not_found'},404);
 }
