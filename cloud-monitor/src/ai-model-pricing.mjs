@@ -11,7 +11,7 @@ export function priceForModel(provider,model,map){
  for(const key of keys){
   const v=map[key];
   if(!v||typeof v!=='object'||v.litellm_provider!==direct)continue;
-  if(v.mode&&!['chat','completion'].includes(v.mode))continue;
+  if(v.mode&&!['chat','completion','responses'].includes(v.mode))continue;
   const input=v.input_cost_per_token,output=v.output_cost_per_token,cache=v.cache_read_input_token_cost;
   if(!validRate(input)||input===0||!validRate(output)||output===0||!validRate(cache))continue;
   return {inputUsdPerMillion:Number((input*1_000_000).toPrecision(12)),
