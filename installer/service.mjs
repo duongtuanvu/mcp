@@ -90,11 +90,13 @@ async function startHttps(){
     && process.env.MCP_GATEWAY_TEST_MODE==='1'
     && process.env.MCP_GATEWAY_PORT==='31877';
   const hybridCore=process.env.MCP_V2_HYBRID_CORE==='1';
-  const service=inspectWindowsTunnelService(provider);
-  if((sideBySideTest||hybridCore)&&cfg.providers?.[provider]?.mode!=='managed')
+  const configuredMode=cfg.providers?.[provider]?.mode;
+  if((sideBySideTest||hybridCore)&&configuredMode!=='managed')
     throw Error('Isolated V2 requires managed cloudflared mode; refusing to change Windows service');
-  // Never adopt an unrelated pre-existing Cloudflared Windows Service.
-  const mode=(sideBySideTest||hybridCore)?'managed':selectHttpsRuntime(cfg.providers?.[provider]?.mode,service);
+  // LinSuMi managed tunnels never inspect, adopt, start or stop an external Cloudflared Service.
+  const mode=configuredMode==='managed'
+    ?'managed'
+    :selectHttpsRuntime(configuredMode,inspectWindowsTunnelService(provider));
   if(mode==='service'){
     // Windows Service is authoritative. Stop only a stale MCP-managed child.
     if(await getHttpsProcess()){
@@ -162,10 +164,11 @@ async function main(){
     console.log(h?`[HTTPS] MCP-managed ${h.provider} running (PID ${h.pid})`:'[HTTPS] No MCP-managed tunnel process.');
     const cfg=await readHttps();
     if(cfg.active){
-      const service=inspectWindowsTunnelService(cfg.active);
-      const mode=selectHttpsRuntime(cfg.providers?.[cfg.active]?.mode,service);
+      const configuredMode=cfg.providers?.[cfg.active]?.mode;
+      const service=configuredMode==='managed'?null:inspectWindowsTunnelService(cfg.active);
+      const mode=configuredMode==='managed'?'managed':selectHttpsRuntime(configuredMode,service);
       console.log(`[HTTPS] Provider ${cfg.active}, mode ${mode}, hostname ${cfg.providers?.[cfg.active]?.hostname||'not configured'}`);
-      if(service.installed)console.log(`[HTTPS] Windows Service ${service.name}: ${service.state}`);
+      if(service?.installed)console.log(`[HTTPS] Windows Service ${service.name}: ${service.state}`);
     }
   }else if(CMD==='stop-openai')await stopTunnel();
   else if(CMD==='stop-https')await stopHttps();

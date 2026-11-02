@@ -21,7 +21,8 @@ export function inspectWindowsTunnelService(provider,{platform=process.platform,
   throw new Error('Cannot determine Windows service state for '+name+' (code '+String(res.status)+'); refusing duplicate connector');
 }
 export function selectHttpsRuntime(mode,service){
-  if(service.installed)return 'service'; // Prefer the service even if old MCP config says managed.
+  if(mode==='managed')return 'managed'; // Own connector and token, independent of other Windows Services.
+  if(service.installed)return 'service';
   if(mode==='service')throw new Error('Configured Windows Service '+service.name+' not found; refusing fallback to a second connector');
   return 'managed';
 }
