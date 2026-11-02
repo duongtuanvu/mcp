@@ -10,7 +10,7 @@ export async function routeAiCreditRequest({request,env,path,getSession,json}){
  }
  if(!admin)return jsonError(json,'forbidden',403);
  if(path==='/api/admin/ai/credits'&&request.method==='GET'){
-  const settings=await env.DB.prepare('SELECT rate,default_credit FROM ai_credit_settings WHERE singleton=1').first();
+  const settings=await env.DB.prepare('SELECT rate,default_credit FROM ai_credit_settings WHERE singleton=1').bind().first();
   return json({rate:settings?.rate??1,defaultCredit:settings?.default_credit??1000});
  }
  if(path!=='/api/admin/ai/credits'||request.method!=='PUT')return jsonError(json,'method_not_allowed',405);

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {webcrypto} from 'node:crypto';
 if(!globalThis.crypto)globalThis.crypto=webcrypto;
-import {makeEnv,seedUser,req} from './live-fixture.mjs';
+import {makeEnv,seedUser,seedDevice,req} from './live-fixture.mjs';
 import {resolveJobModel,codexCompatibleModel} from '../src/ai-models-api.mjs';
 import {priceForModel,MODEL_PRICE_MAP_URL} from '../src/ai-model-pricing.mjs';
 import {calculateCredits,settleJobCredits} from '../src/ai-credits.mjs';
