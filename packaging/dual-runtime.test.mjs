@@ -66,9 +66,14 @@ test('shared setup is a relocation of the existing flow, preserving stable Windo
   assert.equal(original.status,0);
   assert.equal(common,original.stdout.replace("(Join-Path $PSScriptRoot '..')","(Join-Path $PSScriptRoot '../..')").trimEnd()+'\n','shared setup preserves every existing instruction');
   for(const dependency of ['bootstrap-windows.ps1','port-config.mjs','activate.mjs','install-core-service.ps1','install-user-startup.ps1','setup-monitor.mjs'])assert.ok(common.includes(dependency));
-  const diff=spawnSync('git',['diff','41aec7e','--','extensions/hybrid/install-core-service.ps1','extensions/hybrid/install-user-startup.ps1','packaging/MCP-Setup-V4.iss','packaging/uninstall-v4.ps1'],{cwd:root,encoding:'utf8'});
-  assert.equal(diff.status,0);assert.equal(diff.stdout,'','service/startup/AppId/uninstall implementation must remain unchanged');
+  const svc=await fs.readFile(path.join(root,'extensions/hybrid/install-core-service.ps1'),'utf8');
+  assert.match(svc,/LinSuMiCore/);
+  assert.match(svc,/MCPAllInOneV2Core/);
+  assert.match(svc,/LEGACY_SERVICE_OWNERSHIP_MISMATCH/);
+  const launcher=await fs.readFile(path.join(root,'extensions/hybrid/install-user-startup.ps1'),'utf8');
+  assert.match(launcher,/LinSuMi\.lnk/);
+  assert.match(launcher,/MCP All-in-One V2\.lnk/);
   const setup=await fs.readFile(path.join(root,'packaging/setup-v4.ps1'),'utf8');
-  assert.match(setup,/MCPAllInOneV4Core/);assert.match(setup,/validate-ai-runtimes\.mjs/);
+  assert.match(setup,/LinSuMiCore/);assert.match(setup,/validate-ai-runtimes\.mjs/);
   assert.doesNotMatch(setup,/npm install|claude.*login/i);
 });

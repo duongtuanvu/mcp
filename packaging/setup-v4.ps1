@@ -20,19 +20,21 @@ if(-not $SkipBaseSetup){
   if($inPrivateProfile){
     $data=[Environment]::GetFolderPath('CommonApplicationData')
     if(-not $data){throw 'PROGRAMDATA_UNAVAILABLE'}
-    $destination=[IO.Path]::GetFullPath((Join-Path $data 'LinSuMi\V4')).TrimEnd('\')
+    $destination=[IO.Path]::GetFullPath((Join-Path $data 'LinSuMi\App')).TrimEnd('\')
     if($destination -ieq $Root -or $destination -ieq 'D:\mcp'){throw 'UNSAFE_INSTALL_DESTINATION'}
     # Only the independent V4 service may be reused. A foreign service is never adopted.
-    $service=Get-Service -Name 'MCPAllInOneV4Core' -ErrorAction SilentlyContinue
-    if($service){
-      $image=(Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\MCPAllInOneV4Core').ImagePath
-      $expected=Join-Path $destination 'runtime\hybrid\MCPV2Core.exe'
-      if($image.Trim('"') -ine $expected){throw 'V4_SERVICE_OWNED_BY_ANOTHER_INSTALLATION'}
+    foreach($entry in @(@{name='LinSuMiCore';exe='LinSuMiCore.exe'},@{name='MCPAllInOneV4Core';exe='MCPV2Core.exe'})){
+      $service=Get-Service -Name $entry.name -ErrorAction SilentlyContinue
+      if($service){
+        $image=(Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\'+$entry.name)).ImagePath
+        $expected=Join-Path $destination ('runtime\hybrid\'+$entry.exe)
+        if($image.Trim('"') -ine $expected){throw 'LINSUMI_SERVICE_OWNERSHIP_MISMATCH'}
+      }
     }
     $principal=[Security.Principal.WindowsPrincipal]::new([Security.Principal.WindowsIdentity]::GetCurrent())
     if(-not $principal.IsInRole([Security.Principal.WindowsBuiltInRole]::Administrator)){
       if($Relocated){throw 'V4_RELOCATION_ELEVATION_FAILED'}
-      Write-Host '[UAC] Moving LinSuMi V4 out of the private user profile before provisioning.'
+      Write-Host '[UAC] Moving LinSuMi out of the private user profile before provisioning.'
       $elevate=@('-NoProfile','-ExecutionPolicy','Bypass','-File',('"'+$PSCommandPath+'"'),
         '-MonitorUrl',('"'+$MonitorUrl+'"'),'-ProvisionUrl',('"'+$ProvisionUrl+'"'),
         '-UpdateChannel',$UpdateChannel,'-Relocated')
@@ -62,7 +64,7 @@ if(-not $SkipBaseSetup){
       }finally{
         if(Test-Path -LiteralPath $staged){Remove-Item -LiteralPath $staged -Recurse -Force -ErrorAction SilentlyContinue}
       }
-      Write-Host ('[INSTALL] LinSuMi V4 moved to '+$destination)
+      Write-Host ('[INSTALL] LinSuMi moved to '+$destination)
     }
     # Allow the installing Windows user to write runtime data; the Core installer
     # grants LocalService rights ONLY within this dedicated application root.
@@ -89,10 +91,10 @@ try {
   [IO.File]::WriteAllText($configPath,(@{url=$MonitorUrl}|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
   if(-not $SkipBaseSetup){
     [IO.File]::WriteAllText($provisionPath,(@{provisioningUrl=$ProvisionUrl}|ConvertTo-Json -Compress),[Text.UTF8Encoding]::new($false))
-    $env:MCP_V2_SERVICE_NAME='MCPAllInOneV4Core'
+    $env:MCP_V2_SERVICE_NAME='LinSuMiCore'
     $env:MCP_SETUP_SKIP_CLIENTS='1'
-    $env:MCP_V2_STARTUP_NAME='LinSuMi V4.lnk'
-    $env:MCP_V2_MONITOR_LINK_NAME='LinSuMi V4 Monitor Control.lnk'
+    $env:MCP_V2_STARTUP_NAME='LinSuMi.lnk'
+    $env:MCP_V2_MONITOR_LINK_NAME='LinSuMi Monitor Control.lnk'
     & (Join-Path $Root 'extensions\setup\install-common.ps1')
     if($LASTEXITCODE -ne 0){throw 'Base setup failed'}
   }
@@ -141,7 +143,7 @@ try {
   [IO.File]::WriteAllText($tmp,$next,[Text.UTF8Encoding]::new($false))
   Move-Item -LiteralPath $tmp -Destination $configFile -Force
   if(-not $SkipBaseSetup){Start-Process -FilePath $node -ArgumentList ('"'+(Join-Path $Root 'extensions\hybrid\v4-pc-agent.mjs')+'"') -WorkingDirectory $Root -WindowStyle Hidden}
-  Write-Host '[READY] V4 installed in independent folder; starts at user login.'
+  Write-Host '[READY] LinSuMi installed; Agent starts at user login.'
 } catch {
   [IO.File]::WriteAllText($configPath,$oldMonitor,[Text.UTF8Encoding]::new($false))
   [IO.File]::WriteAllText($provisionPath,$oldProvision,[Text.UTF8Encoding]::new($false))

@@ -1,5 +1,6 @@
 // Per-user V4 supervisor. Keeps one PC Agent alive without touching V2 Core.
 import fs from 'node:fs/promises';
+import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
 import { randomUUID, createHash } from 'node:crypto';
@@ -10,7 +11,12 @@ const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..')
 if (root.toLowerCase() === 'd:\\mcp') throw new Error('PROTECTED_PRODUCTION_ROOT');
 const configRoot = path.join(root, 'runtime', 'v4-agent');
 const installId = createHash('sha256').update(root.toLowerCase()).digest('hex').slice(0, 12);
-const dir = process.env.LINSUMI_V4_STATE_DIR || path.join(process.env.LOCALAPPDATA || configRoot, 'LinSuMi-V4', installId);
+// Fresh installs use LinSuMi/Agent; existing state stays at the legacy path until explicitly migrated.
+const stateBase = process.env.LOCALAPPDATA || configRoot;
+const stableDir = path.join(stateBase, 'LinSuMi', 'Agent', installId);
+const legacyDir = path.join(stateBase, 'LinSuMi-V4', installId);
+const dir = process.env.LINSUMI_AGENT_STATE_DIR || process.env.LINSUMI_V4_STATE_DIR || (existsSync(stableDir) ? stableDir : existsSync(legacyDir) ? legacyDir : stableDir);
+process.title = 'LinSuMi Agent';
 const configFile = path.join(configRoot, 'config.json');
 const lockFile = path.join(dir, 'supervisor.lock');
 const healthFile = path.join(dir, 'health.json');

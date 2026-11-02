@@ -8,7 +8,7 @@ test('EXE is branded LinSuMi and keeps its stable installation identity',async()
  assert.match(iss,/#define MyAppName "LinSuMi"/);
  assert.match(iss,/AppId=\{\{3B7BB87A-9715-48AB-8861-6C4CE3544DF7\}/);
  assert.match(iss,/OutputBaseFilename=LinSuMi-Setup/,'standard public artifact filename');
- assert.match(iss,/setup-v4\.ps1/);
+ assert.match(iss,/configure\.ps1/);
  assert.doesNotMatch(iss,/setup\.cmd/);
  assert.match(iss,/DefaultDirName=\{autopf\}\\LinSuMi\s/);
  assert.match(iss,/CurStepChanged\(CurStep: TSetupStep\)/);
@@ -17,6 +17,8 @@ test('EXE is branded LinSuMi and keeps its stable installation identity',async()
  assert.match(iss,/ResultCode <> 0/);
  assert.match(iss,/RaiseException\(ErrorText\)/);
  assert.match(iss,/GetCustomSetupExitCode/);
+ assert.match(await read('extensions/hybrid/install-core-service.ps1'),/LinSuMiCore/);
+ assert.match(await read('extensions/hybrid/v4-pc-agent.mjs'),/LinSuMi Agent/);
  assert.doesNotMatch(iss,/Flags:\s*postinstall|skipifsilent|^\[Run\]/im);
  assert.match(await read('packaging/configure.ps1'),/Start-Transcript/);
  const setup=await read('packaging/setup-v4.ps1');

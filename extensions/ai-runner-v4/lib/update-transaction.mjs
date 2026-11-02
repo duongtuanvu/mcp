@@ -24,7 +24,7 @@ export function allowedUpdatePath(rel, type) {
   if (name.endsWith('/trusted-release-keys.json') || name.endsWith('/gateway-port.json') || name.endsWith('/monitor-config.json') || name.endsWith('/public-config.json')) return false;
   if (type === 'skills') return name.startsWith('extensions/ai-runner-v4/skill-packs/');
   if (type === 'runtime') return name.startsWith('runtime/bundled/') || name.startsWith('extensions/ai-runner-v4/node_modules/');
-  if (MANAGED_ROOT_FILES.has(name) || ['packaging/setup-v4.ps1', 'packaging/uninstall-v4.ps1', 'packaging/readme-v4.md', 'cloud-monitor/src/claim-protocol.mjs', 'cloud-monitor/src/activity-protocol.mjs', 'cloud-monitor/public/action-context.mjs'].includes(name) || /^cloud-monitor\/client\/[^/]+\.(mjs|ps1)$/.test(name)) return true;
+  if (MANAGED_ROOT_FILES.has(name) || ['packaging/setup-v4.ps1', 'packaging/uninstall-v4.ps1', 'packaging/configure.ps1', 'packaging/readme-v4.md', 'cloud-monitor/src/claim-protocol.mjs', 'cloud-monitor/src/activity-protocol.mjs', 'cloud-monitor/public/action-context.mjs'].includes(name) || /^cloud-monitor\/client\/[^/]+\.(mjs|ps1)$/.test(name)) return true;
   return name === VERSION || name.startsWith('runtime/bundled/') || /^(extensions|mcp-gateway|mcp-local|mcp-aggregator|desktop-mcp|installer)\//.test(name);
 }
 

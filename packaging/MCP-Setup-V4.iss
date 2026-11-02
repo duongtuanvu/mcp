@@ -6,6 +6,7 @@ AppId={{3B7BB87A-9715-48AB-8861-6C4CE3544DF7}
 AppName={#MyAppName}
 AppVersion={#MyAppVersion}
 DefaultDirName={autopf}\LinSuMi
+UsePreviousAppDir=no
 DefaultGroupName=LinSuMi
 OutputDir=dist
 OutputBaseFilename=LinSuMi-Setup

@@ -16,31 +16,38 @@ if($Rollback){
 }
 $sha=[Security.Cryptography.SHA256]::Create()
 try{$installId=([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes($Root.ToLowerInvariant()))).Replace('-','').ToLowerInvariant()).Substring(0,12)}finally{$sha.Dispose()}
-$stateDir=if($env:LINSUMI_V4_STATE_DIR){$env:LINSUMI_V4_STATE_DIR}else{Join-Path $env:LOCALAPPDATA ('LinSuMi-V4\'+$installId)}
+$stableState=Join-Path $env:LOCALAPPDATA ('LinSuMi\Agent\'+$installId)
+$legacyState=Join-Path $env:LOCALAPPDATA ('LinSuMi-V4\'+$installId)
+$stateDir=if($env:LINSUMI_AGENT_STATE_DIR){$env:LINSUMI_AGENT_STATE_DIR}elseif($env:LINSUMI_V4_STATE_DIR){$env:LINSUMI_V4_STATE_DIR}elseif(Test-Path -LiteralPath $stableState){$stableState}elseif(Test-Path -LiteralPath $legacyState){$legacyState}else{$stableState}
 $health=Join-Path $stateDir 'health.json'
 for($i=0;$i -lt 20 -and (Test-Path -LiteralPath $health);$i++){Start-Sleep -Seconds 1}
 if(Test-Path -LiteralPath $health){throw 'V4 supervisor has not stopped; inspect health before removing files'}
 if($Full){
-  $serviceName='MCPAllInOneV4Core'
-  $service=Get-Service -Name $serviceName -ErrorAction SilentlyContinue
-  if($service){
-    $expected=Join-Path $Root 'runtime\hybrid\MCPV2Core.exe'
-    $image=(Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\'+$serviceName)).ImagePath
-    if($image -ine ('"'+$expected+'"') -and $image -ine $expected){throw 'V4 service path mismatch; refusing to stop another installation'}
-    if($service.Status -ne 'Stopped'){Stop-Service -Name $serviceName -ErrorAction Stop}
-    & sc.exe delete $serviceName | Out-Null
-    if($LASTEXITCODE -ne 0){throw 'Unable to remove owned V4 service'}
+  foreach($entry in @(@{name='LinSuMiCore';exe='LinSuMiCore.exe'},@{name='MCPAllInOneV4Core';exe='MCPV2Core.exe'})){
+    $service=Get-Service -Name $entry.name -ErrorAction SilentlyContinue
+    if($service){
+      $expected=Join-Path $Root ('runtime\hybrid\'+$entry.exe)
+      $image=(Get-ItemProperty -LiteralPath ('HKLM:\SYSTEM\CurrentControlSet\Services\'+$entry.name)).ImagePath
+      if($image -ine ('"'+$expected+'"') -and $image -ine $expected){throw 'LinSuMi service ownership mismatch'}
+      if($service.Status -ne 'Stopped'){Stop-Service -Name $entry.name -ErrorAction Stop}
+      & sc.exe delete $entry.name | Out-Null
+      if($LASTEXITCODE -ne 0){throw 'Unable to remove owned LinSuMi service'}
+    }
   }
   $wsh=New-Object -ComObject WScript.Shell
-  $startup=Join-Path ([Environment]::GetFolderPath('Startup')) 'LinSuMi V4.lnk'
-  if(Test-Path -LiteralPath $startup){
-    $link=$wsh.CreateShortcut($startup)
-    if($link.Arguments.Contains((Join-Path $Root 'extensions\hybrid\start-user-agent.vbs'))){Remove-Item -LiteralPath $startup -Force}
+  foreach($name in @('LinSuMi.lnk','LinSuMi V4.lnk')){
+    $startup=Join-Path ([Environment]::GetFolderPath('Startup')) $name
+    if(Test-Path -LiteralPath $startup){
+      $link=$wsh.CreateShortcut($startup)
+      if($link.Arguments.Contains((Join-Path $Root 'extensions\hybrid\start-user-agent.vbs'))){Remove-Item -LiteralPath $startup -Force}
+    }
   }
-  $control=Join-Path ([Environment]::GetFolderPath('Programs')) 'LinSuMi V4 Monitor Control.lnk'
-  if(Test-Path -LiteralPath $control){
-    $link=$wsh.CreateShortcut($control)
-    if($link.TargetPath -ieq (Join-Path $Root 'Monitor-Control.cmd')){Remove-Item -LiteralPath $control -Force}
+  foreach($name in @('LinSuMi Monitor Control.lnk','LinSuMi V4 Monitor Control.lnk')){
+    $control=Join-Path ([Environment]::GetFolderPath('Programs')) $name
+    if(Test-Path -LiteralPath $control){
+      $link=$wsh.CreateShortcut($control)
+      if($link.TargetPath -ieq (Join-Path $Root 'Monitor-Control.cmd')){Remove-Item -LiteralPath $control -Force}
+    }
   }
 }
-Write-Host '[OK] V4 disabled. V2 Core and user data remain available.'
+Write-Host '[OK] LinSuMi disabled. Original V2 and user data preserved.'
