@@ -1,4 +1,5 @@
 name: LinSuMi Windows Installer
+# v4-only workflow: use push trigger for releases; manual Run workflow requires default-branch registration.
 on:
   push:
     branches: [v4]
