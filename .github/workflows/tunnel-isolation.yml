@@ -1,0 +1,40 @@
+name: LinSuMi Tunnel Isolation Regression
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - "extensions/provision/activate.mjs"
+      - "extensions/provision/test/activate.integration.test.mjs"
+      - "installer/windows-tunnel-service.mjs"
+      - "installer/test/windows-tunnel-service.test.mjs"
+      - "installer/service.mjs"
+      - "installer/https.mjs"
+      - ".github/workflows/tunnel-isolation.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tunnel-isolation:
+    name: Isolated Cloudflare Tunnel
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          node --check extensions/provision/activate.mjs
+          node --check installer/windows-tunnel-service.mjs
+          node --check installer/service.mjs
+          node --check installer/https.mjs
+      - name: Isolated provisioning and service routing
+        run: node --test extensions/provision/test/activate.integration.test.mjs installer/test/windows-tunnel-service.test.mjs

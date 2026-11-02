@@ -19,12 +19,14 @@ function fakeSc({installed=true,state='RUNNING',startFails=false}={}){
 }
 
 for(const [provider,serviceName] of [['cloudflare','Cloudflared'],['ngrok','ngrok']]){
-  test(provider+': detects running Windows Service, no managed duplicate',()=>{
+  test(provider+': explicitly managed tunnel coexists with Windows Service',()=>{
     const mock=fakeSc();
     const service=inspectWindowsTunnelService(provider,{platform:'win32',run:mock.run});
     assert.equal(service.name,serviceName);
     assert.equal(service.state,'RUNNING');
-    assert.equal(selectHttpsRuntime('managed',service),'service');
+    assert.equal(selectHttpsRuntime('managed',service),'managed');
+    assert.equal(selectHttpsRuntime('service',service),'service');
+    assert.equal(selectHttpsRuntime(undefined,service),'service');
     assert.deepEqual(mock.calls,['query '+serviceName]);
   });
   test(provider+': starts stopped Windows Service',async()=>{
