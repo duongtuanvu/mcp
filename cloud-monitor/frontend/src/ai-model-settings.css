@@ -28,3 +28,12 @@
 .ai-model-price-item strong{font-size:12px;overflow-wrap:anywhere}
 .ai-settings-panel .ai-model-price-caption{font-size:10px;opacity:.7}
 @media(max-width:420px){.ai-model-price-group{gap:4px}.ai-model-price-item{padding:7px 6px}.ai-model-price-item strong{font-size:11px}}
+
+.ai-credit-balance{padding:11px 13px;border-radius:13px;border:1px solid var(--border,#cad3dd);background:var(--blue-soft,#eaf2ff);display:flex;flex-wrap:wrap;align-items:center;gap:8px;font-size:13px}
+.ai-credit-balance strong{font-size:19px;font-variant-numeric:tabular-nums}
+.ai-credit-balance small{width:100%}
+.ai-credit-admin-form{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:11px;border:1px solid var(--border,#cad3dd);border-radius:14px;padding:13px}
+.ai-credit-admin-form label{display:grid;gap:6px;min-width:0;font-size:12px}
+.ai-credit-admin-form input{min-width:0;width:100%;border-radius:10px;border:1px solid var(--border,#cad3dd);background:var(--surface,#fff);color:inherit;font:inherit;padding:10px}
+.ai-credit-admin-form button{grid-column:1/-1;justify-self:end;min-width:110px}
+@media(max-width:420px){.ai-credit-admin-form{grid-template-columns:1fr}}

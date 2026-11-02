@@ -29,12 +29,16 @@ export default function AiModelSettings({account,logged,notify}){
  const [mine,setMine]=React.useState(null),[admin,setAdmin]=React.useState(null);
  const [users,setUsers]=React.useState([]),[busy,setBusy]=React.useState(false),[error,setError]=React.useState('');
  const [syncNotice,setSyncNotice]=React.useState('');
+ const [credits,setCredits]=React.useState(null),[creditSettings,setCreditSettings]=React.useState(null);
+ const [creditBusy,setCreditBusy]=React.useState(false);
  const isAdmin=Boolean(account?.isAdmin);
  const refresh=React.useCallback(async()=>{
-  setMine(await api('/api/ai/models'));
+  const [models,credit]=await Promise.all([api('/api/ai/models'),api('/api/ai/credits')]);
+  setMine(models);setCredits(credit);
   if(isAdmin){
    const [catalog,people]=await Promise.all([api('/api/admin/ai/models'),api('/api/admin/ai/users')]);
    setAdmin(catalog);setUsers(people.users||[]);
+   setCreditSettings(await api('/api/admin/ai/credits'));
   }
  },[isAdmin]);
  React.useEffect(()=>{if(!logged)return;refresh().catch(e=>setError(e.message));},[logged,refresh]);
@@ -59,12 +63,28 @@ export default function AiModelSettings({account,logged,notify}){
   }catch(e){setError(e.message);notify?.('Cập nhật model: '+e.message,true);}
   finally{setBusy(false);}
  };
+ const saveCredits=async event=>{
+  event.preventDefault();
+  if(creditBusy||!creditSettings)return;
+  setCreditBusy(true);setError('');
+  try{
+   const settings=await api('/api/admin/ai/credits','PUT',creditSettings);
+   setCreditSettings(settings);
+   notify?.('Đã lưu cấu hình Credit.');
+  }catch(e){setError(e.message);notify?.('Lưu Credit: '+e.message,true);}
+  finally{setCreditBusy(false);}
+ };
  const selection=mine?.selection,choice=selection?selection.provider+':'+selection.model:'';
  const available=!selection||mine?.models?.some(x=>x.provider===selection.provider&&x.model===selection.model);
  const def=admin?.defaultModel,hasDefault=Boolean(def?.provider&&def?.model);
  const keyNames={openai:'OPENAI_MODELS_API_KEY',anthropic:'ANTHROPIC_MODELS_API_KEY',google:'GEMINI_MODELS_API_KEY'};
  return <div className="ai-settings-panel">
-  <strong>Model của tôi</strong><small>Chưa chọn model sẽ sử dụng Global Default.</small>
+  <strong>Model của tôi</strong>
+  {credits&&<div className="ai-credit-balance" aria-live="polite">
+   Credit còn lại: <strong>{Number(credits.balanceCredits).toLocaleString('vi-VN')}</strong>
+   <small>Yêu cầu tối thiểu {credits.minCreditsToSend} credit để gửi prompt.</small>
+  </div>}
+  <small>Chưa chọn model sẽ sử dụng Global Default.</small>
   {error&&<p className="ai-settings-error" role="alert">{error}</p>}
   {syncNotice&&<p className="ai-settings-sync-notice" role="status">{syncNotice}</p>}
   {!mine&&<small>Đang tải model…</small>}
@@ -85,6 +105,15 @@ export default function AiModelSettings({account,logged,notify}){
   </label>}
   {mine&&<small>Default: {mine.defaultModel?.model||'Chưa cấu hình'} · Runtime: Codex SDK (OpenAI).</small>}
   {isAdmin&&<section className="ai-admin-settings">
+   <h3>Admin Dashboard · Credit</h3>
+   {creditSettings&&<form className="ai-credit-admin-form" onSubmit={saveCredits}>
+    <label>Rate <input type="number" min="0.000001" step="any" required disabled={creditBusy}
+      value={creditSettings.rate} onChange={e=>setCreditSettings(s=>({...s,rate:Number(e.target.value)}))}/></label>
+    <label>Credit mặc định cho user mới <input type="number" min="0" max="1000000000" step="1" required disabled={creditBusy}
+      value={creditSettings.defaultCredit} onChange={e=>setCreditSettings(s=>({...s,defaultCredit:Number(e.target.value)}))}/></label>
+    <button type="submit" disabled={creditBusy}>Lưu Credit</button>
+   </form>}
+   <small>Rate nhân với credit đã quy đổi từ USD; credit trừ được làm tròn lên mỗi Job. User mới nhận Credit mặc định.</small>
    <h3>Admin Dashboard · AI Providers</h3>
    <small>Giá tham khảo từ LiteLLM: USD / 1M tokens · Cache là Cache Read, không bao gồm Cache Write và phụ phí.</small>
    {!admin&&<small>Đang tải cấu hình Admin…</small>}

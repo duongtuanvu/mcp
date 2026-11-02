@@ -36,7 +36,9 @@ const errorLabels={
  attachment_delivery_failed:'PC chưa nhận đầy đủ file. Codex chưa xử lý tác vụ.',
  invalid_remote_tools_policy:'Cấu hình quyền Desktop/Browser không hợp lệ.',
  workflow_not_found:'Không tìm thấy Workflow. Kiểm tra tên gọi @ trong Settings → Workflow.',
- workflow_disabled:'Workflow đang tắt. Bật lại trong Settings → Workflow.'
+ workflow_disabled:'Workflow đang tắt. Bật lại trong Settings → Workflow.',
+ insufficient_credits:'Credit không đủ. Cần tối thiểu 10 credit để gửi prompt.',
+ model_pricing_unavailable:'Model chưa có đầy đủ giá token. Vui lòng liên hệ Admin để cập nhật model.'
 };
 export const messageFor=e=>errorLabels[e?.message]||e?.message||'Có lỗi kết nối';
 export async function api(route,{method='GET',data,timeout=12000}={}){

@@ -5,6 +5,7 @@ import { verifyClaimProof } from './device-api.mjs';
 import { hubOnline, hubCall, hubNotify } from './ai-websocket-api.mjs';
 import { usageJson, sanitizeUsage } from './ai-usage.mjs';
 import {resolveJobModel} from './ai-models-api.mjs';
+import {MIN_CREDIT_TO_SEND,settleJobCredits} from './ai-credits.mjs';
 import {workflowForJob,composeWorkflowJobPrompt} from './workflow-api.mjs';
 
 const TERMINAL = new Set(['completed', 'failed', 'cancelled', 'needs_review']);
@@ -42,6 +43,14 @@ async function readAiBody(readBody, request) {
   return JSON.parse(text);
 }
 
+function mergeJobUsage(existing,reported){
+ let before=null;try{before=sanitizeUsage(JSON.parse(existing||'null'))}catch{}
+ const latest=sanitizeUsage(reported);
+ if(!latest)return usageJson(before);
+ const merged={...(before||{})};
+ for(const [field,value] of Object.entries(latest))merged[field]=Math.max(merged[field]||0,value);
+ return usageJson(merged);
+}
 async function ownedDevice(env, userId, deviceId) {
   return env.DB.prepare(
     'SELECT id,provision_device_id,display_name FROM monitor_devices WHERE id=? AND owner_user_id=? AND disabled_at IS NULL',
@@ -126,8 +135,16 @@ export async function routeAiJobsRequest(ctx) {
       }
     }
 
+    const wallet=await env.DB.prepare('SELECT balance_credits FROM ai_credit_wallets WHERE user_id=?').bind(user.id).first();
+    if(!wallet||wallet.balance_credits<MIN_CREDIT_TO_SEND)
+      return json({error:'insufficient_credits',balanceCredits:wallet?.balance_credits??0,minCreditsToSend:MIN_CREDIT_TO_SEND},409);
     const selectedModel=await resolveJobModel(env,user.id);
     if(selectedModel.error)return json({error:selectedModel.error},409);
+    const policy=await env.DB.prepare(
+      'SELECT s.rate,p.input_usd_per_million,p.output_usd_per_million,p.cache_read_usd_per_million '
+      +'FROM ai_credit_settings s JOIN ai_model_prices p ON p.provider=? AND p.model=? WHERE s.singleton=1'
+    ).bind(selectedModel.aiProvider,selectedModel.model).first();
+    if(!policy)return json({error:'model_pricing_unavailable'},409);
     let workflowSnapshot=null;
     try{workflowSnapshot=await workflowForJob(env,user.id,prompt)}
     catch(e){
@@ -179,6 +196,8 @@ export async function routeAiJobsRequest(ctx) {
         .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt||'Xác nhận các file đính kèm và hỏi người dùng cần xử lý gì.',idempotencyKey,t,remotePolicy,selectedModel.aiProvider,selectedModel.model,workflowSnapshot),
       env.DB.prepare('INSERT INTO ai_conversation_jobs(job_id,conversation_id,continuation_thread_id,created_at) VALUES(?,?,?,?)')
         .bind(jobId,conversationId,continuationThreadId,t),
+      env.DB.prepare('INSERT INTO ai_job_credit_rates(job_id,owner_user_id,rate,input_usd_per_million,output_usd_per_million,cache_read_usd_per_million,created_at) VALUES(?,?,?,?,?,?,?)')
+        .bind(jobId,user.id,policy.rate,policy.input_usd_per_million,policy.output_usd_per_million,policy.cache_read_usd_per_million,t),
       env.DB.prepare('UPDATE ai_conversations SET updated_at=? WHERE id=? AND owner_user_id=?').bind(t,conversationId,user.id),
       ...attachments.map(id=>env.DB.prepare(
        'UPDATE ai_uploads SET job_id=?,expires_at=? WHERE id=? AND owner_user_id=? AND job_id IS NULL AND expires_at>?'
@@ -631,7 +650,10 @@ export async function routeAiJobsRequest(ctx) {
     const job=await env.DB.prepare('SELECT * FROM ai_jobs WHERE id=? AND device_id=? AND provision_device_id=?')
       .bind(body.jobId,verified.device.id,verified.device.provision_device_id).first();
     if(!job)return json({error:'job_not_found'},404);
-    if(job.status==='completed')return json({ok:true,status:'completed',idempotent:true});
+    if(job.status==='completed'){
+      await settleJobCredits(env,job.id);
+      return json({ok:true,status:'completed',idempotent:true});
+    }
     if(Number(body.leaseGeneration)!==job.lease_generation
       ||job.leased_provision_device_id!==verified.device.provision_device_id
       ||job.cancel_requested_at
@@ -643,7 +665,7 @@ export async function routeAiJobsRequest(ctx) {
     const link=await env.DB.prepare('SELECT conversation_id FROM ai_conversation_jobs WHERE job_id=?').bind(job.id).first();
     const statements=[
       env.DB.prepare("UPDATE ai_jobs SET status='completed',error_code=NULL,result_preview=?,thread_id=COALESCE(?,thread_id),usage_json=COALESCE(?,usage_json),estimated_cost=?,finished_at=?,lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND cancel_requested_at IS NULL AND ((status IN ('claimed','running') AND lease_expires_at<?) OR (status='needs_review' AND error_code='lease_expired_execution_unknown'))")
-        .bind(preview,body.threadId||null,usageJson(body.usage),body.estimatedCost??null,t,t+600,job.id,body.leaseGeneration,verified.device.provision_device_id,t),
+        .bind(preview,body.threadId||null,mergeJobUsage(job.usage_json,body.usage),body.estimatedCost??null,t,t+600,job.id,body.leaseGeneration,verified.device.provision_device_id,t),
       ...(link?[
         env.DB.prepare("INSERT INTO ai_chat_results(job_id,result_text) SELECT ?,? WHERE EXISTS (SELECT 1 FROM ai_jobs WHERE id=? AND status='completed') ON CONFLICT(job_id) DO UPDATE SET result_text=excluded.result_text").bind(job.id,body.resultText,job.id),
         env.DB.prepare("UPDATE ai_conversations SET thread_id=COALESCE(?,thread_id),updated_at=? WHERE id=? AND EXISTS (SELECT 1 FROM ai_jobs WHERE id=? AND status='completed')").bind(body.threadId||null,t,link.conversation_id,job.id),
@@ -651,6 +673,7 @@ export async function routeAiJobsRequest(ctx) {
     ];
     const results=await env.DB.batch(statements);
     if(!changed(results[0]))return json({error:'recovery_denied'},409);
+    await settleJobCredits(env,job.id);
     await appendEvent(env,job.id,'job.completed.recovered',{preview:preview.slice(0,500)},t);
     await hubNotify(env,job.device_id,{type:'job.completed',jobId:job.id,recovered:true}).catch(()=>{});
     return json({ok:true,status:'completed',recovered:true});
@@ -681,6 +704,7 @@ export async function routeAiJobsRequest(ctx) {
       merged[field]=Math.max(merged[field]||0,value);
     await env.DB.prepare("UPDATE ai_jobs SET usage_json=? WHERE id=? AND leased_provision_device_id=? AND status IN ('completed','cancelled','failed','needs_review')")
       .bind(usageJson(merged),job.id,verified.device.provision_device_id).run();
+    await settleJobCredits(env,job.id);
     return json({ok:true,status:job.status,usageUpdated:true});
   }
 
@@ -698,8 +722,14 @@ export async function routeAiJobsRequest(ctx) {
     if (!job) return json({ error: 'job_not_found' }, 404);
     if (Number(body.leaseGeneration) !== job.lease_generation || job.leased_provision_device_id !== verified.device.provision_device_id) return json({ error: 'lease_mismatch' }, 409);
     if (TERMINAL.has(job.status) && operation === 'heartbeat') return json({ ok: true, status: job.status });
-    if (TERMINAL.has(job.status) && operation === 'complete' && job.status === 'completed') return json({ ok: true, status: job.status, idempotent: true });
-    if (TERMINAL.has(job.status) && operation === 'fail' && ['failed', 'cancelled', 'needs_review'].includes(job.status)) return json({ ok: true, status: job.status, idempotent: true });
+    if (TERMINAL.has(job.status) && operation === 'complete' && job.status === 'completed') {
+      await settleJobCredits(env,job.id);
+      return json({ ok: true, status: job.status, idempotent: true });
+    }
+    if (TERMINAL.has(job.status) && operation === 'fail' && ['failed', 'cancelled', 'needs_review'].includes(job.status)) {
+      await settleJobCredits(env,job.id);
+      return json({ ok: true, status: job.status, idempotent: true });
+    }
     if (TERMINAL.has(job.status) && operation === 'events' && job.lease_expires_at >= t) return handler(job, body, verified);
     if (!job.lease_expires_at || job.lease_expires_at < t) return json({ error: 'lease_mismatch' }, 409);
     return handler(job, body, verified);
@@ -755,6 +785,7 @@ export async function routeAiJobsRequest(ctx) {
     if (status === 'running' && ['claimed', 'running'].includes(job.status) && !job.cancel_requested_at) {
       await env.DB.prepare('UPDATE ai_jobs SET status=\'running\' WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND status IN (\'claimed\',\'running\')').bind(job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
     }
+    if(TERMINAL.has(job.status)&&knownUsage)await settleJobCredits(env,job.id);
     await hubNotify(env,job.device_id,{type:'job.events',jobId:job.id,sequence:lastSeq}).catch(()=>{});
     return json({ ok:true,eventSequence:lastSeq,acknowledgedSourceSeq:Math.max(...events.map(e=>e.seq),0) });
   });
@@ -770,7 +801,7 @@ export async function routeAiJobsRequest(ctx) {
     const statements=[
       env.DB.prepare(
         'UPDATE ai_jobs SET status=\'completed\', result_preview=?, thread_id=COALESCE(?,thread_id), usage_json=COALESCE(?,usage_json), estimated_cost=?, finished_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND cancel_requested_at IS NULL AND status IN (\'claimed\',\'running\')',
-      ).bind(preview,body.threadId||null,usageJson(body.usage),body.estimatedCost??null,t,t+600,job.id,body.leaseGeneration,job.leased_provision_device_id,t),
+      ).bind(preview,body.threadId||null,mergeJobUsage(job.usage_json,body.usage),body.estimatedCost??null,t,t+600,job.id,body.leaseGeneration,job.leased_provision_device_id,t),
       ...(link?[
         env.DB.prepare('INSERT INTO ai_chat_results(job_id,result_text) SELECT ?,? WHERE EXISTS (SELECT 1 FROM ai_jobs WHERE id=? AND status=\'completed\') ON CONFLICT(job_id) DO UPDATE SET result_text=excluded.result_text')
           .bind(job.id,fullText,job.id),
@@ -780,6 +811,7 @@ export async function routeAiJobsRequest(ctx) {
     ];
     const results=await env.DB.batch(statements);
     if(!changed(results[0]))return json({error:'lease_mismatch'},409);
+    await settleJobCredits(env,job.id);
     await appendEvent(env,job.id,'job.completed',{preview:preview.slice(0,500)},t);
     await hubNotify(env,job.device_id,{type:'job.completed',jobId:job.id}).catch(()=>{});
     return json({ok:true});
@@ -794,8 +826,9 @@ export async function routeAiJobsRequest(ctx) {
     const status = job.cancel_requested_at || code === 'cancelled' ? 'cancelled' : body.needsReview ? 'needs_review' : 'failed';
     const result = await env.DB.prepare(
       'UPDATE ai_jobs SET status=?, error_code=?, thread_id=COALESCE(?,thread_id), usage_json=COALESCE(?,usage_json), finished_at=?, lease_expires_at=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? AND status IN (\'claimed\',\'running\')',
-    ).bind(status, code, body.threadId || null, usageJson(body.usage), t, t + 600, job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
+    ).bind(status, code, body.threadId || null, mergeJobUsage(job.usage_json,body.usage), t, t + 600, job.id, body.leaseGeneration, job.leased_provision_device_id, t).run();
     if (!changed(result)) return json({ error: 'lease_mismatch' }, 409);
+    await settleJobCredits(env,job.id);
     await appendEvent(env,job.id,status==='cancelled'?'job.cancelled':'job.failed',{errorCode:code,stage,httpStatus,relatedCode,at:t},t);
     await hubNotify(env,job.device_id,{type:'job.'+status,jobId:job.id}).catch(()=>{});
     return json({ok:true,status});
