@@ -5,6 +5,8 @@ if(!globalThis.crypto)globalThis.crypto=webcrypto;
 import {makeEnv,seedUser,req} from './live-fixture.mjs';
 import {resolveJobModel,codexCompatibleModel} from '../src/ai-models-api.mjs';
 import {priceForModel,MODEL_PRICE_MAP_URL} from '../src/ai-model-pricing.mjs';
+import {calculateCredits,settleJobCredits} from '../src/ai-credits.mjs';
+import {randomUUID} from 'node:crypto';
 
 test('AI model catalog: default/member/admin/user override/disabled/runtime',async()=>{
  assert.equal(codexCompatibleModel('gpt-6.1-sol'),true);
@@ -107,4 +109,77 @@ test('Update Models stores only complete rates and leaves existing defaults unto
   assert.equal((await result.json()).error,'no_models_with_complete_pricing');
   assert.equal(db.prepare("SELECT last_sync_at FROM ai_providers WHERE id='openai'").get().last_sync_at,before);
  }finally{globalThis.fetch=originalFetch;}
+});
+
+test('Credit admin settings, new users and minimum 10 credit admission',async()=>{
+ const env=makeEnv(),admin=seedUser(env,'creditadmin'),member=seedUser(env,'creditmember'),db=env.DB.sqlite;
+ db.prepare("UPDATE users SET role='admin' WHERE id=?").run(admin.id);
+ const original=await(await req(env,'/api/admin/ai/credits',{cookie:admin.cookie})).json();
+ assert.deepEqual(original,{rate:1,defaultCredit:1000});
+ assert.equal((await req(env,'/api/admin/ai/credits',{cookie:member.cookie})).status,403);
+ assert.equal((await req(env,'/api/admin/ai/credits',{cookie:member.cookie,method:'PUT',body:{rate:5,defaultCredit:1}})).status,403);
+ let res=await req(env,'/api/admin/ai/credits',{cookie:admin.cookie,method:'PUT',body:{rate:1.5,defaultCredit:500}});
+ assert.equal(res.status,200);
+ const newcomer=seedUser(env,'creditnew');
+ assert.equal(db.prepare('SELECT balance_credits b FROM ai_credit_wallets WHERE user_id=?').get(newcomer.id).b,500);
+ assert.equal(db.prepare('SELECT balance_credits b FROM ai_credit_wallets WHERE user_id=?').get(member.id).b,1000);
+ assert.equal((await req(env,'/api/admin/ai/credits',{cookie:admin.cookie,method:'PUT',body:{rate:0,defaultCredit:200}})).status,400);
+ assert.equal((await req(env,'/api/admin/ai/credits',{cookie:admin.cookie,method:'PUT',body:{rate:1,defaultCredit:2.5}})).status,400);
+ const balance=await(await req(env,'/api/ai/credits',{cookie:newcomer.cookie})).json();
+ assert.deepEqual(balance,{balanceCredits:500,minCreditsToSend:10});
+ const pc=seedDevice(env,newcomer);
+ db.prepare('UPDATE ai_credit_wallets SET balance_credits=9 WHERE user_id=?').run(newcomer.id);
+ res=await req(env,'/api/ai/jobs',{method:'POST',cookie:newcomer.cookie,body:{deviceId:pc.logicalDeviceId,prompt:'Test minimum credit',idempotencyKey:randomUUID()}});
+ assert.equal(res.status,409);
+ assert.equal((await res.json()).error,'insufficient_credits');
+ assert.equal(db.prepare('SELECT COUNT(*) c FROM ai_jobs WHERE owner_user_id=?').get(newcomer.id).c,0);
+ db.prepare('UPDATE ai_credit_wallets SET balance_credits=10 WHERE user_id=?').run(newcomer.id);
+ res=await req(env,'/api/ai/jobs',{method:'POST',cookie:newcomer.cookie,body:{deviceId:pc.logicalDeviceId,prompt:'Test eligible',idempotencyKey:randomUUID()}});
+ assert.equal(res.status,409);
+ assert.equal((await res.json()).error,'pc_offline');
+});
+
+test('Per-job Credit rounds UP, includes failed/cancelled usage and is idempotent',async()=>{
+ const env=makeEnv(),user=seedUser(env,'chargeuser'),pc=seedDevice(env,user),db=env.DB.sqlite,t=Math.floor(Date.now()/1000);
+ const create=(status,usage,rate=1.5)=>{
+  const id=randomUUID();
+  db.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,created_at,usage_json) VALUES(?,?,?,?,?,?,?,?)')
+   .run(id,user.id,pc.logicalDeviceId,pc.deviceId,status,'mock',t,usage?JSON.stringify(usage):null);
+  db.prepare('INSERT INTO ai_job_credit_rates(job_id,owner_user_id,rate,input_usd_per_million,output_usd_per_million,cache_read_usd_per_million,created_at) VALUES(?,?,?,?,?,?,?)')
+   .run(id,user.id,rate,2,10,0.2,t);
+  return id;
+ };
+ const balance=()=>db.prepare('SELECT balance_credits b FROM ai_credit_wallets WHERE user_id=?').get(user.id).b;
+ const amount=id=>db.prepare('SELECT credits_charged c FROM ai_job_credit_charges WHERE job_id=?').get(id)?.c;
+ const start=balance();
+ const base={input_tokens:1000,output_tokens:100,cached_input_tokens:400};
+ const complete=create('completed',base);
+ const compute=(usage)=>calculateCredits(usage,{rate:1.5,input_usd_per_million:2,output_usd_per_million:10,cache_read_usd_per_million:0.2});
+ assert.equal(compute(base).credits,4);
+ await settleJobCredits(env,complete);await settleJobCredits(env,complete);
+ assert.equal(amount(complete),4);
+ assert.equal(balance(),start-4);
+ const neverRan=create('failed',null);
+ assert.equal(await settleJobCredits(env,neverRan),null);
+ assert.equal(amount(neverRan),undefined);
+ const cancelledBeforeRun=create('cancelled',null);
+ assert.equal(await settleJobCredits(env,cancelledBeforeRun),null);
+ const failed=create('failed',{input_tokens:2,output_tokens:0,cached_input_tokens:0});
+ await settleJobCredits(env,failed);
+ assert.equal(amount(failed),1);
+ const cancelled=create('cancelled',{input_tokens:500,output_tokens:10,cached_input_tokens:100});
+ await settleJobCredits(env,cancelled);
+ const charged=()=>db.prepare('SELECT SUM(credits_charged) n FROM ai_job_credit_charges').get().n;
+ const total=charged();
+ assert.equal(balance(),start-total);
+ const late={input_tokens:2000,output_tokens:500,cached_input_tokens:400};
+ db.prepare('UPDATE ai_jobs SET usage_json=? WHERE id=?').run(JSON.stringify(late),complete);
+ await settleJobCredits(env,complete);await settleJobCredits(env,complete);
+ assert.equal(amount(complete),compute(late).credits);
+ assert.equal(balance(),start-charged());
+ const corrected={...late,cached_input_tokens:1900};
+ db.prepare('UPDATE ai_jobs SET usage_json=? WHERE id=?').run(JSON.stringify(corrected),complete);
+ await settleJobCredits(env,complete);
+ assert.equal(amount(complete),compute(corrected).credits);
+ assert.equal(balance(),start-charged());
 });
