@@ -1,4 +1,4 @@
-param([string]$Package=(Join-Path $PSScriptRoot 'dist\LinSuMi-V4-Standalone-Windows-x64.zip'),[switch]$UseTempDirectory)
+param([string]$Package=(Join-Path $PSScriptRoot 'dist\LinSuMi-Standalone-Windows-x64.zip'),[switch]$UseTempDirectory)
 $ErrorActionPreference='Stop'
 $Root=[IO.Path]::GetFullPath((Join-Path $PSScriptRoot '..')).TrimEnd('\')
 if($Root -ieq 'D:\mcp'){throw 'Production D:\mcp is protected'}
@@ -25,7 +25,8 @@ try{
     'extensions/ai-runner-v4/node_modules/@openai/codex-sdk/dist/index.js',
     'extensions/ai-runner-v4/node_modules/@openai/codex-win32-x64/vendor/x86_64-pc-windows-msvc/bin/codex.exe',
     'extensions/hybrid/v4-pc-agent.mjs','extensions/hybrid/gui-agent.mjs',
-    'mcp-gateway/server.mjs','mcp-aggregator/server.mjs','packaging/setup-v4.ps1','packaging/uninstall-v4.ps1'
+    'desktop-mcp/provider.py','desktop-mcp/dev_snapshot_identity.py','packaging/configure.ps1',
+    'mcp-gateway/server.mjs','mcp-aggregator/server.mjs','packaging/setup-v4.ps1','packaging/uninstall-v4.ps1',
     'mcp-local/node_modules/tsx/package.json','mcp-aggregator/node_modules/playwright-core/package.json'
   )
   foreach($skill in @('excel','word','pdf','powerpoint','image','data-analysis','coding','database','desktop','browser')){

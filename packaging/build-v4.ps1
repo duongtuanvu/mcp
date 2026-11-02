@@ -17,7 +17,7 @@ if($LASTEXITCODE -ne 0){throw 'Master skill manifest validation failed'}
 if($LASTEXITCODE -ne 0){throw 'V4 stage failed'}
 $dist=Join-Path $PSScriptRoot 'dist'
 New-Item -ItemType Directory -Force -Path $dist|Out-Null
-$zip=Join-Path $dist 'LinSuMi-V4-Standalone-Windows-x64.zip'
+$zip=Join-Path $dist 'LinSuMi-Standalone-Windows-x64.zip'
 if(Test-Path -LiteralPath $zip){Remove-Item -LiteralPath $zip -Force}
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [IO.Compression.ZipFile]::CreateFromDirectory((Join-Path $PSScriptRoot 'stage-v4'),$zip,[IO.Compression.CompressionLevel]::Optimal,$false)

@@ -7,9 +7,18 @@ test('EXE is branded LinSuMi and keeps its stable installation identity',async()
  const iss=await read('packaging/MCP-Setup-V4.iss');
  assert.match(iss,/#define MyAppName "LinSuMi"/);
  assert.match(iss,/AppId=\{\{3B7BB87A-9715-48AB-8861-6C4CE3544DF7\}/);
- assert.match(iss,/OutputBaseFilename=LinSuMi-V4-Setup/,'preserve release artifact filename');
+ assert.match(iss,/OutputBaseFilename=LinSuMi-Setup/,'standard public artifact filename');
  assert.match(iss,/setup-v4\.ps1/);
  assert.doesNotMatch(iss,/setup\.cmd/);
+ assert.match(iss,/DefaultDirName=\{autopf\}\\LinSuMi\s/);
+ assert.match(iss,/CurStepChanged\(CurStep: TSetupStep\)/);
+ assert.match(iss,/ssPostInstall/);
+ assert.match(iss,/ewWaitUntilTerminated/);
+ assert.match(iss,/ResultCode <> 0/);
+ assert.match(iss,/RaiseException\(ErrorText\)/);
+ assert.match(iss,/GetCustomSetupExitCode/);
+ assert.doesNotMatch(iss,/Flags:\s*postinstall|skipifsilent|^\[Run\]/im);
+ assert.match(await read('packaging/configure.ps1'),/Start-Transcript/);
  const setup=await read('packaging/setup-v4.ps1');
  assert.match(setup,/extensions\\setup\\install-common\.ps1/,'shared setup required by EXE');
  const legacy=await read('extensions/setup-v2.ps1');
@@ -22,6 +31,10 @@ test('Windows release staging excludes obsolete root launchers and PoC, retains 
   assert.ok(stage.includes(basename),'missing deny-list item '+basename);
  assert.match(stage,/endsWith\('\.cmd'\)/);
  assert.ok(stage.includes('^dev_'), 'developer-only Python probes are excluded from EXE');
+ assert.match(stage,/name !== 'dev_snapshot_identity.py'/);
+ assert.match(bundle,/'desktop-mcp\/dev_snapshot_identity.py'/);
+ assert.match(bundle,/'configure.ps1'/);
+ assert.match(await read('packaging/build-v4.ps1'),/LinSuMi-Standalone-Windows-x64\.zip/);
  for(const c of ['mcp-gateway','mcp-local','mcp-aggregator','desktop-mcp','installer','extensions'])
   assert.ok(stage.includes("'"+c+"'"),'missing required module '+c);
  assert.match(bundle,/setup-v4\.ps1/);

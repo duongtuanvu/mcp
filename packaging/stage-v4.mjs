@@ -29,7 +29,7 @@ try {
   throw new Error('PYTHON_BUNDLE_MISSING: run build-python-bundle.mjs before stage-v4');
 }
 await fs.mkdir(path.join(stage, 'packaging'), { recursive: true });
-for (const name of ['setup-v4.ps1', 'uninstall-v4.ps1', 'ai-runtime-manifest.json', 'validate-ai-runtimes.mjs']) await fs.copyFile(path.join(packaging, name), path.join(stage, 'packaging', name));
+for (const name of ['setup-v4.ps1', 'uninstall-v4.ps1', 'configure.ps1', 'ai-runtime-manifest.json', 'validate-ai-runtimes.mjs']) await fs.copyFile(path.join(packaging, name), path.join(stage, 'packaging', name));
 // Documentation in the distributed EXE is for end users only; internal
 // packaging/README-V4.md remains available to developers in the source.
 await fs.copyFile(path.join(packaging,'USER-GUIDE.md'),path.join(stage,'README.md'));
@@ -56,6 +56,9 @@ const required = [
   'extensions/hybrid/gui-agent.mjs',
   'extensions/ai-runner-v4/runtime/trusted-release-keys.json',
   'mcp-aggregator/server.mjs',
+  'desktop-mcp/provider.py',
+  'desktop-mcp/dev_snapshot_identity.py',
+  'packaging/configure.ps1',
   'mcp-gateway/server.mjs',
 ];
 for (const skill of ['excel', 'word', 'pdf', 'powerpoint', 'image', 'data-analysis', 'coding', 'database', 'desktop', 'browser']) {
