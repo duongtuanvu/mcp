@@ -20,3 +20,11 @@
 .ai-model-settings-name strong{font-size:13px}
 .ai-model-settings-row select{width:115px}
 @media(max-width:420px){.ai-model-settings-row{gap:5px}.ai-model-settings-row label{font-size:11px}.ai-model-settings-row select{width:95px}}
+
+.ai-settings-sync-notice{padding:8px 10px;border-radius:10px;background:var(--blue-soft,#eaf2ff);font-size:12px;overflow-wrap:anywhere}
+.ai-model-price-group{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:6px;max-width:350px}
+.ai-model-price-item{display:flex;flex-direction:column;gap:3px;min-width:0;padding:7px 9px;border:1px solid var(--border,#cad3dd);border-radius:10px;background:var(--blue-soft,#eef4ff);font-variant-numeric:tabular-nums}
+.ai-model-price-item small{font-size:10px}
+.ai-model-price-item strong{font-size:12px;overflow-wrap:anywhere}
+.ai-settings-panel .ai-model-price-caption{font-size:10px;opacity:.7}
+@media(max-width:420px){.ai-model-price-group{gap:4px}.ai-model-price-item{padding:7px 6px}.ai-model-price-item strong{font-size:11px}}

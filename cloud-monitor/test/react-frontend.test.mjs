@@ -287,3 +287,19 @@ test('Every public tab aligns card icons or step numbers with titles',async()=>{
  assert.doesNotMatch(landing,/LIN SUMI|Lin\s+SuMi|Lin Sumi/);
  for(const tab of ["home","install","guide","about"])assert.match(landing,new RegExp("view==='"+tab+"'"));
 });
+
+test('AI model settings render three explicit pricing values and source',async()=>{
+ const component=await read('frontend/src/AiModelSettings.jsx');
+ const style=await read('frontend/src/ai-model-settings.css');
+ const backend=await read('src/ai-models-api.mjs');
+ const migration=await read('migration-ai-model-pricing.sql');
+ for(const key of ['input_usd_per_million','output_usd_per_million','cache_read_usd_per_million'])assert.ok(component.includes(key));
+ assert.match(component,/\['Input',model\.input_usd_per_million\]/);
+ assert.match(component,/\['Output',model\.output_usd_per_million\]/);
+ assert.match(component,/\['Cache',model\.cache_read_usd_per_million\]/);
+ assert.match(component,/LiteLLM/);
+ assert.match(component,/no_models_with_complete_pricing/);
+ assert.match(style,/\.ai-model-price-group/);
+ assert.match(backend,/priceForModel\(provider,id,priceMap\)/);
+ assert.match(migration,/CREATE TABLE IF NOT EXISTS ai_model_prices/);
+});
