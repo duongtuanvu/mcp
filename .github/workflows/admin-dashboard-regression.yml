@@ -13,6 +13,7 @@ on:
       - 'cloud-monitor/frontend/src/ReactViews.jsx'
       - 'cloud-monitor/frontend/src/useMonitorApp.jsx'
       - 'cloud-monitor/test/admin-dashboard.test.mjs'
+      - 'cloud-monitor/test/admin-dashboard-browser-e2e.mjs'
       - 'cloud-monitor/test/react-frontend.test.mjs'
   workflow_dispatch:
 
@@ -41,3 +42,22 @@ jobs:
         run: npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
       - name: Validate React, Typescript and production frontend build
         run: npm run test:frontend --prefix cloud-monitor
+
+  mobile-browser:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build real React bundle
+        run: |
+          npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
+          npm run build:frontend --prefix cloud-monitor
+      - name: Install isolated browser test runtime
+        run: npm install --prefix cloud-monitor --no-save --ignore-scripts --no-audit --no-fund playwright
+      - name: Install Chromium
+        run: cd cloud-monitor && npx playwright install --with-deps chromium
+      - name: Run iPhone 375px admin and member browser smoke
+        run: node cloud-monitor/test/admin-dashboard-browser-e2e.mjs

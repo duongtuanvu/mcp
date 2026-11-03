@@ -1,5 +1,6 @@
 // Read-only LinSuMi administration overview. Aggregates only metadata and
 // billing ledger values; never exposes prompts, SDK events, or uploaded files.
+import {hubOnline} from './ai-websocket-api.mjs';
 const ICT_OFFSET = 7 * 3600;
 const DAY = 86400;
 const PRESENCE_TTL = 75;
@@ -100,14 +101,23 @@ export async function routeAdminDashboard({request,env,path,getSession,json,now}
       row(db,'SELECT COUNT(*) total FROM ai_credit_wallets WHERE balance_credits<10')
     ]);
   const finished=numeric(jobStats.completed)+numeric(jobStats.failed)+numeric(jobStats.cancelled);
-  const pcList=pcs.map(p=>({id:p.id,name:p.display_name,owner:p.owner,
-    online:p.last_seen_at!=null&&numeric(p.last_seen_at)>=t-PRESENCE_TTL,
+  // D1 presence becomes stale while an idle Agent holds a healthy WebSocket.
+  // Query the authoritative per-PC DO only for small fleets to cap request cost.
+  // For larger fleets or missing DO bindings, use signed Agent presence fallback.
+  const websocketStatus=Boolean(env.AI_CONNECTION_HUB)&&numeric(pcStats.total)<=20;
+  const liveStates=websocketStatus?await Promise.all(pcs.map(async p=>{
+    try{return await hubOnline(env,p.id)}catch{return null}
+  })):null;
+  const pcList=pcs.map((p,i)=>({id:p.id,name:p.display_name,owner:p.owner,
+    online:liveStates?.[i]??(p.last_seen_at!=null&&numeric(p.last_seen_at)>=t-PRESENCE_TTL),
     lastSeenAt:p.last_seen_at??null,version:p.current_version??null,
     updateStatus:p.update_status??null,doctorOk:p.doctor_ok===null?null:p.doctor_ok===1}));
+  const onlineCount=websocketStatus?pcList.filter(p=>p.online).length:numeric(pcStats.online);
   return json({
     period,start,end,timezone:'Asia/Ho_Chi_Minh',
     users:{total:numeric(userStats.total),new:numeric(userStats.new_users),active:numeric(jobStats.active_users)},
-    pcs:{total:numeric(pcStats.total),online:numeric(pcStats.online),shown:pcList.length,
+    pcs:{total:numeric(pcStats.total),online:onlineCount,shown:pcList.length,
+      statusSource:websocketStatus?'websocket':'presence',
       presenceWindowSeconds:PRESENCE_TTL,items:pcList},
     jobs:{total:numeric(jobStats.total),completed:numeric(jobStats.completed),
       failed:numeric(jobStats.failed),cancelled:numeric(jobStats.cancelled),
@@ -124,7 +134,7 @@ export async function routeAdminDashboard({request,env,path,getSession,json,now}
       credits:j.credits_charged==null?null:numeric(j.credits_charged),
       inputTokens:numeric(j.input_tokens),outputTokens:numeric(j.output_tokens),
       cacheTokens:numeric(j.cache_tokens)})),
-    alerts:{offlinePcs:Math.max(0,numeric(pcStats.total)-numeric(pcStats.online)),
+    alerts:{offlinePcs:Math.max(0,numeric(pcStats.total)-onlineCount),
       failedJobs:numeric(jobStats.failed),lowCreditUsers:numeric(lowCredit.total),
       unhealthyPcs:pcList.filter(p=>p.doctorOk===false||p.updateStatus==='needs_attention').length}
   });

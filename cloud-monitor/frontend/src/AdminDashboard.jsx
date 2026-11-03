@@ -62,7 +62,7 @@ export default function AdminDashboard({navigate}){
   {!data?<div className="admin-dash-empty">{loading?'Đang tải dữ liệu Dashboard…':'Chưa có dữ liệu thống kê.'}</div>:<>
    <div className="admin-dash-kpis">
     <SummaryCard title="Người dùng" value={number(data.users.total)} hint={number(data.users.new)+' đăng ký mới · '+number(data.users.active)+' hoạt động'} icon="👥"/>
-    <SummaryCard title="PC Online" value={number(data.pcs.online)+' / '+number(data.pcs.total)} hint="Có tín hiệu Agent trong 75 giây" icon="💻"/>
+    <SummaryCard title="PC Online" value={number(data.pcs.online)+' / '+number(data.pcs.total)} hint={data.pcs.statusSource==='websocket'?'Theo WebSocket thực tế':'Theo tín hiệu Agent trong 75 giây'} icon="💻"/>
     <SummaryCard title="AI Jobs" value={number(data.jobs.total)} hint={number(data.jobs.completed)+' thành công · '+number(data.jobs.failed)+' thất bại'} icon="⚡"/>
     <SummaryCard title="Credit sử dụng" value={number(data.cost.credits)} hint={'Chi phí API: '+usd(data.cost.usd)} icon="◈"/>
    </div>

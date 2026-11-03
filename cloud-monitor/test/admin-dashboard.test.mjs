@@ -81,3 +81,24 @@ test('dashboard clock windows use Vietnam timezone across midnight',()=>{
  assert.equal(week.start,today.start-6*86400);
  assert.equal(dashboardWindow('bad',t),null);
 });
+
+
+test('dashboard uses authoritative Agent WebSocket status on small fleets',async()=>{
+ const {env,db,admin,pc}=fixture();
+ db.prepare('UPDATE ai_agent_presence SET last_seen_at=? WHERE device_id=?').run(now()-500,pc.logicalDeviceId);
+ let online=true;
+ env.AI_CONNECTION_HUB={
+  idFromName:id=>id,
+  get:()=>({fetch:async()=>new Response(JSON.stringify({online}),{status:200})})
+ };
+ const first=await req(env,'/api/admin/dashboard',{cookie:admin.cookie});
+ assert.equal(first.status,200);
+ let d=await first.json();
+ assert.equal(d.pcs.statusSource,'websocket');
+ assert.equal(d.pcs.online,1,'WS remains online even when D1 signed presence is stale');
+ assert.equal(d.pcs.items[0].online,true);
+ online=false;
+ d=await (await req(env,'/api/admin/dashboard',{cookie:admin.cookie})).json();
+ assert.equal(d.pcs.online,0,'an offline WS cannot be masked by earlier presence');
+ assert.equal(d.alerts.offlinePcs,1);
+});
