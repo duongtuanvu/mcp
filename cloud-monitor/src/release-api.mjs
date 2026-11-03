@@ -25,9 +25,10 @@ export function authorizeReleaseAdmin(env, request) {
   return equalSecret(request.headers.get('x-monitor-release-admin-key'), expected);
 }
 
-export function isMonitorAdminUser(env, user) {
-  const list = String(env.MONITOR_ADMIN_USERNAMES || '').split(',').map((s) => s.trim().toLowerCase()).filter(Boolean);
-  return user?.role==='admin'||list.includes(String(user.username || '').toLowerCase());
+export function isMonitorAdminUser(_env, user) {
+  // User-facing Release Admin access is granted only by the current D1 role.
+  // CI uses the distinct MONITOR_RELEASE_ADMIN_KEY authorization path.
+  return user?.role === 'admin';
 }
 
 async function trustedPublicJwk(env, signingKeyId, channel) {

@@ -37,6 +37,7 @@ async function fixture() {
     db.sqlite.prepare('INSERT INTO sessions(id_hash,user_id,created_at,expires_at) VALUES(?,?,1,?)').run(await sha(token), id, Math.floor(Date.now() / 1000) + 3600);
     users.push({ id, username, cookie: 'ls_monitor=' + token });
   }
+  db.sqlite.prepare("UPDATE users SET role='admin' WHERE username='admin7'").run();
   const identity = deviceIdentity(env), id = randomUUID();
   db.sqlite.prepare('INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,1,1)').run(id, users[0].id, 'Phase7 PC', identity.deviceId, JSON.stringify(identity.publicKey), await sha(identity.publicKey.x + '.' + identity.publicKey.y));
   const transport = new CloudJobTransport({ monitorBaseUrl: origin, identity: { deviceId: identity.deviceId, privateKeyPem: identity.privateKeyPem }, fetchFn: (url, init) => worker.fetch(new Request(url, init), env) });
@@ -53,6 +54,12 @@ test('Admin PC route and details enforce Admin authorization; users only see the
     assert.equal((await call(env, url, { headers: { cookie: users[2].cookie } })).status, 200);
   }
   assert.equal((await call(env, '/api/admin/pcs', { headers: adminHeaders })).status, 200);
+  // An ENV username must never grant Release Admin after role demotion.
+  env.MONITOR_ADMIN_USERNAMES += ',owner7';
+  assert.equal((await call(env, '/api/admin/pcs', { headers: {cookie:users[0].cookie} })).status,401);
+  env.DB.sqlite.prepare("UPDATE users SET role='member' WHERE username='admin7'").run();
+  assert.equal((await call(env, '/api/admin/releases', { headers: {cookie:users[2].cookie} })).status,401);
+  env.DB.sqlite.prepare("UPDATE users SET role='admin' WHERE username='admin7'").run();
   assert.equal((await call(env, `/api/devices/${id}/status`, { headers: { cookie: users[1].cookie } })).status, 404);
   const own = await (await call(env, `/api/devices/${id}/status`, { headers: { cookie: users[0].cookie } })).json();
   assert.equal(own.healthStatus, 'offline');

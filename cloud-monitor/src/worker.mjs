@@ -13,6 +13,7 @@ import {routeUploads,pruneUploads} from './ai-upload-api.mjs';
 import {routeArtifacts,pruneArtifacts} from './ai-artifacts-api.mjs';
 import {routeChatHistoryRequest} from './chat-history-api.mjs';
 import {routeTwoFactorRequest,startTwoFactorLogin} from './two-factor-api.mjs';
+import {pruneExpiredAiJobContent} from './ai-job-retention.mjs';
 import {routeAiWebsocketRequest} from './ai-websocket-api.mjs';
 export {AiConnectionHub} from './ai-connection-hub.mjs';
 import {routeReleaseRequest,authorizeReleaseAdmin,isMonitorAdminUser} from './release-api.mjs';
@@ -166,9 +167,11 @@ async scheduled(event,env){
   // and are removed from R2 on the next hourly run. Other cleanups stay daily.
   if(event.cron==='0 * * * *'){
    try{await pruneArtifacts(env,now())}catch(e){console.error('Artifact retention cleanup failed',e?.name||'error')}
+   try{await pruneExpiredAiJobContent(env,now())}catch(e){console.error('AI job content retention cleanup failed',e?.name||'error')}
    return;
   }
   try{await pruneExpiredActivity(env,now());await pruneUploads(env,now());}catch(e){console.error('Monitor retention cleanup failed',e?.name||'error')}
+  try{await pruneExpiredAiJobContent(env,now())}catch(e){console.error('AI job content retention cleanup failed',e?.name||'error')}
  },
 };
 export {passwordHash};
