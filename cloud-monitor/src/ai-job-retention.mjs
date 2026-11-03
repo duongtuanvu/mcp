@@ -45,3 +45,19 @@ export async function pruneExpiredAiJobContent(env, timestamp, batchSize = MAX_B
   ]);
   return ids.length;
 }
+
+/**
+ * One Cron tick handles a bounded backlog rather than just 100 jobs.
+ * Keep the upper bound to avoid long-running Workers and D1 write spikes.
+ */
+export async function pruneExpiredAiJobBacklog(env, timestamp, {batchSize=MAX_BATCH,maxBatches=5} = {}) {
+  const size=Math.max(1,Math.min(MAX_BATCH,Math.floor(Number(batchSize)||MAX_BATCH)));
+  const sweeps=Math.max(1,Math.min(5,Math.floor(Number(maxBatches)||5)));
+  let total=0;
+  for(let i=0;i<sweeps;i++){
+    const pruned=await pruneExpiredAiJobContent(env,timestamp,size);
+    total+=pruned;
+    if(pruned<size)break;
+  }
+  return total;
+}

@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import {randomUUID} from 'node:crypto';
 import {makeEnv,seedUser,seedDevice} from './live-fixture.mjs';
-import {JOB_CONTENT_TTL_SECONDS,EXPIRED_JOB_CONTENT,EXPIRED_CONVERSATION_TITLE,pruneExpiredAiJobContent} from '../src/ai-job-retention.mjs';
+import {JOB_CONTENT_TTL_SECONDS,EXPIRED_JOB_CONTENT,EXPIRED_CONVERSATION_TITLE,pruneExpiredAiJobContent,pruneExpiredAiJobBacklog} from '../src/ai-job-retention.mjs';
 
 const time = Math.floor(Date.now()/1000);
 function setup(){
@@ -73,4 +73,16 @@ test('bounded batch cleans old terminal jobs without touching active jobs',async
  assert.equal(await pruneExpiredAiJobContent(env,time,2),0);
  assert.equal(db.prepare('SELECT COUNT(*) c FROM ai_jobs WHERE prompt=?').get(EXPIRED_JOB_CONTENT).c,3);
  assert.equal(db.prepare('SELECT prompt FROM ai_jobs WHERE id=?').get(active).prompt,'CLAIMED SENSITIVE');
+});
+
+test('hourly retention handles bounded 5x100 backlog while preserving active jobs',async()=>{
+ const {env,db,old,add}=setup();
+ for(let i=0;i<215;i++)add(i%2===0?'completed':'failed',old,'SECRET-'+i);
+ const active=add('running',old,'ACTIVE-DO-NOT-SCRUB');
+ assert.equal(await pruneExpiredAiJobBacklog(env,time,{batchSize:100,maxBatches:5}),215);
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM ai_jobs WHERE prompt=?').get(EXPIRED_JOB_CONTENT).n,215);
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM ai_chat_results').get().n,1);
+ assert.equal(db.prepare('SELECT COUNT(*) n FROM ai_job_events').get().n,1);
+ assert.equal(db.prepare('SELECT prompt FROM ai_jobs WHERE id=?').get(active).prompt,'ACTIVE-DO-NOT-SCRUB');
+ assert.equal(await pruneExpiredAiJobBacklog(env,time),0);
 });

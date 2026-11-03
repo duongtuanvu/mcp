@@ -340,3 +340,11 @@ test('admin goes to dashboard, member keeps Chat; restricted navigation and mobi
  assert.match(styles,/admin-dash-table-wrap\{overflow:auto/);
  assert.match(styles,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
 });
+
+test('dashboard pauses periodic D1 refresh in background and resumes on visibility',async()=>{
+ const js=await read('frontend/src/AdminDashboard.jsx');
+ assert.match(js,/document\.visibilityState==='visible'/);
+ assert.match(js,/document\.addEventListener\('visibilitychange',onVisible\)/);
+ assert.match(js,/document\.removeEventListener\('visibilitychange',onVisible\)/);
+ assert.match(js,/clearInterval\(id\)/);
+});

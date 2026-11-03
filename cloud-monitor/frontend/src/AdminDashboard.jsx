@@ -44,8 +44,15 @@ export default function AdminDashboard({navigate}){
  React.useEffect(()=>{
   const token={cancelled:false};
   void refresh(token);
-  const id=setInterval(()=>void refresh(token),60000);
-  return ()=>{token.cancelled=true;clearInterval(id)};
+  // Background mobile tabs must not keep querying D1/DO every minute.
+  const onVisible=()=>{if(document.visibilityState==='visible')void refresh(token)};
+  const id=setInterval(onVisible,60000);
+  document.addEventListener('visibilitychange',onVisible);
+  return ()=>{
+   token.cancelled=true;
+   clearInterval(id);
+   document.removeEventListener('visibilitychange',onVisible);
+  };
  },[refresh]);
  const go=tab=>navigate({dataset:{tab}});
  return <div className="admin-dash" id="admin-dashboard-view">

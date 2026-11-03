@@ -46,7 +46,7 @@ export async function routeAdminDashboard({request,env,path,getSession,json,now}
   const t=now(),window=dashboardWindow(period,t);
   if(!window)return json({error:'invalid_period'},400);
   const db=env.DB,{start,end,step,offset}=window;
-  const [userStats,pcStats,jobStats,billing,tokenTotals,series,models,pcs,recentJobs,lowCredit] =
+  const [userStats,pcStats,jobStats,billing,series,models,pcs,recentJobs,lowCredit] =
     await Promise.all([
       row(db,'SELECT COUNT(*) total,COALESCE(SUM(CASE WHEN created_at>=? THEN 1 ELSE 0 END),0) new_users FROM users',start),
       row(db,`SELECT COUNT(*) total,
@@ -60,11 +60,10 @@ export async function routeAdminDashboard({request,env,path,getSession,json,now}
         COALESCE(SUM(CASE WHEN status IN ('queued','claimed','running','waiting_approval','verifying') THEN 1 ELSE 0 END),0) active,
         COUNT(DISTINCT owner_user_id) active_users
         FROM ai_jobs WHERE created_at BETWEEN ? AND ?`,start,end),
+      // Cost and token counters share exactly the same billing-ledger rows.
       row(db,`SELECT COALESCE(SUM(c.cost_usd),0) cost_usd,
-        COALESCE(SUM(c.credits_charged),0) credits
-        FROM ai_job_credit_charges c JOIN ai_jobs j ON j.id=c.job_id
-        WHERE j.created_at BETWEEN ? AND ?`,start,end),
-      row(db,`SELECT COALESCE(SUM(c.input_tokens),0) input_tokens,
+        COALESCE(SUM(c.credits_charged),0) credits,
+        COALESCE(SUM(c.input_tokens),0) input_tokens,
         COALESCE(SUM(c.output_tokens),0) output_tokens,
         COALESCE(SUM(c.cache_tokens),0) cache_tokens
         FROM ai_job_credit_charges c JOIN ai_jobs j ON j.id=c.job_id
@@ -123,8 +122,8 @@ export async function routeAdminDashboard({request,env,path,getSession,json,now}
       failed:numeric(jobStats.failed),cancelled:numeric(jobStats.cancelled),
       active:numeric(jobStats.active),successRate:finished?Math.round(numeric(jobStats.completed)/finished*1000)/10:null},
     cost:{usd:numeric(billing.cost_usd),credits:numeric(billing.credits),
-      inputTokens:numeric(tokenTotals.input_tokens),outputTokens:numeric(tokenTotals.output_tokens),
-      cacheTokens:numeric(tokenTotals.cache_tokens)},
+      inputTokens:numeric(billing.input_tokens),outputTokens:numeric(billing.output_tokens),
+      cacheTokens:numeric(billing.cache_tokens)},
     timeline:timeline(window,series),
     models:models.map(m=>({provider:m.provider,model:m.model,jobs:numeric(m.jobs),
       costUsd:numeric(m.cost_usd),credits:numeric(m.credits)})),
