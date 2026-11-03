@@ -333,7 +333,7 @@ test('admin goes to dashboard, member keeps Chat; restricted navigation and mobi
  assert.match(view,/m\.page==='dashboard'&&m\.account\?\.role==='admin'\?<AdminDashboard/);
  assert.match(view,/m\.account\?\.role==='admin'\?\[\['dashboard'/);
  assert.match(dashboard,/\/api\/admin\/dashboard\?period=/);
- assert.match(dashboard,/setInterval\(\(\)=>void refresh\(token\),60000\)/);
+ assert.match(dashboard,/setInterval\(onVisible,60000\)/);
  for(const content of ['Hoạt động AI','Cảnh báo vận hành','Token và chi phí','PC Monitor','Jobs gần đây'])
   assert.ok(dashboard.includes(content),content);
  assert.match(styles,/@media\(max-width:559px\)/);

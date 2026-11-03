@@ -43,6 +43,8 @@ jobs:
           node --check cloud-monitor/src/admin-dashboard-api.mjs
           node --check cloud-monitor/src/ai-job-retention.mjs
           node --check cloud-monitor/src/worker.mjs
+      - name: Install runner SDK dependencies for real import graph
+        run: npm ci --prefix extensions/ai-runner-v4 --ignore-scripts --no-audit --no-fund
       - name: Test local durable event reads and crash recovery
         run: node --test extensions/ai-runner-v4/tests/job-store-event-cursor.test.mjs extensions/ai-runner-v4/tests/pc-agent-recovery.test.mjs
       - name: Test D1 query plans, dashboard metrics and retention backlog
