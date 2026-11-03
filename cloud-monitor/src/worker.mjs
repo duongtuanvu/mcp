@@ -76,7 +76,20 @@ export default {async fetch(request,env){
     // exact Origin even when the caller comes from another subdomain of the same site.
     if(['POST','PUT','PATCH','DELETE'].includes(request.method)&&parseCookie(request)&&request.headers.get('origin')!==corsOrigin(request))
       return json({error:'invalid_origin'},403);
-    if(parseCookie(request)){const current=await session(env,request);if(current?.must_change_username&&!['/api/me','/api/setup/credentials','/api/setup/session','/api/connections','/api/logout'].includes(path))return json({error:'credentials_change_required'},403);}
+    if(parseCookie(request)){
+      const current=await session(env,request);
+      // Keep the existing one-time setup path (username + password together).
+      if(current?.must_change_username
+        && !['/api/me','/api/setup/credentials','/api/setup/session','/api/connections','/api/logout'].includes(path))
+        return json({error:'credentials_change_required'},403);
+      // A password-reset-required account is never authorized for normal/privileged
+      // API routes, even when its D1 role is admin. Apply before every router.
+      // Bootstrap setup sessions with must_change_username keep their existing flow.
+      if(current?.must_change_password && !current.must_change_username
+        && !((request.method==='GET'&&path==='/api/me')
+          ||(request.method==='POST'&&(path==='/api/password'||path==='/api/logout'))))
+        return json({error:'password_change_required'},403);
+    }
     const setupResponse=await routeSetupRequest({request,env,path,readBody:body,getSession:session,hashPassword:passwordHash,json,now,cookie});
     if(setupResponse)return setupResponse;
     const screenResponse=await routeScreenRequest({request,env,path,readBody:body,getSession:session,json,now});
