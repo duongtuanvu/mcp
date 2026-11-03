@@ -305,3 +305,15 @@ test('AI model settings render three explicit pricing values and source',async()
  assert.match(backend,/priceForModel\(provider,id,priceMap\)/);
  assert.match(migration,/CREATE TABLE IF NOT EXISTS ai_model_prices/);
 });
+
+
+test('Settings hides saved conversations card without removing chat history features',async()=>{
+ const html=await read('frontend/shell.html');
+ const views=await read('frontend/src/ReactViews.jsx');
+ const hook=await read('frontend/src/useMonitorApp.jsx');
+ assert.doesNotMatch(html,/id="conversation-library-card"/,'saved conversations card must not appear in Settings');
+ assert.doesNotMatch(html,/>Hội thoại đã lưu</,'old Settings entry must remain hidden');
+ assert.match(html,/id="conversation-list"/,'main conversation tabs remain available');
+ assert.match(views,/function SavedHistory/,'saved history feature is preserved');
+ assert.match(hook,/\/api\/ai\/conversations/,'history API remains available');
+});
