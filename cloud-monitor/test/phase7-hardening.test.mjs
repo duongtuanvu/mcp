@@ -16,7 +16,7 @@ const pem = fs.readFileSync(new URL('./fixtures/release-signing-key.pem', import
 class LocalD1 {
   constructor() {
     this.sqlite = new DatabaseSync(':memory:');
-    for (const file of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-chat-history.sql', 'migration-release-health.sql']) this.sqlite.exec(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
+    for (const file of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-ai-model-management.sql', 'migration-chat-history.sql', 'migration-release-health.sql']) this.sqlite.exec(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
     this.sqlite.exec('CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY, public_key TEXT, key_hash TEXT, phase TEXT)');
   }
   prepare(sql) {
