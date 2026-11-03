@@ -7,6 +7,7 @@ import {routeSetupRequest} from './setup-api.mjs';
 import {routeScreenRequest} from './screen-api.mjs';
 import {routeAiJobsRequest} from './ai-jobs-api.mjs';
 import {routeAiModelRequest} from './ai-models-api.mjs';
+import {routeAdminDashboard} from './admin-dashboard-api.mjs';
 import {routeAiCreditRequest} from './ai-credit-api.mjs';
 import {routeWorkflowRequest} from './workflow-api.mjs';
 import {routeUploads,pruneUploads} from './ai-upload-api.mjs';
@@ -151,6 +152,8 @@ export default {async fetch(request,env){
     if(artifactResponse)return artifactResponse;
     const creditResponse=await routeAiCreditRequest({request,env,path,getSession:session,json});
     if(creditResponse)return creditResponse;
+    const dashboardResponse=await routeAdminDashboard({request,env,path,getSession:session,json,now});
+    if(dashboardResponse)return dashboardResponse;
     const modelResponse=await routeAiModelRequest({request,env,path,getSession:session,json});
     if(modelResponse)return modelResponse;
     const workflowResponse=await routeWorkflowRequest({request,env,path,getSession:session,json,now});

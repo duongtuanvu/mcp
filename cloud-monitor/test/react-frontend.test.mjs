@@ -317,3 +317,26 @@ test('Settings hides saved conversations card without removing chat history feat
  assert.match(views,/function SavedHistory/,'saved history feature is preserved');
  assert.match(hook,/\/api\/ai\/conversations/,'history API remains available');
 });
+
+
+test('admin goes to dashboard, member keeps Chat; restricted navigation and mobile layout',async()=>{
+ const [shell,hook,view,dashboard,styles]=await Promise.all([
+  read('frontend/shell.html'),read('frontend/src/useMonitorApp.jsx'),
+  read('frontend/src/ReactViews.jsx'),read('frontend/src/AdminDashboard.jsx'),
+  read('frontend/src/admin-dashboard.css')]);
+ assert.match(shell,/id="page-dashboard"[^>]*hidden/);
+ assert.match(shell,/id="nav-dashboard"[^>]*data-tab="dashboard"[^>]*hidden/);
+ assert.match(shell,/id="admin-dashboard"/);
+ assert.match(hook,/user\.role==='admin'\?'dashboard':'chat'/);
+ assert.match(hook,/tab==='dashboard'&&account\?\.role!=='admin'/);
+ assert.match(view,/id==='nav-dashboard'\)props.hidden=m.account\?\.role!=='admin'/);
+ assert.match(view,/m\.page==='dashboard'&&m\.account\?\.role==='admin'\?<AdminDashboard/);
+ assert.match(view,/m\.account\?\.role==='admin'\?\[\['dashboard'/);
+ assert.match(dashboard,/\/api\/admin\/dashboard\?period=/);
+ assert.match(dashboard,/setInterval\(\(\)=>void refresh\(token\),60000\)/);
+ for(const content of ['Hoạt động AI','Cảnh báo vận hành','Token và chi phí','PC Monitor','Jobs gần đây'])
+  assert.ok(dashboard.includes(content),content);
+ assert.match(styles,/@media\(max-width:559px\)/);
+ assert.match(styles,/admin-dash-table-wrap\{overflow:auto/);
+ assert.match(styles,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});

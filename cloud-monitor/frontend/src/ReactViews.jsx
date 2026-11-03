@@ -4,6 +4,7 @@ import ChatModelPicker from './ChatModelPicker.jsx';
 import WorkflowSettings from './WorkflowSettings.jsx';
 import WorkflowMention from './WorkflowMention.jsx';
 import PublicLanding from './PublicLanding.jsx';
+import AdminDashboard from './AdminDashboard.jsx';
 import './artifact-cards.css';
 import {QRCodeSVG} from 'qrcode.react';
 import {createPortal} from 'react-dom';
@@ -265,6 +266,7 @@ function renderStatic(node,key,m){
   }else if(name!=='selected')props[name]=bools.has(name)?true:attr.value;
  }
  if(id==='auth-screen'){props.hidden=m.logged||!m.publicAuthVisible;props.className='auth-screen'+(m.profile?' needs-setup':'');}
+ if(id==='nav-dashboard')props.hidden=m.account?.role!=='admin';
  if(id==='linsumi-app')props.hidden=!m.logged;
  if(id?.startsWith('page-')){props.hidden=id!=='page-'+m.page;props.className='page'+(id==='page-'+m.page?' is-current':'');}
  if(id==='login-form')props.hidden=Boolean(m.challenge);
@@ -317,6 +319,7 @@ function renderStatic(node,key,m){
 
  // React-controlled presentation slots; text is escaped by React by default.
  const dynamic={
+  'admin-dashboard':()=>m.page==='dashboard'&&m.account?.role==='admin'?<AdminDashboard navigate={m.onClick}/>:null,
   'ai-model-settings':()=> <AiModelSettings account={m.account} logged={m.logged} notify={m.setToast}/>,
   'workflow-settings':()=> <WorkflowSettings account={m.account} logged={m.logged} notify={m.setToast}/>,
   'workflow-mention':()=> <WorkflowMention logged={m.logged}/>,
@@ -494,7 +497,8 @@ function MobileMenu({m}){
   if(moved.current&&e.detail!==0){moved.current=false;e.preventDefault();return;}
   moved.current=false;setOpen(v=>!v);
  };
- const items=[['desktop','Live Desktop','monitor',true],['chat','Chat','message-circle',false],
+ const items=[...(m.account?.role==='admin'?[['dashboard','Dashboard','layout-dashboard',false]]:[]),
+  ['desktop','Live Desktop','monitor',true],['chat','Chat','message-circle',false],
   ['logs','Log','file',false],['settings','Settings','settings',false]];
  if(!host)return null;
  return createPortal(<>

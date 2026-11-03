@@ -1,0 +1,43 @@
+name: LinSuMi Admin Dashboard Regression
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/admin-dashboard-regression.yml'
+      - 'cloud-monitor/src/admin-dashboard-api.mjs'
+      - 'cloud-monitor/src/worker.mjs'
+      - 'cloud-monitor/frontend/shell.html'
+      - 'cloud-monitor/frontend/src/AdminDashboard.jsx'
+      - 'cloud-monitor/frontend/src/admin-dashboard.css'
+      - 'cloud-monitor/frontend/src/ReactViews.jsx'
+      - 'cloud-monitor/frontend/src/useMonitorApp.jsx'
+      - 'cloud-monitor/test/admin-dashboard.test.mjs'
+      - 'cloud-monitor/test/react-frontend.test.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dashboard:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate API and role restrictions
+        run: |
+          node --check cloud-monitor/src/admin-dashboard-api.mjs
+          node --check cloud-monitor/src/worker.mjs
+          node --test cloud-monitor/test/admin-dashboard.test.mjs cloud-monitor/test/forced-password-gate.test.mjs
+      - name: Install frontend dependencies
+        run: npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
+      - name: Validate React, Typescript and production frontend build
+        run: npm run test:frontend --prefix cloud-monitor
