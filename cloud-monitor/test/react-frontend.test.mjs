@@ -361,3 +361,15 @@ test('Live AI timeline uses real sanitized tool descriptions and reports failure
  assert.match(style,/\.chat-progress-expand/);
  assert.doesNotMatch(view,/Codex đang xử lý/,'timeline should not expose a static provider-only status');
 });
+
+test('Chat polling reconciles missed WS completion and terminal text never says processing',async()=>{
+  const hook=await read('frontend/src/useMonitorApp.jsx');
+  const view=await read('frontend/src/ReactViews.jsx');
+  assert.match(hook,/refreshInFlight=useRef\(false\)/);
+  assert.match(hook,/setInterval\(\(\)=>\{if\(jobIdRef\.current&&!document\.hidden\)/);
+  assert.match(hook,/\},5000\)/);
+  assert.match(view,/cloudStatus=\{m\.job\?\.id===jobId\?m\.job\.status:turn\.status\}/);
+  assert.match(view,/turn\.status==='cancelled'\?'Tác vụ đã được hủy\.'/);
+  assert.match(view,/turn\.status==='needs_review'\?/);
+  assert.match(view,/turn\.status==='completed'\?/);
+});
