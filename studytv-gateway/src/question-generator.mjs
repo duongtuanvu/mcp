@@ -1,0 +1,157 @@
+export const SUBJECTS=["Toán","Tiếng Anh","Toán tiếng Anh","Tiếng Việt"];
+const NAMES=["An","Bình","Chi","Dung","Hà","Lan","Mai","Minh","Nam","Phúc","Quân","Trang","Tuấn","Vy","Yến"];
+const EN_NAMES=["Anna","Ben","Lily","Tom","Lucy","Jack","Mary","Sam","Jane","Max"];
+const THINGS=["chiếc bút","quyển vở","viên bi","que tính","nhãn vở","quả táo","bông hoa","tấm thẻ"];
+const EN_THINGS=["pens","books","marbles","sticks","stickers","apples","flowers","cards"];
+const ACTIVITIES=["đọc sách","quét nhà","viết bài","tưới cây","ca hát","nhảy dây","vẽ tranh","chạy bộ","lau bảng","gấp giấy","làm toán","đánh đàn"];
+const ADJECTIVES=["xanh","đỏ","đẹp","cao","rộng","nhanh","sạch","tròn","dài","ấm"];
+const NOUNS=["dòng sông","cây bàng","mái trường","quyển sách","bông hoa","con mèo","ngọn núi","sân trường","chiếc bàn","cánh đồng"];
+const VERBS=["reads","writes","sings","runs","draws","jumps","eats","plays"];
+const PLURALS=[["cat","cats"],["dog","dogs"],["book","books"],["pen","pens"],["box","boxes"],["bus","buses"],["baby","babies"],["city","cities"],["child","children"],["mouse","mice"],["leaf","leaves"],["fox","foxes"]];
+const ANTONYMS=[["big","small"],["hot","cold"],["happy","sad"],["fast","slow"],["old","young"],["long","short"],["clean","dirty"],["light","heavy"]];
+export function generateGradeBank(grade) {
+  grade=Number(grade);
+  if(!Number.isInteger(grade)||grade<1||grade>5) throw new Error("Only grades 1..5 are implemented");
+  const out=[];
+  const add=(subject,text,choices,correct,explanation,category)=>{
+    if(!Number.isInteger(subject)||subject<0||subject>3||choices.length!==4||new Set(choices).size!==4||correct<0||correct>3)
+      throw Error("Invalid choices: "+text);
+    // Rotate options; correct is NOT always A.
+    const shift=out.length%4;
+    out.push({subject,text,options:[0,1,2,3].map(i=>choices[(i+shift)%4]),
+      correct:(correct-shift+4)%4,explanation,category});
+  };
+  const numeric=(subject,text,result,explanation,category)=>{
+    if(!Number.isInteger(result)||result<0)throw Error("Invalid numeric answer");
+    add(subject,text,[result,result+2,result+5,result+9].map(String),0,explanation,category);
+  };
+  for(let k=0;k<250;k++){
+    const type=k%5, j=Math.floor(k/5);
+    const who=NAMES[(j+grade+type)%NAMES.length], enWho=EN_NAMES[(j+grade+type)%EN_NAMES.length];
+    const thing=THINGS[(j+type)%THINGS.length], enThing=EN_THINGS[(j+type)%EN_THINGS.length];
+    let q="",eq="",val=0,e="",ee="",category="word-problem";
+    if(type===0){
+      const a=(grade===1?3:20)+j*(grade===1?0:grade+1)+(j%11);
+      const b=grade===1?1+Math.floor(j/11):1+(j*3)%(grade*25);
+      val=a+b;
+      q=`${who} có ${a} ${thing}, được tặng thêm ${b} ${thing}. Hỏi tất cả có bao nhiêu?`;
+      eq=`${enWho} has ${a} ${enThing} and gets ${b} more. How many ${enThing} now?`;
+      e=ee=`${a} + ${b} = ${val}.`;
+    }else if(type===1){
+      if(grade===1){
+        const a=1+j%9,b=1+Math.floor(j/9);
+        val=a+b;
+        q=`Có ${a} bạn nam và ${b} bạn nữ. Có tất cả bao nhiêu bạn?`;
+        eq=`There are ${a} boys and ${b} girls. How many children are there?`;
+        e=ee=`${a} + ${b} = ${val}.`;
+      }else{
+        const a=2+j%9,b=2+Math.floor(j/9);
+        val=a*b;
+        q=`Có ${a} hộp bút, mỗi hộp có ${b} chiếc bút. Có tất cả bao nhiêu chiếc?`;
+        eq=`There are ${a} boxes with ${b} pens in each. How many pens altogether?`;
+        e=ee=`${a} × ${b} = ${val}.`;
+      }
+    }else if(type===2){
+      const start=grade===1?j+1:j*(grade+1)+5,step=grade===1?2+j%3:2+j%(grade*3);
+      val=start+3*step;category="reasoning";
+      q=`Điền số tiếp theo: ${start}, ${start+step}, ${start+2*step}, ...`;
+      eq=`What comes next: ${start}, ${start+step}, ${start+2*step}, ...?`;
+      e=`Mỗi số tăng ${step} đơn vị. Đáp án là ${val}.`;
+      ee=`Add ${step} each time. The answer is ${val}.`;
+    }else if(type===3){
+      category="geometry";
+      if(grade===1){
+        const count=1+Math.floor(j/5),sides=[3,4,5,6,8][j%5];
+        val=count*sides;
+        q=`Có ${count} hình riêng biệt, mỗi hình có ${sides} cạnh. Tổng cộng có bao nhiêu cạnh?`;
+        eq=`There are ${count} separate shapes, each with ${sides} sides. How many sides altogether?`;
+        e=ee=`${count} × ${sides} = ${val}.`;
+      }else{
+        const l=4+j,w=2+(j%8);
+        if(grade<=3){
+          val=2*(l+w);
+          q=`Hình chữ nhật dài ${l} cm, rộng ${w} cm. Chu vi là bao nhiêu cm?`;
+          eq=`A rectangle is ${l} cm long and ${w} cm wide. Find its perimeter in cm.`;
+          e=ee=`(${l} + ${w}) × 2 = ${val}.`;
+        }else{
+          val=l*w;
+          q=`Hình chữ nhật dài ${l} cm, rộng ${w} cm. Diện tích là bao nhiêu cm²?`;
+          eq=`Find the area of a ${l} cm by ${w} cm rectangle in cm².`;
+          e=ee=`${l} × ${w} = ${val}.`;
+        }
+      }
+    }else{
+      category="reasoning";
+      const a=grade===1?9+j:25+(grade+2)*j;
+      const b=grade===1?1+Math.floor(j/10):1+j%Math.max(2,Math.floor(a/4));
+      const c=grade===1?1+j%3:1+Math.floor(j/3)%Math.max(2,Math.floor(a/5));
+      val=a-b+c;
+      q=`Có ${a} viên bi. Cho bạn ${b} viên, rồi được tặng ${c} viên. Hỏi có bao nhiêu viên bi?`;
+      eq=`There are ${a} marbles. ${b} are given away and ${c} are received. How many now?`;
+      e=ee=`${a} − ${b} + ${c} = ${val}.`;
+    }
+    numeric(0,q,val,e,category);
+    numeric(2,eq,val,ee,category);
+
+    const person=EN_NAMES[(j+type+grade)%EN_NAMES.length];
+    if(type===0){
+      const [word,plural]=PLURALS[j%PLURALS.length];
+      add(1,`${person} is learning English. What is the plural of '${word}'?`,
+        [plural,word,word.toUpperCase(),word+"'s"],0,`${word} → ${plural}.`,"vocabulary");
+    }else if(type===1){
+      const verb=VERBS[Math.floor(j/10)%VERBS.length];
+      const phrase={reads:"books",writes:"letters",sings:"songs",runs:"in the park",draws:"pictures",jumps:"high",eats:"apples",plays:"football"}[verb];
+      add(1,`Complete the sentence about ${person}: '${person} ___ ${phrase}.' (Verb: '${verb.slice(0,-1)}')`,
+        [verb,verb.slice(0,-1),"are "+verb,"am "+verb],0,`Use '${verb}' with the singular subject ${person}.`,"grammar");
+    }else if(type===2){
+      const [word,opposite]=ANTONYMS[Math.floor(j/10)%ANTONYMS.length];
+      add(1,`${person} learns opposites. What is the opposite of '${word}'?`,
+        [opposite,word,"beautiful","careful"],0,`The opposite of '${word}' is '${opposite}'.`,"vocabulary");
+    }else if(type===3){
+      const age=6+j%12;
+      add(1,`${person} is ${age} years old. Which question asks about age?`,
+        ["How old are you?","How old is you?","How old you are?","How age you?"],0,
+        "The correct question is: How old are you?","grammar");
+    }else{
+      const count=2+j;
+      add(1,`${person} owns ${count} books. Choose the correct English sentence.`,
+        [`${person} has ${count} books.`,`${person} have ${count} books.`,`${person} has ${count} book.`,`${person} is ${count} books.`],0,
+        "Use has with a singular subject and plural books.","grammar");
+    }
+
+    const vn=NAMES[j%NAMES.length],
+      act=ACTIVITIES[Math.floor(j/15)%ACTIVITIES.length],
+      adj=ADJECTIVES[Math.floor(j/15)%ADJECTIVES.length],
+      noun=NOUNS[Math.floor(j/15)%NOUNS.length];
+    if(type===0) {
+      add(3,`Trong câu '${vn} đang ${act}.', cụm từ nào chỉ hoạt động?`,
+        [act,vn,noun,adj],0,`'${act}' là hoạt động.`,"grammar");
+    }else if(type===1){
+      add(3,`Trong bài tập của ${vn}, từ nào chỉ đặc điểm của một đồ vật, ví dụ: '${adj}'?`,
+        [adj,act,noun,vn],0,`'${adj}' miêu tả đặc điểm.`,"grammar");
+    }else if(type===2){
+      add(3,`Trong câu '${vn} ngắm ${noun}.', cụm từ nào chỉ sự vật?`,
+        [noun,act,adj,"rất nhanh"],0,`'${noun}' là sự vật.`,"grammar");
+    }else if(type===3){
+      add(3,`Chọn cặp từ phù hợp: '___ ${vn} ${act} đều đặn ___ bạn ấy tiến bộ.'`,
+        ["Vì – nên","Nếu – nhưng","Và – hoặc","Mà – tại"],0,
+        "Vì chăm chỉ luyện tập nên tiến bộ.","grammar");
+    }else{
+      add(3,`Chọn câu có dấu câu đúng về ${vn} và ${noun}.`,
+        [`${vn} nhìn thấy ${noun}.`,`${vn} nhìn thấy ${noun}?`,`${vn} nhìn thấy ${noun},`,`${vn} nhìn thấy ${noun}:`],0,
+        "Câu kể kết thúc bằng dấu chấm.","punctuation");
+    }
+  }
+  const counts=[0,0,0,0],unique=new Set();
+  if(out.length!==1000)throw Error("Bank must contain exactly 1000 questions");
+  for(const q of out){
+    counts[q.subject]++;
+    if(new Set(q.options).size!==4)throw Error("Duplicate choices: "+q.text);
+    const key=q.subject+"|"+q.text;
+    if(unique.has(key))throw Error("Duplicate question: "+key);
+    unique.add(key);
+    if(q.correct<0||q.correct>3)throw Error("Invalid correct index");
+  }
+  if(counts.some(n=>n!==250))throw Error("Each subject must have 250 questions");
+  return {grade,version:1,source:"validated-templates",subjects:SUBJECTS,counts,questions:out};
+}

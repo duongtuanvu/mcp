@@ -203,7 +203,13 @@ public final class LocalApiServer {
     j.put("reason",p.getString("watchReason","Chưa kiểm tra"));
     j.put("usageAccess",PlaybackObserver.usageAccess(context));
     j.put("notificationAccess",MediaListener.enabled(context));
-    j.put("questionBankCount",QuestionBank.count());
+    SharedPreferences gradePref=context.getSharedPreferences("grade_bank",Context.MODE_PRIVATE);
+    int bankVersion=gradePref.getInt("version",0);
+    j.put("selectedGrade",gradePref.getInt("grade",3));
+    j.put("bankVersion",bankVersion);
+    j.put("questionBankCount",bankVersion>0?1000:QuestionBank.count());
+    SharedPreferences gatewayPref=context.getSharedPreferences("gateway",Context.MODE_PRIVATE);
+    j.put("gatewayConfigured",GatewayClient.validUrl(gatewayPref.getString("url","")));
     return j.toString();
   }
 }

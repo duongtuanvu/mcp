@@ -1,0 +1,80 @@
+# StudyTV Gateway v0.6
+
+Lightweight Cloudflare Worker + one SQLite Durable Object, using WSS.
+Native TCL Android app keeps **one outbound TLS WebSocket**. No port forwarding,
+PC, router changes, local public HTTP server, or AI runtime on TV.
+
+The TV keeps the 30-second watching timer and offline quiz UI. The gateway
+handles authentication, remote commands, selected grade and question banks.
+
+## Endpoints (HTTPS)
+
+Send `Authorization: Bearer <STUDYTV_ADMIN_TOKEN>` for every API call.
+
+| Method | Path | Description |
+|---|---|---|
+| POST | /api/start | `{"minutes":5,"questions":5}` |
+| POST | /api/stop | Stop learning, not the gateway |
+| POST | /api/quiz | Force a quiz |
+| GET | /api/status | TV online, selected grade, last status, last acknowledgement |
+| POST | /api/banks/generate | `{"grade":3}` generates **1000 questions** (250 per subject) |
+| POST | /api/banks/select | `{"grade":3}` selects existing grade; TV synchronizes |
+| GET | /api/banks | List generated grade banks |
+| GET | /api/banks/3 | Retrieve generated grade-3 questions |
+
+Supported grades: **1, 2, 3, 4, 5**. Each has 250 math questions,
+250 English, 250 English-math, and 250 Vietnamese. Math includes
+reasoning, patterns, geometry, and word problems; Vietnamese is Unicode.
+Correct answers are computed by validated templates, **not arbitrary
+LLM output**. The generator test asserts each numeric result and
+question uniqueness. Templates still need teacher review for
+pedagogical quality and grade-appropriate wording.
+
+Each subject is a separate 250-question record in Durable Object storage.
+Only the selected grade is pushed to the TV (4 WebSocket messages).
+The TV stores it on disk and loads it for a quiz. It comes with an
+offline bundled grade-3 bank on first installation.
+
+## Deploy
+
+The existing LinSuMi workers and branches are not modified.
+This is a separate Worker named `studytv-gateway`.
+
+1. Install Node 20+ and Wrangler and authenticate with the correct
+   Cloudflare account (or set environment CLOUDFLARE_API_TOKEN).
+2. In `studytv-gateway`, run `npm ci` if a lockfile is present,
+   otherwise `npm install`.
+3. Create two **different 32+ character random** Cloudflare secrets:
+
+       npx wrangler secret put STUDYTV_ADMIN_TOKEN
+       npx wrangler secret put STUDYTV_DEVICE_TOKEN
+
+4. Deploy with `npx wrangler deploy`.
+   Wrangler config binds `study.linhsumi.io.vn` as a Custom Domain
+   and creates a new SQLite Durable Object.
+
+5. On iPhone in VRLink ADB Shell, pair StudyTV once:
+
+       am broadcast -a io.linhsumi.studytv.CONFIGURE_GATEWAY -n io.linhsumi.studytv/.QuizReceiver --es url wss://study.linhsumi.io.vn/ws/tv --es token YOUR_STUDYTV_DEVICE_TOKEN
+
+6. Create the grade bank and choose it from an HTTPS-capable client
+   (iPhone Shortcuts > Get Contents of URL) with the ADMIN token.
+
+NEVER commit tokens, share the device token with the iPhone client,
+or reuse the LinSuMi admin token. The gateway only serves one TV
+for this PoC. Commands while the TV is offline return HTTP 409,
+not false success. Issuing a command returns HTTP 202 when handed
+to the open socket; check /api/status.lastAck to confirm TV handling.
+
+## Operational notes
+
+- Do not expose the old `8765` HTTP port on the router.
+- WebSocket reconnect is capped at 60 seconds.
+- YouTube probe now runs **once every 30 seconds** (not continuously);
+  video playback recognition can lag up to 30 seconds and may
+  miscount a brief pause/restart occurring between samples.
+- TV startup and Wi-Fi reconnection are handled by native foreground service.
+- TV memory usage must be verified on TCL; Java-WebSocket is not used:
+  OkHttp supports TLS and validates hostnames.
+- Cloudflare account permissions, two Worker secrets, and a deployed
+  Custom Domain are required before remote control works.

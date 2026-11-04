@@ -85,6 +85,10 @@ public final class MainActivity extends Activity {
        " | Usage: "+(PlaybackObserver.usageAccess(this)?"OK":"CHƯA CẤP")+
        " | Media: "+(MediaListener.enabled(this)?"OK":"CHƯA CẤP")+
        "\nAPI: http://"+LocalApiServer.localIp()+":8765"+
-       "\nKEY: "+LocalApiServer.getOrCreateToken(this));
+       "\nKEY: "+LocalApiServer.getOrCreateToken(this)+
+       "\nLớp: "+getSharedPreferences("grade_bank",MODE_PRIVATE).getInt("grade",3)+
+       "  •  Gateway: "+
+          (GatewayClient.validUrl(getSharedPreferences("gateway",MODE_PRIVATE).getString("url",""))
+          ?"ĐÃ CẤU HÌNH":"CHƯA CẤU HÌNH"));
   }
 }

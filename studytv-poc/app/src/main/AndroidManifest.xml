@@ -24,6 +24,7 @@
     <receiver android:name=".QuizReceiver" android:exported="true" android:permission="android.permission.DUMP">
       <intent-filter>
         <action android:name="io.linhsumi.studytv.START"/>
+        <action android:name="io.linhsumi.studytv.CONFIGURE_GATEWAY"/>
         <action android:name="io.linhsumi.studytv.STOP"/>
         <action android:name="io.linhsumi.studytv.STATUS"/>
         <action android:name="io.linhsumi.studytv.SHOW"/>

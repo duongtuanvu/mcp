@@ -34,6 +34,10 @@ public final class QuizService extends Service {
   private final MediaBridge media = new MediaBridge();
   private LocalApiServer api;
   private PlaybackObserver observer;
+  private GradeQuestionStore gradeStore;
+  private GatewayClient gateway;
+  private boolean pendingDeckReset=false;
+  private static final long WATCH_POLL_MS=30_000L;
   private long watchedMs=0L, lastTickMs=0L, lastPersistMs=0L;
   private boolean watching=false;
   private String watchReason="Chưa theo dõi YouTube";
@@ -45,7 +49,7 @@ public final class QuizService extends Service {
   private LinearLayout panel;
   private TextView subjectView, countView, starsView, questionView, feedbackView, footerView;
   private Button[] choices;
-  private QuestionBank.Deck deck;
+  private GradeQuestionStore.Deck deck;
   private QuestionBank.Question current;
   private boolean enabled=false, locked=false, finished=false;
   private int minutes=5, target=5, correct=0, wrong=0, asked=0;
@@ -58,6 +62,36 @@ public final class QuizService extends Service {
     observer=new PlaybackObserver(this);
     api=new LocalApiServer(this);
     api.start();
+    gradeStore=new GradeQuestionStore(this);
+    gateway=new GatewayClient(this,gradeStore,new GatewayClient.Listener(){
+      @Override public boolean onRemoteCommand(String command,int min,int count){
+        if("START".equals(command)){
+          if(min<1||min>180||count<1||count>30||!Settings.canDrawOverlays(QuizService.this))return false;
+          onStartCommand(new Intent(QuizService.this,QuizService.class)
+            .setAction(PREFIX+"START").putExtra("minutes",min).putExtra("questions",count),0,0);
+          return enabled;
+        }
+        if("STOP".equals(command)){
+          onStartCommand(new Intent(QuizService.this,QuizService.class).setAction(PREFIX+"STOP"),0,0);
+          return !enabled;
+        }
+        if("QUIZ".equals(command)){
+          if(!Settings.canDrawOverlays(QuizService.this))return false;
+          onStartCommand(new Intent(QuizService.this,QuizService.class).setAction(PREFIX+"SHOW"),0,0);
+          return overlay!=null;
+        }
+        return false;
+      }
+      @Override public void onBankActivated(int grade,int version){
+        if(overlay!=null) pendingDeckReset=true;
+        else {
+          deck=gradeStore.newDeck();
+          pendingDeckReset=false;
+        }
+        Log.i(TAG,"Grade bank active: "+grade+", revision "+version);
+      }
+    });
+    gateway.start();
   }
 
   private Notification notification(String msg) {
@@ -75,6 +109,13 @@ public final class QuizService extends Service {
 
   @Override public int onStartCommand(Intent intent,int flags,int startId) {
     String action=intent==null?PREFIX+"RESTORE":intent.getAction();
+    if((PREFIX+"CONFIGURE_GATEWAY").equals(action)){
+      String url=intent.getStringExtra("url");
+      String token=intent.getStringExtra("token");
+      try{gateway.configure(url,token);Log.i(TAG,"Gateway configured");}
+      catch(Exception error){Log.e(TAG,"Invalid gateway configuration",error);}
+      return START_STICKY;
+    }
     if ((PREFIX+"STOP").equals(action)) {
       enabled=false;
       handler.removeCallbacksAndMessages(null);
@@ -98,7 +139,7 @@ public final class QuizService extends Service {
       minutes=Math.max(1,Math.min(180,intent.getIntExtra("minutes",5)));
       target=Math.max(1,Math.min(30,intent.getIntExtra("questions",5)));
       enabled=true;
-      deck=new QuestionBank.Deck();
+      deck=gradeStore.newDeck();
       watchedMs=0;
       watching=false;
       lastTickMs=0;
@@ -130,7 +171,7 @@ public final class QuizService extends Service {
       minutes=prefs().getInt("minutes",5);
       target=prefs().getInt("target",5);
       watchedMs=Math.max(0,prefs().getLong("watchedMs",0L));
-      deck=new QuestionBank.Deck();
+      deck=gradeStore.newDeck();
       correct=wrong=asked=0;
       lastTickMs=0;
       watching=false;
@@ -165,7 +206,7 @@ public final class QuizService extends Service {
     if(!enabled||overlay!=null)return;
     lastTickMs=SystemClock.elapsedRealtime();
     watching=false;
-    handler.postDelayed(tickTask,1500);
+    handler.post(tickTask);
     notifyState("Đã bật · chỉ đếm khi YouTube đang phát");
   }
 
@@ -175,7 +216,7 @@ public final class QuizService extends Service {
     boolean playing=observer.isWatching();
     if(playing && watching && lastTickMs>0) {
       // Bounded delta: no time credited while TV sleeps or is suspended.
-      watchedMs+=Math.min(Math.max(0,now-lastTickMs),2000L);
+      watchedMs+=Math.min(Math.max(0,now-lastTickMs),WATCH_POLL_MS);
     }
     boolean changed=playing!=watching;
     watching=playing;
@@ -186,12 +227,13 @@ public final class QuizService extends Service {
       startRound();
       return;
     }
-    if(changed||now-lastPersistMs>10_000L) {
+    if(changed||now-lastPersistMs>=WATCH_POLL_MS) {
       lastPersistMs=now;
       persist("waiting");
       if(changed)Log.i(TAG,"Watch state="+playing+", reason="+watchReason);
     }
-    handler.postDelayed(tickTask,1500);
+    if(gateway!=null)gateway.sendStatus();
+    handler.postDelayed(tickTask,WATCH_POLL_MS);
   }
 
   private void resetCurrentRound() {
@@ -205,7 +247,7 @@ public final class QuizService extends Service {
 
   private void startRound() {
     if (overlay!=null) return;
-    if (deck==null) deck=new QuestionBank.Deck();
+    if (deck==null) deck=gradeStore.newDeck();
     handler.removeCallbacks(tickTask);
     correct=0; wrong=0; asked=0; locked=false; finished=false;
     watching=false; lastTickMs=0;
@@ -433,6 +475,10 @@ public final class QuizService extends Service {
     watching=false;
     lastTickMs=0L;
     watchReason="Chờ YouTube phát tiếp";
+    if(pendingDeckReset||deck==null){
+      deck=gradeStore.newDeck();
+      pendingDeckReset=false;
+    }
     persist("waiting");
     scheduleTick();
   }
@@ -441,6 +487,7 @@ public final class QuizService extends Service {
     removeOverlay();
     media.resume(this);
     if(api!=null)api.stop();
+    if(gateway!=null)gateway.destroy();
     super.onDestroy();
   }
   @Override public IBinder onBind(Intent i) { return null; }
