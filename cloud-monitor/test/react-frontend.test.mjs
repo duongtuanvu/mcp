@@ -348,3 +348,16 @@ test('dashboard pauses periodic D1 refresh in background and resumes on visibili
  assert.match(js,/document\.removeEventListener\('visibilitychange',onVisible\)/);
  assert.match(js,/clearInterval\(id\)/);
 });
+
+test('Live AI timeline uses real sanitized tool descriptions and reports failures',async()=>{
+ const view=await read('frontend/src/ReactViews.jsx');
+ const style=await read('public/ui-v4-live.css');
+ const steps=view.slice(view.indexOf('function ActivitySteps({events,active}){'),view.indexOf('function JobArtifacts({artifacts}){'));
+ for(const name of ['tool.started','tool.completed','tool.failed','payload?.description','sourceSeq','recent.map(item)','older.map(item)'])
+  assert.ok(steps.includes(name),'missing timeline behavior: '+name);
+ assert.match(steps,/started\.label=description/,'completed events should replace their started entry');
+ assert.match(steps,/jobFailureText/,'failures retain user-facing error');
+ assert.match(style,/\.chat-progress-step\.is-error/);
+ assert.match(style,/\.chat-progress-expand/);
+ assert.doesNotMatch(view,/Codex đang xử lý/,'timeline should not expose a static provider-only status');
+});
