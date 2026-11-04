@@ -7,9 +7,9 @@ export async function routeReleaseAsset(request,env,path){
     return new Response(null,{status:405,headers:{allow:'GET, HEAD'}});
   const match=RELEASE_PATH.exec(path);
   if(!match)return new Response('Not found',{status:404,headers:{'cache-control':'no-store'}});
-  if(!env.AI_UPLOADS)return new Response('Unavailable',{status:503});
+  if(!env.UPDATE_RELEASES)return new Response('Unavailable',{status:503});
   const key='updates/stable/'+match[1].toLowerCase()+'.zip';
-  const object=await env.AI_UPLOADS.get(key);
+  const object=await env.UPDATE_RELEASES.get(key);
   if(!object)return new Response('Not found',{status:404,headers:{'cache-control':'no-store'}});
   const headers={
     'content-type':'application/zip',
