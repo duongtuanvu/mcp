@@ -122,7 +122,7 @@ function Tabs({m}){
  })}
  </>;
 }
-function ActivitySteps({events,active,cloudStatus,artifacts=[]}){
+function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
  // Raw events are retained for debug. The default view is an evidence-based
  // summary of user-relevant work, not a transcript of each tool invocation.
  const source=Array.isArray(events)?events:[];
@@ -181,6 +181,9 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[]}){
  // Only confirmed tool actions make completed activity claims. A script/terminal
  // call never proves file contents, row counts, formulas, or successful upload.
  const grouped=new Map();
+ // Source scripts are intermediate implementation details for document/data tasks.
+ // Only surface code changes when the user's task is explicitly about coding.
+ const showSource=/(?:\\bcode\\b|\\bscript\\b|\\bpython\\b|\\bjavascript\\b|\\btypescript\\b|\\brefactor\\b|\\bdebug\\b|lập trình|mã nguồn|sửa code|viết code|chỉnh code|fix bug)/i.test(task);
  const labelFor=meta=>{
   const subject=meta.target?' "'+meta.target+'"':'';
   const sheet=meta.sheet?' (sheet '+meta.sheet+')':'';
@@ -197,7 +200,7 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[]}){
  };
  for(const step of rawTools){
   const meta=step.activity;
-  if(!meta||meta.category==='technical'||step.phase==='failed')continue;
+  if(!meta||meta.category==='technical'||(meta.category==='source'&&!showSource)||step.phase==='failed')continue;
   const label=labelFor(meta);if(!label)continue;
   const key=[meta.category,meta.action,meta.target,meta.sheet].join('|');
   const existing=grouped.get(key);
@@ -269,7 +272,7 @@ function ChatMessages({m}){
       <div className="message-bubble">{response}
        <JobArtifacts artifacts={turn.artifacts}/>
        {jobId&&m.activeId===(m.job?.conversationId||m.activeId)&&i===turns.length-1&&
-        <ActivitySteps events={m.jobEvents} active={Boolean(m.job)} cloudStatus={m.job?.id===jobId?m.job.status:turn.status} artifacts={turn.artifacts}/>}
+        <ActivitySteps events={m.jobEvents} active={Boolean(m.job)} cloudStatus={m.job?.id===jobId?m.job.status:turn.status} artifacts={turn.artifacts} task={turn.prompt||''}/>}
       </div>
       <span className="chat-timestamp">{timeLabel(turn.finished_at||turn.created_at)}</span>
      </div>
