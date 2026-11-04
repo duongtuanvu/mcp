@@ -52,6 +52,7 @@ const required = [
   'extensions/ai-runner-v4/runtime/skill-installer.mjs',
   'extensions/ai-runner-v4/runtime/python/bootstrap-venv.mjs',
   'extensions/hybrid/v4-pc-agent.mjs',
+  'extensions/hybrid/agent-diagnostics.mjs',
   'extensions/hybrid/update-helper.mjs',
   'extensions/hybrid/gui-agent.mjs',
   'extensions/ai-runner-v4/runtime/trusted-release-keys.json',
