@@ -36,6 +36,10 @@ jobs:
       - name: Validate generated question banks (grades 1–5)
         working-directory: studytv-gateway
         run: node --test
+      - name: Bundle grade-3 bank for offline installation
+        run: |
+          mkdir -p app/src/main/assets
+          node --input-type=module -e "import { generateGradeBank } from '../studytv-gateway/src/question-generator.mjs'; import { writeFileSync } from 'node:fs'; writeFileSync('app/src/main/assets/default-grade-3.json', JSON.stringify(generateGradeBank(3)));"
       - name: Compile APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Copy named APK
