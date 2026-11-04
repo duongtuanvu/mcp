@@ -89,6 +89,13 @@ body[data-theme="dark"] .auth-extra-form input,body[data-theme="dark"] .live-for
 .chat-progress-step{position:relative;color:var(--muted);padding-left:18px;line-height:1.45;overflow-wrap:anywhere}
 .chat-progress-step:before{content:'✓';position:absolute;left:0;color:var(--green);font-weight:bold}
 .chat-progress-step.is-running:before{content:'•';color:var(--blue)}
+.chat-progress-step.is-error{color:#c43b49}
+.chat-progress-step.is-error:before{content:'!';color:#c43b49}
+.chat-progress-step.is-pending:before{content:'…';color:var(--muted)}
+.chat-progress-expand{list-style:none;padding:0;color:var(--muted);font-size:11px}
+.chat-progress-expand summary{cursor:pointer;list-style:revert;list-style-position:inside}
+.chat-progress-expand .chat-progress-list{margin:7px 0 0 8px;padding-left:8px;border-left:1px solid var(--outline)}
+
 #page-chat .composer .submit-icon.is-stop{background:linear-gradient(148deg,#fa7181,#dc435b 76%);box-shadow:0 5px 14px #d74b6832}
 #page-chat .composer .submit-icon.is-stop .icon{height:18px;width:18px}
 @media(max-width:559px){#page-chat .assistant .message-bubble:has(.chat-job-progress){min-width:min(285px,100%)}}
