@@ -98,6 +98,10 @@ try {
     & (Join-Path $Root 'extensions\setup\install-common.ps1')
     if($LASTEXITCODE -ne 0){throw 'Base setup failed'}
   }
+  # Provision only during the initially elevated installer run.
+  # No further UAC is necessary for the scoped LocalService updater.
+  & (Join-Path $Root 'extensions\hybrid\install-update-permissions.ps1') -Root $Root
+  if($LASTEXITCODE -ne 0){throw 'Auto-update permission setup failed'}
   $node=Join-Path $Root 'runtime\node\node.exe'
   if(-not(Test-Path -LiteralPath $node)){$node=(Get-Command node.exe -ErrorAction Stop).Source}
   $sdk=Join-Path $Root 'extensions\ai-runner-v4\node_modules\@openai\codex-sdk\package.json'
