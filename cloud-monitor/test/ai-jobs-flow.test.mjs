@@ -93,7 +93,7 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   const t = Math.floor(Date.now() / 1000);
   await DB.prepare(
     'INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',
-  ).bind(deviceId, (await DB.prepare('SELECT id FROM users LIMIT 1').bind().first()).id, 'Test PC', provisionDeviceId, JSON.stringify(kp.publicKey), fp, t, t).run();
+  ).bind(deviceId, (await DB.prepare("SELECT id FROM users WHERE username='aiuser01'").bind().first()).id, 'Test PC', provisionDeviceId, JSON.stringify(kp.publicKey), fp, t, t).run();
 
   assert.equal((await req(env,'POST','/api/ai/jobs',{deviceId,prompt:'offline must fail'},cookie)).status,409,'cannot queue when Agent is offline');
   assert.equal(DB.sqlite.prepare('SELECT COUNT(*) AS n FROM ai_jobs').get().n,0);
