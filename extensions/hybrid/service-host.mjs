@@ -57,10 +57,10 @@ while(!stopping){
       await startComponents();
     }
     if(Date.now()-lastUpdateCheck>=15*60*1000){
-      lastUpdateCheck=Date.now();
       try{
         if(!coreUpdater)coreUpdater=await createCoreUpdater(ROOT);
         if(coreUpdater){
+        lastUpdateCheck=Date.now();
         if(await coreUpdater.check()){
           log('Signed update committed: restarting Core service');
           await stopComponents();
