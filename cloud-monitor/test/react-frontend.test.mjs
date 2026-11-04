@@ -241,7 +241,9 @@ test('Log is table-scroll-only and columns are Prompt, User, Token, Status, Time
  assert.ok(rows.indexOf('log-status-cell')<rows.indexOf('log-time-cell'));
  assert.match(rows,/m\.logData\.isAdmin&&<td/);
  assert.match(rows,/colSpan=\{m\.logData\.isAdmin\?5:4\}/);
- for(const name of ['Input','Output','Cache'])assert.ok(rows.includes('<small>'+name+'</small>'));
+ assert.match(rows,/className="log-token-values"/);
+ assert.match(rows,/\.join\('\/'\)/,'token counts are slash-separated');
+ assert.doesNotMatch(rows,/<small>(Input|Output|Cache)<\/small>/,'labels are no longer displayed');
  assert.match(style,/#page-logs \.settings-content\{[\s\S]*?overflow:hidden!important/);
  assert.match(style,/#page-logs \.log-table-scroll\{[\s\S]*?overflow:auto/);
  assert.match(style,/#page-logs \.log-table th\{position:sticky/);
