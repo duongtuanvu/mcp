@@ -1,0 +1,16 @@
+plugins { id 'com.android.application' }
+android {
+  namespace 'io.linhsumi.studytv'
+  compileSdk 35
+  defaultConfig {
+    applicationId 'io.linhsumi.studytv'
+    minSdk 26
+    targetSdk 30
+    versionCode 3
+    versionName '0.3-poc'
+  }
+  compileOptions {
+    sourceCompatibility JavaVersion.VERSION_17
+    targetCompatibility JavaVersion.VERSION_17
+  }
+}
