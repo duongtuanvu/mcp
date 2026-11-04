@@ -4,7 +4,7 @@
   <uses-feature android:name="android.hardware.touchscreen" android:required="false"/>
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
-  <application android:allowBackup="false" android:label="StudyTV PoC" android:icon="@android:drawable/ic_dialog_info" android:theme="@android:style/Theme.Material.NoActionBar">
+  <application android:allowBackup="false" android:label="StudyTV · Học vui" android:icon="@android:drawable/ic_dialog_info" android:theme="@android:style/Theme.Material.NoActionBar">
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>
@@ -14,14 +14,17 @@
     </activity>
     <receiver android:name=".QuizReceiver" android:exported="true">
       <intent-filter>
+        <action android:name="io.linhsumi.studytv.START"/>
+        <action android:name="io.linhsumi.studytv.STOP"/>
+        <action android:name="io.linhsumi.studytv.STATUS"/>
         <action android:name="io.linhsumi.studytv.SHOW"/>
         <action android:name="io.linhsumi.studytv.HIDE"/>
         <action android:name="io.linhsumi.studytv.TEST_PAUSE"/>
         <action android:name="io.linhsumi.studytv.TEST_PLAY"/>
       </intent-filter>
     </receiver>
-    <service android:name=".QuizService" android:exported="false"/>
-    <service android:name=".MediaListener" android:exported="true" android:label="StudyTV: dieu khien video"
+    <service android:name=".QuizService" android:exported="false" android:stopWithTask="false"/>
+    <service android:name=".MediaListener" android:exported="true" android:label="StudyTV: điều khiển video"
       android:permission="android.permission.BIND_NOTIFICATION_LISTENER_SERVICE">
       <intent-filter><action android:name="android.service.notification.NotificationListenerService"/></intent-filter>
     </service>

@@ -10,7 +10,7 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.LinearLayout;
 import android.widget.TextView;
-import android.view.ViewGroup;
+import android.graphics.drawable.GradientDrawable;
 
 public final class MainActivity extends Activity {
   private TextView status;
@@ -19,48 +19,61 @@ public final class MainActivity extends Activity {
     LinearLayout box = new LinearLayout(this);
     box.setOrientation(LinearLayout.VERTICAL);
     box.setGravity(Gravity.CENTER);
-    box.setBackgroundColor(0xff101c2e);
-    box.setPadding(24, 24, 24, 24);
-    TextView head = new TextView(this);
-    head.setText("StudyTV · Native PoC");
-    head.setTextSize(28);
-    head.setTextColor(Color.WHITE);
-    head.setGravity(Gravity.CENTER);
-    box.addView(head, new LinearLayout.LayoutParams(-1, 95));
-    status = new TextView(this);
-    status.setTextColor(Color.WHITE);
+    box.setBackgroundColor(0xff1f265f);
+    box.setPadding(24,24,24,24);
+    TextView title=new TextView(this);
+    title.setText("★ STUDY TV ★");
+    title.setTextSize(33);
+    title.setTextColor(0xffffdc79);
+    title.setGravity(Gravity.CENTER);
+    box.addView(title,new LinearLayout.LayoutParams(-1,85));
+    TextView sub=new TextView(this);
+    sub.setText("Vừa xem TV, vừa học vui!\nĐiều khiển hẹn giờ từ iPhone bằng VRLink.");
+    sub.setTextSize(20);
+    sub.setTextColor(Color.WHITE);
+    sub.setGravity(Gravity.CENTER);
+    box.addView(sub,new LinearLayout.LayoutParams(-1,85));
+    status=new TextView(this);
+    status.setTextColor(0xffb5f3d3);
     status.setGravity(Gravity.CENTER);
-    status.setTextSize(17);
-    box.addView(status, new LinearLayout.LayoutParams(-1, 85));
-    add(box, "1. Cap quyen hien thi tren ung dung khac", () -> {
-      try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
-          Uri.parse("package:" + getPackageName()))); }
-      catch (Exception error) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+    status.setTextSize(18);
+    box.addView(status,new LinearLayout.LayoutParams(-1,80));
+    addButton(box,"1. Cấp quyền hiển thị trên ứng dụng khác",()->{
+      try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))); }
+      catch(Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
     });
-    add(box, "2. Cap quyen MediaSession (tuy chon)", () -> {
+    addButton(box,"2. Cho phép MediaSession (không bắt buộc)",()->{
       try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
-      catch (Exception error) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+      catch(Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
     });
-    add(box, "3. Hien 3 cau hoi", () -> {
-      if (!Settings.canDrawOverlays(this)) {
-        status.setText("Chua duoc cap quyen overlay"); return;
-      }
-      startForegroundService(new Intent(this, QuizService.class)); finish();
-    });
+    addButton(box,"3. Thử ngay 5 câu hỏi",()->send("SHOW",0,0));
+    addButton(box,"4. Bật học mỗi 5 phút, đúng 5 câu",()->send("START",5,5));
+    addButton(box,"5. Tắt StudyTV",()->send("STOP",0,0));
     setContentView(box);
   }
-  private void add(LinearLayout box, String title, Runnable click) {
-    Button b = new Button(this);
-    b.setText(title); b.setAllCaps(false); b.setTextSize(18);
-    b.setOnClickListener(v -> click.run());
-    LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(760, 78);
-    lp.bottomMargin = 8;
-    box.addView(b, lp);
+  private void send(String name,int minutes,int count) {
+    if ("STOP".equals(name)) {
+      sendBroadcast(new Intent("io.linhsumi.studytv.STOP").setClass(this,QuizReceiver.class));
+    } else {
+      if(!Settings.canDrawOverlays(this)){status.setText("Hãy cấp quyền overlay ở bước 1");return;}
+      Intent intent=new Intent("io.linhsumi.studytv."+name).setClass(this,QuizReceiver.class);
+      if("START".equals(name)){intent.putExtra("minutes",minutes);intent.putExtra("questions",count);}
+      sendBroadcast(intent);
+    }
+    if(!"STOP".equals(name)) finish();
+    else status.setText("Đã gửi lệnh tắt StudyTV");
+  }
+  private void addButton(LinearLayout box,String label,Runnable action) {
+    Button b=new Button(this);
+    b.setText(label);b.setTextSize(18);b.setAllCaps(false);
+    b.setBackgroundColor(0xffcbe5ff);b.setTextColor(0xff15255a);
+    b.setOnClickListener(v->action.run());
+    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(760,70);
+    p.bottomMargin=10;box.addView(b,p);
   }
   @Override protected void onResume() {
     super.onResume();
-    if (status != null) status.setText("Overlay: " +
-      (Settings.canDrawOverlays(this) ? "DA CAP" : "CHUA CAP") +
-      " | MediaSession: " + (MediaListener.enabled(this) ? "DA CAP" : "CHUA CAP"));
+    if(status!=null) status.setText("Quyền overlay: "+(Settings.canDrawOverlays(this)?"ĐÃ CẤP":"CHƯA CẤP")+
+       "\nNgân hàng: "+QuestionBank.count()+" câu · 4 môn");
   }
 }
