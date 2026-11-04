@@ -28,7 +28,7 @@ export function serviceUpdateStatePath(installRoot, {
 export function maintenanceLockPath(installRoot, {
   platform = process.platform, env = process.env,
 } = {}) {
-  const root = path.resolve(installRoot);
+  const root = platform === 'win32' ? path.win32.resolve(installRoot) : path.resolve(installRoot);
   if (!isProtectedWindowsInstall(root, platform, env))
     return path.join(root, 'runtime', 'maintenance.lock');
   const installId = createHash('sha256').update(path.win32.resolve(root).toLowerCase())
