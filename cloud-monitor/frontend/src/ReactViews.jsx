@@ -186,14 +186,11 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[]}){
   const subject=meta.target?' "'+meta.target+'"':'';
   const sheet=meta.sheet?' (sheet '+meta.sheet+')':'';
   if(meta.category==='source')return meta.action==='create'?'Tạo script'+subject:'Cập nhật script'+subject;
-  if(meta.category==='spreadsheet')return
-   (meta.action==='read'?'Đọc bảng tính':meta.action==='create'?'Tạo bảng tính':
+  if(meta.category==='spreadsheet')return (meta.action==='read'?'Đọc bảng tính':meta.action==='create'?'Tạo bảng tính':
     meta.action==='update'?'Cập nhật bảng tính':'Xử lý bảng tính')+subject+sheet;
-  if(meta.category==='file')return
-   (meta.action==='read'?'Đọc file':meta.action==='create'?'Tạo file':
+  if(meta.category==='file')return (meta.action==='read'?'Đọc file':meta.action==='create'?'Tạo file':
     meta.action==='delete'?'Xóa file':'Cập nhật file')+subject;
-  if(meta.category==='browser')return
-   meta.action==='open'?'Mở '+(meta.target||'trình duyệt'):
+  if(meta.category==='browser')return meta.action==='open'?'Mở '+(meta.target||'trình duyệt'):
    meta.action==='fill'?'Nhập dữ liệu trên trang web':
    meta.action==='click'?'Chọn mục trên trang web':'Thao tác trên trang web';
   if(meta.category==='application')return 'Mở '+(meta.target||'ứng dụng');
