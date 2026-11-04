@@ -207,7 +207,12 @@ function ChatMessages({m}){
   <div className="date-chip">{turns.length?'':'Bắt đầu trò chuyện với LinSuMi'}</div>
   {turns.flatMap((turn,i)=>{
    const response=turn.response===null||turn.response===undefined
-     ?turn.status==='failed'?jobFailureText(turn.error_code):'LinSuMi đang xử lý…':String(turn.response);
+     ?turn.status==='failed'?jobFailureText(turn.error_code)
+      :turn.status==='cancelled'?'Tác vụ đã được hủy.'
+      :turn.status==='needs_review'?'Tác vụ cần kiểm tra lại. Xem trạng thái và log để biết chi tiết.'
+      :turn.status==='completed'?'Tác vụ đã hoàn thành nhưng chưa có nội dung phản hồi.'
+      :'LinSuMi đang xử lý…'
+     :String(turn.response);
    const jobId=turn.job_id||((m.job?.conversationId===m.activeId&&i===turns.length-1)?m.job.id:null);
    return [
     <div key={'user-'+i} className="chat-row user"><div className="message-content">
