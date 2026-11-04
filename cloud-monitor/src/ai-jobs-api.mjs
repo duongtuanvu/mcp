@@ -363,7 +363,7 @@ export async function routeAiJobsRequest(ctx) {
     const user = await getSession(env, request);
     if (!user) return json({ error: 'unauthorized' }, 401);
     const job = await env.DB.prepare(
-      'SELECT j.id,j.device_id,j.status,j.prompt,j.thread_id,j.result_preview,j.error_code,j.usage_json,j.estimated_cost,j.event_sequence,j.created_at,j.started_at,j.finished_at,j.cancel_requested_at,j.resume_requested,j.last_heartbeat_at,cj.conversation_id FROM ai_jobs j LEFT JOIN ai_conversation_jobs cj ON cj.job_id=j.id WHERE j.id=? AND j.owner_user_id=?',
+      'SELECT j.id,j.device_id,j.status,j.prompt,j.thread_id,j.result_preview,j.error_code,j.usage_json,j.estimated_cost,j.event_sequence,j.created_at,j.started_at,j.finished_at,j.cancel_requested_at,j.resume_requested,j.last_heartbeat_at,j.lease_generation,j.lease_expires_at,cj.conversation_id FROM ai_jobs j LEFT JOIN ai_conversation_jobs cj ON cj.job_id=j.id WHERE j.id=? AND j.owner_user_id=?',
     ).bind(jobMatch[1], user.id).first();
     if (!job) return json({ error: 'not_found' }, 404);
     // A cancellation may arrive just after local SDK completion. If the Agent
