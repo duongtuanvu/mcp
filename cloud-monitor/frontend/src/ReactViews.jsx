@@ -183,7 +183,7 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
  const grouped=new Map();
  // Source scripts are intermediate implementation details for document/data tasks.
  // Only surface code changes when the user's task is explicitly about coding.
- const showSource=/(?:\\bcode\\b|\\bscript\\b|\\bpython\\b|\\bjavascript\\b|\\btypescript\\b|\\brefactor\\b|\\bdebug\\b|lập trình|mã nguồn|sửa code|viết code|chỉnh code|fix bug)/i.test(task);
+ const showSource=/(?:\bcode\b|\bscript\b|\bpython\b|\bjavascript\b|\btypescript\b|\brefactor\b|\bdebug\b|lập trình|mã nguồn|sửa code|viết code|chỉnh code|fix bug)/i.test(task);
  const labelFor=meta=>{
   const subject=meta.target?' "'+meta.target+'"':'';
   const sheet=meta.sheet?' (sheet '+meta.sheet+')':'';
