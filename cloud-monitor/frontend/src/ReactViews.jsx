@@ -177,7 +177,6 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[]}){
    phase:stage==='job.failed'?'failed':stage==='job.cancel.requested'?'running':'done'});
  }
  const rawTools=details.filter(s=>s.kind==='tool');
- const technical=rawTools.filter(s=>!s.activity||s.activity.category==='technical');
  const failures=rawTools.filter(s=>s.phase==='failed').length;
  // Only confirmed tool actions make completed activity claims. A script/terminal
  // call never proves file contents, row counts, formulas, or successful upload.
@@ -209,16 +208,9 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[]}){
   }else grouped.set(key,{key,label,phase:step.phase,count:1});
  }
  const meaningful=[...grouped.values()].slice(-4);
- const hasTechnical=technical.length>0;
- const working=cloudStatus&&!['completed','failed','cancelled','needs_review'].includes(cloudStatus);
- const current=cloudStatus==='verifying'?'Đang xác minh kết quả'
-  :stages.has('job.cancel.requested')&&working?'Đang dừng tác vụ'
-  :working&&meaningful.some(s=>s.phase==='running')?'Đang thực hiện các bước công việc'
-  :working&&rawTools.length?'Đang xử lý yêu cầu trên máy tính':'';
  const deliverables=Array.isArray(artifacts)?artifacts.filter(f=>typeof f?.name==='string'):[];
- if(!meaningful.length&&!rawTools.length&&!current&&!deliverables.length)return null;
+ if(!meaningful.length&&!rawTools.length&&!deliverables.length)return null;
  return <section className="chat-job-progress" aria-label="Tiến độ xử lý">
-  {current&&<div className="chat-progress-current">{current}</div>}
   {meaningful.length>0&&<ol className="chat-progress-list">
    {meaningful.map(step=><li key={step.key} className={'chat-progress-step'+
     (step.phase==='running'?' is-running':'')}>
@@ -255,11 +247,14 @@ function ChatMessages({m}){
  return <>
   <div className="date-chip">{turns.length?'':'Bắt đầu trò chuyện với LinSuMi'}</div>
   {turns.flatMap((turn,i)=>{
+   const currentJob=m.job?.conversationId===m.activeId&&m.job?.id===turn.job_id?m.job:null;
    const response=turn.response===null||turn.response===undefined
      ?turn.status==='failed'?jobFailureText(turn.error_code)
       :turn.status==='cancelled'?'Tác vụ đã được hủy.'
       :turn.status==='needs_review'?'Tác vụ cần kiểm tra lại. Xem trạng thái và log để biết chi tiết.'
       :turn.status==='completed'?'Tác vụ đã hoàn thành nhưng chưa có nội dung phản hồi.'
+      :currentJob?.cancelling?'LinSuMi đang dừng tác vụ…'
+      :currentJob?.status==='verifying'?'LinSuMi đang chuyển kết quả…'
       :'LinSuMi đang xử lý…'
      :String(turn.response);
    const jobId=turn.job_id||((m.job?.conversationId===m.activeId&&i===turns.length-1)?m.job.id:null);
