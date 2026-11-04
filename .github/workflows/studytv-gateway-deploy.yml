@@ -1,5 +1,10 @@
 name: Deploy StudyTV Gateway
 on:
+  push:
+    branches: [studytv-poc-native]
+    paths:
+      - 'studytv-gateway/**'
+      - '.github/workflows/studytv-gateway-deploy.yml'
   workflow_dispatch:
 jobs:
   deploy:
