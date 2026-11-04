@@ -15,7 +15,6 @@ test('a late Cloud cancel is acknowledged after local completion without rerunni
   pc.transport={
     agentPost:async (_id,op,body)=>{
       calls.push({op,body});
-      if(op==='complete')Object.assign(new Error('job_not_active'),{status:409,code:'job_not_active'});
       if(op==='complete')throw Object.assign(new Error('job_not_active'),{status:409,code:'job_not_active'});
       if(op==='heartbeat')return {cancelRequested:true,status:'running'};
       if(op==='fail')return {ok:true,status:'cancelled'};
