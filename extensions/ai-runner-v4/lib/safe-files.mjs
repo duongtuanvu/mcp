@@ -1,6 +1,32 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID, createHash } from 'node:crypto';
+/** A protected install is read-only to the interactive Agent. Updates belong
+ * to the already installed LocalService Core, never to the AI process. */
+export function isProtectedWindowsInstall(installRoot, platform = process.platform, env = process.env) {
+  if (platform !== 'win32' || !installRoot) return false;
+  const root = path.win32.resolve(installRoot).toLowerCase();
+  const bases = [env.ProgramFiles, env['ProgramFiles(x86)'], env.ProgramW6432,
+    'C:\\Program Files', 'C:\\Program Files (x86)'];
+  return bases.some(base => {
+    if (!base) return false;
+    const dir = path.win32.resolve(base).replace(/[\\/]+$/, '').toLowerCase();
+    return root.startsWith(dir + '\\');
+  });
+}
+
+export function maintenanceLockPath(installRoot, {
+  platform = process.platform, env = process.env,
+} = {}) {
+  const root = path.resolve(installRoot);
+  if (!isProtectedWindowsInstall(root, platform, env))
+    return path.join(root, 'runtime', 'maintenance.lock');
+  const installId = createHash('sha256').update(path.win32.resolve(root).toLowerCase())
+    .digest('hex').slice(0, 16);
+  const programData = env.ProgramData || 'C:\\ProgramData';
+  return path.win32.join(programData, 'LinSuMi', 'MaintenanceLocks', installId, 'maintenance.lock');
+}
+
 
 export function safeRelativePath(name) {
   if (typeof name !== 'string' || !name || name.includes('\\') || /[\x00-\x1f:]/.test(name) || name.startsWith('/')) throw Error('PATH_INVALID');
@@ -72,7 +98,7 @@ export async function readJson(file, fallback = null) {
 // One cross-process gate for jobs, provisioning and updates. A dead owner's lock is recoverable.
 export async function acquireMaintenanceLock(installRoot) {
   const root = await checkedRoot(installRoot);
-  const file = path.join(root, 'runtime', 'maintenance.lock');
+  const file = maintenanceLockPath(root);
   await noLinks(file);
   await fs.mkdir(path.dirname(file), { recursive: true });
   for (let attempt = 0; attempt < 2; attempt++) {
