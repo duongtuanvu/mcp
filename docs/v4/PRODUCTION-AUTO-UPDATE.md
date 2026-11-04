@@ -13,13 +13,13 @@
 1. Generate a fresh Ed25519 keypair **outside** the repository and PC installers. Keep the private key in GitHub Actions secret `LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM`; never add it to Git or the installed app.
 2. Add the corresponding *public-only* JWK to `extensions/ai-runner-v4/runtime/trusted-release-keys.json` on the next signed EXE, with a distinct production ID, `channels: ["stable"]`. Do not include the staging/test key in `stable`.
 3. Configure Cloudflare Worker secret `RELEASE_TRUSTED_PUBLIC_JWKS` containing the same ID/public JWK, plus `MONITOR_RELEASE_ADMIN_KEY`. Verify both channels reject the wrong signer.
-4. Set GitHub Actions variable `LINSUMI_STABLE_SIGNING_KEY_ID` to that ID, and configure R2 credentials with access to **both** `linsumi-downloads` (EXE) and `linsumi-files` (update ZIP). Configure GitHub Actions secret `MONITOR_RELEASE_ADMIN_KEY` to match the Worker.
+4. Set GitHub Actions variable `LINSUMI_STABLE_SIGNING_KEY_ID` to that ID, and configure R2 credentials with access to `linsumi-downloads` (EXE and immutable signed update ZIP); the AI user-file bucket `linsumi-files` remains separate with its 3-day retention. Configure GitHub Actions secret `MONITOR_RELEASE_ADMIN_KEY` to match the Worker.
 5. After validating release and rollback on a disposable PC, enable GitHub Actions variables `LINSUMI_SIGNED_UPDATE_ENABLED=true` and `LINSUMI_R2_PUBLISH_ENABLED=true`. The signing/publishing pipeline intentionally stays disabled until this setup is complete.
 
 ## Product release workflow
 
 - Merge tested `develop` into `product`; the existing installer workflow builds the EXE and ZIP, with a monotonic `4.0.<github.run_number>` application version.
-- The optional update step generates a **full** update ZIP compatible with `readUpdateArchive` and an unsigned manifest. The upload job writes the ZIP to immutable `linsumi-files/updates/stable/<releaseId>.zip` and checks checksum after upload.
+- The optional update step generates a **full** update ZIP compatible with `readUpdateArchive` and an unsigned manifest. The upload job writes the ZIP to immutable `linsumi-downloads/updates/stable/<releaseId>.zip` and checks checksum after upload.
 - The signing job only then signs the manifest with the private key and publishes it through `/api/admin/releases/publish` to the Monitor. Never sign or publish if upload verification fails.
 - Production update artifacts are served from `GET /updates/<releaseId>.zip` via the Worker and private R2, not from user-upload objects.
 - The PC checks signed rollout state every 15 minutes (if Core started and connected). The update is applied only after signature/hash verification, staged with transaction journal, followed by Doctor and either commit or rollback.
