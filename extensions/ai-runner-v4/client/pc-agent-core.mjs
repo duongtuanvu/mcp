@@ -130,6 +130,7 @@ export class PcAgent {
       usage: final.usage ?? null,
     };
     let response=null;
+    let cancellationAcknowledged=false;
     const reconcileUsage=async()=>{
       if(!final.usage)return null;
       return this.transport.agentPost(jobId,'reconcile-usage',{
@@ -142,7 +143,28 @@ export class PcAgent {
       response=await this.transport.agentPost(jobId,final.state==='completed'?'complete':'fail',payload);
     }catch(error){
       if(error.status!==409)throw error;
-      if(final.state==='completed'){
+      // A user can request cancellation after the SDK has finished locally but
+      // before Cloud commits the result. Never retry Codex. Acknowledge the
+      // pending cancellation with the existing signed fail endpoint, including
+      // actual usage, so Cloud does not remain in "running" indefinitely.
+      if(final.state==='completed'&&error.code==='job_not_active'){
+        try{
+          const heartbeat=await this.transport.agentPost(jobId,'heartbeat',
+            {leaseGeneration:payload.leaseGeneration});
+          if(heartbeat?.cancelRequested){
+            response=await this.transport.agentPost(jobId,'fail',{
+              leaseGeneration:payload.leaseGeneration,
+              ...cloudFailureFields({code:'cancelled',stage:'runner'}),
+              threadId:final.threadId,
+              usage:final.usage??null,
+            });
+            cancellationAcknowledged=response?.status==='cancelled';
+          }
+        }catch(cancelError){
+          if(cancelError.status!==409)throw cancelError;
+        }
+      }
+      if(!response&&final.state==='completed'){
         try{
           response=await this.transport.agentPost(jobId,'recover-complete',payload);
         }catch(recoveryError){
@@ -174,7 +196,7 @@ export class PcAgent {
         response={...usageResponse,usageOnly:true};
       }
     }
-    let usageReconciled=Boolean(response?.usageOnly);
+    let usageReconciled=Boolean(response?.usageOnly||cancellationAcknowledged);
     if(response?.idempotent&&final.usage){
       // A not-yet-updated Cloud Worker must not break an already confirmed
       // terminal job. Only a positive usage ACK resolves a status mismatch.
