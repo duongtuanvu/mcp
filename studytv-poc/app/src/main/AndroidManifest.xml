@@ -21,7 +21,7 @@
         <action android:name="android.intent.action.MY_PACKAGE_REPLACED"/>
       </intent-filter>
     </receiver>
-    <receiver android:name=".QuizReceiver" android:exported="false">
+    <receiver android:name=".QuizReceiver" android:exported="true" android:permission="android.permission.DUMP">
       <intent-filter>
         <action android:name="io.linhsumi.studytv.START"/>
         <action android:name="io.linhsumi.studytv.STOP"/>

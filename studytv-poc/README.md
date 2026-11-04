@@ -100,6 +100,20 @@ setup UI also displays the key, avoiding any requirement to read the file.
   in that case no time is counted until a compatible solution is tested.
 - The timer checks playback every ~1.5 seconds, without JavaScript/browser.
 - 253 grade-3-ish offline questions in four subjects, Vietnamese diacritics.
-- Receiver intentionally private for security; iPhone controls HTTP API,
-  not arbitrary exported broadcasts from untrusted installed apps.
+- ADB receiver requires system android.permission.DUMP, granted to Android
+  shell but not ordinary third-party TV apps. This preserves VRLink commands
+  without exposing arbitrary broadcast control to installed apps.
 - StudyTV v0.5 is test/debug signed, not a production release.
+
+## Optional fallback: original iPhone VRLink ADB Shell control
+
+This receiver is exported with android.permission.DUMP. Android shell holds
+that permission; most unprivileged TV apps do not.
+
+    am broadcast -a io.linhsumi.studytv.START -n io.linhsumi.studytv/.QuizReceiver --ei minutes 5 --ei questions 5
+    am broadcast -a io.linhsumi.studytv.STOP -n io.linhsumi.studytv/.QuizReceiver
+    am broadcast -a io.linhsumi.studytv.STATUS -n io.linhsumi.studytv/.QuizReceiver
+
+VRLink ADB Shell can also grant Usage Access:
+
+    appops set io.linhsumi.studytv GET_USAGE_STATS allow

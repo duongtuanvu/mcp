@@ -57,16 +57,19 @@ public final class MainActivity extends Activity {
     startForegroundService(new Intent(this,QuizService.class).setAction(QuizService.PREFIX+"RESTORE"));
   }
   private void send(String name,int minutes,int count) {
-    if ("STOP".equals(name)) {
-      sendBroadcast(new Intent("io.linhsumi.studytv.STOP").setClass(this,QuizReceiver.class));
-    } else {
-      if(!Settings.canDrawOverlays(this)){status.setText("Hãy cấp quyền overlay ở bước 1");return;}
-      Intent intent=new Intent("io.linhsumi.studytv."+name).setClass(this,QuizReceiver.class);
-      if("START".equals(name)){intent.putExtra("minutes",minutes);intent.putExtra("questions",count);}
-      sendBroadcast(intent);
+    if(!"STOP".equals(name) && !Settings.canDrawOverlays(this)) {
+      status.setText("Hãy cấp quyền Overlay ở bước 1");
+      return;
     }
-    if(!"STOP".equals(name)) finish();
-    else status.setText("Đã gửi lệnh tắt StudyTV");
+    Intent command=new Intent(this,QuizService.class)
+      .setAction(QuizService.PREFIX+name);
+    if("START".equals(name)) {
+      command.putExtra("minutes",minutes);
+      command.putExtra("questions",count);
+    }
+    startForegroundService(command);
+    if(!"STOP".equals(name))finish();
+    else status.setText("Đã dừng chế độ học; API Wi-Fi vẫn đang mở");
   }
   private void addButton(LinearLayout box,String label,Runnable action) {
     Button b=new Button(this);

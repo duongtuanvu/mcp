@@ -6,6 +6,9 @@ on:
       - 'studytv-poc/**'
       - '.github/workflows/studytv-poc-native.yml'
   workflow_dispatch:
+concurrency:
+  group: studytv-native-${{ github.ref }}
+  cancel-in-progress: true
 jobs:
   apk:
     runs-on: ubuntu-latest
