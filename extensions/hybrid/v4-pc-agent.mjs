@@ -172,8 +172,13 @@ try {
     child = null;
     if (!stopping) {
       restartCount += 1;
-      await diagnostics.write('agent.restart_scheduled', { restartCount, delayMs: 3000 });
-      await sleep(3000);
+      // Persistent configuration/ACL errors must not respawn hundreds of
+      // children per hour. A healthy long-running child resets the backoff.
+      const delayMs = Date.now() - startedAt >= 180000
+        ? 3000 : Math.min(60000, 3000 * 2 ** Math.min(restartCount - 1, 6));
+      if(Date.now() - startedAt >= 180000)restartCount=0;
+      await diagnostics.write('agent.restart_scheduled', { restartCount, delayMs });
+      await sleep(delayMs);
     }
   }
 } catch (error) {
