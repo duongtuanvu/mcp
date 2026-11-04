@@ -68,7 +68,14 @@ async function setupUser(env, username) {
   assert.equal(login.status, 200, `login ${username}`);
   const raw = login.headers.get('set-cookie');
   assert.ok(raw, 'missing session cookie');
-  return raw.split(';')[0];
+  const initialCookie=raw.split(';')[0];
+  const nextPassword='Changed-strong-password-2026!';
+  const changed=await req(env,'POST','/api/password',
+    {oldPassword:pass,newPassword:nextPassword},initialCookie);
+  assert.equal(changed.status,200,'mandatory first-login password change');
+  const relogin=await req(env,'POST','/api/login',{username,password:nextPassword});
+  assert.equal(relogin.status,200,'relogin after password change');
+  return relogin.headers.get('set-cookie').split(';')[0];
 }
 
 function signAgent(privateKey, operation, provisionDeviceId, jobId = '') {
