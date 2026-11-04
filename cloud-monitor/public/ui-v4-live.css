@@ -483,11 +483,8 @@ body[data-theme="neon"] #page-chat .chat-remote-popover{background:#152342;borde
 #page-logs .log-prompt-cell{width:44%;min-width:225px;max-width:440px}
 #page-logs .log-user-cell{white-space:nowrap}
 #page-logs .log-status-cell,#page-logs .log-time-cell{white-space:nowrap}
-#page-logs .log-token-cell{min-width:118px}
-#page-logs .log-token-stack{display:grid;gap:4px;min-width:112px;font-variant-numeric:tabular-nums}
-#page-logs .log-token-stack>span{display:flex;align-items:center;justify-content:space-between;gap:12px;white-space:nowrap}
-#page-logs .log-token-stack small{color:var(--muted);font-size:10px}
-#page-logs .log-token-stack strong{font-size:12px;font-weight:650}
+#page-logs .log-token-cell{min-width:118px;white-space:nowrap}
+#page-logs .log-token-values{font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 #page-logs .log-prompt-link{width:100%;max-width:100%;white-space:normal;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-align:left}
 @media(max-width:559px){
  #page-logs .settings-content{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
