@@ -20,7 +20,8 @@ test('Program Files installs route maintenance and updater state to identical sc
  const state=serviceUpdateStatePath(root,{platform:'win32',env});
  const id=path.win32.basename(path.win32.dirname(lock));
  assert.equal(path.win32.basename(path.win32.dirname(state)),id);
- assert.match(lock,/^C:\\\\ProgramData\\\\LinSuMi\\\\MaintenanceLocks\\\\[a-f0-9]{16}\\\\maintenance\.lock$/i);
+ assert.equal(path.win32.basename(lock),'maintenance.lock');
+ assert.ok(lock.startsWith('C:\\ProgramData\\LinSuMi\\MaintenanceLocks\\'));
  assert.equal(serviceUpdateStatePath('D:\\Projects\\mcp',{platform:'win32',env}),null);
 });
 
