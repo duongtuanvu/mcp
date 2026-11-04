@@ -5,7 +5,7 @@ import json
 import os
 from pathlib import Path
 
-BUCKET = "linsumi-files"
+BUCKET = "linsumi-downloads"
 
 
 def publish_update(s3, archive, manifest):
