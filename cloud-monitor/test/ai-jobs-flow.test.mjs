@@ -170,6 +170,13 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   const offJob=(await offClaim.json()).job;
   assert.equal(offJob.jobId,offId,'claims the queued PC OFF job');
   assert.equal(offJob.remoteToolsEnabled,false,'signed PC Agent claim receives OFF');
+  // A lost cancellation ACK cannot leave an expired running Cloud job forever.
+  DB.sqlite.prepare("UPDATE ai_jobs SET status='running',cancel_requested_at=?,lease_expires_at=? WHERE id=?")
+    .run(t,t-1,offId);
+  const expiredCancel=await req(env,'GET',`/api/ai/jobs/${offId}`,null,cookie);
+  assert.equal(expiredCancel.status,200);
+  assert.equal((await expiredCancel.json()).job.status,'cancelled');
+  assert.equal(DB.sqlite.prepare('SELECT status FROM ai_jobs WHERE id=?').get(offId).status,'cancelled');
 
   const missingPolicy=await req(env,'POST','/api/ai/jobs',
     {deviceId,prompt:'Missing flag must be OFF',idempotencyKey:'missing-policy'},cookie);
