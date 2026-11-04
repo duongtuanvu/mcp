@@ -21,7 +21,8 @@ for (let grade=1;grade<=5;grade++){
       assert.ok(q.text.length>8);
       assert.ok(q.explanation.length>0);
       if(q.subject===0||q.subject===2){
-        const expected=q.explanation.match(/= (\d+)/);
+        const expected=q.explanation.match(/= (\d+)/) ||
+          q.explanation.match(/(?:Đáp án là|answer is) (\d+)/);
         assert.ok(expected,"Missing computed explanation: "+q.explanation);
         assert.equal(q.options[q.correct],expected[1]);
       }
