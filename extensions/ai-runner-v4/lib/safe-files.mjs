@@ -15,6 +15,16 @@ export function isProtectedWindowsInstall(installRoot, platform = process.platfo
   });
 }
 
+export function serviceUpdateStatePath(installRoot, {
+  platform = process.platform, env = process.env,
+} = {}) {
+  if (!isProtectedWindowsInstall(installRoot, platform, env)) return null;
+  const id = createHash('sha256').update(path.win32.resolve(installRoot).toLowerCase())
+    .digest('hex').slice(0, 16);
+  return path.win32.join(env.ProgramData || 'C:\\ProgramData',
+    'LinSuMi', 'Updater', id, 'update-state.json');
+}
+
 export function maintenanceLockPath(installRoot, {
   platform = process.platform, env = process.env,
 } = {}) {
