@@ -50,3 +50,7 @@ new_sqlite_classes = ["AiConnectionHub"]
 [[r2_buckets]]
 binding = "AI_UPLOADS"
 bucket_name = "linsumi-files"
+
+[[r2_buckets]]
+binding = "UPDATE_RELEASES"
+bucket_name = "linsumi-downloads"
