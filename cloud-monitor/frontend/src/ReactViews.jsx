@@ -307,11 +307,10 @@ function LogRows({m}){return <>
   onClick={()=>m.openLogDetails(r.id)} aria-label={'Xem log: '+(r.promptPreview||'Prompt')}>
   {r.promptPreview||'—'}</button></td>
  {m.logData.isAdmin&&<td className="log-user-cell">{r.username||'—'}</td>}
- <td className="log-token-cell"><div className="log-token-stack" aria-label="Token input, output, cache">
-  <span><small>Input</small><strong>{token(r.usage,'input_tokens',r.status)}</strong></span>
-  <span><small>Output</small><strong>{token(r.usage,'output_tokens',r.status)}</strong></span>
-  <span><small>Cache</small><strong>{token(r.usage,'cached_input_tokens',r.status)}</strong></span>
- </div></td>
+ <td className="log-token-cell"><span className="log-token-values" title="Input / Output / Cache">
+  {[token(r.usage,'input_tokens',r.status),token(r.usage,'output_tokens',r.status),
+    token(r.usage,'cached_input_tokens',r.status)].join('/')}
+ </span></td>
  <td className="log-status-cell">{({queued:'Đang chờ',claimed:'Đã nhận',running:'Đang chạy',verifying:'Đang kiểm tra',completed:'Hoàn thành',failed:'Lỗi',cancelled:'Đã hủy',needs_review:'Cần xem lại',waiting_approval:'Chờ quyền'})[r.status]||r.status||'—'}</td>
  <td className="log-time-cell">{Number(r.createdAt)?new Date(r.createdAt*1000).toLocaleString('vi-VN'):'—'}</td>
  </tr>):<tr><td className="log-empty" colSpan={m.logData.isAdmin?5:4}>Không tìm thấy yêu cầu nào.</td></tr>}
