@@ -352,7 +352,7 @@ test('dashboard pauses periodic D1 refresh in background and resumes on visibili
 test('Chat embeds compact factual progress without a duplicate heading',async()=>{
  const view=await read('frontend/src/ReactViews.jsx');
  const style=await read('public/ui-v4-live.css');
- const steps=view.slice(view.indexOf('function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){'),view.indexOf('function JobArtifacts({artifacts}){'));
+ const steps=view.slice(view.indexOf("function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){"),view.indexOf('function JobArtifacts({artifacts}){'));
  for(const name of ['tool.started','tool.completed','tool.failed','payload?.description','sourceSeq',
    'started.label=description','activity','grouped','meaningful.map','Chi tiết kỹ thuật','details.slice(-35)'])
   assert.ok(steps.includes(name),'missing timeline behavior: '+name);
