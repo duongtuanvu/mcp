@@ -75,6 +75,7 @@ process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
 
 let restartCount = 0;
+let consecutiveCrashes = 0;
 let lastAgentExit = null;
 try {
   while (!stopping) {
@@ -172,11 +173,10 @@ try {
     child = null;
     if (!stopping) {
       restartCount += 1;
-      // Persistent configuration/ACL errors must not respawn hundreds of
-      // children per hour. A healthy long-running child resets the backoff.
-      const delayMs = Date.now() - startedAt >= 180000
-        ? 3000 : Math.min(60000, 3000 * 2 ** Math.min(restartCount - 1, 6));
-      if(Date.now() - startedAt >= 180000)restartCount=0;
+      // Report total restarts, but independently cap consecutive crash-loop
+      // backoff so a healthy session resets delay without erasing diagnostics.
+      consecutiveCrashes=Date.now()-startedAt>=180000?0:consecutiveCrashes+1;
+      const delayMs=Math.min(60000,3000*2**Math.min(consecutiveCrashes,6));
       await diagnostics.write('agent.restart_scheduled', { restartCount, delayMs });
       await sleep(delayMs);
     }
