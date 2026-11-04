@@ -32,6 +32,12 @@ public final class QuizService extends Service {
   private static final int FGS_ID = 4;
   private final Handler handler = new Handler(Looper.getMainLooper());
   private final MediaBridge media = new MediaBridge();
+  private LocalApiServer api;
+  private PlaybackObserver observer;
+  private long watchedMs=0L, lastTickMs=0L, lastPersistMs=0L;
+  private boolean watching=false;
+  private String watchReason="Chưa theo dõi YouTube";
+  private final Runnable tickTask=this::onTick;
   private final int[] buttonColors = {0xff246de8, 0xff8a48df, 0xff0c9d8a, 0xffef8252};
   private final int[] subjectColors = {0xfff8bf49, 0xff54d7ff, 0xff8be88a, 0xffffa5d7};
   private WindowManager wm;
@@ -43,14 +49,15 @@ public final class QuizService extends Service {
   private QuestionBank.Question current;
   private boolean enabled=false, locked=false, finished=false;
   private int minutes=5, target=5, correct=0, wrong=0, asked=0;
-  private long dueElapsed=0L;
-  private final Runnable dueTask = this::onDue;
 
   @Override public void onCreate() {
     super.onCreate();
     NotificationManager nm = (NotificationManager) getSystemService(NOTIFICATION_SERVICE);
     nm.createNotificationChannel(new NotificationChannel("studytv", "StudyTV học vui", NotificationManager.IMPORTANCE_LOW));
-    startForeground(FGS_ID, notification("StudyTV sẵn sàng"));
+    startForeground(FGS_ID, notification("StudyTV API hoạt động · chờ YouTube"));
+    observer=new PlaybackObserver(this);
+    api=new LocalApiServer(this);
+    api.start();
   }
 
   private Notification notification(String msg) {
@@ -66,100 +73,142 @@ public final class QuizService extends Service {
   }
   private SharedPreferences prefs() { return getSharedPreferences("config",MODE_PRIVATE); }
 
-  @Override public int onStartCommand(Intent intent, int flags, int startId) {
-    final String action = intent == null ? "RESTORE" : intent.getAction();
-    if (PREFIX.concat("START").equals(action)) {
-      if (!Settings.canDrawOverlays(this)) {
-        Log.e(TAG,"START failed: overlay permission missing");
-        stopSelf(); return START_NOT_STICKY;
-      }
-      resetCurrentRound();
-      minutes=Math.max(1, Math.min(180, intent.getIntExtra("minutes",5)));
-      target=Math.max(1, Math.min(30, intent.getIntExtra("questions",5)));
-      enabled=true;
-      deck=new QuestionBank.Deck();
-      dueElapsed=SystemClock.elapsedRealtime()+minutes*60_000L;
-      persist("waiting");
-      schedule();
-      Log.i(TAG,"START minutes="+minutes+" questions="+target+"; countdown begins now");
+  @Override public int onStartCommand(Intent intent,int flags,int startId) {
+    String action=intent==null?PREFIX+"RESTORE":intent.getAction();
+    if ((PREFIX+"STOP").equals(action)) {
+      enabled=false;
+      handler.removeCallbacksAndMessages(null);
+      removeOverlay();
+      media.resume(this);
+      correct=wrong=asked=0;
+      watchedMs=0; watching=false; lastTickMs=0;
+      watchReason="StudyTV đã tắt; API vẫn hoạt động";
+      persist("disabled");
+      notifyState("StudyTV đã tắt · API vẫn hoạt động");
+      Log.i(TAG,"STOP: cleared countdown. HTTP API remains online.");
       return START_STICKY;
     }
-    if (PREFIX.concat("SHOW").equals(action)) {
+    if ((PREFIX+"START").equals(action)) {
       if (!Settings.canDrawOverlays(this)) {
-        Log.e(TAG,"SHOW failed: overlay permission missing");
-        if (!enabled) stopSelf();
-        return enabled?START_STICKY:START_NOT_STICKY;
+        Log.e(TAG,"START failed: missing overlay permission");
+        notifyState("Cần cấp quyền hiển thị trên ứng dụng khác");
+        return START_STICKY;
       }
-      handler.removeCallbacks(dueTask);
-      if (overlay == null) startRound();
-      return enabled?START_STICKY:START_NOT_STICKY;
+      resetCurrentRound();
+      minutes=Math.max(1,Math.min(180,intent.getIntExtra("minutes",5)));
+      target=Math.max(1,Math.min(30,intent.getIntExtra("questions",5)));
+      enabled=true;
+      deck=new QuestionBank.Deck();
+      watchedMs=0;
+      watching=false;
+      lastTickMs=0;
+      watchReason="Đã kích hoạt, đang chờ YouTube phát";
+      persist("waiting");
+      scheduleTick();
+      Log.i(TAG,"START: minutes="+minutes+" correctTarget="+target+
+          " (counts only verified YouTube playback)");
+      return START_STICKY;
     }
-    if (PREFIX.concat("HIDE").equals(action)) {
-      if (overlay != null) {
-        closeRound(true);
-      } else if (enabled) {
-        scheduleNextRound();
-      } else {
-        stopSelf();
+    if ((PREFIX+"SHOW").equals(action)) {
+      if(!Settings.canDrawOverlays(this)) {
+        Log.e(TAG,"SHOW failed: missing overlay permission");
+        return START_STICKY;
       }
-      return enabled?START_STICKY:START_NOT_STICKY;
+      handler.removeCallbacks(tickTask);
+      if(overlay==null)startRound();
+      return START_STICKY;
     }
-    if ("RESTORE".equals(action) && prefs().getBoolean("enabled",false)) {
+    if ((PREFIX+"HIDE").equals(action)) {
+      if (overlay!=null)closeRound(true);
+      else if(enabled)scheduleNextRound();
+      return START_STICKY;
+    }
+    if (enabled) {
+      if (overlay==null && lastTickMs==0)scheduleTick();
+    } else if(prefs().getBoolean("enabled",false)) {
       enabled=true;
       minutes=prefs().getInt("minutes",5);
       target=prefs().getInt("target",5);
-      dueElapsed=prefs().getLong("dueElapsed",0L);
-      if (dueElapsed<=0 || dueElapsed>SystemClock.elapsedRealtime()+minutes*60_000L+5000) {
-        dueElapsed=SystemClock.elapsedRealtime()+minutes*60_000L;
-      }
+      watchedMs=Math.max(0,prefs().getLong("watchedMs",0L));
       deck=new QuestionBank.Deck();
-      schedule();
-      Log.i(TAG,"Restored timer after process restart");
-      return START_STICKY;
+      correct=wrong=asked=0;
+      lastTickMs=0;
+      watching=false;
+      watchReason="Đã khôi phục, chờ YouTube đang phát";
+      persist("waiting");
+      scheduleTick();
+      Log.i(TAG,"RESTORE: minutes="+minutes+" watchedMs="+watchedMs+
+          " (no standby time added)");
+    } else {
+      notifyState("StudyTV API sẵn sàng · chờ kích hoạt");
+      Log.i(TAG,"RESTORE: API online, StudyTV disabled");
     }
-    if (overlay == null) stopSelf();
-    return START_NOT_STICKY;
+    return START_STICKY;
   }
 
   private void persist(String phase) {
     prefs().edit()
-      .putBoolean("enabled", enabled)
-      .putInt("minutes",minutes)
-      .putInt("target",target)
-      .putInt("correct",correct)
-      .putInt("wrong",wrong)
-      .putString("phase",phase)
-      .putLong("dueElapsed",dueElapsed)
-      .apply();
+        .putBoolean("enabled",enabled)
+        .putInt("minutes",minutes)
+        .putInt("target",target)
+        .putInt("correct",correct)
+        .putInt("wrong",wrong)
+        .putLong("watchedMs",watchedMs)
+        .putBoolean("watching",watching)
+        .putString("watchReason",watchReason)
+        .putString("phase",phase)
+        .apply();
   }
-  private void schedule() {
-    handler.removeCallbacks(dueTask);
-    long remaining=Math.max(0,dueElapsed-SystemClock.elapsedRealtime());
-    handler.postDelayed(dueTask,remaining);
-    notifyState("Cứ "+minutes+" phút · đúng "+target+" câu · đang đếm giờ");
-    Log.i(TAG,"Scheduled quiz in "+remaining/1000+" seconds");
+
+  private void scheduleTick() {
+    handler.removeCallbacks(tickTask);
+    if(!enabled||overlay!=null)return;
+    lastTickMs=SystemClock.elapsedRealtime();
+    watching=false;
+    handler.postDelayed(tickTask,1500);
+    notifyState("Đã bật · chỉ đếm khi YouTube đang phát");
   }
-  private void onDue() {
-    if (!enabled || overlay!=null) return;
-    if (!Settings.canDrawOverlays(this)) {
-      Log.e(TAG,"Overlay permission revoked. Stopping StudyTV.");
-      enabled=false; persist("no_permission"); stopSelf();
+
+  private void onTick() {
+    if(!enabled||overlay!=null)return;
+    long now=SystemClock.elapsedRealtime();
+    boolean playing=observer.isWatching();
+    if(playing && watching && lastTickMs>0) {
+      // Bounded delta: no time credited while TV sleeps or is suspended.
+      watchedMs+=Math.min(Math.max(0,now-lastTickMs),2000L);
+    }
+    boolean changed=playing!=watching;
+    watching=playing;
+    lastTickMs=now;
+    watchReason=observer.reason();
+    if(watchedMs >= minutes*60_000L) {
+      persist("waiting");
+      startRound();
       return;
     }
-    startRound();
+    if(changed||now-lastPersistMs>10_000L) {
+      lastPersistMs=now;
+      persist("waiting");
+      if(changed)Log.i(TAG,"Watch state="+playing+", reason="+watchReason);
+    }
+    handler.postDelayed(tickTask,1500);
   }
+
   private void resetCurrentRound() {
     handler.removeCallbacksAndMessages(null);
     removeOverlay();
     media.resume(this);
-    correct=0; wrong=0; asked=0;
-    locked=false; finished=false;
+    correct=wrong=asked=0;
+    locked=false;
+    finished=false;
   }
+
   private void startRound() {
     if (overlay!=null) return;
     if (deck==null) deck=new QuestionBank.Deck();
-    handler.removeCallbacks(dueTask);
+    handler.removeCallbacks(tickTask);
     correct=0; wrong=0; asked=0; locked=false; finished=false;
+    watching=false; lastTickMs=0;
     String pauseStatus=media.pause(this);
     try {
       buildOverlay();
@@ -171,7 +220,10 @@ public final class QuizService extends Service {
       Log.e(TAG,"Cannot show overlay",error);
       removeOverlay();
       media.resume(this);
-      if (enabled) scheduleNextRound(); else stopSelf();
+      if (enabled) scheduleNextRound(); else {
+        persist("disabled");
+        notifyState("StudyTV đã tắt · API vẫn hoạt động");
+      }
     }
   }
 
@@ -370,18 +422,25 @@ public final class QuizService extends Service {
         " correct="+correct+" wrong="+wrong+" total="+asked);
     current=null;
     if(enabled) scheduleNextRound();
-    else stopSelf();
+    else {
+      persist("disabled");
+      notifyState("StudyTV đã tắt · API vẫn hoạt động");
+    }
   }
   private void scheduleNextRound() {
-    dueElapsed=SystemClock.elapsedRealtime()+minutes*60_000L;
+    watchedMs=0L;
     correct=wrong=asked=0;
+    watching=false;
+    lastTickMs=0L;
+    watchReason="Chờ YouTube phát tiếp";
     persist("waiting");
-    schedule();
+    scheduleTick();
   }
   @Override public void onDestroy() {
     handler.removeCallbacksAndMessages(null);
     removeOverlay();
     media.resume(this);
+    if(api!=null)api.stop();
     super.onDestroy();
   }
   @Override public IBinder onBind(Intent i) { return null; }

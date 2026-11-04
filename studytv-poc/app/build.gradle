@@ -6,8 +6,8 @@ android {
     applicationId 'io.linhsumi.studytv'
     minSdk 26
     targetSdk 30
-    versionCode 4
-    versionName '0.4-poc'
+    versionCode 5
+    versionName '0.5-poc'
   }
   compileOptions {
     sourceCompatibility JavaVersion.VERSION_17

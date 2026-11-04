@@ -31,16 +31,16 @@ jobs:
       - name: Compile APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Copy named APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk StudyTV-PoC-v0.4.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk StudyTV-PoC-v0.5.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: StudyTV-native-v0.4-APK
-          path: studytv-poc/StudyTV-PoC-v0.4.apk
+          name: StudyTV-native-v0.5-APK
+          path: studytv-poc/StudyTV-PoC-v0.5.apk
           if-no-files-found: error
       - name: Publish prerelease APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=studytv-native-v0.4-poc
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "StudyTV Native PoC v0.4" --notes "Android TV 11 native overlay. Timer from iPhone ADB; 253 questions, 4 subjects. Debug-signed test build; uninstall v0.3 before installing." --prerelease
-          gh release upload "$tag" "StudyTV-PoC-v0.4.apk" --repo "$GITHUB_REPOSITORY" --clobber
+          tag=studytv-native-v0.5-poc
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "StudyTV Native PoC v0.5" --notes "Android TV 11 native overlay. Timer from iPhone ADB; 253 questions, LAN API, YouTube-only timer, boot recovery. Debug-signed test build." --prerelease
+          gh release upload "$tag" "StudyTV-PoC-v0.5.apk" --repo "$GITHUB_REPOSITORY" --clobber

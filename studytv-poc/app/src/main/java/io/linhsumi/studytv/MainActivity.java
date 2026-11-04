@@ -37,19 +37,24 @@ public final class MainActivity extends Activity {
     status.setTextColor(0xffb5f3d3);
     status.setGravity(Gravity.CENTER);
     status.setTextSize(18);
-    box.addView(status,new LinearLayout.LayoutParams(-1,80));
+    box.addView(status,new LinearLayout.LayoutParams(-1,135));
     addButton(box,"1. Cấp quyền hiển thị trên ứng dụng khác",()->{
       try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))); }
       catch(Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
     });
-    addButton(box,"2. Cho phép MediaSession (không bắt buộc)",()->{
+    addButton(box,"2. Cho phép MediaSession (bắt buộc)",()->{
       try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
       catch(Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
     });
-    addButton(box,"3. Thử ngay 5 câu hỏi",()->send("SHOW",0,0));
-    addButton(box,"4. Bật học mỗi 5 phút, đúng 5 câu",()->send("START",5,5));
-    addButton(box,"5. Tắt StudyTV",()->send("STOP",0,0));
+    addButton(box,"3. Cấp quyền Usage Access (bắt buộc)",()->{
+      try { startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); }
+      catch(Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
+    });
+    addButton(box,"4. Thử ngay 5 câu hỏi",()->send("SHOW",0,0));
+    addButton(box,"5. Bật: 5 phút YouTube, 5 câu đúng",()->send("START",5,5));
+    addButton(box,"6. Tắt học (API vẫn hoạt động)",()->send("STOP",0,0));
     setContentView(box);
+    startForegroundService(new Intent(this,QuizService.class).setAction(QuizService.PREFIX+"RESTORE"));
   }
   private void send(String name,int minutes,int count) {
     if ("STOP".equals(name)) {
@@ -68,12 +73,15 @@ public final class MainActivity extends Activity {
     b.setText(label);b.setTextSize(18);b.setAllCaps(false);
     b.setBackgroundColor(0xffcbe5ff);b.setTextColor(0xff15255a);
     b.setOnClickListener(v->action.run());
-    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(760,70);
+    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(760,64);
     p.bottomMargin=10;box.addView(b,p);
   }
   @Override protected void onResume() {
     super.onResume();
-    if(status!=null) status.setText("Quyền overlay: "+(Settings.canDrawOverlays(this)?"ĐÃ CẤP":"CHƯA CẤP")+
-       "\nNgân hàng: "+QuestionBank.count()+" câu · 4 môn");
+    if(status!=null) status.setText("Overlay: "+(Settings.canDrawOverlays(this)?"OK":"CHƯA CẤP")+
+       " | Usage: "+(PlaybackObserver.usageAccess(this)?"OK":"CHƯA CẤP")+
+       " | Media: "+(MediaListener.enabled(this)?"OK":"CHƯA CẤP")+
+       "\nAPI: http://"+LocalApiServer.localIp()+":8765"+
+       "\nKEY: "+LocalApiServer.getOrCreateToken(this));
   }
 }

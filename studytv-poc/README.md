@@ -1,58 +1,105 @@
-# StudyTV Native v0.4 – TCL Android 11
+# StudyTV Native v0.5 — TCL Android TV 11
 
-No browser, WebView, online API, background polling, root or PC required.
-Native Java View-based overlay, foreground service with one Handler timer.
-Uses the same AudioManager/MediaSession media control as the working v0.3.
+Native Java only: no browser, WebView, cloud, root, database or dependencies other than Android SDK.
+Retains the **verified working** MediaSession/AudioManager pause / overlay / play of v0.3–0.4.
+The Android foreground service stays available as a local HTTP server, even when the learning timer is disabled.
+Android BOOT_COMPLETED and MY_PACKAGE_REPLACED restore the API and saved learning mode.
+Before any actual viewing, no time is counted: only screen-on + YouTube foreground
++ YouTube MediaSession PLAYING are eligible. This is a strict gate: if
+either permission is missing or YouTube doesn't expose playback state,
+the timer **does not advance**. This is deliberate and must be tested on TCL.
 
-## IMPORTANT — Installing v0.4
+## Install from iPhone + VRLink
 
-v0.3 used an ephemeral GitHub Actions Android debug signing key. New debug builds
-use a different signing key, so v0.4 **cannot replace v0.3 in place**.
-On iPhone in VRLink Shell, remove the old StudyTV only (YouTube untouched):
+Each GitHub Actions debug APK may be signed with a new temporary key:
+remove v0.4 first (this removes StudyTV config and its API key):
 
     pm uninstall io.linhsumi.studytv
 
-Download APK from GitHub release `studytv-native-v0.4-poc`, transfer to TCL
-via VRLink and install. Open StudyTV and grant "Display over other apps" again.
+Use VRLink to install StudyTV-PoC-v0.5.apk.
+Open StudyTV on TCL once, then grant all three special permissions:
+- Display over other apps (overlay)
+- Notification access for StudyTV (MediaSession)
+- Usage access for StudyTV (foreground-app detection)
 
-## From iPhone, in VRLink Shell (do NOT prepend adb shell)
+The TV's StudyTV setup screen shows:
+- its LAN address, e.g. http://192.168.1.100:8765
+- its randomly generated X-StudyTV-Key (32 URL-safe characters)
+- permission indicators, all should show OK
 
-START 5-minute timer, require 5 correct answers (from the exact START time):
+A reboot should restore the service and API automatically once the app has
+been launched at least once and is not force-stopped; OEM auto-start settings
+can still interfere. A sleep/wake cycle may not trigger BOOT_COMPLETED because
+the TV's Android system didn't actually reboot.
 
-    am broadcast -a io.linhsumi.studytv.START -n io.linhsumi.studytv/.QuizReceiver --ei minutes 5 --ei questions 5
+## iPhone Shortcuts / external device API (same LAN)
 
-You can change `minutes` (1–180) and `questions` (1–30).
-Sending START again resets the countdown and config. The TV schedules the
-first quiz from the moment it receives START; after each quiz finishes,
-a fresh timer begins. An incorrect answer adds another question, and the
-TV resumes only when the required number of **correct** answers is reached.
+All endpoints require HTTP header:
+    X-StudyTV-Key: <copy the key shown on the TV>
+    Content-Type: application/json
 
-STOP (also closes overlay and attempts to resume YouTube):
+POST /api/start
+body JSON:
+    {"minutes":5,"questions":5}
 
-    am broadcast -a io.linhsumi.studytv.STOP -n io.linhsumi.studytv/.QuizReceiver
+Resets the **effective YouTube viewing time** to zero and enables learning.
+Starts counting only when YouTube is foreground AND playback=PLAYING. No
+counting in Home, other apps, while paused, or in TV standby.
+After 5 minutes of actual playback, the TV pauses, displays the quiz, and
+resumes YouTube only when 5 answers are correct. Wrong answers cause additional
+questions. Following completion, it starts a new viewing-time cycle.
 
-STATUS (visible on TV and via logcat):
+GET /api/status
+returns JSON: enabled, minutes, questions, phase, watching, watchSeconds,
+remainingSeconds, reason, usageAccess, notificationAccess, correct, wrong.
 
-    am broadcast -a io.linhsumi.studytv.STATUS -n io.linhsumi.studytv/.QuizReceiver
-    logcat -d -s StudyTV:I AndroidRuntime:E
+POST /api/stop
+stops learning and closes the overlay, but keeps HTTP API alive.
 
-Manual quiz (without waiting):
+POST /api/quiz
+forces quiz immediately (for testing), regardless of viewing-time progress.
 
-    am broadcast -a io.linhsumi.studytv.SHOW -n io.linhsumi.studytv/.QuizReceiver
+API binds port 8765 on the TV. It accepts local/private LAN addresses only,
+uses a random API key and a small bounded request body. No unauthenticated
+browser CORS access. It uses **plain HTTP**, so do not port-forward 8765 to
+the Internet; for remote access use VPN or an authenticated HTTPS gateway.
 
-Parent skip current quiz and restart timer:
+## Testing after installation
 
-    am broadcast -a io.linhsumi.studytv.HIDE -n io.linhsumi.studytv/.QuizReceiver
+1. On TV, grant required permissions and read IP and key.
+2. From an iPhone on the SAME Wi-Fi, use Shortcuts > Get Contents of URL:
+   Method POST, body JSON (minutes=1, questions=2), HTTP header X-StudyTV-Key.
+   URL http://<TV_IP>:8765/api/start
+3. Send GET http://<TV_IP>:8765/api/status with header. First with Home
+   showing: `watching: false` and `watchSeconds` unchanged.
+4. Play YouTube, check `watching: true`, confirm `watchSeconds` increases.
+5. Pause YouTube: `watching: false`, count freezes.
+6. Continue until 1 minute actual YouTube play. Overlay should appear.
+7. Answer wrong once, then two correct. Confirm play resumes. Then restart.
 
-## Design
-- 253 questions: Math 99, English 33, English Math 85, Vietnamese 36.
-- Balanced rotation among the four subjects; choices shuffled per question.
-- Wrong answers show a short explanation and require an extra question.
-- No BACK skip from the child's remote; parent STOP/HIDE via VRLink.
-- Overlay is a lightweight, colorful native Android View layout.
-- Foreground service keeps the schedule while TV is awake; Android can
-  still kill it under memory pressure. START_STICKY attempts restoration.
-- Does not make guarantees across device power-off or on unsupported video
-  applications. Intended PoC is YouTube on TCL Android 11.
-- Receiver is exported for ADB shell. Keep for testing; production should
-  add authorization/permission controls.
+NOTE: If `watching:false` persists on YouTube, look at `reason` in status.
+The app does not silently count general screen time as YouTube time.
+
+Fallback ADB permissions (commands in VRLink Shell, not prefixed adb shell;
+only if the TCL UI cannot display the special-access settings):
+    appops set io.linhsumi.studytv GET_USAGE_STATS allow
+
+Notification listener can be enabled in Android Settings (or appropriate ADB
+command if this TCL's framework has it). Usage access and media notification
+access are separate permissions.
+
+A debug build stores API key in private SharedPreferences; the StudyTV TV
+setup UI also displays the key, avoiding any requirement to read the file.
+
+## Notes / PoC limits
+
+- TV powers off: server is unavailable until Android boots.
+- OEM background task killers may terminate services despite START_STICKY.
+  BOOT_COMPLETED restore requires the app not be force-stopped. Check in TCL.
+- Android platform can fail to expose YouTube MediaSession on some versions;
+  in that case no time is counted until a compatible solution is tested.
+- The timer checks playback every ~1.5 seconds, without JavaScript/browser.
+- 253 grade-3-ish offline questions in four subjects, Vietnamese diacritics.
+- Receiver intentionally private for security; iPhone controls HTTP API,
+  not arbitrary exported broadcasts from untrusted installed apps.
+- StudyTV v0.5 is test/debug signed, not a production release.
