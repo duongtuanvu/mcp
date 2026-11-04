@@ -69,7 +69,11 @@ export class PcAgent {
 
   async flushEvents(jobId, generation) {
     const state = await this.delivery(jobId);
-    const events = this.runner.getEvents(jobId).filter(e => e.seq > state.ack).slice(0, 5);
+    // JSONL cursor reader avoids reparsing the entire event log for each five-event ACK.
+    // Preserve legacy runner mocks; durable delivery ACK remains the source of truth.
+    const events = this.runner.store?.readEventsAfter
+      ? await this.runner.store.readEventsAfter(jobId, state.ack, 5)
+      : this.runner.getEvents(jobId).filter(e => e.seq > state.ack).slice(0, 5);
     if (!events.length) return;
     const response = await this.transport.agentPost(jobId, 'events', {
       leaseGeneration: generation,

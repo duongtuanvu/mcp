@@ -7,12 +7,14 @@ import {routeSetupRequest} from './setup-api.mjs';
 import {routeScreenRequest} from './screen-api.mjs';
 import {routeAiJobsRequest} from './ai-jobs-api.mjs';
 import {routeAiModelRequest} from './ai-models-api.mjs';
+import {routeAdminDashboard} from './admin-dashboard-api.mjs';
 import {routeAiCreditRequest} from './ai-credit-api.mjs';
 import {routeWorkflowRequest} from './workflow-api.mjs';
 import {routeUploads,pruneUploads} from './ai-upload-api.mjs';
 import {routeArtifacts,pruneArtifacts} from './ai-artifacts-api.mjs';
 import {routeChatHistoryRequest} from './chat-history-api.mjs';
 import {routeTwoFactorRequest,startTwoFactorLogin} from './two-factor-api.mjs';
+import {pruneExpiredAiJobBacklog} from './ai-job-retention.mjs';
 import {routeAiWebsocketRequest} from './ai-websocket-api.mjs';
 export {AiConnectionHub} from './ai-connection-hub.mjs';
 import {routeReleaseRequest,authorizeReleaseAdmin,isMonitorAdminUser} from './release-api.mjs';
@@ -76,7 +78,20 @@ export default {async fetch(request,env){
     // exact Origin even when the caller comes from another subdomain of the same site.
     if(['POST','PUT','PATCH','DELETE'].includes(request.method)&&parseCookie(request)&&request.headers.get('origin')!==corsOrigin(request))
       return json({error:'invalid_origin'},403);
-    if(parseCookie(request)){const current=await session(env,request);if(current?.must_change_username&&!['/api/me','/api/setup/credentials','/api/setup/session','/api/connections','/api/logout'].includes(path))return json({error:'credentials_change_required'},403);}
+    if(parseCookie(request)){
+      const current=await session(env,request);
+      // Keep the existing one-time setup path (username + password together).
+      if(current?.must_change_username
+        && !['/api/me','/api/setup/credentials','/api/setup/session','/api/connections','/api/logout'].includes(path))
+        return json({error:'credentials_change_required'},403);
+      // A password-reset-required account is never authorized for normal/privileged
+      // API routes, even when its D1 role is admin. Apply before every router.
+      // Bootstrap setup sessions with must_change_username keep their existing flow.
+      if(current?.must_change_password && !current.must_change_username
+        && !((request.method==='GET'&&path==='/api/me')
+          ||(request.method==='POST'&&(path==='/api/password'||path==='/api/logout'))))
+        return json({error:'password_change_required'},403);
+    }
     const setupResponse=await routeSetupRequest({request,env,path,readBody:body,getSession:session,hashPassword:passwordHash,json,now,cookie});
     if(setupResponse)return setupResponse;
     const screenResponse=await routeScreenRequest({request,env,path,readBody:body,getSession:session,json,now});
@@ -137,6 +152,8 @@ export default {async fetch(request,env){
     if(artifactResponse)return artifactResponse;
     const creditResponse=await routeAiCreditRequest({request,env,path,getSession:session,json});
     if(creditResponse)return creditResponse;
+    const dashboardResponse=await routeAdminDashboard({request,env,path,getSession:session,json,now});
+    if(dashboardResponse)return dashboardResponse;
     const modelResponse=await routeAiModelRequest({request,env,path,getSession:session,json});
     if(modelResponse)return modelResponse;
     const workflowResponse=await routeWorkflowRequest({request,env,path,getSession:session,json,now});
@@ -153,9 +170,11 @@ async scheduled(event,env){
   // and are removed from R2 on the next hourly run. Other cleanups stay daily.
   if(event.cron==='0 * * * *'){
    try{await pruneArtifacts(env,now())}catch(e){console.error('Artifact retention cleanup failed',e?.name||'error')}
+   try{await pruneExpiredAiJobBacklog(env,now())}catch(e){console.error('AI job content retention cleanup failed',e?.name||'error')}
    return;
   }
   try{await pruneExpiredActivity(env,now());await pruneUploads(env,now());}catch(e){console.error('Monitor retention cleanup failed',e?.name||'error')}
+  try{await pruneExpiredAiJobBacklog(env,now())}catch(e){console.error('AI job content retention cleanup failed',e?.name||'error')}
  },
 };
 export {passwordHash};

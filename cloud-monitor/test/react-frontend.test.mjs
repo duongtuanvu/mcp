@@ -305,3 +305,46 @@ test('AI model settings render three explicit pricing values and source',async()
  assert.match(backend,/priceForModel\(provider,id,priceMap\)/);
  assert.match(migration,/CREATE TABLE IF NOT EXISTS ai_model_prices/);
 });
+
+
+test('Settings hides saved conversations card without removing chat history features',async()=>{
+ const html=await read('frontend/shell.html');
+ const views=await read('frontend/src/ReactViews.jsx');
+ const hook=await read('frontend/src/useMonitorApp.jsx');
+ assert.doesNotMatch(html,/id="conversation-library-card"/,'saved conversations card must not appear in Settings');
+ assert.doesNotMatch(html,/>Hội thoại đã lưu</,'old Settings entry must remain hidden');
+ assert.match(html,/id="conversation-list"/,'main conversation tabs remain available');
+ assert.match(views,/function SavedHistory/,'saved history feature is preserved');
+ assert.match(hook,/\/api\/ai\/conversations/,'history API remains available');
+});
+
+
+test('admin goes to dashboard, member keeps Chat; restricted navigation and mobile layout',async()=>{
+ const [shell,hook,view,dashboard,styles]=await Promise.all([
+  read('frontend/shell.html'),read('frontend/src/useMonitorApp.jsx'),
+  read('frontend/src/ReactViews.jsx'),read('frontend/src/AdminDashboard.jsx'),
+  read('frontend/src/admin-dashboard.css')]);
+ assert.match(shell,/id="page-dashboard"[^>]*hidden/);
+ assert.match(shell,/id="nav-dashboard"[^>]*data-tab="dashboard"[^>]*hidden/);
+ assert.match(shell,/id="admin-dashboard"/);
+ assert.match(hook,/user\.role==='admin'\?'dashboard':'chat'/);
+ assert.match(hook,/tab==='dashboard'&&account\?\.role!=='admin'/);
+ assert.match(view,/id==='nav-dashboard'\)props.hidden=m.account\?\.role!=='admin'/);
+ assert.match(view,/m\.page==='dashboard'&&m\.account\?\.role==='admin'\?<AdminDashboard/);
+ assert.match(view,/m\.account\?\.role==='admin'\?\[\['dashboard'/);
+ assert.match(dashboard,/\/api\/admin\/dashboard\?period=/);
+ assert.match(dashboard,/setInterval\(onVisible,60000\)/);
+ for(const content of ['Hoạt động AI','Cảnh báo vận hành','Token và chi phí','PC Monitor','Jobs gần đây'])
+  assert.ok(dashboard.includes(content),content);
+ assert.match(styles,/@media\(max-width:559px\)/);
+ assert.match(styles,/admin-dash-table-wrap\{overflow:auto/);
+ assert.match(styles,/grid-template-columns:repeat\(2,minmax\(0,1fr\)\)/);
+});
+
+test('dashboard pauses periodic D1 refresh in background and resumes on visibility',async()=>{
+ const js=await read('frontend/src/AdminDashboard.jsx');
+ assert.match(js,/document\.visibilityState==='visible'/);
+ assert.match(js,/document\.addEventListener\('visibilitychange',onVisible\)/);
+ assert.match(js,/document\.removeEventListener\('visibilitychange',onVisible\)/);
+ assert.match(js,/clearInterval\(id\)/);
+});

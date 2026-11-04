@@ -1,4 +1,5 @@
 import fs from 'node:fs';
+import { createInterface } from 'node:readline';
 import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
@@ -21,6 +22,8 @@ export class JobStore {
     this.jobsDir = path.join(dataDir, 'jobs');
     this.mutations = new Map();
     this.eventSubscribers = new Set();
+    // Runtime-only checkpoint: ACK remains authoritative in cloud-delivery.json.
+    this.eventReadCursors = new Map();
   }
 
   jobPath(jobId) {
@@ -145,6 +148,46 @@ export class JobStore {
     const file = this.eventsPath(jobId);
     if (!fs.existsSync(file)) return [];
     return fs.readFileSync(file, 'utf8').trim().split('\n').filter(Boolean).map((l) => JSON.parse(l));
+  }
+
+  /**
+   * Read only the next unacknowledged JSONL records.
+   *
+   * A successful ACK advances the caller's afterSeq and reuses the byte offset.
+   * A retry/restart/rewound ACK scans from byte zero instead, so a failed network
+   * send cannot silently skip events. The file remains the source of truth.
+   */
+  async readEventsAfter(jobId, afterSeq = 0, limit = 5) {
+    if (!Number.isSafeInteger(afterSeq) || afterSeq < 0) throw Error('INVALID_EVENT_CURSOR');
+    if (!Number.isSafeInteger(limit) || limit < 1 || limit > 200) throw Error('INVALID_EVENT_LIMIT');
+    const file = this.eventsPath(jobId);
+    let info;
+    try { info = await fsp.stat(file); }
+    catch (error) { if (error.code === 'ENOENT') return []; throw error; }
+    const cached = this.eventReadCursors.get(jobId);
+    const start = cached?.seq === afterSeq && cached.offset <= info.size ? cached.offset : 0;
+    let offset = start;
+    const events = [];
+    const stream = fs.createReadStream(file, { start, encoding: 'utf8' });
+    const reader = createInterface({ input: stream, crlfDelay: Infinity });
+    try {
+      for await (const line of reader) {
+        // LinSuMi writes LF-terminated JSONL via appendFile().
+        offset += Buffer.byteLength(line, 'utf8') + 1;
+        if (!line.trim()) continue;
+        const item = JSON.parse(line);
+        if (!Number.isSafeInteger(item.seq) || item.seq < 1) throw Error('INVALID_EVENT_SEQUENCE');
+        if (item.seq <= afterSeq) continue;
+        events.push(item);
+        if (events.length === limit) break;
+      }
+    } finally {
+      reader.close();
+      stream.destroy();
+    }
+    if (events.length) this.eventReadCursors.set(jobId, { seq: events.at(-1).seq, offset });
+    else this.eventReadCursors.set(jobId, { seq: afterSeq, offset: Math.min(offset, info.size) });
+    return events;
   }
 
   listJobs() {

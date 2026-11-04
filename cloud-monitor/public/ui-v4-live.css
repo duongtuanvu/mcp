@@ -9,6 +9,7 @@
 .auth-screen .auth-extra summary{cursor:pointer;text-align:center;color:var(--blue);padding:10px}
 .auth-extra-form,.live-form{display:grid;gap:11px;padding:12px 0 5px}
 .auth-extra-form label,.live-form label{display:grid;gap:5px;color:var(--muted);font-size:12px}
+.auth-extra-form .password-requirements-note{display:block;font-size:11px;line-height:1.5;color:var(--muted);overflow-wrap:anywhere}
 .auth-extra-form input,.live-form input,.live-form select{min-width:0;width:100%;height:42px;border:1px solid var(--outline);background:var(--card);color:var(--ink);border-radius:11px;padding:8px 11px;font-size:13px}
 .auth-extra-form button,.live-form button,.live-action{border:1px solid #6f9efc50;background:var(--blue-soft);color:var(--blue);padding:10px 13px;border-radius:11px;font-size:12px;font-weight:650}
 .auth-message{max-width:400px;margin:6px auto;text-align:center;color:#bd4b5e;font-size:12px;line-height:1.5}

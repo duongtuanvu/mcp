@@ -1,5 +1,5 @@
 # Dedicated V2 Monitor. No existing Worker, DNS route, service, port or tunnel is changed.
-name = "linsumi-monitor-v2"
+name = "linsumi-monitor"
 account_id = "cdadc931cb2764297764e70159c2710c"
 main = "src/worker.mjs"
 compatibility_date = "2026-10-01"
@@ -7,14 +7,14 @@ workers_dev = true
 
 [[d1_databases]]
 binding = "DB"
-database_name = "linsumi-monitor-v2-db"
-database_id = "484d61f0-e32e-403d-b30f-aaa078399e18"
+database_name = "linsumi-monitor-db"
+database_id = "dffdf5ff-80c3-442a-8f86-88c5d892fffc"
 
 # Trust attestation only. readonly-registry.mjs exposes SELECT/first/all; no write APIs.
 [[d1_databases]]
 binding = "PROVISION_DB"
-database_name = "mcp-device-provisioning"
-database_id = "f1b25b19-68cc-4bcc-92dd-e3ed9338c928"
+database_name = "linsumi-provision-db"
+database_id = "cd54c770-a8db-4846-b68f-1913b3422144"
 
 # Build the React UI before Wrangler uploads static assets.
 # Run Wrangler from the cloud-monitor project directory.

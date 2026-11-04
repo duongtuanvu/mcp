@@ -12,6 +12,7 @@ import { createInterface } from 'node:readline';
 import { ROOT, DIR, HOST, PORT, identify, ensureToken } from './common.mjs';
 import { readHttps } from '../installer/https.mjs';
 import { createOAuth,verifyOAuthAccessToken } from './oauth.mjs';
+import {readBoundedBody,RequestBodyTooLarge,MAX_MCP_BODY_BYTES} from './request-body.mjs';
 import {GuiBridge,isGuiTool} from './gui-bridge.mjs';
 import { isMcpToolAllowed, filterAllowedMcpTools } from '../mcp-aggregator/tool-policy.mjs';
 import {actionContext,stripActionContext,withActionSchema} from '../cloud-monitor/public/action-context.mjs';
@@ -288,7 +289,7 @@ async function main(){
     if(!/application\/json/i.test(req.headers['content-type']||''))return httpErr(res,415,'Expected application/json');
     if(!/application\/json|text\/event-stream/i.test(req.headers.accept||''))return httpErr(res,406,'Accept must include application/json or text/event-stream');
     try{
-      let raw='';for await(const chunk of req)raw+=chunk;
+      const raw=await readBoundedBody(req,MAX_MCP_BODY_BYTES);
       let message;try{message=JSON.parse(raw);}catch{return httpErr(res,400,'Invalid JSON');}
       if(!message||typeof message!=='object'||Array.isArray(message)||message.jsonrpc!=='2.0'||typeof message.method!=='string')return httpErr(res,400,'Invalid JSON-RPC request');
       const initializing=message.method==='initialize';
@@ -317,7 +318,14 @@ async function main(){
         session.activeRequests--;
         session.lastSeen=Date.now();
       }
-    }catch(error){log('HTTP request failed: '+error.message);if(!res.headersSent)httpErr(res,500,'MCP internal error');}
+    }catch(error){
+      if(error instanceof RequestBodyTooLarge){
+        if(!res.headersSent)httpErr(res,413,'Request body too large',{'Connection':'close'});
+        return;
+      }
+      log('HTTP request failed: '+error.message);
+      if(!res.headersSent)httpErr(res,500,'MCP internal error');
+    }
   });
   server.on('error',err=>{log(`HTTP listener failed: ${err.message}`);agg.close();process.exitCode=1;});
   server.listen(PORT,HOST,()=>log(`MCP Streamable HTTP listening on http://${HOST}:${server.address().port}/mcp (loopback only)`));

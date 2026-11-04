@@ -1,0 +1,55 @@
+name: LinSuMi Performance and Recovery Regression
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/performance-regression.yml'
+      - 'extensions/ai-runner-v4/lib/job-store.mjs'
+      - 'extensions/ai-runner-v4/client/pc-agent-core.mjs'
+      - 'extensions/ai-runner-v4/tests/job-store-event-cursor.test.mjs'
+      - 'extensions/ai-runner-v4/tests/pc-agent-recovery.test.mjs'
+      - 'cloud-monitor/src/admin-dashboard-api.mjs'
+      - 'cloud-monitor/src/ai-job-retention.mjs'
+      - 'cloud-monitor/src/worker.mjs'
+      - 'cloud-monitor/frontend/src/AdminDashboard.jsx'
+      - 'cloud-monitor/migration-performance-indexes.sql'
+      - 'cloud-monitor/test/performance-indexes.test.mjs'
+      - 'cloud-monitor/test/admin-dashboard.test.mjs'
+      - 'cloud-monitor/test/security-retention.test.mjs'
+      - 'cloud-monitor/test/react-frontend.test.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  performance-regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate changed Node source
+        run: |
+          node --check extensions/ai-runner-v4/lib/job-store.mjs
+          node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
+          node --check cloud-monitor/src/admin-dashboard-api.mjs
+          node --check cloud-monitor/src/ai-job-retention.mjs
+          node --check cloud-monitor/src/worker.mjs
+      - name: Install runner SDK dependencies for real import graph
+        run: npm ci --prefix extensions/ai-runner-v4 --ignore-scripts --no-audit --no-fund
+      - name: Test local durable event reads and crash recovery
+        run: node --test extensions/ai-runner-v4/tests/job-store-event-cursor.test.mjs extensions/ai-runner-v4/tests/pc-agent-recovery.test.mjs
+      - name: Test D1 query plans, dashboard metrics and retention backlog
+        run: node --test cloud-monitor/test/performance-indexes.test.mjs cloud-monitor/test/admin-dashboard.test.mjs cloud-monitor/test/security-retention.test.mjs
+      - name: Install frontend dependencies
+        run: npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
+      - name: Validate frontend regression and production build
+        run: npm run test:frontend --prefix cloud-monitor

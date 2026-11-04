@@ -1,0 +1,45 @@
+name: LinSuMi Security Hardening Regression
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/security-hardening-regression.yml'
+      - 'cloud-monitor/src/ai-job-retention.mjs'
+      - 'cloud-monitor/src/worker.mjs'
+      - 'cloud-monitor/src/release-api.mjs'
+      - 'cloud-monitor/test/security-retention.test.mjs'
+      - 'cloud-monitor/test/phase7-hardening.test.mjs'
+      - 'mcp-gateway/request-body.mjs'
+      - 'mcp-gateway/server.mjs'
+      - 'mcp-gateway/test/request-body.test.mjs'
+      - 'mcp-gateway/test/gateway.test.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  security-regression:
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check changed source syntax
+        run: |
+          node --check cloud-monitor/src/ai-job-retention.mjs
+          node --check cloud-monitor/src/worker.mjs
+          node --check cloud-monitor/src/release-api.mjs
+          node --check mcp-gateway/server.mjs
+          node --check mcp-gateway/request-body.mjs
+      - name: Test D1 retention and release authorization
+        run: node --test cloud-monitor/test/security-retention.test.mjs cloud-monitor/test/phase7-hardening.test.mjs cloud-monitor/test/release-update-e2e.test.mjs cloud-monitor/test/auth.test.mjs
+      - name: Test gateway bounded requests and existing sessions
+        run: node --test mcp-gateway/test/request-body.test.mjs mcp-gateway/test/gateway.test.mjs

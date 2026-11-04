@@ -183,7 +183,7 @@ export function useMonitorApp(){
   // Reset all account-bound React state before a different user logs in.
   state.current={...state.current,logged:false,activeId:null,activeDevice:'',
    conversations:[],tabs:[],job:null,turns:[],devices:[],presence:{}};
-  setLogged(false);setAccount(null);setProfile(null);setChallenge(null);setAuthResult(null);
+  setLogged(false);setAccount(null);setPage('chat');setProfile(null);setChallenge(null);setAuthResult(null);
   setConversations([]);setTabs([]);setActiveId(null);setTurns([]);setJob(null);
   setJobEvents([]);setApproval(null);jobEventsRef.current.clear();jobIdRef.current=null;
   eventsAfter.current=0;setDevices([]);setActiveDevice('');setPresence({});setPcOptions(false);
@@ -324,7 +324,9 @@ export function useMonitorApp(){
    const user=await api('/api/me');
    if(user.mustChangeUsername){logoutLocal();setProfile('username');setAuthMessage('Đặt tên đăng nhập và mật khẩu mới để bắt đầu.');return}
    if(user.mustChangePassword){logoutLocal();setProfile('password');setAuthMessage('Đổi mật khẩu tạm thời để tiếp tục.');return}
-   setAccount(user);setLogged(true);setPage('chat');setProfile(null);state.current={...state.current,logged:true};
+   const landingPage=user.role==='admin'?'dashboard':'chat';
+   setAccount(user);setLogged(true);setPage(landingPage);setProfile(null);
+   state.current={...state.current,logged:true,page:landingPage};
    await loadDevices();await loadHistory();
    void loadTwoFactor().catch(()=>{});
    let pending;try{pending=JSON.parse(readSession(pendingKey,'null'))}catch{}
@@ -527,7 +529,12 @@ export function useMonitorApp(){
  };
  const onClick=element=>{
   const id=element.id,tab=element.dataset?.tab,themeName=element.dataset?.theme;
-  if(tab){setPage(tab==='desktop'?'chat':tab);if(tab==='logs')void safe(loadLogs(1));return}
+  if(tab){
+   if(tab==='dashboard'&&account?.role!=='admin')return;
+   setPage(tab==='desktop'?'chat':tab);
+   if(tab==='logs')void safe(loadLogs(1));
+   return;
+  }
   if(themeName){setTheme(themeName);try{localStorage.setItem('linsumi-ui-theme',themeName)}catch{};return}
   if(id==='new-chat')return newConversation();
   if(id==='chat-attach')return document.getElementById('chat-files')?.click();
