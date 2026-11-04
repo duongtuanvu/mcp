@@ -7,6 +7,7 @@ import { UpdateAgent } from './update-agent.mjs';
 import { buildHealthReport, readInstallVersion } from './health-report.mjs';
 import { resolveInstallationPaths } from '../runtime/paths.mjs';
 import { transactionState } from '../lib/update-transaction.mjs';
+import { isProtectedWindowsInstall, serviceUpdateStatePath, readJson } from '../lib/safe-files.mjs';
 import { forwardScreenCommand } from './screen-bridge.mjs';
 import { cloudFailureFields, safeErrorCode } from '../lib/openai-auth.mjs';
 const SCREEN_ERROR=new Set(['paused','locked','unavailable','consent_required','pc_offline','screen_unavailable','invalid_session','too_many_viewers']);
@@ -41,7 +42,10 @@ export class PcAgent {
     this.onHealth = onHealth;
     this.onUpdateCommitted = onUpdateCommitted;
     this.pollCount = 0;
-    this.updater = installRoot
+    // A protected Windows install must only be updated by LocalService Core.
+    // The interactive AI Agent must not acquire update privileges or modify its binaries.
+    this.sharedUpdateStateFile = installRoot ? serviceUpdateStatePath(installRoot) : null;
+    this.updater = installRoot && !isProtectedWindowsInstall(installRoot)
       ? new UpdateAgent({
           ...this.context,
           stateDir: path.join(this.dataDir, 'update'),
@@ -527,11 +531,12 @@ export class PcAgent {
 
   async reportHealthToCloud({ updateState: suppliedState = null, checkDoctor = true } = {}) {
     if (!this.transport.reportHealth || !this.installRoot) return;
-    const updateState = suppliedState || (this.updater ? await this.updater.loadState() : { status: 'idle' });
+    const updateState = suppliedState || (this.updater ? await this.updater.loadState() :
+      this.sharedUpdateStateFile ? (await readJson(this.sharedUpdateStateFile)) || {status:'idle'} : {status:'idle'});
     const version = await readInstallVersion(this.installRoot);
     let doctorSummary = updateState.status === 'completed' ? updateState.doctorSummary || null : null;
     if(checkDoctor){
-      try { doctorSummary = await this.updater.runDoctor({ allowUnhealthy: true }); }
+      try { doctorSummary = this.updater ? await this.updater.runDoctor({ allowUnhealthy: true }) : null; }
       catch (e) { doctorSummary = { ok: false, healthStatus: 'failed', requiredMissing: [e.message] }; }
     }
     const report = await buildHealthReport({
