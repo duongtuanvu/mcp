@@ -122,9 +122,9 @@ function Tabs({m}){
  })}
  </>;
 }
-function ActivitySteps({events,active,cloudStatus}){
- // The PC Agent emits sanitized, user-facing tool descriptions. Render real
- // activity here; never infer file or worksheet operations from prompt text.
+function ActivitySteps({events,active,cloudStatus,artifacts=[]}){
+ // Raw events are retained for debug. The default view is an evidence-based
+ // summary of user-relevant work, not a transcript of each tool invocation.
  const source=Array.isArray(events)?events:[];
  const persistedSources=new Set(source.filter(e=>e.sourceSeq!=null).map(e=>String(e.sourceSeq)));
  const ordered=source.filter(e=>e.sourceSeq!=null||!persistedSources.has(String(e.seq)))
@@ -133,60 +133,112 @@ function ActivitySteps({events,active,cloudStatus}){
    const time=value=>typeof value==='number'?value*1000:Date.parse(value)||0;
    return time(a.event.at)-time(b.event.at)||a.index-b.index;
   });
- const steps=[],stages=new Set(),pending=new Map();
+ const details=[],pending=new Map(),stages=new Set();
  for(const {event,index} of ordered){
   const type=String(event.type||event.event_type||'');
   if(['tool.started','tool.completed','tool.failed'].includes(type)){
    const description=typeof event.payload?.description==='string'
     ?event.payload.description.trim().slice(0,220):'';
-   if(!description)continue;
    const tool=typeof event.payload?.tool==='string'?event.payload.tool:'unknown';
+   const meta=event.payload?.activity;
+   const activity=meta&&typeof meta==='object'&&
+    ['technical','file','source','spreadsheet','browser','application'].includes(meta.category)
+    ?{category:meta.category,action:String(meta.action||'').slice(0,35),
+      target:typeof meta.target==='string'?meta.target.slice(0,90):'',
+      sheet:typeof meta.sheet==='string'?meta.sheet.slice(0,65):''}:null;
    if(type==='tool.started'){
-    const step={key:'tool-'+index,label:description,kind:'tool',phase:'running'};
-    steps.push(step);
+    const step={key:'tool-'+index,label:description||'Đang sử dụng công cụ',kind:'tool',
+     tool,activity,phase:'running'};
+    details.push(step);
     if(!pending.has(tool))pending.set(tool,[]);
     pending.get(tool).push(step);
    }else{
     const started=pending.get(tool)?.shift();
-    if(started){started.label=description;started.phase=type==='tool.failed'?'failed':'done';}
-    else steps.push({key:'tool-'+index,label:description,kind:'tool',
-     phase:type==='tool.failed'?'failed':'done'});
+    if(started){
+     started.label=description||started.label;
+     started.phase=type==='tool.failed'?'failed':'done';
+     started.activity=activity||started.activity;
+    }else details.push({key:'tool-'+index,label:description||'Thao tác công cụ',
+     kind:'tool',tool,activity,phase:type==='tool.failed'?'failed':'done'});
    }
    continue;
   }
   const stage=type==='job.completed.recovered'?'job.completed':type;
   const entry=knownStages.find(([name])=>name===stage);
   if(!entry||stages.has(stage))continue;
-  // PC tool events are progress evidence, not Cloud finalization ACKs.
+  // Local completion is not authoritative until Cloud confirms.
   if(['job.completed','job.cancelled','job.failed'].includes(stage)&&
-     !((stage==='job.completed'&&cloudStatus==='completed')||
-       (stage==='job.cancelled'&&cloudStatus==='cancelled')||
-       (stage==='job.failed'&&['failed','needs_review'].includes(cloudStatus))))continue;
+   !((stage==='job.completed'&&cloudStatus==='completed')||
+     (stage==='job.cancelled'&&cloudStatus==='cancelled')||
+     (stage==='job.failed'&&['failed','needs_review'].includes(cloudStatus))))continue;
   stages.add(stage);
-  steps.push({key:'stage-'+stage,kind:stage,label:stage==='job.failed'
+  details.push({key:'stage-'+stage,kind:stage,label:stage==='job.failed'
    ?jobFailureText(event.payload?.errorCode,event.payload?.httpStatus):entry[1],
    phase:stage==='job.failed'?'failed':stage==='job.cancel.requested'?'running':'done'});
  }
- if(!steps.length)return null;
- const intro=steps.filter(s=>s.kind==='job.created'||s.kind==='thread.started');
- const actions=steps.filter(s=>s.kind==='tool');
- const end=steps.filter(s=>s.kind!=='tool'&&s.kind!=='job.created'&&s.kind!=='thread.started');
- const recent=actions.slice(-8),older=actions.slice(0,-8);
- const item=step=><li key={step.key} className={'chat-progress-step'
-  +(step.phase==='failed'?' is-error':step.phase==='running'?(active?' is-running':' is-pending'):'')}>
-  {step.label}
- </li>;
- return <section className="chat-job-progress" id="chat-job-progress" aria-label="Tiến trình công việc AI">
-  <div className="chat-progress-heading">Hoạt động của AI</div>
-  <ol className="chat-progress-list">
-   {intro.map(item)}
-   {older.length>0&&<li className="chat-progress-expand"><details>
-    <summary>Xem {older.length} hoạt động trước đó</summary>
-    <ol className="chat-progress-list">{older.map(item)}</ol>
-   </details></li>}
-   {recent.map(item)}
-   {end.map(item)}
-  </ol>
+ const rawTools=details.filter(s=>s.kind==='tool');
+ const technical=rawTools.filter(s=>!s.activity||s.activity.category==='technical');
+ const failures=rawTools.filter(s=>s.phase==='failed').length;
+ // Only confirmed tool actions make completed activity claims. A script/terminal
+ // call never proves file contents, row counts, formulas, or successful upload.
+ const grouped=new Map();
+ const labelFor=meta=>{
+  const subject=meta.target?' "'+meta.target+'"':'';
+  const sheet=meta.sheet?' (sheet '+meta.sheet+')':'';
+  if(meta.category==='source')return meta.action==='create'?'Tạo script'+subject:'Cập nhật script'+subject;
+  if(meta.category==='spreadsheet')return
+   (meta.action==='read'?'Đọc bảng tính':meta.action==='create'?'Tạo bảng tính':
+    meta.action==='update'?'Cập nhật bảng tính':'Xử lý bảng tính')+subject+sheet;
+  if(meta.category==='file')return
+   (meta.action==='read'?'Đọc file':meta.action==='create'?'Tạo file':
+    meta.action==='delete'?'Xóa file':'Cập nhật file')+subject;
+  if(meta.category==='browser')return
+   meta.action==='open'?'Mở '+(meta.target||'trình duyệt'):
+   meta.action==='fill'?'Nhập dữ liệu trên trang web':
+   meta.action==='click'?'Chọn mục trên trang web':'Thao tác trên trang web';
+  if(meta.category==='application')return 'Mở '+(meta.target||'ứng dụng');
+  return '';
+ };
+ for(const step of rawTools){
+  const meta=step.activity;
+  if(!meta||meta.category==='technical'||step.phase==='failed')continue;
+  const label=labelFor(meta);if(!label)continue;
+  const key=[meta.category,meta.action,meta.target,meta.sheet].join('|');
+  const existing=grouped.get(key);
+  if(existing){
+   existing.count++;
+   if(step.phase==='running')existing.phase='running';
+   else if(existing.phase!=='running')existing.phase='done';
+  }else grouped.set(key,{key,label,phase:step.phase,count:1});
+ }
+ const meaningful=[...grouped.values()].slice(-4);
+ const hasTechnical=technical.length>0;
+ const working=cloudStatus&&!['completed','failed','cancelled','needs_review'].includes(cloudStatus);
+ const current=cloudStatus==='verifying'?'Đang xác minh kết quả'
+  :stages.has('job.cancel.requested')&&working?'Đang dừng tác vụ'
+  :working&&meaningful.some(s=>s.phase==='running')?'Đang thực hiện các bước công việc'
+  :working&&rawTools.length?'Đang xử lý yêu cầu trên máy tính':'';
+ const deliverables=Array.isArray(artifacts)?artifacts.filter(f=>typeof f?.name==='string'):[];
+ if(!meaningful.length&&!rawTools.length&&!current&&!deliverables.length)return null;
+ return <section className="chat-job-progress" aria-label="Tiến độ xử lý">
+  {current&&<div className="chat-progress-current">{current}</div>}
+  {meaningful.length>0&&<ol className="chat-progress-list">
+   {meaningful.map(step=><li key={step.key} className={'chat-progress-step'+
+    (step.phase==='running'?' is-running':'')}>
+    {step.label}{step.count>1?' ('+step.count+' lần)':''}
+   </li>)}
+  </ol>}
+  {deliverables.length>0&&<div className="chat-progress-delivered">
+   Đã nhận {deliverables.length} file kết quả
+  </div>}
+  {(rawTools.length>meaningful.length||failures>0)&&<details className="chat-progress-expand">
+   <summary>Chi tiết kỹ thuật · {rawTools.length} thao tác{failures?' · '+failures+' lỗi':''}</summary>
+   <ol className="chat-progress-list">
+    {details.slice(-35).map(s=><li key={s.key} className={'chat-progress-step'
+     +(s.phase==='failed'?' is-error':s.phase==='running'?' is-running':'')}>
+     {s.label}</li>)}
+   </ol>
+  </details>}
  </section>;
 }
 function JobArtifacts({artifacts}){
@@ -225,7 +277,7 @@ function ChatMessages({m}){
       <div className="message-bubble">{response}
        <JobArtifacts artifacts={turn.artifacts}/>
        {jobId&&m.activeId===(m.job?.conversationId||m.activeId)&&i===turns.length-1&&
-        <ActivitySteps events={m.jobEvents} active={Boolean(m.job)} cloudStatus={m.job?.id===jobId?m.job.status:turn.status}/>}
+        <ActivitySteps events={m.jobEvents} active={Boolean(m.job)} cloudStatus={m.job?.id===jobId?m.job.status:turn.status} artifacts={turn.artifacts}/>}
       </div>
       <span className="chat-timestamp">{timeLabel(turn.finished_at||turn.created_at)}</span>
      </div>
