@@ -18,7 +18,7 @@ import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gatewa
 import { accumulateUsage, usageSnapshot } from './usage-tracker.mjs';
 import { readCodexSessionTotals, reconcileSessionUsage } from './codex-session-usage.mjs';
 import { isTerminal } from './state-machine.mjs';
-import { acquireMaintenanceLock } from './safe-files.mjs';
+import { acquireMaintenanceLock, isProtectedWindowsInstall } from './safe-files.mjs';
 import { recoverUpdate } from './update-transaction.mjs';
 import { provisionLinSuMiSkills } from '../runtime/skill-installer.mjs';
 import { snapshotSdkInput } from './sdk-input-snapshot.mjs';
@@ -82,7 +82,8 @@ export class LocalJobRunner {
     let releaseMaintenance;
     if (this.installRoot) releaseMaintenance = await acquireMaintenanceLock(this.installRoot);
     try {
-      if (this.installRoot) await recoverUpdate(this.installRoot);
+      // Protected installs are recovered only by the LocalService updater.
+      if (this.installRoot && !isProtectedWindowsInstall(this.installRoot)) await recoverUpdate(this.installRoot);
       if (!this.useMock || this.provisionSkillsInMock) await provisionLinSuMiSkills({ ...resolveInstallationPaths({ installRoot: this.installRoot, workspace: job.workspace }), maintenanceLockHeld: Boolean(releaseMaintenance) });
       const locked = await this.store.tryAcquireRunLock(jobId, executionToken);
       if (!locked) throw new Error('JOB_ALREADY_RUNNING');
