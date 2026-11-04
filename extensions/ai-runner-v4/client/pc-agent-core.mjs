@@ -614,10 +614,32 @@ export class PcAgent {
     }
   }
 
+  async reloadAfterCoreUpdate(){
+    if(!this.sharedUpdateStateFile||!this.installRoot)return false;
+    const state=await readJson(this.sharedUpdateStateFile);
+    if(state?.status!=='completed')return false;
+    const installed=await readInstallVersion(this.installRoot);
+    const identity=[installed.version,installed.packVersion||'0.0.0'].join('/');
+    if(!this.initialInstalledVersion){this.initialInstalledVersion=identity;return false;}
+    if(identity===this.initialInstalledVersion)return false;
+    if(this.runner.listJobs().some(job=>job.state!=='queued'&&!terminal.has(job.state)))return false;
+    this.initialInstalledVersion=identity;
+    this.onUpdateCommitted();
+    return true;
+  }
+
   async loop(){
     if(!this.transport.openJobSocket)throw Error('WEBSOCKET_TRANSPORT_REQUIRED');
     if(this.updater)await this.updater.recover();
     await this.recover().catch(()=>{});
+    if(this.sharedUpdateStateFile){
+      const initial=await readInstallVersion(this.installRoot);
+      this.initialInstalledVersion=[initial.version,initial.packVersion||'0.0.0'].join('/');
+      const versionCheck=setInterval(()=>{
+        void this.reloadAfterCoreUpdate().catch(()=>{});
+      },20000);
+      versionCheck.unref?.();
+    }
     // No recurring /claim polling. Only low-frequency software updates and
     // health reporting remain on HTTPS, independent from the WS job channel.
     const maintenance=setInterval(()=>{
