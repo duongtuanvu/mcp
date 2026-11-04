@@ -10,7 +10,7 @@ jobs:
   apk:
     runs-on: ubuntu-latest
     permissions:
-      contents: read
+      contents: write
     defaults:
       run:
         working-directory: studytv-poc
@@ -20,16 +20,29 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - uses: android-actions/setup-android@v3
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.7'
-      - name: Install SDK
+      - name: Check Android tools
+        run: |
+          echo "ANDROID_HOME=$ANDROID_HOME"
+          command -v sdkmanager
+          sdkmanager --list_installed | head -50
+      - name: Install SDK platform
         run: sdkmanager --install "platforms;android-35" "build-tools;35.0.0"
       - name: Compile APK
         run: gradle --no-daemon :app:assembleDebug
+      - name: Copy named APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk StudyTV-PoC-v0.3.apk
       - uses: actions/upload-artifact@v4
         with:
           name: StudyTV-native-APK
-          path: studytv-poc/app/build/outputs/apk/debug/app-debug.apk
+          path: studytv-poc/StudyTV-PoC-v0.3.apk
           if-no-files-found: error
+      - name: Publish prerelease APK
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag=studytv-native-v0.3-poc
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "StudyTV Native PoC v0.3" --notes "APK native Android TV 11, debug signed, no WebView. Prototype only." --prerelease
+          gh release upload "$tag" "StudyTV-PoC-v0.3.apk" --repo "$GITHUB_REPOSITORY" --clobber
