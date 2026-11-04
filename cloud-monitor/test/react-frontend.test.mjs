@@ -163,7 +163,7 @@ test('Public Home and installation guide use the stable latest installer URL',as
  assert.ok(worker.includes("path==='/download'"));
  assert.ok(worker.includes('https://download.linhsumi.io.vn/LinSuMi-Setup.exe'));
  for(const name of ['wrangler.toml','wrangler.release.toml','wrangler.staging.toml','wrangler.staging.template.toml']){
-  assert.ok((await read(name)).includes('run_worker_first = ["/api/*", "/download"]'));
+  assert.ok((await read(name)).includes('run_worker_first = ["/api/*", "/download", "/updates/*"]'));
  }
 });
 
