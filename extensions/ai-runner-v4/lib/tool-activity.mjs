@@ -159,3 +159,52 @@ export function describeToolActivity(item, eventType) {
     eventType === 'tool.completed' ? 'Đã ' : 'Không thể ';
   return shortText(prefix + activity(item), 220);
 }
+
+
+// A bounded, factual classification for the Chat summary. This is NOT a model
+// interpretation of tool output: unnamed terminal commands remain technical.
+// Raw command arguments/results stay in the local trace, never in Cloud events.
+export function classifyToolActivity(item) {
+  const name=toolName(item);
+  const lower=name.toLowerCase();
+  const args=argumentsObject(item?.arguments);
+  const nested=argumentsObject(args.arguments);
+  const changes=Array.isArray(item?.changes)?item.changes:[];
+  const target=fileTarget(args)||fileName(changes.find(x=>typeof x?.path==='string')?.path);
+  const sheet=sheetTarget(args);
+  const kind=target&&/\.(?:py|mjs|cjs|js|jsx|ts|tsx|ps1|sh|cmd|bat|css|html|sql)$/i.test(target)?'source'
+    :target&&/\.(?:xls|xlsx|xlsm|csv|ods)$/i.test(target)?'spreadsheet':'file';
+  const result=(category,action,subject='')=>({category,action,target:shortText(subject,90),sheet});
+  if(lower==='terminal'||lower.includes('terminal_'))return result('technical','execute');
+  if(lower==='file_edit') {
+    const created=changes.some(x=>['add','added','create','created'].includes(String(x?.kind||x?.type||'').toLowerCase()));
+    return result(kind,created?'create':'update',target);
+  }
+  if(lower.startsWith('browser__')||lower.includes('__browser__')) {
+    if(lower.endsWith('__open'))return result('browser','open',webTarget(args.url));
+    if(lower.endsWith('__act')){
+      const label=field(args,['name']);
+      if(label&&!/\b(?:password|token|secret|api.?key|cookie|authorization)\b/i.test(label))
+        return result('browser',String(args.action||'interact').toLowerCase(),label);
+    }
+    return result('technical','inspect');
+  }
+  if(lower.startsWith('desktop__')||lower.includes('__desktop__')) {
+    const operation=String(args.tool||lower.slice(lower.lastIndexOf('__')+2)).toLowerCase();
+    if(operation==='app')return result('application','open',fileName(field(nested,['name','executable'])).replace(/\.exe$/i,''));
+    return result('technical','interact');
+  }
+  if(/(?:excel|spreadsheet|workbook|worksheet|sheet)/.test(lower))
+    return result('spreadsheet',/(?:write|edit|modify|transform|update|save|fill)/.test(lower)?'update'
+      :/(?:read|list|describe|get)/.test(lower)?'read':'process',target);
+  if(/(?:^|__)file_/.test(lower)||lower==='read_source_file') {
+    // A preview is not a completed file modification.
+    if(lower.endsWith('_preview'))return result('technical','preview');
+    const action=/(?:read|search|find)/.test(lower)?'read'
+      :/(?:create|copy|write|overwrite|move|rename)/.test(lower)?'update'
+      :/delete/.test(lower)?'delete':'process';
+    return result(target?kind:'technical',action,target);
+  }
+  if(/(?:^|__)folder_/.test(lower))return result('technical','inspect');
+  return result('technical','other');
+}

@@ -377,8 +377,9 @@ export class RemoteBrowser {
     if(!observed)throw new Error('Browser observation is missing or already used; observe again');
     if(Date.now()-observed.createdAt>OBSERVATION_MAX_AGE_MS)throw new Error('Browser observation expired; observe again');
     if(!['click','fill','press','close'].includes(action))throw new Error('action must be click, fill, press or close');
-    if(action!=='close'&&(typeof role!=='string'||!role.trim()||typeof name!=='string'||!name.trim())){
-      throw new Error('role and name are required for a browser action');
+    if(action!=='close'&&(typeof role!=='string'||!role.trim()||
+       (name!==undefined&&(typeof name!=='string'||!name.trim())))){
+      throw new Error('role is required; name, if supplied, must be nonempty');
     }
     if(['fill','press'].includes(action)&&(typeof value!=='string'))throw new Error('value is required for fill or press');
     const {page}=await this.pageFor(observed.tabId);
@@ -388,13 +389,15 @@ export class RemoteBrowser {
     if(action==='close')return {action,actionCompleted:true,...await this.close(observed.tabId)};
     await page.bringToFront();
     this.activeTabId=observed.tabId;
-    const locator=page.getByRole(role,{name,exact:true});
+    // An unnamed accessible element can still be targeted when its role
+    // uniquely identifies it. Never pick first()/nth() or guess a name.
+    const locator=name===undefined?page.getByRole(role):page.getByRole(role,{name,exact:true});
     await locator.waitFor({state:'visible',timeout:8000});
     if(page.url()!==observed.url||this.navigationVersions.get(page)!==observed.navigationVersion){
       throw new Error('Browser tab navigated while waiting for target; observe again');
     }
     const count=await locator.count();
-    if(count!==1)throw new Error(`Browser target is ambiguous: ${count} matches for ${role} ${JSON.stringify(name)}`);
+    if(count!==1)throw new Error(`Browser target is ambiguous: ${count} matches for ${role} ${name===undefined?'(unnamed selector)':JSON.stringify(name)}`);
     const cursorMarkerShown=await showActionMarker(page,locator);
     if(action==='click')await locator.click({timeout:8000});
     else if(action==='fill')await locator.fill(value,{timeout:8000});

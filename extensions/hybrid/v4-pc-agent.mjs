@@ -75,6 +75,7 @@ process.on('SIGINT', stop);
 process.on('SIGTERM', stop);
 
 let restartCount = 0;
+let consecutiveCrashes = 0;
 let lastAgentExit = null;
 try {
   while (!stopping) {
@@ -172,8 +173,12 @@ try {
     child = null;
     if (!stopping) {
       restartCount += 1;
-      await diagnostics.write('agent.restart_scheduled', { restartCount, delayMs: 3000 });
-      await sleep(3000);
+      // Report total restarts, but independently cap consecutive crash-loop
+      // backoff so a healthy session resets delay without erasing diagnostics.
+      consecutiveCrashes=Date.now()-startedAt>=180000?0:consecutiveCrashes+1;
+      const delayMs=Math.min(60000,3000*2**Math.min(consecutiveCrashes,6));
+      await diagnostics.write('agent.restart_scheduled', { restartCount, delayMs });
+      await sleep(delayMs);
     }
   }
 } catch (error) {

@@ -18,6 +18,7 @@ import {pruneExpiredAiJobBacklog} from './ai-job-retention.mjs';
 import {routeAiWebsocketRequest} from './ai-websocket-api.mjs';
 export {AiConnectionHub} from './ai-connection-hub.mjs';
 import {routeReleaseRequest,authorizeReleaseAdmin,isMonitorAdminUser} from './release-api.mjs';
+import {routeReleaseAsset} from './release-asset-api.mjs';
 export {ScreenHub} from './screen-hub.mjs';
 const encoder = new TextEncoder();
 import {PASSWORD_ITERATIONS as ITERATIONS,passwordMeetsPolicy} from './auth-policy.mjs';
@@ -70,6 +71,8 @@ export default {async fetch(request,env){
       if(request.method!=='GET'&&request.method!=='HEAD')return new Response(null,{status:405,headers:{allow:'GET, HEAD','cache-control':'no-store'}});
       return new Response(null,{status:302,headers:{location:'https://download.linhsumi.io.vn/LinSuMi-Setup.exe','cache-control':'no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff'}});
     }
+    const releaseAsset=await routeReleaseAsset(request,env,path);
+    if(releaseAsset)return releaseAsset;
     if(path==='/api/health'&&request.method==='GET')return json({service:'linsumi-monitor',ready:Boolean(env.DB)});
     if(!env.DB)return json({error:'database_unconfigured'},503);
     const adminReleasePost=request.method==='POST'&&path.startsWith('/api/admin/releases')&&authorizeReleaseAdmin(env,request);

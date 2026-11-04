@@ -1,0 +1,40 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import {makeUpdateArtifact} from './make-update-artifact.mjs';
+import {readUpdateArchive} from '../extensions/ai-runner-v4/lib/update-archive.mjs';
+
+test('production full-update ZIP is self-consistent and excludes private files',async t=>{
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-ota-builder-'));
+ t.after(()=>fs.rm(tmp,{recursive:true,force:true}));
+ const stage=path.join(tmp,'stage'),dist=path.join(tmp,'out');
+ const write=async(rel,content)=>{const target=path.join(stage,...rel.split('/'));await fs.mkdir(path.dirname(target),{recursive:true});await fs.writeFile(target,content);};
+ await write('extensions/ai-runner-v4/skill-packs/manifest.json',JSON.stringify({packVersion:'1.2.3'}));
+ await write('extensions/hybrid/service-host.mjs','export const service = true;\n');
+ await write('extensions/secrets/device.json','private secret');
+ await write('runtime/linsumi-version.json',JSON.stringify({version:'4.0.0'}));
+ await write('mcp-gateway/gateway-port.json','private config');
+ const output=await makeUpdateArtifact({stage,dist,version:'4.0.123',signingKeyId:'linsumi-prod-2026'});
+ const archive=await fs.readFile(output.archivePath);
+ const files=readUpdateArchive(archive);
+ const manifest=JSON.parse(await fs.readFile(output.manifestPath,'utf8'));
+ const patch=JSON.parse(files.get('patch-manifest.json').toString());
+ assert.equal(manifest.version,'4.0.123');
+ assert.equal(manifest.packVersion,'1.2.3');
+ assert.equal(patch.type,'full');
+ assert.equal(patch.version,manifest.version);
+ assert.equal(patch.releaseId,manifest.releaseId);
+ assert.deepEqual(patch.files.sort(),['extensions/ai-runner-v4/skill-packs/manifest.json','extensions/hybrid/service-host.mjs'].sort());
+ assert.equal(files.has('extensions/secrets/device.json'),false);
+ assert.equal(files.has('runtime/linsumi-version.json'),false);
+ assert.equal(files.has('mcp-gateway/gateway-port.json'),false);
+ assert.match(manifest.artifactUrl,/^https:\/\/ai\.linhsumi\.io\.vn\/updates\/[^/]+\.zip$/);
+ assert.equal(manifest.signature,undefined,'the private signing key stays outside the build process');
+});
+test('stable signing key id cannot be staging or test',async t=>{
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-ota-negative-'));
+ t.after(()=>fs.rm(tmp,{recursive:true,force:true}));
+ await assert.rejects(makeUpdateArtifact({stage:tmp,dist:tmp,version:'4.0.1',signingKeyId:'linsumi-staging-test-ed25519'}),/PRODUCTION_SIGNING_KEY_ID_REQUIRED/);
+});

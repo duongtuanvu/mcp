@@ -163,7 +163,7 @@ test('Public Home and installation guide use the stable latest installer URL',as
  assert.ok(worker.includes("path==='/download'"));
  assert.ok(worker.includes('https://download.linhsumi.io.vn/LinSuMi-Setup.exe'));
  for(const name of ['wrangler.toml','wrangler.release.toml','wrangler.staging.toml','wrangler.staging.template.toml']){
-  assert.ok((await read(name)).includes('run_worker_first = ["/api/*", "/download"]'));
+  assert.ok((await read(name)).includes('run_worker_first = ["/api/*", "/download", "/updates/*"]'));
  }
 });
 
@@ -241,7 +241,9 @@ test('Log is table-scroll-only and columns are Prompt, User, Token, Status, Time
  assert.ok(rows.indexOf('log-status-cell')<rows.indexOf('log-time-cell'));
  assert.match(rows,/m\.logData\.isAdmin&&<td/);
  assert.match(rows,/colSpan=\{m\.logData\.isAdmin\?5:4\}/);
- for(const name of ['Input','Output','Cache'])assert.ok(rows.includes('<small>'+name+'</small>'));
+ assert.match(rows,/className="log-token-values"/);
+ assert.match(rows,/\.join\('\/'\)/,'token counts are slash-separated');
+ assert.doesNotMatch(rows,/<small>(Input|Output|Cache)<\/small>/,'labels are no longer displayed');
  assert.match(style,/#page-logs \.settings-content\{[\s\S]*?overflow:hidden!important/);
  assert.match(style,/#page-logs \.log-table-scroll\{[\s\S]*?overflow:auto/);
  assert.match(style,/#page-logs \.log-table th\{position:sticky/);
@@ -347,4 +349,36 @@ test('dashboard pauses periodic D1 refresh in background and resumes on visibili
  assert.match(js,/document\.addEventListener\('visibilitychange',onVisible\)/);
  assert.match(js,/document\.removeEventListener\('visibilitychange',onVisible\)/);
  assert.match(js,/clearInterval\(id\)/);
+});
+
+test('Chat embeds compact factual progress without a duplicate heading',async()=>{
+ const view=await read('frontend/src/ReactViews.jsx');
+ const style=await read('public/ui-v4-live.css');
+ const steps=view.slice(view.indexOf("function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){"),view.indexOf('function JobArtifacts({artifacts}){'));
+ for(const name of ['tool.started','tool.completed','tool.failed','payload?.description','sourceSeq',
+   'started.label=description','activity','grouped','meaningful.map','Chi tiết kỹ thuật','details.slice(-35)'])
+  assert.ok(steps.includes(name),'missing timeline behavior: '+name);
+ assert.match(steps,/cloudStatus==='completed'/,'must use Cloud final status for completion');
+ assert.match(steps,/step.phase==='failed'/,'technical failures stay inspectable');
+ assert.match(steps,/meta.category==='technical'/,'generic terminal commands are not claimed as business progress');
+ assert.match(steps,/meta.category==='source'&&!showSource/,'intermediate scripts stay in technical details for non-code tasks');
+ assert.match(view,/task=\{turn.prompt\|\|''\}/,'task relevance is derived from actual user prompt');
+ assert.doesNotMatch(steps,/Hoạt động của AI|chat-progress-heading/,'no duplicate progress title');
+ assert.match(style,/chat-job-progress\{margin-top:6px;padding-top:0;border:0/,'progress must flow inside the same bubble');
+ assert.match(style,/\.chat-progress-step\.is-error/);
+ assert.match(style,/\.chat-progress-expand/);
+ assert.match(view,/LinSuMi đang chuyển kết quả/);
+ assert.doesNotMatch(view,/Codex đang xử lý/,'do not show static provider-specific activity');
+});
+
+test('Chat polling reconciles missed WS completion and terminal text never says processing',async()=>{
+  const hook=await read('frontend/src/useMonitorApp.jsx');
+  const view=await read('frontend/src/ReactViews.jsx');
+  assert.match(hook,/refreshInFlight=useRef\(false\)/);
+  assert.match(hook,/setInterval\(\(\)=>\{if\(jobIdRef\.current&&!document\.hidden\)/);
+  assert.match(hook,/\},5000\)/);
+  assert.match(view,/cloudStatus=\{m\.job\?\.id===jobId\?m\.job\.status:turn\.status\}/);
+  assert.match(view,/turn\.status==='cancelled'\?'Tác vụ đã được hủy\.'/);
+  assert.match(view,/turn\.status==='needs_review'\?/);
+  assert.match(view,/turn\.status==='completed'\?/);
 });

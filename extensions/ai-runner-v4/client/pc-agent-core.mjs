@@ -7,6 +7,7 @@ import { UpdateAgent } from './update-agent.mjs';
 import { buildHealthReport, readInstallVersion } from './health-report.mjs';
 import { resolveInstallationPaths } from '../runtime/paths.mjs';
 import { transactionState } from '../lib/update-transaction.mjs';
+import { isProtectedWindowsInstall, serviceUpdateStatePath, readJson } from '../lib/safe-files.mjs';
 import { forwardScreenCommand } from './screen-bridge.mjs';
 import { cloudFailureFields, safeErrorCode } from '../lib/openai-auth.mjs';
 const SCREEN_ERROR=new Set(['paused','locked','unavailable','consent_required','pc_offline','screen_unavailable','invalid_session','too_many_viewers']);
@@ -41,7 +42,10 @@ export class PcAgent {
     this.onHealth = onHealth;
     this.onUpdateCommitted = onUpdateCommitted;
     this.pollCount = 0;
-    this.updater = installRoot
+    // A protected Windows install must only be updated by LocalService Core.
+    // The interactive AI Agent must not acquire update privileges or modify its binaries.
+    this.sharedUpdateStateFile = installRoot ? serviceUpdateStatePath(installRoot) : null;
+    this.updater = installRoot && !isProtectedWindowsInstall(installRoot)
       ? new UpdateAgent({
           ...this.context,
           stateDir: path.join(this.dataDir, 'update'),
@@ -130,6 +134,7 @@ export class PcAgent {
       usage: final.usage ?? null,
     };
     let response=null;
+    let cancellationAcknowledged=false;
     const reconcileUsage=async()=>{
       if(!final.usage)return null;
       return this.transport.agentPost(jobId,'reconcile-usage',{
@@ -142,7 +147,28 @@ export class PcAgent {
       response=await this.transport.agentPost(jobId,final.state==='completed'?'complete':'fail',payload);
     }catch(error){
       if(error.status!==409)throw error;
-      if(final.state==='completed'){
+      // A user can request cancellation after the SDK has finished locally but
+      // before Cloud commits the result. Never retry Codex. Acknowledge the
+      // pending cancellation with the existing signed fail endpoint, including
+      // actual usage, so Cloud does not remain in "running" indefinitely.
+      if(final.state==='completed'&&error.code==='job_not_active'){
+        try{
+          const heartbeat=await this.transport.agentPost(jobId,'heartbeat',
+            {leaseGeneration:payload.leaseGeneration});
+          if(heartbeat?.cancelRequested){
+            response=await this.transport.agentPost(jobId,'fail',{
+              leaseGeneration:payload.leaseGeneration,
+              ...cloudFailureFields({code:'cancelled',stage:'runner'}),
+              threadId:final.threadId,
+              usage:final.usage??null,
+            });
+            cancellationAcknowledged=response?.status==='cancelled';
+          }
+        }catch(cancelError){
+          if(cancelError.status!==409)throw cancelError;
+        }
+      }
+      if(!response&&final.state==='completed'){
         try{
           response=await this.transport.agentPost(jobId,'recover-complete',payload);
         }catch(recoveryError){
@@ -174,7 +200,7 @@ export class PcAgent {
         response={...usageResponse,usageOnly:true};
       }
     }
-    let usageReconciled=Boolean(response?.usageOnly);
+    let usageReconciled=Boolean(response?.usageOnly||cancellationAcknowledged);
     if(response?.idempotent&&final.usage){
       // A not-yet-updated Cloud Worker must not break an already confirmed
       // terminal job. Only a positive usage ACK resolves a status mismatch.
@@ -505,11 +531,12 @@ export class PcAgent {
 
   async reportHealthToCloud({ updateState: suppliedState = null, checkDoctor = true } = {}) {
     if (!this.transport.reportHealth || !this.installRoot) return;
-    const updateState = suppliedState || (this.updater ? await this.updater.loadState() : { status: 'idle' });
+    const updateState = suppliedState || (this.updater ? await this.updater.loadState() :
+      this.sharedUpdateStateFile ? (await readJson(this.sharedUpdateStateFile)) || {status:'idle'} : {status:'idle'});
     const version = await readInstallVersion(this.installRoot);
     let doctorSummary = updateState.status === 'completed' ? updateState.doctorSummary || null : null;
     if(checkDoctor){
-      try { doctorSummary = await this.updater.runDoctor({ allowUnhealthy: true }); }
+      try { doctorSummary = this.updater ? await this.updater.runDoctor({ allowUnhealthy: true }) : null; }
       catch (e) { doctorSummary = { ok: false, healthStatus: 'failed', requiredMissing: [e.message] }; }
     }
     const report = await buildHealthReport({
@@ -587,10 +614,32 @@ export class PcAgent {
     }
   }
 
+  async reloadAfterCoreUpdate(){
+    if(!this.sharedUpdateStateFile||!this.installRoot)return false;
+    const state=await readJson(this.sharedUpdateStateFile);
+    if(state?.status!=='completed')return false;
+    const installed=await readInstallVersion(this.installRoot);
+    const identity=[installed.version,installed.packVersion||'0.0.0'].join('/');
+    if(!this.initialInstalledVersion){this.initialInstalledVersion=identity;return false;}
+    if(identity===this.initialInstalledVersion)return false;
+    if(this.runner.listJobs().some(job=>job.state!=='queued'&&!terminal.has(job.state)))return false;
+    this.initialInstalledVersion=identity;
+    this.onUpdateCommitted();
+    return true;
+  }
+
   async loop(){
     if(!this.transport.openJobSocket)throw Error('WEBSOCKET_TRANSPORT_REQUIRED');
     if(this.updater)await this.updater.recover();
     await this.recover().catch(()=>{});
+    if(this.sharedUpdateStateFile){
+      const initial=await readInstallVersion(this.installRoot);
+      this.initialInstalledVersion=[initial.version,initial.packVersion||'0.0.0'].join('/');
+      const versionCheck=setInterval(()=>{
+        void this.reloadAfterCoreUpdate().catch(()=>{});
+      },20000);
+      versionCheck.unref?.();
+    }
     // No recurring /claim polling. Only low-frequency software updates and
     // health reporting remain on HTTPS, independent from the WS job channel.
     const maintenance=setInterval(()=>{

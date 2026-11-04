@@ -25,7 +25,7 @@ const bools=new Set(['required','hidden','disabled','multiple','open','readOnly'
 const empty=new Set(['input','img','br','hr','link','meta','source','wbr','area']);
 const knownStages=[
  ['job.created','Đã tiếp nhận yêu cầu'],
- ['thread.started','Codex đang xử lý'],
+ ['thread.started','Đã bắt đầu thực hiện yêu cầu'],
  ['job.cancel.requested','Đang dừng tác vụ'],
  ['job.completed','Đã hoàn thành yêu cầu'],
  ['job.cancelled','Đã dừng xử lý'],
@@ -122,24 +122,115 @@ function Tabs({m}){
  })}
  </>;
 }
-function ActivitySteps({events,active}){
- const stages=new Map();
- for(const ev of events||[]){
-  const kind=ev.type||ev.event_type;
-  const normalized=kind==='job.completed.recovered'?'job.completed':kind;
-  if(knownStages.some(([name])=>name===normalized)&&!stages.has(normalized))
-   stages.set(normalized,normalized==='job.failed'?jobFailureText(ev.payload?.errorCode,ev.payload?.httpStatus):
-    knownStages.find(([name])=>name===normalized)[1]);
+function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
+ // Raw events are retained for debug. The default view is an evidence-based
+ // summary of user-relevant work, not a transcript of each tool invocation.
+ const source=Array.isArray(events)?events:[];
+ const persistedSources=new Set(source.filter(e=>e.sourceSeq!=null).map(e=>String(e.sourceSeq)));
+ const ordered=source.filter(e=>e.sourceSeq!=null||!persistedSources.has(String(e.seq)))
+  .map((event,index)=>({event,index}))
+  .sort((a,b)=>{
+   const time=value=>typeof value==='number'?value*1000:Date.parse(value)||0;
+   return time(a.event.at)-time(b.event.at)||a.index-b.index;
+  });
+ const details=[],pending=new Map(),stages=new Set();
+ for(const {event,index} of ordered){
+  const type=String(event.type||event.event_type||'');
+  if(['tool.started','tool.completed','tool.failed'].includes(type)){
+   const description=typeof event.payload?.description==='string'
+    ?event.payload.description.trim().slice(0,220):'';
+   const tool=typeof event.payload?.tool==='string'?event.payload.tool:'unknown';
+   const meta=event.payload?.activity;
+   const activity=meta&&typeof meta==='object'&&
+    ['technical','file','source','spreadsheet','browser','application'].includes(meta.category)
+    ?{category:meta.category,action:String(meta.action||'').slice(0,35),
+      target:typeof meta.target==='string'?meta.target.slice(0,90):'',
+      sheet:typeof meta.sheet==='string'?meta.sheet.slice(0,65):''}:null;
+   if(type==='tool.started'){
+    const step={key:'tool-'+index,label:description||'Đang sử dụng công cụ',kind:'tool',
+     tool,activity,phase:'running'};
+    details.push(step);
+    if(!pending.has(tool))pending.set(tool,[]);
+    pending.get(tool).push(step);
+   }else{
+    const started=pending.get(tool)?.shift();
+    if(started){
+     started.label=description||started.label;
+     started.phase=type==='tool.failed'?'failed':'done';
+     started.activity=activity||started.activity;
+    }else details.push({key:'tool-'+index,label:description||'Thao tác công cụ',
+     kind:'tool',tool,activity,phase:type==='tool.failed'?'failed':'done'});
+   }
+   continue;
+  }
+  const stage=type==='job.completed.recovered'?'job.completed':type;
+  const entry=knownStages.find(([name])=>name===stage);
+  if(!entry||stages.has(stage))continue;
+  // Local completion is not authoritative until Cloud confirms.
+  if(['job.completed','job.cancelled','job.failed'].includes(stage)&&
+   !((stage==='job.completed'&&cloudStatus==='completed')||
+     (stage==='job.cancelled'&&cloudStatus==='cancelled')||
+     (stage==='job.failed'&&['failed','needs_review'].includes(cloudStatus))))continue;
+  stages.add(stage);
+  details.push({key:'stage-'+stage,kind:stage,label:stage==='job.failed'
+   ?jobFailureText(event.payload?.errorCode,event.payload?.httpStatus):entry[1],
+   phase:stage==='job.failed'?'failed':stage==='job.cancel.requested'?'running':'done'});
  }
- if(!stages.size)return null;
- return <section className="chat-job-progress" id="chat-job-progress" aria-label="Tiến trình công việc AI">
-  <div className="chat-progress-heading">Hoạt động của AI</div>
-  <ol className="chat-progress-list">
-   {knownStages.filter(([name])=>stages.has(name)).map(([name])=>
-    <li key={name} className={'chat-progress-step'+(name==='thread.started'&&active?' is-running':'')}>
-     {stages.get(name)}
-    </li>)}
-  </ol>
+ const rawTools=details.filter(s=>s.kind==='tool');
+ const failures=rawTools.filter(s=>s.phase==='failed').length;
+ // Only confirmed tool actions make completed activity claims. A script/terminal
+ // call never proves file contents, row counts, formulas, or successful upload.
+ const grouped=new Map();
+ // Source scripts are intermediate implementation details for document/data tasks.
+ // Only surface code changes when the user's task is explicitly about coding.
+ const showSource=/(?:\bcode\b|\bscript\b|\bpython\b|\bjavascript\b|\btypescript\b|\brefactor\b|\bdebug\b|lập trình|mã nguồn|sửa code|viết code|chỉnh code|fix bug)/i.test(task);
+ const labelFor=meta=>{
+  const subject=meta.target?' "'+meta.target+'"':'';
+  const sheet=meta.sheet?' (sheet '+meta.sheet+')':'';
+  if(meta.category==='source')return meta.action==='create'?'Tạo script'+subject:'Cập nhật script'+subject;
+  if(meta.category==='spreadsheet')return (meta.action==='read'?'Đọc bảng tính':meta.action==='create'?'Tạo bảng tính':
+    meta.action==='update'?'Cập nhật bảng tính':'Xử lý bảng tính')+subject+sheet;
+  if(meta.category==='file')return (meta.action==='read'?'Đọc file':meta.action==='create'?'Tạo file':
+    meta.action==='delete'?'Xóa file':'Cập nhật file')+subject;
+  if(meta.category==='browser')return meta.action==='open'?'Mở '+(meta.target||'trình duyệt'):
+   meta.action==='fill'?'Nhập dữ liệu trên trang web':
+   meta.action==='click'?'Chọn mục trên trang web':'Thao tác trên trang web';
+  if(meta.category==='application')return 'Mở '+(meta.target||'ứng dụng');
+  return '';
+ };
+ for(const step of rawTools){
+  const meta=step.activity;
+  if(!meta||meta.category==='technical'||(meta.category==='source'&&!showSource)||step.phase==='failed')continue;
+  const label=labelFor(meta);if(!label)continue;
+  const key=[meta.category,meta.action,meta.target,meta.sheet].join('|');
+  const existing=grouped.get(key);
+  if(existing){
+   existing.count++;
+   if(step.phase==='running')existing.phase='running';
+   else if(existing.phase!=='running')existing.phase='done';
+  }else grouped.set(key,{key,label,phase:step.phase,count:1});
+ }
+ const meaningful=[...grouped.values()].slice(-4);
+ const deliverables=Array.isArray(artifacts)?artifacts.filter(f=>typeof f?.name==='string'):[];
+ if(!meaningful.length&&!rawTools.length&&!deliverables.length)return null;
+ return <section className="chat-job-progress" aria-label="Tiến độ xử lý">
+  {meaningful.length>0&&<ol className="chat-progress-list">
+   {meaningful.map(step=><li key={step.key} className={'chat-progress-step'+
+    (step.phase==='running'?' is-running':'')}>
+    {step.label}{step.count>1?' ('+step.count+' lần)':''}
+   </li>)}
+  </ol>}
+  {deliverables.length>0&&<div className="chat-progress-delivered">
+   Đã nhận {deliverables.length} file kết quả
+  </div>}
+  {(rawTools.length>meaningful.length||failures>0)&&<details className="chat-progress-expand">
+   <summary>Chi tiết kỹ thuật · {rawTools.length} thao tác{failures?' · '+failures+' lỗi':''}</summary>
+   <ol className="chat-progress-list">
+    {details.slice(-35).map(s=><li key={s.key} className={'chat-progress-step'
+     +(s.phase==='failed'?' is-error':s.phase==='running'?' is-running':'')}>
+     {s.label}</li>)}
+   </ol>
+  </details>}
  </section>;
 }
 function JobArtifacts({artifacts}){
@@ -159,8 +250,16 @@ function ChatMessages({m}){
  return <>
   <div className="date-chip">{turns.length?'':'Bắt đầu trò chuyện với LinSuMi'}</div>
   {turns.flatMap((turn,i)=>{
+   const currentJob=m.job?.conversationId===m.activeId&&m.job?.id===turn.job_id?m.job:null;
    const response=turn.response===null||turn.response===undefined
-     ?turn.status==='failed'?jobFailureText(turn.error_code):'LinSuMi đang xử lý…':String(turn.response);
+     ?turn.status==='failed'?jobFailureText(turn.error_code)
+      :turn.status==='cancelled'?'Tác vụ đã được hủy.'
+      :turn.status==='needs_review'?'Tác vụ cần kiểm tra lại. Xem trạng thái và log để biết chi tiết.'
+      :turn.status==='completed'?'Tác vụ đã hoàn thành nhưng chưa có nội dung phản hồi.'
+      :currentJob?.cancelling?'LinSuMi đang dừng tác vụ…'
+      :currentJob?.status==='verifying'?'LinSuMi đang chuyển kết quả…'
+      :'LinSuMi đang xử lý…'
+     :String(turn.response);
    const jobId=turn.job_id||((m.job?.conversationId===m.activeId&&i===turns.length-1)?m.job.id:null);
    return [
     <div key={'user-'+i} className="chat-row user"><div className="message-content">
@@ -173,7 +272,7 @@ function ChatMessages({m}){
       <div className="message-bubble">{response}
        <JobArtifacts artifacts={turn.artifacts}/>
        {jobId&&m.activeId===(m.job?.conversationId||m.activeId)&&i===turns.length-1&&
-        <ActivitySteps events={m.jobEvents} active={Boolean(m.job)}/>}
+        <ActivitySteps events={m.jobEvents} active={Boolean(m.job)} cloudStatus={m.job?.id===jobId?m.job.status:turn.status} artifacts={turn.artifacts} task={turn.prompt||''}/>}
       </div>
       <span className="chat-timestamp">{timeLabel(turn.finished_at||turn.created_at)}</span>
      </div>
@@ -208,11 +307,10 @@ function LogRows({m}){return <>
   onClick={()=>m.openLogDetails(r.id)} aria-label={'Xem log: '+(r.promptPreview||'Prompt')}>
   {r.promptPreview||'—'}</button></td>
  {m.logData.isAdmin&&<td className="log-user-cell">{r.username||'—'}</td>}
- <td className="log-token-cell"><div className="log-token-stack" aria-label="Token input, output, cache">
-  <span><small>Input</small><strong>{token(r.usage,'input_tokens',r.status)}</strong></span>
-  <span><small>Output</small><strong>{token(r.usage,'output_tokens',r.status)}</strong></span>
-  <span><small>Cache</small><strong>{token(r.usage,'cached_input_tokens',r.status)}</strong></span>
- </div></td>
+ <td className="log-token-cell"><span className="log-token-values" title="Input / Output / Cache">
+  {[token(r.usage,'input_tokens',r.status),token(r.usage,'output_tokens',r.status),
+    token(r.usage,'cached_input_tokens',r.status)].join('/')}
+ </span></td>
  <td className="log-status-cell">{({queued:'Đang chờ',claimed:'Đã nhận',running:'Đang chạy',verifying:'Đang kiểm tra',completed:'Hoàn thành',failed:'Lỗi',cancelled:'Đã hủy',needs_review:'Cần xem lại',waiting_approval:'Chờ quyền'})[r.status]||r.status||'—'}</td>
  <td className="log-time-cell">{Number(r.createdAt)?new Date(r.createdAt*1000).toLocaleString('vi-VN'):'—'}</td>
  </tr>):<tr><td className="log-empty" colSpan={m.logData.isAdmin?5:4}>Không tìm thấy yêu cầu nào.</td></tr>}

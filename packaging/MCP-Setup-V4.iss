@@ -1,5 +1,7 @@
 #define MyAppName "LinSuMi"
+#ifndef MyAppVersion
 #define MyAppVersion "4.0.0"
+#endif
 [Setup]
 ; Stable AppId preserves upgrade ownership.
 AppId={{3B7BB87A-9715-48AB-8861-6C4CE3544DF7}

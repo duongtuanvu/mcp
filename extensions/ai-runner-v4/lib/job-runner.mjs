@@ -3,7 +3,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { JobStore, defaultDataDir } from './job-store.mjs';
 import { createEventEmitter } from './runner-events.mjs';
-import { describeToolActivity } from './tool-activity.mjs';
+import { describeToolActivity, classifyToolActivity } from './tool-activity.mjs';
 import { MAX_CDP_RECOVERY_TURNS, newCdpRecoveryState, recordCdpToolResult, cdpRecoveryPrompt } from './cdp-recovery.mjs';
 import { appendCodexToolTrace, appendToolTrace } from './tool-trace.mjs';
 import { createBrowserRetryGuard } from './browser-retry-guard.mjs';
@@ -18,7 +18,7 @@ import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gatewa
 import { accumulateUsage, usageSnapshot } from './usage-tracker.mjs';
 import { readCodexSessionTotals, reconcileSessionUsage } from './codex-session-usage.mjs';
 import { isTerminal } from './state-machine.mjs';
-import { acquireMaintenanceLock } from './safe-files.mjs';
+import { acquireMaintenanceLock, isProtectedWindowsInstall } from './safe-files.mjs';
 import { recoverUpdate } from './update-transaction.mjs';
 import { provisionLinSuMiSkills } from '../runtime/skill-installer.mjs';
 import { snapshotSdkInput } from './sdk-input-snapshot.mjs';
@@ -82,7 +82,8 @@ export class LocalJobRunner {
     let releaseMaintenance;
     if (this.installRoot) releaseMaintenance = await acquireMaintenanceLock(this.installRoot);
     try {
-      if (this.installRoot) await recoverUpdate(this.installRoot);
+      // Protected installs are recovered only by the LocalService updater.
+      if (this.installRoot && !isProtectedWindowsInstall(this.installRoot)) await recoverUpdate(this.installRoot);
       if (!this.useMock || this.provisionSkillsInMock) await provisionLinSuMiSkills({ ...resolveInstallationPaths({ installRoot: this.installRoot, workspace: job.workspace }), maintenanceLockHeld: Boolean(releaseMaintenance) });
       const locked = await this.store.tryAcquireRunLock(jobId, executionToken);
       if (!locked) throw new Error('JOB_ALREADY_RUNNING');
@@ -449,7 +450,7 @@ export class LocalJobRunner {
     const type = event.type === 'tool.started' ? 'tool.started'
       : item.status === 'completed' && !unusable ? 'tool.completed' : 'tool.failed';
     return emit(type, { tool: item.tool, server: item.server, status: item.status,
-      description: describeToolActivity(item, type) });
+      description: describeToolActivity(item, type), activity: classifyToolActivity(item) });
   }
 
   async _mapCodexEvent(emit, event) {
@@ -459,11 +460,11 @@ export class LocalJobRunner {
         break;
       case 'item.started':
         if(event.item?.type==='mcp_tool_call'&&typeof event.item.tool==='string')
-          await emit('tool.started',{tool:event.item.tool,server:event.item.server,description:describeToolActivity(event.item,'tool.started')});
+          await emit('tool.started',{tool:event.item.tool,server:event.item.server,description:describeToolActivity(event.item,'tool.started'),activity:classifyToolActivity(event.item)});
         else if(event.item?.type==='command_execution')
-          await emit('tool.started',{tool:'terminal',description:describeToolActivity(event.item,'tool.started')});
+          await emit('tool.started',{tool:'terminal',description:describeToolActivity(event.item,'tool.started'),activity:classifyToolActivity(event.item)});
         else if(event.item?.type==='file_change')
-          await emit('tool.started',{tool:'file_edit',description:describeToolActivity(event.item,'tool.started')});
+          await emit('tool.started',{tool:'file_edit',description:describeToolActivity(event.item,'tool.started'),activity:classifyToolActivity(event.item)});
         break;
       case 'item.completed':
         if (event.item?.type === 'agent_message') {
@@ -472,11 +473,11 @@ export class LocalJobRunner {
           const unusable = /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(event.item.error || event.item.result || ''));
           const type = event.item.status === 'completed' && !unusable ? 'tool.completed' : 'tool.failed';
           await emit(type, { tool: event.item.tool, server: event.item.server, status: event.item.status,
-            description:describeToolActivity(event.item,type) });
+            description:describeToolActivity(event.item,type),activity:classifyToolActivity(event.item) });
         } else if(event.item?.type==='command_execution'||event.item?.type==='file_change'){
           const type=event.item.status==='completed'?'tool.completed':'tool.failed';
           await emit(type,{tool:event.item.type==='command_execution'?'terminal':'file_edit',
-            description:describeToolActivity(event.item,type)});
+            description:describeToolActivity(event.item,type),activity:classifyToolActivity(event.item)});
         }
         break;
       case 'turn.completed':

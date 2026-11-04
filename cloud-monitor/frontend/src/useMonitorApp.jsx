@@ -75,6 +75,7 @@ export function useMonitorApp(){
  const [logSearch,setLogSearch]=useState(''),[logDetail,setLogDetail]=useState(null);
  const logSearchRef=useRef(''),logSearchTimer=useRef(null),logDetailVersion=useRef(0);
  const [job,setJob]=useState(null),[jobEvents,setJobEvents]=useState([]),[approval,setApproval]=useState(null);
+ const refreshInFlight=useRef(false);
  const [busy,setBusy]=useState(false),[screen,setScreen]=useState({playing:false,label:'Nhấn Play để xem màn hình',url:null});
  const [activity,setActivity]=useState([]);
  const speech=useRef(null),ws=useRef(null),wsGen=useRef(0),connectRetry=useRef(null);
@@ -276,18 +277,28 @@ export function useMonitorApp(){
   if(ws.current){ws.current.onclose=null;ws.current.close();ws.current=null}
  },[]);
  const refreshJob=useCallback(async()=>{
-  const id=jobIdRef.current;if(!id)return;
-  const [info,logs]=await Promise.all([api('/api/ai/jobs/'+id),api('/api/ai/jobs/'+id+'/events?after='+eventsAfter.current)]);
-  if(jobIdRef.current!==id)return;
-  const obj=info.job;
-  for(const e of logs.events||[]){jobEventsRef.current.set('persist-'+e.seq,e);eventsAfter.current=Math.max(eventsAfter.current,e.seq)}
-  setJob({...obj,id,conversationId:obj.conversation_id,cancelling:Boolean(obj.cancel_requested_at)});
-  setJobEvents([...jobEventsRef.current.values()]);
-  if(terminal.has(obj.status)){
-   writeSession('linsumi-ai-active-job',null);jobIdRef.current=null;
-   setJob(null);await loadHistory().catch(()=>{});
-  }
+  const id=jobIdRef.current;if(!id||refreshInFlight.current)return;
+  refreshInFlight.current=true;
+  try{
+   const [info,logs]=await Promise.all([api('/api/ai/jobs/'+id),api('/api/ai/jobs/'+id+'/events?after='+eventsAfter.current)]);
+   if(jobIdRef.current!==id)return;
+   const obj=info.job;
+   for(const e of logs.events||[]){jobEventsRef.current.set('persist-'+e.seq,e);eventsAfter.current=Math.max(eventsAfter.current,e.seq)}
+   setJob({...obj,id,conversationId:obj.conversation_id,cancelling:Boolean(obj.cancel_requested_at)});
+   setJobEvents([...jobEventsRef.current.values()]);
+   if(terminal.has(obj.status)){
+    writeSession('linsumi-ai-active-job',null);jobIdRef.current=null;
+    setJob(null);await loadHistory().catch(()=>{});
+   }
+  }finally{refreshInFlight.current=false;}
  },[loadHistory]);
+ // WebSocket delivers fast notifications, but periodic Cloud reads reconcile
+ // missed notifications without dispatching or re-running a job.
+ useEffect(()=>{
+  if(!logged||!job||terminal.has(job.status))return;
+  const timer=setInterval(()=>{if(jobIdRef.current&&!document.hidden)void refreshJob().catch(()=>{});},5000);
+  return()=>clearInterval(timer);
+ },[logged,job?.id,job?.status,refreshJob]);
  const connectSocket=useCallback(deviceId=>{
   if(!deviceId||!state.current.logged)return;
   if(ws.current?.readyState<=1&&ws.current.deviceId===deviceId)return;

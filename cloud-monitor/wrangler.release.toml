@@ -25,7 +25,7 @@ watch_dir = "./frontend"
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/download"]
+run_worker_first = ["/api/*", "/download", "/updates/*"]
 
 [triggers]
 crons = ["0 3 * * *", "0 * * * *"]
@@ -50,3 +50,7 @@ new_sqlite_classes = ["AiConnectionHub"]
 [[r2_buckets]]
 binding = "AI_UPLOADS"
 bucket_name = "linsumi-files"
+
+[[r2_buckets]]
+binding = "UPDATE_RELEASES"
+bucket_name = "linsumi-downloads"

@@ -68,7 +68,14 @@ async function setupUser(env, username) {
   assert.equal(login.status, 200, `login ${username}`);
   const raw = login.headers.get('set-cookie');
   assert.ok(raw, 'missing session cookie');
-  return raw.split(';')[0];
+  const initialCookie=raw.split(';')[0];
+  const nextPassword='Changed-strong-password-2026!';
+  const changed=await req(env,'POST','/api/password',
+    {oldPassword:pass,newPassword:nextPassword},initialCookie);
+  assert.equal(changed.status,200,'mandatory first-login password change');
+  const relogin=await req(env,'POST','/api/login',{username,password:nextPassword});
+  assert.equal(relogin.status,200,'relogin after password change');
+  return relogin.headers.get('set-cookie').split(';')[0];
 }
 
 function signAgent(privateKey, operation, provisionDeviceId, jobId = '') {
@@ -93,9 +100,10 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   const t = Math.floor(Date.now() / 1000);
   await DB.prepare(
     'INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)',
-  ).bind(deviceId, (await DB.prepare('SELECT id FROM users LIMIT 1').bind().first()).id, 'Test PC', provisionDeviceId, JSON.stringify(kp.publicKey), fp, t, t).run();
+  ).bind(deviceId, (await DB.prepare("SELECT id FROM users WHERE username='aiuser01'").bind().first()).id, 'Test PC', provisionDeviceId, JSON.stringify(kp.publicKey), fp, t, t).run();
 
-  assert.equal((await req(env,'POST','/api/ai/jobs',{deviceId,prompt:'offline must fail'},cookie)).status,409,'cannot queue when Agent is offline');
+  const offline=await req(env,'POST','/api/ai/jobs',{deviceId,prompt:'offline must fail'},cookie);
+  assert.equal(offline.status,409,'cannot queue when Agent is offline: '+JSON.stringify(await offline.clone().json()));
   assert.equal(DB.sqlite.prepare('SELECT COUNT(*) AS n FROM ai_jobs').get().n,0);
   const sessionBody = signAgent(kp.privateKey, 'session', provisionDeviceId);
   const session = await req(env, 'POST', '/api/ai/agent/session', sessionBody);
@@ -162,6 +170,13 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   const offJob=(await offClaim.json()).job;
   assert.equal(offJob.jobId,offId,'claims the queued PC OFF job');
   assert.equal(offJob.remoteToolsEnabled,false,'signed PC Agent claim receives OFF');
+  // A lost cancellation ACK cannot leave an expired running Cloud job forever.
+  DB.sqlite.prepare("UPDATE ai_jobs SET status='running',cancel_requested_at=?,lease_expires_at=? WHERE id=?")
+    .run(t,t-1,offId);
+  const expiredCancel=await req(env,'GET',`/api/ai/jobs/${offId}`,null,cookie);
+  assert.equal(expiredCancel.status,200);
+  assert.equal((await expiredCancel.json()).job.status,'cancelled');
+  assert.equal(DB.sqlite.prepare('SELECT status FROM ai_jobs WHERE id=?').get(offId).status,'cancelled');
 
   const missingPolicy=await req(env,'POST','/api/ai/jobs',
     {deviceId,prompt:'Missing flag must be OFF',idempotencyKey:'missing-policy'},cookie);

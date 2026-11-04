@@ -26,7 +26,7 @@ watch_dir = "./frontend"
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*", "/download"]
+run_worker_first = ["/api/*", "/download", "/updates/*"]
 
 # Run retention cleanup daily after deployment. No effect until Worker is deployed.
 [triggers]
