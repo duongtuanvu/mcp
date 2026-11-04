@@ -5,7 +5,7 @@ import {routeReleaseAsset} from '../src/release-asset-api.mjs';
 const id='99ab814b-2aa2-4cce-9b6a-f5f76c534492';
 test('public updates route is scoped to release UUID only and never reads user objects',async()=>{
  const reads=[];
- const env={AI_UPLOADS:{get:async key=>{
+ const env={UPDATE_RELEASES:{get:async key=>{
   reads.push(key);
   return {size:3,body:new Response('ZIP').body};
  }}};
@@ -26,6 +26,6 @@ test('updates do not require D1 but fail closed without R2 object',async()=>{
  const path='/updates/'+id+'.zip';
  assert.equal((await routeReleaseAsset(new Request('https://example.test'+path),{},path)).status,503);
  const res=await routeReleaseAsset(new Request('https://example.test'+path),
-  {AI_UPLOADS:{get:async()=>null}},path);
+  {UPDATE_RELEASES:{get:async()=>null}},path);
  assert.equal(res.status,404);
 });
