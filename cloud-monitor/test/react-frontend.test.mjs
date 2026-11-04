@@ -352,13 +352,15 @@ test('dashboard pauses periodic D1 refresh in background and resumes on visibili
 test('Chat embeds compact factual progress without a duplicate heading',async()=>{
  const view=await read('frontend/src/ReactViews.jsx');
  const style=await read('public/ui-v4-live.css');
- const steps=view.slice(view.indexOf('function ActivitySteps({events,active,cloudStatus,artifacts=[]}){'),view.indexOf('function JobArtifacts({artifacts}){'));
+ const steps=view.slice(view.indexOf('function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){'),view.indexOf('function JobArtifacts({artifacts}){'));
  for(const name of ['tool.started','tool.completed','tool.failed','payload?.description','sourceSeq',
    'started.label=description','activity','grouped','meaningful.map','Chi tiết kỹ thuật','details.slice(-35)'])
   assert.ok(steps.includes(name),'missing timeline behavior: '+name);
  assert.match(steps,/cloudStatus==='completed'/,'must use Cloud final status for completion');
  assert.match(steps,/step.phase==='failed'/,'technical failures stay inspectable');
  assert.match(steps,/meta.category==='technical'/,'generic terminal commands are not claimed as business progress');
+ assert.match(steps,/meta.category==='source'&&!showSource/,'intermediate scripts stay in technical details for non-code tasks');
+ assert.match(view,/task=\{turn.prompt\|\|''\}/,'task relevance is derived from actual user prompt');
  assert.doesNotMatch(steps,/Hoạt động của AI|chat-progress-heading/,'no duplicate progress title');
  assert.match(style,/chat-job-progress\{margin-top:6px;padding-top:0;border:0/,'progress must flow inside the same bubble');
  assert.match(style,/\.chat-progress-step\.is-error/);
