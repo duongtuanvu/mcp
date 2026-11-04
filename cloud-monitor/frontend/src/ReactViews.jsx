@@ -122,7 +122,7 @@ function Tabs({m}){
  })}
  </>;
 }
-function ActivitySteps({events,active}){
+function ActivitySteps({events,active,cloudStatus}){
  // The PC Agent emits sanitized, user-facing tool descriptions. Render real
  // activity here; never infer file or worksheet operations from prompt text.
  const source=Array.isArray(events)?events:[];
@@ -157,6 +157,11 @@ function ActivitySteps({events,active}){
   const stage=type==='job.completed.recovered'?'job.completed':type;
   const entry=knownStages.find(([name])=>name===stage);
   if(!entry||stages.has(stage))continue;
+  // PC tool events are progress evidence, not Cloud finalization ACKs.
+  if(['job.completed','job.cancelled','job.failed'].includes(stage)&&
+     !((stage==='job.completed'&&cloudStatus==='completed')||
+       (stage==='job.cancelled'&&cloudStatus==='cancelled')||
+       (stage==='job.failed'&&['failed','needs_review'].includes(cloudStatus))))continue;
   stages.add(stage);
   steps.push({key:'stage-'+stage,kind:stage,label:stage==='job.failed'
    ?jobFailureText(event.payload?.errorCode,event.payload?.httpStatus):entry[1],
@@ -215,7 +220,7 @@ function ChatMessages({m}){
       <div className="message-bubble">{response}
        <JobArtifacts artifacts={turn.artifacts}/>
        {jobId&&m.activeId===(m.job?.conversationId||m.activeId)&&i===turns.length-1&&
-        <ActivitySteps events={m.jobEvents} active={Boolean(m.job)}/>}
+        <ActivitySteps events={m.jobEvents} active={Boolean(m.job)} cloudStatus={m.job?.id===jobId?m.job.status:turn.status}/>}
       </div>
       <span className="chat-timestamp">{timeLabel(turn.finished_at||turn.created_at)}</span>
      </div>
