@@ -50,25 +50,24 @@ const shutdown=()=>{stopping=true;};
 process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);
 // The update controller runs under LocalService, never inside the user AI Agent.
 // A successful signed update restarts this WinSW-managed service without UAC.
-try{coreUpdater=await createCoreUpdater(ROOT);}catch(error){
-  log('Updater initialization: '+String(error?.code||error?.name||'ERROR').slice(0,55));
-}
 while(!stopping){
   try{
     if(!await runningGateway()||!await tunnelRunning()){
       log('Core/Tunnel needs startup or recovery');
       await startComponents();
     }
-    if(coreUpdater&&Date.now()-lastUpdateCheck>=15*60*1000){
+    if(Date.now()-lastUpdateCheck>=15*60*1000){
       lastUpdateCheck=Date.now();
       try{
+        if(!coreUpdater)coreUpdater=await createCoreUpdater(ROOT);
+        if(coreUpdater){
         if(await coreUpdater.check()){
           log('Signed update committed: restarting Core service');
           await stopComponents();
           // WinSW already has onfailure=restart. An intentional nonzero exit
           // reloads service-host from the newly installed source.
           process.exit(78);
-        }
+        }}
       }catch(error){log('Updater check failed: '+String(error?.code||error?.name||'ERROR').slice(0,55));}
     }
   }catch(error){log('Recoverable start error: '+error.message);}
