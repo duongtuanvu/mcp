@@ -25,7 +25,7 @@ const bools=new Set(['required','hidden','disabled','multiple','open','readOnly'
 const empty=new Set(['input','img','br','hr','link','meta','source','wbr','area']);
 const knownStages=[
  ['job.created','Đã tiếp nhận yêu cầu'],
- ['thread.started','Codex đang xử lý'],
+ ['thread.started','Đã bắt đầu thực hiện yêu cầu'],
  ['job.cancel.requested','Đang dừng tác vụ'],
  ['job.completed','Đã hoàn thành yêu cầu'],
  ['job.cancelled','Đã dừng xử lý'],
@@ -123,22 +123,64 @@ function Tabs({m}){
  </>;
 }
 function ActivitySteps({events,active}){
- const stages=new Map();
- for(const ev of events||[]){
-  const kind=ev.type||ev.event_type;
-  const normalized=kind==='job.completed.recovered'?'job.completed':kind;
-  if(knownStages.some(([name])=>name===normalized)&&!stages.has(normalized))
-   stages.set(normalized,normalized==='job.failed'?jobFailureText(ev.payload?.errorCode,ev.payload?.httpStatus):
-    knownStages.find(([name])=>name===normalized)[1]);
+ // The PC Agent emits sanitized, user-facing tool descriptions. Render real
+ // activity here; never infer file or worksheet operations from prompt text.
+ const source=Array.isArray(events)?events:[];
+ const persistedSources=new Set(source.filter(e=>e.sourceSeq!=null).map(e=>String(e.sourceSeq)));
+ const ordered=source.filter(e=>e.sourceSeq!=null||!persistedSources.has(String(e.seq)))
+  .map((event,index)=>({event,index}))
+  .sort((a,b)=>{
+   const time=value=>typeof value==='number'?value*1000:Date.parse(value)||0;
+   return time(a.event.at)-time(b.event.at)||a.index-b.index;
+  });
+ const steps=[],stages=new Set(),pending=new Map();
+ for(const {event,index} of ordered){
+  const type=String(event.type||event.event_type||'');
+  if(['tool.started','tool.completed','tool.failed'].includes(type)){
+   const description=typeof event.payload?.description==='string'
+    ?event.payload.description.trim().slice(0,220):'';
+   if(!description)continue;
+   const tool=typeof event.payload?.tool==='string'?event.payload.tool:'unknown';
+   if(type==='tool.started'){
+    const step={key:'tool-'+index,label:description,kind:'tool',phase:'running'};
+    steps.push(step);
+    if(!pending.has(tool))pending.set(tool,[]);
+    pending.get(tool).push(step);
+   }else{
+    const started=pending.get(tool)?.shift();
+    if(started){started.label=description;started.phase=type==='tool.failed'?'failed':'done';}
+    else steps.push({key:'tool-'+index,label:description,kind:'tool',
+     phase:type==='tool.failed'?'failed':'done'});
+   }
+   continue;
+  }
+  const stage=type==='job.completed.recovered'?'job.completed':type;
+  const entry=knownStages.find(([name])=>name===stage);
+  if(!entry||stages.has(stage))continue;
+  stages.add(stage);
+  steps.push({key:'stage-'+stage,kind:stage,label:stage==='job.failed'
+   ?jobFailureText(event.payload?.errorCode,event.payload?.httpStatus):entry[1],
+   phase:stage==='job.failed'?'failed':stage==='job.cancel.requested'?'running':'done'});
  }
- if(!stages.size)return null;
+ if(!steps.length)return null;
+ const intro=steps.filter(s=>s.kind==='job.created'||s.kind==='thread.started');
+ const actions=steps.filter(s=>s.kind==='tool');
+ const end=steps.filter(s=>s.kind!=='tool'&&s.kind!=='job.created'&&s.kind!=='thread.started');
+ const recent=actions.slice(-8),older=actions.slice(0,-8);
+ const item=step=><li key={step.key} className={'chat-progress-step'
+  +(step.phase==='failed'?' is-error':step.phase==='running'?(active?' is-running':' is-pending'):'')}>
+  {step.label}
+ </li>;
  return <section className="chat-job-progress" id="chat-job-progress" aria-label="Tiến trình công việc AI">
   <div className="chat-progress-heading">Hoạt động của AI</div>
   <ol className="chat-progress-list">
-   {knownStages.filter(([name])=>stages.has(name)).map(([name])=>
-    <li key={name} className={'chat-progress-step'+(name==='thread.started'&&active?' is-running':'')}>
-     {stages.get(name)}
-    </li>)}
+   {intro.map(item)}
+   {older.length>0&&<li className="chat-progress-expand"><details>
+    <summary>Xem {older.length} hoạt động trước đó</summary>
+    <ol className="chat-progress-list">{older.map(item)}</ol>
+   </details></li>}
+   {recent.map(item)}
+   {end.map(item)}
   </ol>
  </section>;
 }
