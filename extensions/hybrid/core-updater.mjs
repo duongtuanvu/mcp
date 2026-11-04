@@ -1,0 +1,65 @@
+// The existing LocalService Core owns signed updates on a protected Windows install.
+// This controller has no Desktop/Browser/AI execution surface.
+import path from 'node:path';
+import { loadDeviceIdentity } from '../ai-runner-v4/client/agent-sign.mjs';
+import { CloudJobTransport } from '../ai-runner-v4/client/cloud-transport.mjs';
+import { UpdateAgent } from '../ai-runner-v4/client/update-agent.mjs';
+import { readInstallVersion } from '../ai-runner-v4/client/health-report.mjs';
+import { isProtectedWindowsInstall, readJson, serviceUpdateStatePath } from '../ai-runner-v4/lib/safe-files.mjs';
+
+const SUPPORTED_CHANNELS=new Set(['stable','staging']);
+
+export async function createCoreUpdater(installRoot,{
+  platform=process.platform,
+  env=process.env,
+  transportFactory=null,
+  agentFactory=null,
+}={}){
+  if(!isProtectedWindowsInstall(installRoot,platform,env))return null;
+  const config=await readJson(path.join(installRoot,'runtime','v4-agent','config.json'));
+  if(config?.enabled!==true||!/^https:\/\/[^\s/]+\/?$/.test(config.monitorUrl||''))
+    return null;
+  const channel=SUPPORTED_CHANNELS.has(config.updateChannel)?config.updateChannel:'stable';
+  const stateFile=serviceUpdateStatePath(installRoot,{platform,env});
+  const transport=transportFactory
+    ?await transportFactory(config)
+    :new CloudJobTransport({
+      monitorBaseUrl:config.monitorUrl,
+      identity:await loadDeviceIdentity(installRoot),
+    });
+  const updater=agentFactory
+    ?agentFactory({installRoot,stateDir:path.dirname(stateFile),channel})
+    :new UpdateAgent({
+      installRoot,stateDir:path.dirname(stateFile),channel,
+      // Cross-process maintenance gate blocks a running AI job.
+      isJobActive:()=>false,
+    });
+  let inFlight=false;
+  return {
+    stateFile,
+    async check(){
+      if(inFlight)return false;
+      inFlight=true;
+      try{
+        // Recover a partially applied, signed update before considering a new one.
+        await updater.recover();
+        const current=await readInstallVersion(installRoot);
+        const manifest=await readJson(path.join(installRoot,
+          'extensions','ai-runner-v4','skill-packs','manifest.json'));
+        const result=await transport.updateCheck({
+          channel,
+          currentVersion:current.version,
+          currentPackVersion:current.packVersion||manifest?.packVersion||'0.0.0',
+        });
+        if(!result?.updateAvailable)return false;
+        const updated=await updater.maybeApplyFromCheck(transport,result);
+        return updated?.status==='completed';
+      }catch(error){
+        // A running user job holds the shared lock. Retry next cycle without
+        // touching live code. Retain the last signed update state for recovery.
+        if(error?.message==='MAINTENANCE_BUSY')return false;
+        throw error;
+      }finally{inFlight=false;}
+    },
+  };
+}
