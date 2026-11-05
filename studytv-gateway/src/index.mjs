@@ -1,6 +1,7 @@
 import { generateGradeBank } from "./question-generator.mjs";
 import { CONTROL_HTML, CONTROL_JS } from "./control-page.mjs";
 import { StudyTvAccounts } from "./accounts.mjs";
+export { StudyTvAccounts } from "./accounts.mjs";
 
 const PAGE_HEADERS = {
   "content-security-policy":"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
