@@ -97,8 +97,9 @@ export default {
       if(request.method==="POST")try{body=await smallBody(request);}
       catch{return respond({error:"Invalid request body"},400);}
       if(url.pathname==="/api/auth/register"){
-        if(!legacyAdmin)return respond({error:"Admin key required for registration"},401);
-        return accountsRequest(registry,"/register",body);
+        // The client IP is supplied only by Cloudflare; ignore user-provided clientIp.
+        return accountsRequest(registry,"/register",{...body,
+          clientIp:request.headers.get("CF-Connecting-IP")||"unknown"});
       }
       if(url.pathname==="/api/auth/login")return accountsRequest(registry,"/login",body);
       if(url.pathname==="/api/auth/pair/claim")return accountsRequest(registry,"/pair/claim",body);
