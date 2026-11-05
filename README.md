@@ -94,3 +94,20 @@ Xem [hướng dẫn Provisioner](cloudflare-provisioner/README-DEPLOY.md).
 | Gateway Token | Credential local bảo vệ MCP Gateway, không cần nhập vào GitHub hoặc Cloudflare Worker. |
 | Release Public Key **Ed25519** | Trong [trusted-release-keys.json](extensions/ai-runner-v4/runtime/trusted-release-keys.json) được đóng gói EXE. Dùng xác minh chữ ký manifest trước khi kiểm tra SHA256 và áp dụng ZIP cập nhật. |
 
+
+
+### Tạo khóa Ed25519 và trình tự thiết lập
+
+Cặp khóa release phải sinh bằng thư viện mật mã tin cậy, ví dụ Node.js `crypto.generateKeyPairSync('ed25519')`. Xuất **Private Key** định dạng PEM PKCS#8; **Public Key** dưới dạng JWK JSON gồm `kty: "OKP"`, `crv: "Ed25519"` và `x` là Base64URL. Hai khóa **phải cùng cặp**. Nếu đã có `linsumi-prod-2026` thì dùng lại, không tạo ngẫu nhiên cặp mới với cùng ID.
+
+1. Lưu Private Key an toàn ngoài repository; nhập toàn bộ PEM vào GitHub Actions Secret `LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM`.
+2. Thêm **Public JWK** (không phải PEM bí mật) vào mảng `keys` của file trust store trong EXE và Cloudflare Monitor `RELEASE_TRUSTED_PUBLIC_JWKS`. Với production đặt `channels: ["stable"]`, staging chỉ dùng `["staging"]`.
+3. Đặt GitHub Variable `LINSUMI_STABLE_SIGNING_KEY_ID` trùng `keys[].id`; cấu hình `MONITOR_RELEASE_ADMIN_KEY` **giống nhau** tại GitHub và Monitor, nhưng **khác** Private Key ký số.
+4. Thiết lập R2 S3 credentials; kiểm thử ký và xác minh bằng public key, từ chối manifest giả, upload/download, cập nhật trên PC pilot, rollback, log và restart sau khi job hoàn tất.
+5. Chỉ khi thử nghiệm Windows thật thành công mới bật `LINSUMI_SIGNED_UPDATE_ENABLED=true` trên `product`.
+
+**Xoay khóa:** Release admin token phải cập nhật đồng bộ GitHub và Monitor. Khóa R2 và CF API token thay tại hệ thống cấp rồi kiểm tra quyền. **Không thay `MONITOR_VAULT_KEY` khi chưa backup và có kế hoạch giải mã/mã hóa lại.** Rotate Ed25519 phải phân phối Public Key mới đến PC trước khi bỏ tin khóa cũ.
+
+**Lưu ý:** Merge `develop` → `product` chỉ giúp build/publish bản EXE lên R2; không đồng nghĩa PC đang cài bản cũ được tự update. Máy chưa có `core-updater.mjs` và Public Key production phải nâng cấp một lần lên EXE mới. Chỉ sau đó mới có thể kiểm chứng Auto Update không cần UAC.
+
+Xem thêm [quy trình Auto Update](docs/v4/PRODUCTION-AUTO-UPDATE.md) và [giao thức release](extensions/ai-runner-v4/lib/release-protocol.mjs).
