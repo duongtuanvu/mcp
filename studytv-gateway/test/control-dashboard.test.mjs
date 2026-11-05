@@ -4,18 +4,37 @@ import {StudyTvRoom, default as worker} from "../src/index.mjs";
 import {CONTROL_HTML, CONTROL_JS} from "../src/control-page.mjs";
 
 function mockContext(){
-  const answers=new Map();
+  const answers=new Map(),questions=new Map();
   const kv=new Map();
   const sql={
     exec(query,...binds){
       const q=query.trim();
       if(q.startsWith("CREATE TABLE")||q.startsWith("CREATE INDEX"))return {toArray(){return []}};
+      if(q.startsWith("INSERT OR IGNORE INTO quiz_question_events")){
+        const [id,subject,asked_at,received_at,correct]=binds;
+        if(!questions.has(id))questions.set(id,{id,subject,asked_at,received_at,answered:q.includes("VALUES (?,?,?,?,1,?)")?1:0,is_correct:correct||0});
+        return {toArray(){return []}};
+      }
+      if(q.startsWith("UPDATE quiz_question_events")){
+        const [is_correct,id]=binds;
+        const existing=questions.get(id);
+        if(existing&&!existing.answered){existing.answered=1;existing.is_correct=is_correct;}
+        return {toArray(){return []}};
+      }
+      if(q.startsWith("SELECT subject,COUNT(*)")){
+        const totals=new Map();
+        for(const question of questions.values()){
+          const t=totals.get(question.subject)||{subject:question.subject,asked:0,correct:0};
+          t.asked++;t.correct+=question.is_correct===1?1:0;totals.set(question.subject,t);
+        }
+        return {toArray(){return [...totals.values()]}};
+      }
       if(q.startsWith("INSERT OR IGNORE")){
         const [id,question,answer,correct_answer,is_correct,response_ms,asked_at,received_at]=binds;
         if(!answers.has(id))answers.set(id,{id,question,answer,correct_answer,is_correct,response_ms,asked_at,received_at});
         return {toArray(){return []}};
       }
-      if(q.startsWith("DELETE FROM quiz_answers"))return {toArray(){return []}};
+      if(q.startsWith("DELETE FROM quiz_answers")||q.startsWith("DELETE FROM quiz_question_events"))return {toArray(){return []}};
       const filtering=q.includes("LIKE ?");
       let rows=Array.from(answers.values());
       if(filtering){
@@ -51,6 +70,11 @@ test("fixed page with a contained scroll table, Search and pagination",()=>{
   assert.doesNotMatch(CONTROL_JS,/\.user\.name/);
   assert.match(CONTROL_JS,/result\.user\.username/);
   assert.match(CONTROL_HTML,/id="countdown"/);
+  assert.match(CONTROL_HTML,/id="toggle-controls"/);
+  assert.match(CONTROL_HTML,/id="control-panel" hidden/);
+  assert.match(CONTROL_HTML,/id="stats-grid"/);
+  assert.match(CONTROL_JS,/async function loadStats/);
+  assert.match(CONTROL_JS,/setControlsOpen/);
   assert.match(CONTROL_JS,/ack\.id===pendingCommand\.id/);
   assert.match(CONTROL_JS,/s\.watching/);
   assert.match(CONTROL_JS,/setInterval\(drawCountdown,1000\)/);
@@ -108,4 +132,35 @@ test("malformed telemetry rejected",()=>{
   assert.equal(room.saveAnswer({id:"hi",question:"x",answer:"1",correctAnswer:"2",isCorrect:true,responseMs:100,askedAt:Date.now()}),false);
   assert.equal(room.saveAnswer({id:"aaaaaaaa-bbbb-4ccc-8ddd-000000000000",question:"question",
     answer:"A",correctAnswer:"B",isCorrect:"true",responseMs:-1,askedAt:Date.now()}),false);
+});
+
+test("subject accuracy tracks asked, unanswered and answered questions without duplicates",()=>{
+ const room=new StudyTvRoom(mockContext(),{});
+ const t=Date.now();
+ const q1="aaaaaaaa-bbbb-4ccc-8ddd-000000000001";
+ const q2="aaaaaaaa-bbbb-4ccc-8ddd-000000000002";
+ const q3="aaaaaaaa-bbbb-4ccc-8ddd-000000000003";
+ assert.equal(room.saveQuestionAsked({id:q1,subject:0,askedAt:t}),true);
+ assert.equal(room.saveQuestionAsked({id:q1,subject:0,askedAt:t}),true);
+ assert.equal(room.saveQuestionAsked({id:q2,subject:0,askedAt:t}),true);
+ assert.equal(room.saveQuestionAsked({id:q3,subject:3,askedAt:t}),true);
+ const base={question:"2 + 2 = ?",answer:"4",correctAnswer:"4",responseMs:100,askedAt:t,subject:0,questionId:q1,isCorrect:true};
+ assert.equal(room.saveAnswer({...base,id:"aaaaaaaa-bbbb-4ccc-8ddd-000000000011"}),true);
+ assert.equal(room.saveAnswer({...base,id:"aaaaaaaa-bbbb-4ccc-8ddd-000000000012",isCorrect:false}),true);
+ const totals=room.subjectStats();
+ assert.deepEqual(totals.items.map(v=>[v.correct,v.asked]),[[1,2],[0,0],[0,0],[0,1]]);
+ assert.equal(totals.totalCorrect,1);
+ assert.equal(totals.totalAsked,3);
+ assert.equal(room.saveQuestionAsked({id:q1,subject:4,askedAt:t}),false);
+ assert.equal(room.saveQuestionAsked({id:"bad",subject:0,askedAt:t}),false);
+});
+
+test("subject stats support an answered event before the asked event",()=>{
+ const room=new StudyTvRoom(mockContext(),{}),t=Date.now();
+ const questionId="aaaaaaaa-bbbb-4ccc-8ddd-000000000021";
+ assert.equal(room.saveAnswer({id:"aaaaaaaa-bbbb-4ccc-8ddd-000000000022",questionId,subject:1,
+  question:"Hello",answer:"Hello",correctAnswer:"Hello",isCorrect:true,responseMs:200,askedAt:t}),true);
+ assert.equal(room.saveQuestionAsked({id:questionId,subject:1,askedAt:t}),true);
+ assert.equal(room.subjectStats().items[1].asked,1);
+ assert.equal(room.subjectStats().items[1].correct,1);
 });

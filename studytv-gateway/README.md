@@ -150,3 +150,9 @@ future release and require a stable signing key.
   while the iPhone dashboard displays the username instead of display name.
 - Signed APK `v1.0.3` (versionCode 13) is published using the existing
   R2 update manifest and permanent signing certificate.
+
+## v1.0.5 — Floating control and per-subject statistics
+
+- Control inputs and Play/Stop live inside a compact bottom-right floating control on iPhone; existing controls are unchanged functionally, with a countdown and online status always visible.
+- The dashboard shows correct/asked for Toán, Tiếng Anh, Toán tiếng Anh, Tiếng Việt, and overall accuracy. New TV telemetry records every displayed question, including those unanswered. Historical answers from earlier versions cannot be reliably assigned to subjects and are excluded from the new per-subject statistics; the previous answer-history table remains intact.
+- The 90-day and 5,000-record limits apply to new displayed-question events as well.
