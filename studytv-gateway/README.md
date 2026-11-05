@@ -82,3 +82,5 @@ to the open socket; check /api/status.lastAck to confirm TV handling.
 ## Cloudflare Workers Builds
 
 Production is linked to branch `studytv-poc-native` with the Worker name `studytv-gateway`. The gateway is isolated from all LinSuMi Workers.
+
+Cloudflare Workers Builds: production branch `studytv-poc-native`; use isolated service `studytv-gateway`.
