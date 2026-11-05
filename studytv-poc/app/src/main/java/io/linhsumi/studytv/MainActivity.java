@@ -10,6 +10,8 @@ import android.view.Gravity;
 import android.widget.Button;
 import android.widget.EditText;
 import android.widget.ScrollView;
+import android.view.View;
+import android.content.SharedPreferences;
 import okhttp3.OkHttpClient;
 import okhttp3.Request;
 import okhttp3.Response;
@@ -30,6 +32,8 @@ public final class MainActivity extends Activity {
   private TextView status;
   private EditText username,password;
   private TextView info;
+  private LinearLayout authPanel;
+  private Button logoutButton;
   private boolean permissionSetup=false,permissionDialogShowing=false;
   private boolean authenticating=false;
   @Override public void onCreate(Bundle state) {
@@ -61,17 +65,22 @@ public final class MainActivity extends Activity {
     info.setGravity(Gravity.CENTER);
     info.setTextSize(16);
     box.addView(info,new LinearLayout.LayoutParams(-1,95));
+    authPanel=new LinearLayout(this);
+    authPanel.setOrientation(LinearLayout.VERTICAL);
+    box.addView(authPanel,new LinearLayout.LayoutParams(-1,-2));
     TextView authTitle=new TextView(this);
     authTitle.setText("Tài khoản StudyTV — dùng chung trên TV và iPhone");
     authTitle.setTextColor(0xffffdc79);
     authTitle.setTextSize(22);
     authTitle.setGravity(Gravity.CENTER);
-    box.addView(authTitle,new LinearLayout.LayoutParams(-1,48));
-    username=input(box,"Tên đăng nhập (ví dụ: phong)",false);
-    password=input(box,"Mật khẩu (ít nhất 10 ký tự, có hoa, thường, số, ký tự đặc biệt)",true);
-    Button loginButton=addButton(box,"Đăng nhập",()->authenticate(false));
-    addButton(box,"Tạo tài khoản",()->authenticate(true));
-    loginButton.requestFocus();
+    authPanel.addView(authTitle,new LinearLayout.LayoutParams(-1,48));
+    username=input(authPanel,"Tên đăng nhập (ví dụ: phong)",false);
+    password=input(authPanel,"Mật khẩu (ít nhất 10 ký tự, có hoa, thường, số, ký tự đặc biệt)",true);
+    Button loginButton=addButton(authPanel,"Đăng nhập",()->authenticate(false));
+    addButton(authPanel,"Tạo tài khoản",()->authenticate(true));
+    logoutButton=addButton(box,"Đăng xuất",this::logout);
+    refreshAuthUi();
+    if(!isSignedIn())loginButton.requestFocus();
     ScrollView scroll=new ScrollView(this);
     scroll.setFillViewport(true);
     scroll.addView(box);
@@ -160,7 +169,10 @@ public final class MainActivity extends Activity {
                 status.setText("Thành công! Username: "+finalAccount.optString("username")+
                   ". Đăng nhập cùng tài khoản tại study.linhsumi.io.vn trên iPhone.");
                 permissionSetup=true;
-                showNextPermission();
+                new Handler(Looper.getMainLooper()).postDelayed(()->{
+                  refreshAuthUi();
+                  showNextPermission();
+                },350);
               }catch(Exception e){status.setText("Không thể lưu đăng nhập: "+e.getClass().getSimpleName());}
               finally{authenticating=false;}
             });
@@ -172,7 +184,46 @@ public final class MainActivity extends Activity {
       });
     }catch(Exception error){authenticating=false;status.setText("Lỗi yêu cầu: "+error.getClass().getSimpleName());}
   }
-  // Keep only Login and Register on the main TV screen.
+  private boolean isSignedIn(){
+    SharedPreferences p=getSharedPreferences("gateway",MODE_PRIVATE);
+    return p.getString("linked_username","").matches("[a-z][a-z0-9_]{2,23}") &&
+      GatewayClient.validUrl(p.getString("url","")) &&
+      p.getString("token","").matches("[0-9a-f]{64}");
+  }
+  private void refreshAuthUi(){
+    boolean signedIn=isSignedIn();
+    if(authPanel!=null)authPanel.setVisibility(signedIn?View.GONE:View.VISIBLE);
+    if(logoutButton!=null){
+      boolean wasVisible=logoutButton.getVisibility()==View.VISIBLE;
+      logoutButton.setVisibility(signedIn?View.VISIBLE:View.GONE);
+      if(signedIn&&!wasVisible)logoutButton.requestFocus();
+    }
+    if(info!=null){
+      String linked=getSharedPreferences("gateway",MODE_PRIVATE)
+        .getString("linked_username","");
+      info.setText((signedIn?"Username: "+linked:"Chưa đăng nhập")+
+        "\nOverlay: "+(Settings.canDrawOverlays(this)?"OK":"CHƯA CẤP")+
+        "  •  Media: "+(MediaListener.enabled(this)?"OK":"CHƯA CẤP")+
+        "  •  Usage: "+(PlaybackObserver.usageAccess(this)?"OK":"CHƯA CẤP"));
+    }
+  }
+  private void logout(){
+    if(!isSignedIn())return;
+    try{
+      startForegroundService(new Intent(this,QuizService.class)
+        .setAction(QuizService.PREFIX+"ACCOUNT_LOGOUT"));
+      status.setText("Đang đăng xuất...");
+      permissionSetup=false;
+      new Handler(Looper.getMainLooper()).postDelayed(()->{
+        refreshAuthUi();
+        if(!isSignedIn()){
+          username.setText("");password.setText("");
+          status.setText("Đã đăng xuất. Có thể đăng nhập tài khoản khác.");
+        }else status.setText("Chưa thể đăng xuất. Vui lòng thử lại.");
+      },550);
+    }catch(Exception error){status.setText("Không thể đăng xuất: "+error.getClass().getSimpleName());}
+  }
+  // Show Login/Register only when signed out; show Logout when signed in.
   // Request the essential Android permissions after successful login.
   private void showNextPermission(){
     if(!permissionSetup||permissionDialogShowing||isFinishing())return;
@@ -244,14 +295,7 @@ public final class MainActivity extends Activity {
   }
   @Override protected void onResume(){
     super.onResume();
-    if(info!=null){
-      String linked=getSharedPreferences("gateway",MODE_PRIVATE)
-        .getString("linked_username","CHƯA ĐĂNG NHẬP");
-      info.setText("Username: "+linked+
-        "\nOverlay: "+(Settings.canDrawOverlays(this)?"OK":"CHƯA CẤP")+
-        "  •  Media: "+(MediaListener.enabled(this)?"OK":"CHƯA CẤP")+
-        "  •  Usage: "+(PlaybackObserver.usageAccess(this)?"OK":"CHƯA CẤP"));
-    }
+    refreshAuthUi();
     if(permissionSetup)
       new Handler(Looper.getMainLooper()).postDelayed(this::showNextPermission,450);
   }

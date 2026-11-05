@@ -245,6 +245,31 @@ public final class GatewayClient {
     configure("wss://study.linhsumi.io.vn/ws/tv",token);
     Log.i(TAG,"Signed in as StudyTV account "+username);
   }
+  /** Stop the TV connection and revoke this device credential on the gateway. */
+  public void logoutAuthenticatedAccount(){
+    String oldToken=prefs().getString("token","");
+    stop();
+    prefs().edit().remove("linked_username").remove("linked_name")
+      .remove("token").remove("url").commit();
+    ctx.getSharedPreferences("gateway_outbox",Context.MODE_PRIVATE).edit().clear().apply();
+    store.resetForNewAccount();
+    listener.onBankActivated(store.selectedGrade(),store.version());
+    if(oldToken.matches("[0-9a-f]{64}")){
+      Request request=new Request.Builder()
+        .url("https://study.linhsumi.io.vn/api/auth/device/logout")
+        .header("Authorization","Bearer "+oldToken)
+        .post(RequestBody.create("{}",MediaType.parse("application/json")))
+        .build();
+      client.newCall(request).enqueue(new Callback(){
+        @Override public void onFailure(Call call,IOException e){
+          Log.w(TAG,"Could not revoke TV device token remotely");
+        }
+        @Override public void onResponse(Call call,Response response){
+          try(Response r=response){if(!r.isSuccessful())Log.w(TAG,"TV token revocation HTTP "+r.code());}
+        }
+      });
+    }
+  }
   public void sendStatus(){
     if(!online||socket==null)return;
     try{

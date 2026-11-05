@@ -127,6 +127,16 @@ public final class QuizService extends Service {
       }catch(Exception e){Log.e(TAG,"Account login configuration failed",e);}
       return START_STICKY;
     }
+    if((PREFIX+"ACCOUNT_LOGOUT").equals(action)){
+      enabled=false;
+      resetCurrentRound();
+      watchedMs=0;watching=false;lastTickMs=0;
+      watchReason="Đã đăng xuất khỏi StudyTV";
+      persist("disabled");
+      gateway.logoutAuthenticatedAccount();
+      notifyState("Đã đăng xuất · dịch vụ StudyTV đang chờ đăng nhập");
+      return START_STICKY;
+    }
     if((PREFIX+"CONFIGURE_GATEWAY").equals(action)){
       String url=intent.getStringExtra("url");
       String token=intent.getStringExtra("token");

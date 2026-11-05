@@ -127,10 +127,12 @@ test("Password hash uses Cloudflare PBKDF2 maximum of 100000 iterations",async()
 test("TV signup UI is limited to two high-contrast focusable actions",async()=>{
  const {readFileSync}=await import("node:fs");
  const tv=readFileSync(new URL("../../studytv-poc/app/src/main/java/io/linhsumi/studytv/MainActivity.java",import.meta.url),"utf8");
- const buttons=tv.match(/addButton\(box,/g)||[];
- assert.equal(buttons.length,2);
- assert.match(tv,/addButton\(box,"Đăng nhập"/);
- assert.match(tv,/addButton\(box,"Tạo tài khoản"/);
+ const loginButtons=tv.match(/addButton\(authPanel,/g)||[];
+ assert.equal(loginButtons.length,2);
+ assert.match(tv,/addButton\(authPanel,"Đăng nhập"/);
+ assert.match(tv,/addButton\(authPanel,"Tạo tài khoản"/);
+ assert.match(tv,/addButton\(box,"Đăng xuất"/);
+ assert.match(tv,/authPanel\.setVisibility\(signedIn\?View\.GONE/);
  assert.doesNotMatch(tv,/displayName|Tên hiển thị|put\("name"/);
  assert.match(tv,/state_focused/);
  assert.match(tv,/showNextPermission/);

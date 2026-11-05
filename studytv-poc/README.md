@@ -130,3 +130,9 @@ iteration count per account, retaining username/password rules and throttling.
 Both iPhone web and TV report a clear HTTP error when a proxy/server returns
 non-JSON. Signed APK v1.0.2 updates in place from v1.0/1.0.1 using the
 user-approved StudyTV updater; no uninstall or lost local configuration.
+
+## v1.0.4 — authenticated TV screen and synchronized playback timer
+
+- TV main screen shows only Logout after successful sign-in. Logout stops the study mode, removes local credentials and requests device-token revocation without logging out the iPhone browser.
+- The iPhone displays a minutes:seconds timer synchronized with the TV's confirmed Start and periodic playback samples; it pauses when TV stops recording YouTube playback. The interpolation between 30-second TV samples is an estimate.
+- A new Start replaces the previous configuration and resets the watched video time and target answer count; Stop disables the current cycle.
