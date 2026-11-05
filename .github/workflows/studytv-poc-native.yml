@@ -50,9 +50,18 @@ jobs:
           test -n "$STUDYTV_SIGNING_KEY_B64" || { echo "::error::STUDYTV_SIGNING_KEY_B64 missing"; exit 1; }
           test -n "$STUDYTV_SIGNING_PASSWORD" || { echo "::error::STUDYTV_SIGNING_PASSWORD missing"; exit 1; }
           export STUDYTV_KEYSTORE_PATH="$RUNNER_TEMP/studytv-release.p12"
-          printf '%s' "$STUDYTV_SIGNING_KEY_B64" | base64 -d > "$STUDYTV_KEYSTORE_PATH"
           trap 'rm -f "$STUDYTV_KEYSTORE_PATH"' EXIT
-          keytool -list -keystore "$STUDYTV_KEYSTORE_PATH" -storepass "$STUDYTV_SIGNING_PASSWORD" -storetype PKCS12 >/dev/null
+          echo "Signing step 1: verifying base64 keystore"
+          printf '%s' "$STUDYTV_SIGNING_KEY_B64" | tr -d '\r\n\t ' | base64 --decode > "$STUDYTV_KEYSTORE_PATH"
+          test "$(wc -c < "$STUDYTV_KEYSTORE_PATH")" -gt 1000 || { echo "::error::StudyTV keystore is too small"; exit 1; }
+          echo "Signing step 2: checking keystore password"
+          STUDYTV_SIGNING_PASSWORD="$(printf '%s' "$STUDYTV_SIGNING_PASSWORD" | tr -d '\r\n')"
+          export STUDYTV_SIGNING_PASSWORD
+          if ! keytool -list -keystore "$STUDYTV_KEYSTORE_PATH" -storepass "$STUDYTV_SIGNING_PASSWORD" -storetype PKCS12 >/dev/null 2>&1; then
+            echo "::error::Keystore or STUDYTV_SIGNING_PASSWORD is invalid. Check that both secrets were copied from the same StudyTV signing key."
+            exit 1
+          fi
+          echo "Signing step 3: compiling release APK"
           gradle --no-daemon :app:assembleRelease
           cp app/build/outputs/apk/release/app-release.apk StudyTV-PoC-v1.0.apk
           "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose StudyTV-PoC-v1.0.apk
