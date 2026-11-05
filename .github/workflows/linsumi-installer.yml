@@ -11,6 +11,9 @@ permissions:
 jobs:
   installer:
     runs-on: windows-latest
+    concurrency:
+      group: linsumi-installer-publish-${{ github.ref }}
+      cancel-in-progress: false
     timeout-minutes: 70
     env:
       # The same monotonically increasing build version goes into the EXE and
