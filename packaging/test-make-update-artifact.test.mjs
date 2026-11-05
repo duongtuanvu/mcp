@@ -38,3 +38,21 @@ test('stable signing key id cannot be staging or test',async t=>{
  t.after(()=>fs.rm(tmp,{recursive:true,force:true}));
  await assert.rejects(makeUpdateArtifact({stage:tmp,dist:tmp,version:'4.0.1',signingKeyId:'linsumi-staging-test-ed25519'}),/PRODUCTION_SIGNING_KEY_ID_REQUIRED/);
 });
+
+test('OTA rejects a private-key marker and identifies only the staged file path',async t=>{
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-ota-key-guard-'));
+ t.after(()=>fs.rm(tmp,{recursive:true,force:true}));
+ const stage=path.join(tmp,'stage'),dist=path.join(tmp,'out');
+ const write=async(rel,content)=>{
+  const target=path.join(stage,...rel.split('/'));
+  await fs.mkdir(path.dirname(target),{recursive:true});
+  await fs.writeFile(target,content);
+ };
+ await write('extensions/ai-runner-v4/skill-packs/manifest.json',JSON.stringify({packVersion:'1.2.3'}));
+ const marker='-----BEGIN '+'PRIVATE KEY-----';
+ await write('extensions/hybrid/service-host.mjs','export const sample = '+JSON.stringify(marker)+';');
+ await assert.rejects(
+  makeUpdateArtifact({stage,dist,version:'4.0.123',signingKeyId:'linsumi-prod-2026'}),
+  /RELEASE_PRIVATE_KEY_IN_ARTIFACT:extensions\/hybrid\/service-host\.mjs/
+ );
+});

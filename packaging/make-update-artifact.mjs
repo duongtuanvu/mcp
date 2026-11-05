@@ -77,7 +77,7 @@ export async function makeUpdateArtifact({
   for(const rel of (await collect(stage)).sort()){
     const data=await fs.readFile(path.join(stage,...rel.split('/')));
     if(/-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/.test(data.toString('latin1')))
-      throw Error('RELEASE_PRIVATE_KEY_IN_ARTIFACT');
+      throw Error('RELEASE_PRIVATE_KEY_IN_ARTIFACT:' + rel);
     entries.push([rel,data]);
   }
   const patch={type:'full',version,releaseId,packVersion:master.packVersion,
