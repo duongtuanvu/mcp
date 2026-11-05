@@ -27,6 +27,10 @@ function validPassword(s){
 }
 const SESSION_MS=7*86400_000;
 const PAIR_MS=10*60_000;
+// Signup rate-limits protect the public registration endpoint. IP is hashed
+// before storing a rolling 24-hour counter; no plaintext IP is persisted.
+const SIGNUP_WINDOW_MS=24*3600_000;
+const SIGNUP_LIMIT_PER_IP=10;
 /**
  * Single Durable Object for account registry. Account records are disjoint;
  * each account's TV and quiz history live in its own StudyTvRoom DO.
@@ -34,6 +38,16 @@ const PAIR_MS=10*60_000;
 export class StudyTvAccounts {
   constructor(state,env){this.state=state;this.env=env;}
   get store(){return this.state.storage;}
+  async issueDevice(userId) {
+    // A single active TV per account. Re-login revokes the previous device key.
+    const oldHash=await this.store.get("user-device:"+userId);
+    if(oldHash)await this.store.delete("device:"+oldHash);
+    const token=randomHex(32);
+    const key=await hashSecret(token);
+    await this.store.put("device:"+key,{userId,issuedAt:Date.now()});
+    await this.store.put("user-device:"+userId,key);
+    return token;
+  }
   async fetch(req){
     if(req.method!=="POST")return json({error:"Method not allowed"},405);
     let input;
@@ -47,12 +61,27 @@ export class StudyTvAccounts {
       if(!/^[a-z][a-z0-9_]{2,23}$/.test(username)||name.length<1||name.length>60||!validPassword(password))
         return json({error:"Username 3–24 ký tự; mật khẩu ≥10 ký tự có chữ hoa, thường, số và ký tự đặc biệt"},400);
       if(await this.store.get("username:"+username))return json({error:"Tên đăng nhập đã tồn tại"},409);
+      const ip=typeof input.clientIp==="string"?input.clientIp:"";
+      if(ip&&ip.length<=70){
+        const ipKey="signup-ip:"+await hashSecret(ip);
+        const tracker=await this.store.get(ipKey);
+        if(tracker&&tracker.until>now&&tracker.count>=SIGNUP_LIMIT_PER_IP)
+          return json({error:"Quá nhiều tài khoản từ kết nối này. Thử lại ngày mai."},429);
+        const updated=tracker&&tracker.until>now?
+          {count:tracker.count+1,until:tracker.until}:{count:1,until:now+SIGNUP_WINDOW_MS};
+        await this.store.put(ipKey,updated);
+      }
       const userId=crypto.randomUUID();
       const salt=randomHex(16),hash=await passwordHash(password,salt);
       const record={id:userId,username,name,salt,hash,createdAt:now};
       await this.store.put("user:"+userId,record);
       await this.store.put("username:"+username,userId);
-      return json({created:true,username,userId},201);
+      const userInfo={id:userId,username,name};
+      if(input.device===true){
+        const deviceToken=await this.issueDevice(userId);
+        return json({created:true,user:userInfo,deviceToken},201);
+      }
+      return json({created:true,user:userInfo},201);
     }
     if(path==="/login"){
       const username=String(input.username||"").toLowerCase().trim();
@@ -73,7 +102,9 @@ export class StudyTvAccounts {
       await this.store.delete(limitsKey);
       const raw=randomHex(32),sessionHash=await hashSecret(raw);
       await this.store.put("session:"+sessionHash,{userId,exp:now+SESSION_MS});
-      return json({token:raw,expiresIn:SESSION_MS/1000,user:{id:userId,username,name:user.name}});
+      const result={token:raw,expiresIn:SESSION_MS/1000,user:{id:userId,username,name:user.name}};
+      if(input.device===true)result.deviceToken=await this.issueDevice(userId);
+      return json(result);
     }
     if(path==="/session"){
       const raw=String(input.token||"");
