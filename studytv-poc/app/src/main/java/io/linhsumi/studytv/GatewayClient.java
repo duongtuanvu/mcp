@@ -185,16 +185,31 @@ public final class GatewayClient {
     backoffSeconds=Math.min(60,backoffSeconds*2);
     main.postDelayed(retry,delay*1000L);
   }
+  /** Count displayed questions independently of answers, even when unanswered. */
+  public void recordQuestionAsked(String questionId,int subject,long askedAt){
+    try{
+      JSONObject event=new JSONObject().put("type","question-asked")
+        .put("id",questionId).put("subject",subject).put("askedAt",askedAt);
+      queueEvent(event);
+    }catch(Exception e){Log.e(TAG,"Cannot record displayed question",e);}
+  }
   /** Answer telemetry queued on Android internal storage until the gateway acknowledges. */
   public void recordAnswer(String question,String answer,String correctAnswer,
-                           boolean correct,long responseMs,long askedAt){
+                           boolean correct,long responseMs,long askedAt,
+                           String questionId,int subject){
     try{
       JSONObject event=new JSONObject();
       event.put("type","answer").put("id",UUID.randomUUID().toString())
           .put("question",question).put("answer",answer)
           .put("correctAnswer",correctAnswer).put("isCorrect",correct)
           .put("responseMs",Math.max(0,Math.min(responseMs,3600_000L)))
-          .put("askedAt",askedAt);
+          .put("askedAt",askedAt).put("questionId",questionId).put("subject",subject);
+      queueEvent(event);
+    }catch(Exception error){Log.e(TAG,"Cannot queue answer",error);}
+  }
+  /** Both kinds of telemetry share one bounded, durable, ack-based queue. */
+  private void queueEvent(JSONObject event){
+    try{
       SharedPreferences pref=ctx.getSharedPreferences("gateway_outbox",Context.MODE_PRIVATE);
       JSONArray existing=new JSONArray(pref.getString(OUTBOX,"[]"));
       JSONArray next=new JSONArray();
@@ -204,7 +219,7 @@ public final class GatewayClient {
       next.put(event);
       pref.edit().putString(OUTBOX,next.toString()).apply();
       sendQueuedAnswers();
-    }catch(Exception error){Log.e(TAG,"Cannot queue answer",error);}
+    }catch(Exception error){Log.e(TAG,"Cannot queue telemetry",error);}
   }
   private void sendQueuedAnswers(){
     if(!online||socket==null)return;

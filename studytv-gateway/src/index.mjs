@@ -160,7 +160,60 @@ export class StudyTvRoom {
         received_at INTEGER NOT NULL
       )`);
       ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS quiz_answers_time ON quiz_answers (asked_at DESC, id DESC)");
+      ctx.storage.sql.exec(`CREATE TABLE IF NOT EXISTS quiz_question_events (
+        id TEXT PRIMARY KEY,
+        subject INTEGER NOT NULL CHECK(subject BETWEEN 0 AND 3),
+        asked_at INTEGER NOT NULL,
+        received_at INTEGER NOT NULL,
+        answered INTEGER NOT NULL DEFAULT 0,
+        is_correct INTEGER NOT NULL DEFAULT 0
+      )`);
+      ctx.storage.sql.exec("CREATE INDEX IF NOT EXISTS quiz_questions_time ON quiz_question_events (asked_at DESC)");
     }
+  }
+  cleanupHistory(now){
+    this.messagesSinceClean++;
+    if(this.messagesSinceClean!==1&&this.messagesSinceClean<100)return;
+    this.messagesSinceClean=0;
+    this.ctx.storage.sql.exec("DELETE FROM quiz_answers WHERE received_at < ?",now-90*86400_000);
+    this.ctx.storage.sql.exec(`DELETE FROM quiz_answers WHERE id IN (
+      SELECT id FROM quiz_answers ORDER BY asked_at DESC, id DESC LIMIT -1 OFFSET 5000
+    )`);
+    this.ctx.storage.sql.exec("DELETE FROM quiz_question_events WHERE received_at < ?",now-90*86400_000);
+    this.ctx.storage.sql.exec(`DELETE FROM quiz_question_events WHERE id IN (
+      SELECT id FROM quiz_question_events ORDER BY asked_at DESC, id DESC LIMIT -1 OFFSET 5000
+    )`);
+  }
+  saveQuestionAsked(data){
+    if(!this.ctx.storage.sql)return false;
+    const id=String(data.id||"");
+    const subject=data.subject;
+    const askedAt=Number(data.askedAt),now=Date.now();
+    if(!/^[0-9a-f-]{30,45}$/i.test(id)||
+      !Number.isInteger(subject)||subject<0||subject>3||
+      !Number.isInteger(askedAt)||askedAt<now-7*86400_000||askedAt>now+86400_000)
+      return false;
+    this.ctx.storage.sql.exec(`INSERT OR IGNORE INTO quiz_question_events
+      (id,subject,asked_at,received_at,answered,is_correct)
+      VALUES (?,?,?,?,0,0)`,id,subject,askedAt,now);
+    this.cleanupHistory(now);
+    return true;
+  }
+  subjectStats(){
+    const items=["Toán","Tiếng Anh","Toán tiếng Anh","Tiếng Việt"]
+      .map((name,subject)=>({subject,name,correct:0,asked:0}));
+    if(!this.ctx.storage.sql)return {items,totalCorrect:0,totalAsked:0};
+    const rows=this.ctx.storage.sql.exec(`SELECT subject,COUNT(*) AS asked,
+      SUM(CASE WHEN is_correct=1 THEN 1 ELSE 0 END) AS correct
+      FROM quiz_question_events GROUP BY subject`).toArray();
+    for(const row of rows){
+      const subject=Number(row.subject);
+      if(!Number.isInteger(subject)||subject<0||subject>3)continue;
+      items[subject].asked=Number(row.asked)||0;
+      items[subject].correct=Number(row.correct)||0;
+    }
+    return {items,totalCorrect:items.reduce((n,v)=>n+v.correct,0),
+      totalAsked:items.reduce((n,v)=>n+v.asked,0)};
   }
   saveAnswer(data){
     if(!this.ctx.storage.sql)return false;
@@ -176,18 +229,25 @@ export class StudyTvRoom {
        !Number.isInteger(responseMs)||responseMs<0||responseMs>3600_000 ||
        !Number.isInteger(askedAt)||askedAt<now-7*86400_000||askedAt>now+86400_000 ||
        typeof data.isCorrect!=="boolean")return false;
+    const hasTracking=data.questionId!==undefined||data.subject!==undefined;
+    const questionId=hasTracking?String(data.questionId||""):"";
+    const subject=data.subject;
+    if(hasTracking&&(!/^[0-9a-f-]{30,45}$/i.test(questionId)||
+       !Number.isInteger(subject)||subject<0||subject>3))return false;
     this.ctx.storage.sql.exec(`INSERT OR IGNORE INTO quiz_answers
       (id,question,answer,correct_answer,is_correct,response_ms,asked_at,received_at)
       VALUES (?,?,?,?,?,?,?,?)`,id,question,answer,correctAnswer,data.isCorrect?1:0,responseMs,askedAt,now);
-    // Maintain a bounded history, including offline replays.
-    this.messagesSinceClean++;
-    if(this.messagesSinceClean===1||this.messagesSinceClean>=100){
-      this.messagesSinceClean=0;
-      this.ctx.storage.sql.exec("DELETE FROM quiz_answers WHERE received_at < ?",now-90*86400_000);
-      this.ctx.storage.sql.exec(`DELETE FROM quiz_answers WHERE id IN (
-        SELECT id FROM quiz_answers ORDER BY asked_at DESC, id DESC LIMIT -1 OFFSET 5000
-      )`);
+    if(hasTracking){
+      // Answer may arrive before its "asked" event after an offline replay.
+      this.ctx.storage.sql.exec(`INSERT OR IGNORE INTO quiz_question_events
+        (id,subject,asked_at,received_at,answered,is_correct)
+        VALUES (?,?,?,?,1,?)`,questionId,subject,askedAt,now,data.isCorrect?1:0);
+      // Never overwrite a previously recorded answer on duplicate delivery.
+      this.ctx.storage.sql.exec(`UPDATE quiz_question_events
+        SET answered=1,is_correct=? WHERE id=? AND answered=0`,
+        data.isCorrect?1:0,questionId);
     }
+    this.cleanupHistory(now);
     return true;
   }
   historyPage(query={}){
@@ -233,6 +293,7 @@ export class StudyTvRoom {
     const {method,path,body={},query={}}=input;
     const connected=this.isOnline();
     if(path==="/api/history"&&method==="GET")return respond(this.historyPage(query));
+    if(path==="/api/stats"&&method==="GET")return respond(this.subjectStats());
     if(path==="/api/status"&&method==="GET"){
       const grade=await this.ctx.storage.get("selectedGrade")||3;
       return respond({online:connected,selectedGrade:grade,
@@ -343,6 +404,9 @@ export class StudyTvRoom {
         remainingSeconds:Number(data.remainingSeconds)||0,
         enabled:!!data.enabled,at:Date.now()};
       await this.ctx.storage.put("lastTvStatus",minimal);
+    } else if(data.type==="question-asked"){
+      const ok=this.saveQuestionAsked(data);
+      ws.send(JSON.stringify({type:"answer-ack",id:String(data.id||"").slice(0,80),success:ok}));
     } else if(data.type==="answer"){
       const ok=this.saveAnswer(data);
       ws.send(JSON.stringify({type:"answer-ack",id:String(data.id||"").slice(0,80),success:ok}));
