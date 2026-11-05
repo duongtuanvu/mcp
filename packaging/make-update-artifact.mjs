@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 import { allowedUpdatePath } from '../extensions/ai-runner-v4/lib/update-transaction.mjs';
 import { crc32, readUpdateArchive } from '../extensions/ai-runner-v4/lib/update-archive.mjs';
 import { validSemver } from '../extensions/ai-runner-v4/lib/release-protocol.mjs';
+import { containsPrivateKeyMaterial } from '../extensions/ai-runner-v4/lib/release-private-key-guard.mjs';
 
 const scriptRoot=path.dirname(fileURLToPath(import.meta.url));
 const MB=1024*1024;
@@ -76,7 +77,7 @@ export async function makeUpdateArtifact({
   const entries=[];
   for(const rel of (await collect(stage)).sort()){
     const data=await fs.readFile(path.join(stage,...rel.split('/')));
-    if(/-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/.test(data.toString('latin1')))
+    if(containsPrivateKeyMaterial(data,rel))
       throw Error('RELEASE_PRIVATE_KEY_IN_ARTIFACT:' + rel);
     entries.push([rel,data]);
   }

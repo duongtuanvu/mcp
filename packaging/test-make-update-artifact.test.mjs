@@ -3,6 +3,8 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import {generateKeyPairSync} from 'node:crypto';
+import {containsPrivateKeyMaterial} from '../extensions/ai-runner-v4/lib/release-private-key-guard.mjs';
 import {makeUpdateArtifact} from './make-update-artifact.mjs';
 import {readUpdateArchive} from '../extensions/ai-runner-v4/lib/update-archive.mjs';
 
@@ -54,5 +56,33 @@ test('OTA rejects a private-key marker and identifies only the staged file path'
  await assert.rejects(
   makeUpdateArtifact({stage,dist,version:'4.0.123',signingKeyId:'linsumi-prod-2026'}),
   /RELEASE_PRIVATE_KEY_IN_ARTIFACT:extensions\/hybrid\/service-host\.mjs/
+ );
+});
+
+test('native executables with isolated PEM marker can be signed but real keys cannot',async t=>{
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-ota-claude-guard-'));
+ t.after(()=>fs.rm(tmp,{recursive:true,force:true}));
+ const stage=path.join(tmp,'stage'),dist=path.join(tmp,'out');
+ const write=async(rel,bytes)=>{
+  const target=path.join(stage,...rel.split('/'));
+  await fs.mkdir(path.dirname(target),{recursive:true});
+  await fs.writeFile(target,bytes);
+ };
+ const rel='extensions/ai-runner-v4/node_modules/@anthropic-ai/claude-agent-sdk-win32-x64/claude.exe';
+ const marker='-----BEGIN '+'PRIVATE KEY-----';
+ const native=Buffer.concat([Buffer.from([0,1,2]),Buffer.from(marker),Buffer.from([3,0,1])]);
+ await write('extensions/ai-runner-v4/skill-packs/manifest.json',JSON.stringify({packVersion:'1.2.3'}));
+ await write(rel,native);
+ assert.equal(containsPrivateKeyMaterial(native,rel),false);
+ assert.equal(containsPrivateKeyMaterial(Buffer.from(marker),'extensions/hybrid/service-host.mjs'),true);
+ const built=await makeUpdateArtifact({stage,dist,version:'4.0.123',signingKeyId:'linsumi-prod-2026'});
+ const archive=readUpdateArchive(await fs.readFile(built.archivePath));
+ assert.deepEqual(archive.get(rel),native,'Claude binary must be preserved byte-for-byte');
+ const privatePem=generateKeyPairSync('ed25519').privateKey.export({type:'pkcs8',format:'pem'});
+ assert.equal(containsPrivateKeyMaterial(privatePem,rel),true,'valid PEM in an executable must still be blocked');
+ await write(rel,Buffer.concat([native,Buffer.from(privatePem)]));
+ await assert.rejects(
+  makeUpdateArtifact({stage,dist,version:'4.0.123',signingKeyId:'linsumi-prod-2026'}),
+  /RELEASE_PRIVATE_KEY_IN_ARTIFACT:extensions\/ai-runner-v4\/node_modules\/@anthropic-ai\/claude-agent-sdk-win32-x64\/claude\.exe/
  );
 });
