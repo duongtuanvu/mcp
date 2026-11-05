@@ -71,6 +71,13 @@ test("fixed page with a contained scroll table, Search and pagination",()=>{
   assert.match(CONTROL_JS,/result\.user\.username/);
   assert.match(CONTROL_HTML,/id="countdown"/);
   assert.match(CONTROL_HTML,/id="toggle-controls"/);
+  assert.match(CONTROL_HTML,/id="control-backdrop"/);
+  assert.match(CONTROL_HTML,/control-backdrop\[hidden\]\{display:none\}/);
+  assert.match(CONTROL_HTML,/input,select\{font-size:16px/);
+  assert.match(CONTROL_HTML,/\.pager-ctrl select\{[^}]*font-size:16px/);
+  assert.match(CONTROL_JS,/id\("control-backdrop"\)\.hidden=!open/);
+  assert.match(CONTROL_JS,/id\("control-backdrop"\)\.addEventListener\("click"/);
+  assert.doesNotMatch(CONTROL_JS,/id\("minutes"\)\.focus\(\)/);
   assert.match(CONTROL_HTML,/id="control-panel" hidden/);
   assert.match(CONTROL_HTML,/id="stats-grid"/);
   assert.match(CONTROL_JS,/async function loadStats/);
