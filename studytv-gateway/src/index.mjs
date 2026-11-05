@@ -45,7 +45,8 @@ async function smallBody(request) {
 }
 
 const SESSION_PATHS=new Set(["/api/auth/login","/api/auth/register","/api/auth/pair/claim",
-  "/api/auth/me","/api/auth/logout","/api/auth/pair/create"]);
+  "/api/auth/me","/api/auth/logout","/api/auth/pair/create",
+  "/api/auth/tv-pair/start","/api/auth/tv-pair/poll","/api/auth/tv-pair/approve"]);
 async function accountsRequest(registry,path,payload) {
   return registry.fetch(new Request("https://accounts"+path,{
     method:"POST",headers:{"content-type":"application/json"},
@@ -108,10 +109,18 @@ export default {
       }
       if(url.pathname==="/api/auth/login")return accountsRequest(registry,"/login",body);
       if(url.pathname==="/api/auth/pair/claim")return accountsRequest(registry,"/pair/claim",body);
+      if(url.pathname==="/api/auth/tv-pair/start")
+        return accountsRequest(registry,"/tv-pair/start",{
+          clientIp:request.headers.get("CF-Connecting-IP")||"unknown"
+        });
+      if(url.pathname==="/api/auth/tv-pair/poll")
+        return accountsRequest(registry,"/tv-pair/poll",body);
       const user=await identifySession(registry,auth);
       if(!user)return respond({error:"Unauthorized"},401);
       if(url.pathname==="/api/auth/me")return respond({user});
       if(url.pathname==="/api/auth/logout")return accountsRequest(registry,"/logout",{token:auth});
+      if(url.pathname==="/api/auth/tv-pair/approve")
+        return accountsRequest(registry,"/tv-pair/approve",{userId:user.id,code:body.code});
       if(url.pathname==="/api/auth/pair/create")
         return accountsRequest(registry,"/pair/create",{userId:user.id});
     }
