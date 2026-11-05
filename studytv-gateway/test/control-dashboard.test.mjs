@@ -82,6 +82,18 @@ test("fixed page with a contained scroll table, Search and pagination",()=>{
   assert.match(CONTROL_HTML,/id="stats-grid"/);
   assert.match(CONTROL_JS,/async function loadStats/);
   assert.match(CONTROL_JS,/setControlsOpen/);
+  // Floating bubble opens a menu, not the configuration form directly.
+  assert.match(CONTROL_HTML,/id="menu-settings"/);
+  assert.match(CONTROL_HTML,/id="menu-update"[^>]*disabled/);
+  assert.match(CONTROL_HTML,/id="menu-history"/);
+  assert.match(CONTROL_HTML,/id="settings-pane" hidden/);
+  assert.match(CONTROL_HTML,/id="history-section" hidden/);
+  assert.match(CONTROL_JS,/id\("menu-settings"\)\.addEventListener\("click",showSettings\)/);
+  assert.match(CONTROL_JS,/id\("menu-history"\)\.addEventListener\("click",showHistory\)/);
+  assert.match(CONTROL_JS,/id\("history-back"\)\.addEventListener\("click",showOverview\)/);
+  assert.match(CONTROL_JS,/id\("control-backdrop"\)\.addEventListener\("click"/);
+  assert.doesNotMatch(CONTROL_JS,/id\("menu-update"\)\.addEventListener/);
+
   assert.match(CONTROL_JS,/ack\.id===pendingCommand\.id/);
   assert.match(CONTROL_JS,/s\.watching/);
   assert.match(CONTROL_JS,/setInterval\(drawCountdown,1000\)/);
