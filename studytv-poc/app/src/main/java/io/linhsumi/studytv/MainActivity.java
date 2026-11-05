@@ -1,302 +1,343 @@
 package io.linhsumi.studytv;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.content.Intent;
-import android.graphics.Color;
-import android.net.Uri;
-import android.os.Bundle;
-import android.provider.Settings;
-import android.view.Gravity;
-import android.widget.Button;
-import android.widget.EditText;
-import android.widget.ScrollView;
-import android.view.View;
 import android.content.SharedPreferences;
-import okhttp3.OkHttpClient;
-import okhttp3.Request;
-import okhttp3.Response;
-import okhttp3.Callback;
-import okhttp3.RequestBody;
-import okhttp3.MediaType;
-import org.json.JSONObject;
-import java.io.IOException;
+import android.graphics.Bitmap;
+import android.graphics.Color;
+import android.os.Bundle;
+import android.os.Handler;
+import android.os.Looper;
+import android.provider.Settings;
+import android.net.Uri;
+import android.view.Gravity;
+import android.view.View;
+import android.widget.Button;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
+import android.widget.ScrollView;
 import android.widget.TextView;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.StateListDrawable;
-import android.app.AlertDialog;
-import android.os.Handler;
-import android.os.Looper;
+import com.google.zxing.BarcodeFormat;
+import com.google.zxing.MultiFormatWriter;
+import com.google.zxing.common.BitMatrix;
+import java.io.IOException;
+import java.util.Locale;
+import java.util.concurrent.TimeUnit;
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.MediaType;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.RequestBody;
+import okhttp3.Response;
+import org.json.JSONObject;
 
+/** TV shows a QR challenge; authenticated iPhone dashboard approves it. */
 public final class MainActivity extends Activity {
-  private TextView status;
-  private EditText username,password;
-  private TextView info;
-  private LinearLayout authPanel;
+  private static final String API="https://study.linhsumi.io.vn/api/auth/tv-pair/";
+  private final Handler main=new Handler(Looper.getMainLooper());
+  private final OkHttpClient http=new OkHttpClient.Builder()
+    .callTimeout(18,TimeUnit.SECONDS).build();
+  private TextView status,info,codeLabel;
+  private LinearLayout qrPanel;
+  private ImageView qrImage;
   private Button logoutButton;
-  private boolean permissionSetup=false,permissionDialogShowing=false;
-  private boolean authenticating=false;
-  @Override public void onCreate(Bundle state) {
+  private boolean active=false,working=false,permissionSetup=false,permissionDialogShowing=false;
+  private String code="",secret="";
+  private long expiresAt=0;
+  private final Runnable nextPoll=this::poll;
+
+  @Override public void onCreate(Bundle state){
     super.onCreate(state);
-    LinearLayout box = new LinearLayout(this);
-    box.setOrientation(LinearLayout.VERTICAL);
-    box.setGravity(Gravity.CENTER);
-    box.setBackgroundColor(0xff1f265f);
-    box.setPadding(24,24,24,24);
-    TextView title=new TextView(this);
-    title.setText("★ STUDY TV ★");
-    title.setTextSize(33);
-    title.setTextColor(0xffffdc79);
-    title.setGravity(Gravity.CENTER);
-    box.addView(title,new LinearLayout.LayoutParams(-1,85));
-    TextView sub=new TextView(this);
-    sub.setText("Vừa xem TV, vừa học vui!\nĐăng nhập trên TV, xem kết quả từ iPhone.");
-    sub.setTextSize(20);
-    sub.setTextColor(Color.WHITE);
-    sub.setGravity(Gravity.CENTER);
-    box.addView(sub,new LinearLayout.LayoutParams(-1,85));
-    status=new TextView(this);
-    status.setTextColor(0xffb5f3d3);
-    status.setGravity(Gravity.CENTER);
-    status.setTextSize(18);
-    box.addView(status,new LinearLayout.LayoutParams(-1,135));
-    info=new TextView(this);
-    info.setTextColor(0xffe0eaff);
-    info.setGravity(Gravity.CENTER);
-    info.setTextSize(16);
-    box.addView(info,new LinearLayout.LayoutParams(-1,95));
-    authPanel=new LinearLayout(this);
-    authPanel.setOrientation(LinearLayout.VERTICAL);
-    box.addView(authPanel,new LinearLayout.LayoutParams(-1,-2));
-    TextView authTitle=new TextView(this);
-    authTitle.setText("Tài khoản StudyTV — dùng chung trên TV và iPhone");
-    authTitle.setTextColor(0xffffdc79);
-    authTitle.setTextSize(22);
-    authTitle.setGravity(Gravity.CENTER);
-    authPanel.addView(authTitle,new LinearLayout.LayoutParams(-1,48));
-    username=input(authPanel,"Tên đăng nhập (ví dụ: phong)",false);
-    password=input(authPanel,"Mật khẩu (ít nhất 10 ký tự, có hoa, thường, số, ký tự đặc biệt)",true);
-    Button loginButton=addButton(authPanel,"Đăng nhập",()->authenticate(false));
-    addButton(authPanel,"Tạo tài khoản",()->authenticate(true));
-    logoutButton=addButton(box,"Đăng xuất",this::logout);
-    refreshAuthUi();
-    if(!isSignedIn())loginButton.requestFocus();
+    LinearLayout root=new LinearLayout(this);
+    root.setOrientation(LinearLayout.VERTICAL);
+    root.setGravity(Gravity.CENTER);
+    root.setPadding(26,16,26,16);
+    root.setBackgroundColor(0xff1f265f);
+
+    TextView title=text("★ STUDY TV ★",34,0xffffdc79);
+    root.addView(title,new LinearLayout.LayoutParams(-1,60));
+    TextView subtitle=text("Vừa xem TV, vừa học vui!",19,Color.WHITE);
+    root.addView(subtitle,new LinearLayout.LayoutParams(-1,46));
+
+    info=text("",16,0xffe0eaff);
+    root.addView(info,new LinearLayout.LayoutParams(-1,80));
+
+    qrPanel=new LinearLayout(this);
+    qrPanel.setOrientation(LinearLayout.VERTICAL);
+    qrPanel.setGravity(Gravity.CENTER);
+    root.addView(qrPanel,new LinearLayout.LayoutParams(-1,-2));
+    qrPanel.addView(text("Mở StudyTV Dashboard trên iPhone → Liên kết TV → Quét QR",19,Color.WHITE),
+      new LinearLayout.LayoutParams(-1,64));
+
+    qrImage=new ImageView(this);
+    qrImage.setScaleType(ImageView.ScaleType.FIT_CENTER);
+    LinearLayout.LayoutParams imgParams=new LinearLayout.LayoutParams(350,350);
+    imgParams.gravity=Gravity.CENTER;
+    qrPanel.addView(qrImage,imgParams);
+
+    codeLabel=text("Đang tạo mã liên kết...",16,0xffffdc79);
+    qrPanel.addView(codeLabel,new LinearLayout.LayoutParams(-1,68));
+    qrPanel.addView(text("Mã QR tự làm mới khi hết hạn. Không cần nhập mật khẩu trên TV.",15,0xffc9d6f4),
+      new LinearLayout.LayoutParams(-1,60));
+
+    status=text("",16,0xffb5f3d3);
+    root.addView(status,new LinearLayout.LayoutParams(-1,75));
+
+    logoutButton=addButton(root,"Đăng xuất",this::logout);
+    refreshUi();
+
     ScrollView scroll=new ScrollView(this);
     scroll.setFillViewport(true);
-    scroll.addView(box);
+    scroll.addView(root);
     setContentView(scroll);
     startForegroundService(new Intent(this,QuizService.class).setAction(QuizService.PREFIX+"RESTORE"));
   }
-  private EditText input(LinearLayout box,String hint,boolean secret){
-    EditText field=new EditText(this);
-    field.setSingleLine(true);
-    field.setTextColor(Color.WHITE);
-    field.setHintTextColor(0xffafbfe7);
-    field.setHint(hint);
-    field.setTextSize(18);
-    field.setInputType(secret?
-      android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD:
-      android.text.InputType.TYPE_CLASS_TEXT);
-    LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(760,61);
-    params.gravity=Gravity.CENTER_HORIZONTAL;
-    params.bottomMargin=7;
-    box.addView(field,params);
-    return field;
+
+  private TextView text(String label,int size,int color){
+    TextView t=new TextView(this);
+    t.setText(label);t.setTextSize(size);t.setTextColor(color);
+    t.setGravity(Gravity.CENTER);
+    return t;
   }
-  private void authenticate(boolean create){
-    if(authenticating)return;
-    String u=username.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
-    String pw=password.getText().toString();
-    if(!u.matches("[a-z][a-z0-9_]{2,23}")||pw.isEmpty()){
-      status.setText("Nhập username (3–24 ký tự) và mật khẩu");
-      return;
-    }
-    if(create&&(pw.length()<10||!pw.matches("(?s).*[A-Z].*")||
-       !pw.matches("(?s).*[a-z].*")||!pw.matches("(?s).*[0-9].*")||
-       !pw.matches("(?s).*[^A-Za-z0-9].*"))){
-      status.setText("Mật khẩu: tối thiểu 10 ký tự, có hoa/thường/số/ký tự đặc biệt");
-      return;
-    }
-    authenticating=true;
-    status.setText(create?"Đang tạo tài khoản...":"Đang đăng nhập...");
-    try{
-      JSONObject data=new JSONObject().put("username",u).put("password",pw).put("device",true);
-      String path=create?"register":"login";
-      Request request=new Request.Builder()
-        .url("https://study.linhsumi.io.vn/api/auth/"+path)
-        .post(RequestBody.create(data.toString(),MediaType.parse("application/json; charset=utf-8")))
-        .build();
-      OkHttpClient client=new OkHttpClient();
-      client.newCall(request).enqueue(new Callback(){
-        @Override public void onFailure(okhttp3.Call call,IOException error){
-          runOnUiThread(()->{
-            authenticating=false;
-            status.setText("Không kết nối được Internet. Kiểm tra Wi-Fi rồi thử lại.");
-          });
-        }
-        @Override public void onResponse(okhttp3.Call call,Response response){
-          String result="Lỗi đăng nhập";
-          JSONObject account=null;
-          try(Response resp=response){
-            String contentType=resp.header("Content-Type","");
-            if(!contentType.toLowerCase(java.util.Locale.ROOT).contains("application/json")){
-              android.util.Log.w("StudyTV-Auth","Non-JSON auth response: HTTP "+resp.code());
-              throw new IOException("Máy chủ StudyTV đang gặp lỗi HTTP "+resp.code()+". Vui lòng thử lại.");
-            }
-            String responseText=resp.body()==null?"":resp.body().string();
-            JSONObject json;
-            try{json=new JSONObject(responseText);}
-            catch(org.json.JSONException parseError){
-              android.util.Log.w("StudyTV-Auth","Malformed auth JSON: HTTP "+resp.code());
-              throw new IOException("Dữ liệu phản hồi máy chủ không hợp lệ (HTTP "+resp.code()+")");
-            }
-            if(!resp.isSuccessful()){
-              String reason=json.optString("error","Máy chủ từ chối yêu cầu");
-              throw new IOException(reason+" (HTTP "+resp.code()+")");
-            }
-            account=json.getJSONObject("user");
-            String key=json.getString("deviceToken");
-            if(!key.matches("[0-9a-f]{64}"))throw new IOException("Thiếu khóa thiết bị");
-            JSONObject finalAccount=account;
-            runOnUiThread(()->{
-              try{
-                Intent intent=new Intent(MainActivity.this,QuizService.class)
-                  .setAction(QuizService.PREFIX+"ACCOUNT_AUTH_SUCCESS");
-                intent.putExtra("username",finalAccount.optString("username"));
-                intent.putExtra("deviceToken",key);
-                startForegroundService(intent);
-                password.setText("");
-                status.setText("Thành công! Username: "+finalAccount.optString("username")+
-                  ". Đăng nhập cùng tài khoản tại study.linhsumi.io.vn trên iPhone.");
-                permissionSetup=true;
-                new Handler(Looper.getMainLooper()).postDelayed(()->{
-                  refreshAuthUi();
-                  showNextPermission();
-                },350);
-              }catch(Exception e){status.setText("Không thể lưu đăng nhập: "+e.getClass().getSimpleName());}
-              finally{authenticating=false;}
-            });
-            return;
-          }catch(Exception error){result=error.getMessage();}
-          String message=result;
-          runOnUiThread(()->{authenticating=false;status.setText(message);});
-        }
-      });
-    }catch(Exception error){authenticating=false;status.setText("Lỗi yêu cầu: "+error.getClass().getSimpleName());}
+  private GradientDrawable background(int color,int border){
+    GradientDrawable d=new GradientDrawable();
+    d.setColor(color);d.setCornerRadius(15);d.setStroke(3,border);
+    return d;
   }
-  private boolean isSignedIn(){
+  private Button addButton(LinearLayout root,String caption,Runnable action){
+    Button b=new Button(this);
+    b.setText(caption);b.setTextSize(20);b.setAllCaps(false);b.setFocusable(true);
+    b.setTextColor(0xff15255a);
+    StateListDrawable states=new StateListDrawable();
+    states.addState(new int[]{android.R.attr.state_pressed},background(0xffffeb9d,0xffffffff));
+    states.addState(new int[]{android.R.attr.state_focused},background(0xffffd45e,0xffffffff));
+    states.addState(new int[]{},background(0xffcbe5ff,0xff5068a6));
+    b.setBackground(states);b.setOnClickListener(v->action.run());
+    LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(650,76);
+    params.gravity=Gravity.CENTER;
+    params.bottomMargin=10;
+    root.addView(b,params);
+    return b;
+  }
+  private boolean signedIn(){
     SharedPreferences p=getSharedPreferences("gateway",MODE_PRIVATE);
     return p.getString("linked_username","").matches("[a-z][a-z0-9_]{2,23}") &&
       GatewayClient.validUrl(p.getString("url","")) &&
       p.getString("token","").matches("[0-9a-f]{64}");
   }
-  private void refreshAuthUi(){
-    boolean signedIn=isSignedIn();
-    if(authPanel!=null)authPanel.setVisibility(signedIn?View.GONE:View.VISIBLE);
-    if(logoutButton!=null){
-      boolean wasVisible=logoutButton.getVisibility()==View.VISIBLE;
-      logoutButton.setVisibility(signedIn?View.VISIBLE:View.GONE);
-      if(signedIn&&!wasVisible)logoutButton.requestFocus();
+  private void refreshUi(){
+    boolean signed=signedIn();
+    qrPanel.setVisibility(signed?View.GONE:View.VISIBLE);
+    logoutButton.setVisibility(signed?View.VISIBLE:View.GONE);
+    String username=getSharedPreferences("gateway",MODE_PRIVATE)
+      .getString("linked_username","");
+    info.setText((signed?"Tài khoản: "+username:"Chưa đăng nhập")+
+      "\nOverlay: "+(Settings.canDrawOverlays(this)?"OK":"CHƯA CẤP")+
+      "  •  Media: "+(MediaListener.enabled(this)?"OK":"CHƯA CẤP")+
+      "  •  Usage: "+(PlaybackObserver.usageAccess(this)?"OK":"CHƯA CẤP"));
+    if(signed){
+      status.setText("Đã liên kết! Điều khiển và xem thống kê trên iPhone.");
+      main.removeCallbacks(nextPoll);
+      if(logoutButton.isShown())logoutButton.requestFocus();
+    }else if(active && !working){
+      if(code.isEmpty()||System.currentTimeMillis()>=expiresAt)createChallenge();
+      else schedulePoll(100);
     }
-    if(info!=null){
-      String linked=getSharedPreferences("gateway",MODE_PRIVATE)
-        .getString("linked_username","");
-      info.setText((signedIn?"Username: "+linked:"Chưa đăng nhập")+
-        "\nOverlay: "+(Settings.canDrawOverlays(this)?"OK":"CHƯA CẤP")+
-        "  •  Media: "+(MediaListener.enabled(this)?"OK":"CHƯA CẤP")+
-        "  •  Usage: "+(PlaybackObserver.usageAccess(this)?"OK":"CHƯA CẤP"));
+  }
+
+  private Request post(String endpoint,JSONObject data){
+    return new Request.Builder().url(API+endpoint)
+      .post(RequestBody.create(data.toString(),
+        MediaType.parse("application/json; charset=utf-8"))).build();
+  }
+  private void createChallenge(){
+    if(!active||working||signedIn())return;
+    working=true;
+    main.removeCallbacks(nextPoll);
+    status.setText("Đang kết nối Gateway để tạo QR...");
+    http.newCall(post("start",new JSONObject())).enqueue(new Callback(){
+      @Override public void onFailure(Call call,IOException error){
+        main.post(()->{
+          working=false;
+          if(active&&!signedIn()){
+            status.setText("Không tạo được QR. Kiểm tra Wi-Fi TV.");
+            main.postDelayed(()->createChallenge(),6000);
+          }
+        });
+      }
+      @Override public void onResponse(Call call,Response response){
+        try(Response res=response){
+          if(!res.isSuccessful())throw new IOException("HTTP "+res.code());
+          JSONObject payload=new JSONObject(res.body()==null?"":res.body().string());
+          String newCode=payload.getString("code"),newSecret=payload.getString("secret");
+          long expiry=payload.getLong("expiresAt");
+          if(!newCode.matches("[0-9a-f]{32}") || !newSecret.matches("[0-9a-f]{64}"))
+            throw new IOException("Invalid challenge");
+          main.post(()->{
+            working=false;
+            if(!active||signedIn())return;
+            code=newCode;secret=newSecret;expiresAt=expiry;
+            showQrCode(newCode);
+            status.setText("Đang chờ iPhone xác nhận liên kết...");
+            schedulePoll(1500);
+          });
+        }catch(Exception error){
+          main.post(()->{
+            working=false;
+            if(active&&!signedIn()){
+              status.setText("Chưa tạo được QR: thử lại sau...");
+              main.postDelayed(()->createChallenge(),6000);
+            }
+          });
+        }
+      }
+    });
+  }
+
+  private void showQrCode(String challenge){
+    try{
+      BitMatrix matrix=new MultiFormatWriter().encode("STUDYTV:"+challenge,
+        BarcodeFormat.QR_CODE,320,320);
+      Bitmap bitmap=Bitmap.createBitmap(matrix.getWidth(),matrix.getHeight(),Bitmap.Config.ARGB_8888);
+      for(int y=0;y<matrix.getHeight();y++)
+        for(int x=0;x<matrix.getWidth();x++)
+          bitmap.setPixel(x,y,matrix.get(x,y)?Color.BLACK:Color.WHITE);
+      qrImage.setImageBitmap(bitmap);
+      codeLabel.setText("Quét QR trong Dashboard · Mã: "+challenge.toUpperCase(Locale.ROOT));
+    }catch(Exception error){
+      status.setText("Không hiển thị được QR. Mã: "+challenge.toUpperCase(Locale.ROOT));
+    }
+  }
+  private void schedulePoll(long delay){
+    main.removeCallbacks(nextPoll);
+    if(active&&!signedIn())main.postDelayed(nextPoll,delay);
+  }
+  private void poll(){
+    if(!active||signedIn()||working)return;
+    if(code.isEmpty()||System.currentTimeMillis()>=expiresAt){
+      code="";secret="";createChallenge();return;
+    }
+    working=true;
+    try{
+      http.newCall(post("poll",new JSONObject().put("code",code).put("secret",secret)))
+        .enqueue(new Callback(){
+          @Override public void onFailure(Call call,IOException error){
+            main.post(()->{working=false;if(active&&!signedIn())schedulePoll(5000);});
+          }
+          @Override public void onResponse(Call call,Response response){
+            try(Response res=response){
+              if(res.code()==410){
+                main.post(()->{
+                  working=false;code="";secret="";
+                  if(active&&!signedIn())createChallenge();
+                });return;
+              }
+              if(!res.isSuccessful())throw new IOException("HTTP "+res.code());
+              JSONObject result=new JSONObject(res.body()==null?"":res.body().string());
+              if(!"linked".equals(result.optString("status"))){
+                main.post(()->{working=false;if(active&&!signedIn())schedulePoll(3000);});
+                return;
+              }
+              String username=result.getJSONObject("user").getString("username");
+              String deviceToken=result.getString("deviceToken");
+              if(!username.matches("[a-z][a-z0-9_]{2,23}") ||
+                 !deviceToken.matches("[0-9a-f]{64}"))throw new IOException("Invalid login response");
+              main.post(()->{
+                working=false;
+                try{
+                  startForegroundService(new Intent(MainActivity.this,QuizService.class)
+                    .setAction(QuizService.PREFIX+"ACCOUNT_AUTH_SUCCESS")
+                    .putExtra("username",username).putExtra("deviceToken",deviceToken));
+                  code="";secret="";expiresAt=0;
+                  permissionSetup=true;
+                  status.setText("Liên kết thành công! Đang khởi tạo phiên TV...");
+                  main.postDelayed(()->{refreshUi();showNextPermission();},650);
+                }catch(Exception error){
+                  status.setText("Không thể lưu phiên TV. Mở lại ứng dụng để quét QR mới.");
+                }
+              });
+            }catch(Exception error){
+              main.post(()->{
+                working=false;
+                if(active&&!signedIn()){
+                  status.setText("Kết nối QR bị gián đoạn, đang thử lại...");
+                  schedulePoll(4000);
+                }
+              });
+            }
+          }
+        });
+    }catch(Exception error){
+      working=false;schedulePoll(5000);
     }
   }
   private void logout(){
-    if(!isSignedIn())return;
+    if(!signedIn())return;
     try{
       startForegroundService(new Intent(this,QuizService.class)
         .setAction(QuizService.PREFIX+"ACCOUNT_LOGOUT"));
+      permissionSetup=false;code="";secret="";expiresAt=0;
+      qrImage.setImageDrawable(null);
+      codeLabel.setText("Đang tạo mã liên kết mới...");
       status.setText("Đang đăng xuất...");
-      permissionSetup=false;
-      new Handler(Looper.getMainLooper()).postDelayed(()->{
-        refreshAuthUi();
-        if(!isSignedIn()){
-          username.setText("");password.setText("");
-          status.setText("Đã đăng xuất. Có thể đăng nhập tài khoản khác.");
-        }else status.setText("Chưa thể đăng xuất. Vui lòng thử lại.");
-      },550);
-    }catch(Exception error){status.setText("Không thể đăng xuất: "+error.getClass().getSimpleName());}
+      main.postDelayed(()->{refreshUi();},700);
+    }catch(Exception error){status.setText("Không thể đăng xuất, thử lại.");}
   }
-  // Show Login/Register only when signed out; show Logout when signed in.
-  // Request the essential Android permissions after successful login.
   private void showNextPermission(){
-    if(!permissionSetup||permissionDialogShowing||isFinishing())return;
-    final Intent settings;
-    final String permission;
+    if(!permissionSetup||permissionDialogShowing||isFinishing()||!signedIn())return;
+    final Intent screen;final String permission;
     if(!Settings.canDrawOverlays(this)){
       permission="Hiển thị trên ứng dụng khác (Overlay)";
-      settings=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+      screen=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
         Uri.parse("package:"+getPackageName()));
     }else if(!MediaListener.enabled(this)){
       permission="Truy cập thông báo / MediaSession";
-      settings=new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+      screen=new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
     }else if(!PlaybackObserver.usageAccess(this)){
       permission="Quyền truy cập dữ liệu sử dụng (Usage Access)";
-      settings=new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+      screen=new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
     }else{
       permissionSetup=false;
-      status.setText("Tài khoản sẵn sàng! Mở study.linhsumi.io.vn trên iPhone để điều khiển.");
+      refreshUi();
       return;
     }
     permissionDialogShowing=true;
     new AlertDialog.Builder(this)
       .setTitle("Cần cấp quyền cho StudyTV")
-      .setMessage("Để tạm dừng YouTube và hiển thị bài học, hãy cấp quyền: "+permission)
+      .setMessage("Có thể cấp qua VRLink ADB trên iPhone, hoặc mở Settings TV: "+permission)
       .setPositiveButton("Mở cài đặt",(dialog,which)->{
         permissionDialogShowing=false;
-        try{startActivity(settings);}
-        catch(Exception error){
-          permissionSetup=false;
-          startActivity(new Intent(Settings.ACTION_SETTINGS));
-        }
+        try{startActivity(screen);}catch(Exception error){permissionSetup=false;}
       })
       .setNegativeButton("Để sau",(dialog,which)->{
         permissionDialogShowing=false;permissionSetup=false;
       })
       .setOnCancelListener(dialog->{
         permissionDialogShowing=false;permissionSetup=false;
-      })
-      .show();
+      }).show();
   }
-  private GradientDrawable buttonBackground(int color,int border){
-    GradientDrawable d=new GradientDrawable();
-    d.setColor(color);
-    d.setCornerRadius(15);
-    d.setStroke(3,border);
-    return d;
+  @Override protected void onStart(){
+    super.onStart();
+    active=true;refreshUi();
   }
-  private Button addButton(LinearLayout box,String label,Runnable action) {
-    Button b=new Button(this);
-    b.setText(label);b.setTextSize(20);b.setAllCaps(false);
-    b.setFocusable(true);
-    b.setTextColor(0xff15255a);
-    StateListDrawable backgrounds=new StateListDrawable();
-    backgrounds.addState(new int[]{android.R.attr.state_pressed},
-      buttonBackground(0xffffeb9d,0xffffffff));
-    backgrounds.addState(new int[]{android.R.attr.state_focused},
-      buttonBackground(0xffffd45e,0xffffffff));
-    backgrounds.addState(new int[]{},
-      buttonBackground(0xffcbe5ff,0xff5068a6));
-    b.setBackground(backgrounds);
-    b.setOnFocusChangeListener((view,focused)->{
-      view.setScaleX(focused?1.04f:1f);
-      view.setScaleY(focused?1.04f:1f);
-    });
-    b.setOnClickListener(v->action.run());
-    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(760,72);
-    p.bottomMargin=14;box.addView(b,p);
-    return b;
+  @Override protected void onStop(){
+    active=false;
+    main.removeCallbacks(nextPoll);
+    http.dispatcher().cancelAll();
+    super.onStop();
   }
   @Override protected void onResume(){
     super.onResume();
-    refreshAuthUi();
-    if(permissionSetup)
-      new Handler(Looper.getMainLooper()).postDelayed(this::showNextPermission,450);
+    refreshUi();
+    if(permissionSetup)main.postDelayed(this::showNextPermission,400);
+  }
+  @Override protected void onDestroy(){
+    http.dispatcher().executorService().shutdown();
+    http.connectionPool().evictAll();
+    super.onDestroy();
   }
 }
