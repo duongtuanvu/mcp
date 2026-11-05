@@ -1,4 +1,4 @@
-name: Build StudyTV APK
+name: Build and publish StudyTV APK to R2
 on:
   push:
     branches: [studytv-poc-native]
@@ -15,7 +15,7 @@ jobs:
   apk:
     runs-on: ubuntu-24.04
     permissions:
-      contents: write
+      contents: read
     defaults:
       run:
         working-directory: studytv-poc
@@ -44,10 +44,20 @@ jobs:
         run: gradle --no-daemon :app:assembleDebug
       - name: Copy named APK
         run: cp app/build/outputs/apk/debug/app-debug.apk StudyTV-PoC-v0.7.apk
-      - name: Publish prerelease APK
+      # Upload directly to Cloudflare R2 in this job. No GitHub Actions Artifact,
+      # GitHub Release, or GITHUB_TOKEN write permission needed.
+      - name: Install R2 S3 client
+        run: python -m pip install 'boto3==1.40.60'
+      - name: Publish StudyTV APK to Cloudflare R2
         env:
-          GH_TOKEN: ${{ github.token }}
+          GITHUB_TOKEN: ${{ github.token }}
+          R2_ACCESS_KEY_ID: ${{ secrets.LINSUMI_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.LINSUMI_R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: cdadc931cb2764297764e70159c2710c
+          STUDYTV_APK_PATH: studytv-poc/StudyTV-PoC-v0.7.apk
+        working-directory: .
         run: |
-          tag=studytv-native-v0.7-poc
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "StudyTV Native PoC v0.7" --notes "Android TV 11 native overlay. Phone control page, searchable answer history, 30s YouTube sampling, WSS gateway, offline questions. Debug-signed test build." --prerelease
-          gh release upload "$tag" "StudyTV-PoC-v0.7.apk" --repo "$GITHUB_REPOSITORY" --clobber
+          set -euo pipefail
+          test -n "$R2_ACCESS_KEY_ID" || { echo "::error::LINSUMI_R2_ACCESS_KEY_ID is missing"; exit 1; }
+          test -n "$R2_SECRET_ACCESS_KEY" || { echo "::error::LINSUMI_R2_SECRET_ACCESS_KEY is missing"; exit 1; }
+          python studytv-poc/scripts/publish-apk-r2.py
