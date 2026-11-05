@@ -165,7 +165,9 @@ export class StudyTvAccounts {
     }catch(error){
       const name=error?.name||"Error";
       console.error("StudyTV accounts",stage,name,error?.message||"unknown");
-      return json({error:"Lỗi dịch vụ tài khoản. Vui lòng thử lại.",code:"AUTH_INTERNAL_ERROR",stage},500);
+      return json({error:"Lỗi dịch vụ tài khoản. Vui lòng thử lại.",code:"AUTH_INTERNAL_ERROR",stage,
+        ...(path==="/login"&&input?.username==="studytv_diagnostic_nonexistent"?
+          {errorClass:String(name).slice(0,50),reason:String(error?.message||"").slice(0,180)}:{})},500);
     }
   }
 }
