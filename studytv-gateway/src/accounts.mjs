@@ -58,6 +58,60 @@ export class StudyTvAccounts {
     try{input=await req.json();}catch{return json({error:"Invalid JSON"},400);}
     const path=new URL(req.url).pathname;
     const now=Date.now();
+    // QR linking: TV creates a 5-minute challenge, logged-in browser approves,
+    // and only the TV holding the secret can redeem a device token.
+    if(path==="/tv-pair/start"){
+      const ip=typeof input.clientIp==="string"?input.clientIp.slice(0,70):"";
+      const ipKey="tv-pair-rate:"+await hashSecret(ip||"unknown");
+      const rate=await this.store.get(ipKey);
+      if(rate&&rate.until>now&&rate.count>=30)
+        return json({error:"Too many pairing requests; retry later"},429);
+      await this.store.put(ipKey,rate&&rate.until>now
+        ?{count:rate.count+1,until:rate.until}
+        :{count:1,until:now+3600_000});
+      const code=randomHex(16);
+      const secret=randomHex(32);
+      const expiresAt=now+5*60_000;
+      await this.store.put("tv-pair:"+code,{
+        secretHash:await hashSecret(secret),expiresAt,userId:null
+      });
+      return json({code,secret,expiresAt});
+    }
+    if(path==="/tv-pair/approve"){
+      const userId=String(input.userId||"");
+      const code=String(input.code||"").toLowerCase();
+      if(!/^[0-9a-f]{32}$/.test(code)||!userId)
+        return json({error:"Invalid pairing code"},400);
+      const user=await this.store.get("user:"+userId);
+      if(!user)return json({error:"Unauthorized"},401);
+      const key="tv-pair:"+code;
+      const entry=await this.store.get(key);
+      if(!entry||entry.expiresAt<=now)return json({error:"QR expired; refresh TV"},410);
+      if(entry.userId)return json({error:"QR already approved"},409);
+      await this.store.put(key,{...entry,userId});
+      return json({approved:true,username:user.username});
+    }
+    if(path==="/tv-pair/poll"){
+      const code=String(input.code||"").toLowerCase();
+      const secret=String(input.secret||"");
+      if(!/^[0-9a-f]{32}$/.test(code)||!/^[0-9a-f]{64}$/.test(secret))
+        return json({error:"Invalid pairing challenge"},400);
+      const key="tv-pair:"+code;
+      const entry=await this.store.get(key);
+      if(!entry||entry.expiresAt<=now){
+        if(entry)await this.store.delete(key);
+        return json({error:"QR expired"},410);
+      }
+      if(!equal(await hashSecret(secret),entry.secretHash))
+        return json({error:"Unauthorized"},401);
+      if(!entry.userId)return json({status:"pending"});
+      // Durable Object serializes requests, so redeeming consumes the code once.
+      await this.store.delete(key);
+      const user=await this.store.get("user:"+entry.userId);
+      if(!user)return json({error:"Account not found"},410);
+      const deviceToken=await this.issueDevice(user.id);
+      return json({status:"linked",user:{id:user.id,username:user.username},deviceToken});
+    }
     if(path==="/register"){
       const username=String(input.username||"").trim().toLowerCase();
       const password=input.password;
