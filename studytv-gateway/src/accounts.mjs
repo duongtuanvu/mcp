@@ -10,10 +10,12 @@ async function hashSecret(s) {
   const b=await crypto.subtle.digest("SHA-256",TE.encode(s));
   return Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,"0")).join("");
 }
-async function passwordHash(password,salt) {
+// Cloudflare Workers WebCrypto rejects PBKDF2 iteration counts above 100000.
+const PASSWORD_HASH_ITERATIONS=100_000;
+async function passwordHash(password,salt,iterations=PASSWORD_HASH_ITERATIONS) {
   const base=await crypto.subtle.importKey("raw",TE.encode(password),"PBKDF2",false,["deriveBits"]);
   const bits=await crypto.subtle.deriveBits(
-    {name:"PBKDF2",salt:TE.encode(salt),iterations:150000,hash:"SHA-256"},base,256);
+    {name:"PBKDF2",salt:TE.encode(salt),iterations,hash:"SHA-256"},base,256);
   return Array.from(new Uint8Array(bits),v=>v.toString(16).padStart(2,"0")).join("");
 }
 function equal(a,b){
@@ -76,9 +78,9 @@ export class StudyTvAccounts {
       }
       stage="register_password_hash";
       const userId=crypto.randomUUID();
-      const salt=randomHex(16),hash=await passwordHash(password,salt);
+      const salt=randomHex(16),hash=await passwordHash(password,salt,PASSWORD_HASH_ITERATIONS);
       stage="register_store_user";
-      const record={id:userId,username,name,salt,hash,createdAt:now};
+      const record={id:userId,username,name,salt,hash,iterations:PASSWORD_HASH_ITERATIONS,createdAt:now};
       await this.store.put("user:"+userId,record);
       await this.store.put("username:"+username,userId);
       const userInfo={id:userId,username,name};
@@ -100,7 +102,7 @@ export class StudyTvAccounts {
       const user=userId?await this.store.get("user:"+userId):null;
       // PBKDF2 for unknown users too (reduce timing discrimination).
       stage="login_password_hash";
-      const calculated=await passwordHash(password,user?.salt||"0123456789abcdef0123456789abcdef");
+      const calculated=await passwordHash(password,user?.salt||"0123456789abcdef0123456789abcdef",user?.iterations||PASSWORD_HASH_ITERATIONS);
       stage="login_verify";
       if(!user||!equal(calculated,user.hash)){
         const counter=limits.until<=now?{count:1,until:now+10*60_000}:{count:limits.count+1,until:limits.until};
@@ -165,9 +167,7 @@ export class StudyTvAccounts {
     }catch(error){
       const name=error?.name||"Error";
       console.error("StudyTV accounts",stage,name,error?.message||"unknown");
-      return json({error:"Lỗi dịch vụ tài khoản. Vui lòng thử lại.",code:"AUTH_INTERNAL_ERROR",stage,
-        ...(path==="/login"&&input?.username==="studytv_diagnostic_nonexistent"?
-          {errorClass:String(name).slice(0,50),reason:String(error?.message||"").slice(0,180)}:{})},500);
+      return json({error:"Dịch vụ tài khoản tạm thời gặp lỗi. Vui lòng thử lại.",code:"AUTH_INTERNAL_ERROR"},500);
     }
   }
 }
