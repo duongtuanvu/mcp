@@ -32,3 +32,41 @@ Nhánh phát triển hiện tại: `develop` (phát hành: `product`). Nhánh `v
 Release cần build frontend, các migration Cloudflare D1 và kiểm chứng EXE trên Windows trước khi phân phối; chỉ chạy migration còn thiếu theo lịch sử DB hiện hữu. Các thử nghiệm `extensions/ai-runner-v4/spikes/` phục vụ CI/PoC, **không được đóng gói** vào EXE.
 
 Báo cáo refactor và dual runtime: [docs/v4/DUAL-RUNTIME-IMPLEMENTATION.md](docs/v4/DUAL-RUNTIME-IMPLEMENTATION.md).
+
+
+## Quản lý khóa và Secrets (Admin / DevOps)
+
+**Chỉ lưu tên biến trong README; tuyệt đối không commit giá trị private key, API key hoặc token.** Vị trí GitHub: [Actions Secrets](https://github.com/duongtuanvu/mcp/settings/secrets/actions) và [Actions Variables](https://github.com/duongtuanvu/mcp/settings/variables/actions).
+
+### GitHub Actions — `duongtuanvu/mcp`
+
+| Tên | Loại | Mục đích |
+|---|---|---|
+| `LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM` | Secret | **Private Key Ed25519 (PEM PKCS#8)** ký manifest bản OTA stable. Không đưa vào EXE, Cloudflare hay source. |
+| `MONITOR_RELEASE_ADMIN_KEY` | Secret | Token cho CI gọi API publish/pause/revoke release. **Cùng giá trị với Cloudflare Monitor secret cùng tên**; tối thiểu 32 ký tự. Không phải key ký số. |
+| `LINSUMI_R2_ACCESS_KEY_ID` | Secret | Access Key ID của Cloudflare R2 S3 API, dùng upload EXE và update ZIP. |
+| `LINSUMI_R2_SECRET_ACCESS_KEY` | Secret | Secret Access Key R2 tương ứng; chỉ cấp quyền bucket cần thiết. |
+| `LINSUMI_STABLE_SIGNING_KEY_ID` | Variable | ID của Public Key production: `linsumi-prod-2026`; phải khớp `keys[].id` ở Monitor/EXE. |
+| `LINSUMI_R2_PUBLISH_ENABLED` | Variable | `true` để workflow `product` upload bộ cài EXE/ZIP lên R2. |
+| `LINSUMI_SIGNED_UPDATE_ENABLED` | Variable | `true` để build OTA ZIP, ký và publish manifest. **Giữ tắt cho tới khi pilot + rollback đạt**. |
+
+`GITHUB_TOKEN` được GitHub Actions cấp sẵn, không tự tạo. Workflow tự đặt phiên bản `LINSUMI_RELEASE_VERSION=4.0.<github.run_number>`. Xem [workflow](.github/workflows/linsumi-installer.yml).
+
+### Cloudflare Worker — `linsumi-monitor`
+
+**Workers & Pages → linsumi-monitor → Settings → Variables and Secrets → Production**. Tạo theo loại **Secret**:
+
+| Tên | Mục đích |
+|---|---|
+| `RELEASE_TRUSTED_PUBLIC_JWKS` | JSON trust store chứa **Public Key Ed25519** để xác minh chữ ký release và channel stable/staging. Nội dung tương ứng [trusted-release-keys.json](extensions/ai-runner-v4/runtime/trusted-release-keys.json). Không chứa Private Key. |
+| `MONITOR_RELEASE_ADMIN_KEY` | Token bảo vệ Release Admin API; phải trùng GitHub secret cùng tên. |
+| `MONITOR_BOOTSTRAP_KEY` | Token xác thực bootstrap tài khoản khởi tạo; không dùng cho OTA. |
+| `MONITOR_VAULT_KEY` | Khóa AES-GCM 256-bit, Base64URL của **đúng 32 byte**, mã hóa token thiết bị và seed 2FA. **Không tự ý thay** khi còn dữ liệu mã hóa bằng khóa cũ. |
+| `OPENAI_MODELS_API_KEY` | Tùy chọn: API OpenAI dùng đồng bộ catalog model trên Worker. |
+| `ANTHROPIC_MODELS_API_KEY` | Tùy chọn: API Anthropic dùng đồng bộ catalog Claude. |
+| `GEMINI_MODELS_API_KEY` | Tùy chọn: API Gemini dùng đồng bộ catalog Gemini. |
+
+Ba model API key là **server-side catalog**, không đồng nghĩa API key thực thi Codex/Claude trên PC. Code hỗ trợ fallback `OPENAI_API_KEY`, `ANTHROPIC_API_KEY`, `GEMINI_API_KEY`/`GOOGLE_API_KEY`.
+
+**Bindings (không phải secret):** `DB` → D1 `linsumi-monitor-db`; `PROVISION_DB` → D1 `linsumi-provision-db`; `AI_UPLOADS` → R2 `linsumi-files` (file AI/user giữ 3 ngày); `UPDATE_RELEASES` → R2 `linsumi-downloads` (EXE và OTA ZIP); `SCREEN_HUB`/`AI_CONNECTION_HUB` → Durable Objects. Xem [Wrangler production](cloud-monitor/wrangler.release.toml).
+
