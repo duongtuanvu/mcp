@@ -154,8 +154,14 @@ test('AI logs are owner-scoped, paginated, and keep usage after failure', async 
   assert.equal(first.logs[0].prompt, 'Prompt hoàn thành');
   assert.equal(first.logs[0].deviceName, 'PC Nhật ký');
   assert.deepEqual(first.logs[0].usage, { input_tokens: 2, output_tokens: 1, cached_input_tokens: 0 });
+  const settledDone = DB.sqlite.prepare('SELECT credits_charged FROM ai_job_credit_charges WHERE job_id=?').get(doneId);
+  assert.ok(settledDone, 'completed job should have an actual charge');
+  assert.equal(first.logs[0].creditsCharged, settledDone.credits_charged);
   assert.equal(first.logs[1].prompt, 'Prompt lỗi sau usage');
   assert.deepEqual(first.logs[1].usage, { input_tokens: 11, output_tokens: 4 });
+  const settledFail = DB.sqlite.prepare('SELECT credits_charged FROM ai_job_credit_charges WHERE job_id=?').get(failedId);
+  assert.ok(settledFail, 'failed job with reported usage should have a charge');
+  assert.equal(first.logs[1].creditsCharged, settledFail.credits_charged);
   assert.equal(Object.hasOwn(first.logs[1].usage, 'cached_input_tokens'), false);
   assert.ok(first.nextCursor);
 
@@ -163,6 +169,7 @@ test('AI logs are owner-scoped, paginated, and keep usage after failure', async 
   const second = await rest.json();
   assert.deepEqual(second.logs.map((row) => row.id), [quietId]);
   assert.equal(second.logs[0].usage, null);
+  assert.equal(second.logs[0].creditsCharged, null, 'no charge row must be blank, not zero');
   assert.equal(second.nextCursor, null);
 
   const hidden = await req(env, 'GET', '/api/ai/logs', null, other);
@@ -190,6 +197,10 @@ test('Member sees only own prompt; admin audits all chat results and SDK setting
  for(let i=0;i<pieces.length;i++)DB.sqlite.prepare("INSERT INTO ai_job_events(job_id,seq,event_type,payload_json,created_at) VALUES(?,?,'sdk.prompt.part',?,?)")
   .run(jobId,i+2,JSON.stringify({index:i,total:pieces.length,text:pieces[i]}),t);
  const own=await(await req(env,'GET','/api/ai/logs?page=1&limit=10',null,member)).json();
+ DB.sqlite.prepare('INSERT INTO ai_job_credit_charges(job_id,owner_user_id,input_tokens,output_tokens,cache_tokens,cost_usd,credits_charged,updated_at) VALUES(?,?,?,?,?,?,?,?)')
+  .run(jobId,m,0,0,0,0,0,t);
+ const withZero=await(await req(env,'GET','/api/ai/logs?page=1&limit=10',null,member)).json();
+ assert.equal(withZero.logs[0].creditsCharged,0,'actual zero-credit charge is preserved');
  assert.equal(own.total,1);assert.equal(own.logs[0].id,jobId);assert.equal(own.logs[0].username,undefined);
  const d=await(await req(env,'GET','/api/ai/logs/'+jobId,null,member)).json();
  assert.deepEqual(d,{jobId,prompt:'Read private file'});

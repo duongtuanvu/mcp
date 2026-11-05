@@ -280,14 +280,14 @@ export async function routeAiJobsRequest(ctx) {
         ? "(?='' OR instr(lower(j.prompt),lower(?))>0 OR instr(lower(u.username),lower(?))>0 OR EXISTS (SELECT 1 FROM ai_chat_results r WHERE r.job_id=j.id AND instr(lower(r.result_text),lower(?))>0))"
         : "j.owner_user_id=? AND (?='' OR instr(lower(j.prompt),lower(?))>0)";
       const values=admin?[search,search,search,search]:[user.id,search,search];
-      const source=' FROM ai_jobs j JOIN users u ON u.id=j.owner_user_id LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id WHERE '+filter;
+      const source=' FROM ai_jobs j JOIN users u ON u.id=j.owner_user_id LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id LEFT JOIN ai_job_credit_charges c ON c.job_id=j.id AND c.owner_user_id=j.owner_user_id WHERE '+filter;
       const count=await env.DB.prepare('SELECT COUNT(*) AS total'+source).bind(...values).first();
       const total=Number(count?.total||0);
-      const rows=await env.DB.prepare('SELECT j.id,j.status,j.created_at,j.finished_at,d.display_name AS device_name,j.usage_json,SUBSTR(j.prompt,1,160) AS prompt_preview'+(admin?',u.username AS username':'')+source+' ORDER BY j.created_at DESC,j.id DESC LIMIT ? OFFSET ?').bind(...values,limit,offset).all();
+      const rows=await env.DB.prepare('SELECT j.id,j.status,j.created_at,j.finished_at,d.display_name AS device_name,j.usage_json,c.credits_charged,SUBSTR(j.prompt,1,160) AS prompt_preview'+(admin?',u.username AS username':'')+source+' ORDER BY j.created_at DESC,j.id DESC LIMIT ? OFFSET ?').bind(...values,limit,offset).all();
       const logs=(rows.results||[]).map(row=>{
         let usage=null;
         if(row.usage_json)try{usage=sanitizeUsage(JSON.parse(row.usage_json))}catch{}
-        return {id:row.id,promptPreview:row.prompt_preview,status:row.status,createdAt:row.created_at,finishedAt:row.finished_at,deviceName:row.device_name||null,usage,...(admin?{username:row.username}:{})};
+        return {id:row.id,promptPreview:row.prompt_preview,status:row.status,createdAt:row.created_at,finishedAt:row.finished_at,deviceName:row.device_name||null,usage,creditsCharged:Number.isSafeInteger(row.credits_charged)?row.credits_charged:null,...(admin?{username:row.username}:{})};
       });
       return json({logs,page,pageSize:limit,total,totalPages:Math.max(1,Math.ceil(total/limit)),isAdmin:admin});
     }
