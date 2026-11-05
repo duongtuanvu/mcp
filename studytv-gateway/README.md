@@ -78,3 +78,7 @@ to the open socket; check /api/status.lastAck to confirm TV handling.
   OkHttp supports TLS and validates hostnames.
 - Cloudflare account permissions, two Worker secrets, and a deployed
   Custom Domain are required before remote control works.
+
+## Cloudflare Workers Builds
+
+Production is linked to branch `studytv-poc-native` with the Worker name `studytv-gateway`. The gateway is isolated from all LinSuMi Workers.
