@@ -59,7 +59,7 @@ function mockContext(){
 test("browser QR scanner script compiles and uses in-page permission flow",()=>{
   assert.doesNotThrow(()=>new Script(CONTROL_JS));
   assert.match(CONTROL_JS,/getUserMedia/);
-  assert.match(CONTROL_JS,/auth\\/tv-pair\\/approve/);
+  assert.match(CONTROL_JS,/auth\/tv-pair\/approve/);
   assert.match(CONTROL_HTML,/id="pair-overlay" hidden/);
 });
 test("fixed page with a contained scroll table, Search and pagination",()=>{
