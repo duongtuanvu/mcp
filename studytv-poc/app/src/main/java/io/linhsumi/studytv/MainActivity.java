@@ -256,25 +256,3 @@ public final class MainActivity extends Activity {
       new Handler(Looper.getMainLooper()).postDelayed(this::showNextPermission,450);
   }
 }
-  private void addButton(LinearLayout box,String label,Runnable action) {
-    Button b=new Button(this);
-    b.setText(label);b.setTextSize(18);b.setAllCaps(false);
-    b.setBackgroundColor(0xffcbe5ff);b.setTextColor(0xff15255a);
-    b.setOnClickListener(v->action.run());
-    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(760,64);
-    p.bottomMargin=10;box.addView(b,p);
-  }
-  @Override protected void onResume() {
-    super.onResume();
-    if(status!=null) status.setText("Overlay: "+(Settings.canDrawOverlays(this)?"OK":"CHƯA CẤP")+
-       " | Usage: "+(PlaybackObserver.usageAccess(this)?"OK":"CHƯA CẤP")+
-       " | Media: "+(MediaListener.enabled(this)?"OK":"CHƯA CẤP")+
-       "\nAPI: http://"+LocalApiServer.localIp()+":8765"+
-       "\nKEY: "+LocalApiServer.getOrCreateToken(this)+
-       "\nTài khoản: "+getSharedPreferences("gateway",MODE_PRIVATE).getString("linked_name","CHƯA ĐĂNG NHẬP")+
-       "\nLớp: "+getSharedPreferences("grade_bank",MODE_PRIVATE).getInt("grade",3)+
-       "  •  Gateway: "+
-          (GatewayClient.validUrl(getSharedPreferences("gateway",MODE_PRIVATE).getString("url",""))
-          ?"ĐÃ CẤU HÌNH":"CHƯA CẤU HÌNH"));
-  }
-}
