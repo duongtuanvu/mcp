@@ -9,12 +9,23 @@ import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.ScrollView;
+import okhttp3.OkHttpClient;
+import okhttp3.Request;
+import okhttp3.Response;
+import okhttp3.Callback;
+import okhttp3.RequestBody;
+import okhttp3.MediaType;
+import org.json.JSONObject;
+import java.io.IOException;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.graphics.drawable.GradientDrawable;
 
 public final class MainActivity extends Activity {
   private TextView status;
+  private EditText username,password,displayName;
+  private boolean authenticating=false;
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
     LinearLayout box = new LinearLayout(this);
@@ -29,7 +40,7 @@ public final class MainActivity extends Activity {
     title.setGravity(Gravity.CENTER);
     box.addView(title,new LinearLayout.LayoutParams(-1,85));
     TextView sub=new TextView(this);
-    sub.setText("Vừa xem TV, vừa học vui!\nĐiều khiển hẹn giờ từ iPhone bằng VRLink.");
+    sub.setText("Vừa xem TV, vừa học vui!\nĐăng nhập trên TV, xem kết quả từ iPhone.");
     sub.setTextSize(20);
     sub.setTextColor(Color.WHITE);
     sub.setGravity(Gravity.CENTER);
@@ -51,27 +62,106 @@ public final class MainActivity extends Activity {
       try { startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); }
       catch(Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
     });
-    EditText pair=new EditText(this);
-    pair.setSingleLine(true);
-    pair.setTextColor(Color.WHITE);
-    pair.setHintTextColor(0xffafbfe7);
-    pair.setHint("Mã ghép tài khoản (12 ký tự)");
-    pair.setTextSize(19);
-    pair.setInputType(android.text.InputType.TYPE_CLASS_TEXT|
-      android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
-    box.addView(pair,new LinearLayout.LayoutParams(760,55));
-    addButton(box,"4. Ghép TV với tài khoản",()->{
-      Intent command=new Intent(this,QuizService.class)
-        .setAction(QuizService.PREFIX+"PAIR_ACCOUNT");
-      command.putExtra("code",pair.getText().toString());
-      startForegroundService(command);
-      status.setText("Đang ghép tài khoản qua StudyTV Gateway...");
-    });
-    addButton(box,"5. Thử ngay 5 câu hỏi",()->send("SHOW",0,0));
-    addButton(box,"6. Bật: 5 phút YouTube, 5 câu đúng",()->send("START",5,5));
-    addButton(box,"7. Tắt học (API vẫn hoạt động)",()->send("STOP",0,0));
-    setContentView(box);
+    TextView authTitle=new TextView(this);
+    authTitle.setText("Tài khoản StudyTV — dùng chung trên TV và iPhone");
+    authTitle.setTextColor(0xffffdc79);
+    authTitle.setTextSize(22);
+    authTitle.setGravity(Gravity.CENTER);
+    box.addView(authTitle,new LinearLayout.LayoutParams(-1,48));
+    username=input(box,"Tên đăng nhập (ví dụ: phong)",false);
+    password=input(box,"Mật khẩu (ít nhất 10 ký tự, có hoa, thường, số, ký tự đặc biệt)",true);
+    displayName=input(box,"Tên hiển thị (chỉ dùng khi tạo tài khoản)",false);
+    addButton(box,"4. Tạo tài khoản và bắt đầu sử dụng",()->authenticate(true));
+    addButton(box,"5. Đăng nhập tài khoản đã có",()->authenticate(false));
+    addButton(box,"6. Thử ngay 5 câu hỏi",()->send("SHOW",0,0));
+    addButton(box,"7. Bật: 5 phút YouTube, 5 câu đúng",()->send("START",5,5));
+    addButton(box,"8. Tắt học",()->send("STOP",0,0));
+    ScrollView scroll=new ScrollView(this);
+    scroll.setFillViewport(true);
+    scroll.addView(box);
+    setContentView(scroll);
     startForegroundService(new Intent(this,QuizService.class).setAction(QuizService.PREFIX+"RESTORE"));
+  }
+  private EditText input(LinearLayout box,String hint,boolean secret){
+    EditText field=new EditText(this);
+    field.setSingleLine(true);
+    field.setTextColor(Color.WHITE);
+    field.setHintTextColor(0xffafbfe7);
+    field.setHint(hint);
+    field.setTextSize(18);
+    field.setInputType(secret?
+      android.text.InputType.TYPE_CLASS_TEXT|android.text.InputType.TYPE_TEXT_VARIATION_PASSWORD:
+      android.text.InputType.TYPE_CLASS_TEXT);
+    LinearLayout.LayoutParams params=new LinearLayout.LayoutParams(760,61);
+    params.gravity=Gravity.CENTER_HORIZONTAL;
+    params.bottomMargin=7;
+    box.addView(field,params);
+    return field;
+  }
+  private void authenticate(boolean create){
+    if(authenticating)return;
+    String u=username.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
+    String pw=password.getText().toString();
+    String name=displayName.getText().toString().trim();
+    if(!u.matches("[a-z][a-z0-9_]{2,23}")||pw.isEmpty()||(create&&name.isEmpty())){
+      status.setText("Nhập tên đăng nhập, mật khẩu"+(create?" và tên hiển thị":""));
+      return;
+    }
+    if(create&&(pw.length()<10||!pw.matches("(?s).*[A-Z].*")||
+       !pw.matches("(?s).*[a-z].*")||!pw.matches("(?s).*[0-9].*")||
+       !pw.matches("(?s).*[^A-Za-z0-9].*"))){
+      status.setText("Mật khẩu: tối thiểu 10 ký tự, có hoa/thường/số/ký tự đặc biệt");
+      return;
+    }
+    authenticating=true;
+    status.setText(create?"Đang tạo tài khoản...":"Đang đăng nhập...");
+    try{
+      JSONObject data=new JSONObject().put("username",u).put("password",pw).put("device",true);
+      if(create)data.put("name",name);
+      String path=create?"register":"login";
+      Request request=new Request.Builder()
+        .url("https://study.linhsumi.io.vn/api/auth/"+path)
+        .post(RequestBody.create(data.toString(),MediaType.parse("application/json; charset=utf-8")))
+        .build();
+      OkHttpClient client=new OkHttpClient();
+      client.newCall(request).enqueue(new Callback(){
+        @Override public void onFailure(okhttp3.Call call,IOException error){
+          runOnUiThread(()->{
+            authenticating=false;
+            status.setText("Không kết nối được Internet. Kiểm tra Wi-Fi rồi thử lại.");
+          });
+        }
+        @Override public void onResponse(okhttp3.Call call,Response response){
+          String result="Lỗi đăng nhập";
+          JSONObject account=null;
+          try(Response resp=response){
+            JSONObject json=new JSONObject(resp.body()==null?"{}":resp.body().string());
+            if(!resp.isSuccessful())throw new IOException(json.optString("error","HTTP "+resp.code()));
+            account=json.getJSONObject("user");
+            String key=json.getString("deviceToken");
+            if(!key.matches("[0-9a-f]{64}"))throw new IOException("Thiếu khóa thiết bị");
+            JSONObject finalAccount=account;
+            runOnUiThread(()->{
+              try{
+                Intent intent=new Intent(MainActivity.this,QuizService.class)
+                  .setAction(QuizService.PREFIX+"ACCOUNT_AUTH_SUCCESS");
+                intent.putExtra("username",finalAccount.optString("username"));
+                intent.putExtra("name",finalAccount.optString("name"));
+                intent.putExtra("deviceToken",key);
+                startForegroundService(intent);
+                password.setText("");
+                status.setText("Thành công! Tài khoản: "+finalAccount.optString("name")+
+                  ". Mở study.linhsumi.io.vn trên iPhone và đăng nhập cùng tài khoản.");
+              }catch(Exception e){status.setText("Không thể lưu đăng nhập: "+e.getClass().getSimpleName());}
+              finally{authenticating=false;}
+            });
+            return;
+          }catch(Exception error){result=error.getMessage();}
+          String message=result;
+          runOnUiThread(()->{authenticating=false;status.setText(message);});
+        }
+      });
+    }catch(Exception error){authenticating=false;status.setText("Lỗi yêu cầu: "+error.getClass().getSimpleName());}
   }
   private void send(String name,int minutes,int count) {
     if(!"STOP".equals(name) && !Settings.canDrawOverlays(this)) {
@@ -103,7 +193,7 @@ public final class MainActivity extends Activity {
        " | Media: "+(MediaListener.enabled(this)?"OK":"CHƯA CẤP")+
        "\nAPI: http://"+LocalApiServer.localIp()+":8765"+
        "\nKEY: "+LocalApiServer.getOrCreateToken(this)+
-       "\nTài khoản: "+getSharedPreferences("gateway",MODE_PRIVATE).getString("linked_name","CHƯA GHÉP")+
+       "\nTài khoản: "+getSharedPreferences("gateway",MODE_PRIVATE).getString("linked_name","CHƯA ĐĂNG NHẬP")+
        "\nLớp: "+getSharedPreferences("grade_bank",MODE_PRIVATE).getInt("grade",3)+
        "  •  Gateway: "+
           (GatewayClient.validUrl(getSharedPreferences("gateway",MODE_PRIVATE).getString("url",""))
