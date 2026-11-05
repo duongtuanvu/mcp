@@ -110,13 +110,18 @@ public final class QuizService extends Service {
 
   @Override public int onStartCommand(Intent intent,int flags,int startId) {
     String action=intent==null?PREFIX+"RESTORE":intent.getAction();
-    if((PREFIX+"PAIR_ACCOUNT").equals(action)){
+    if((PREFIX+"ACCOUNT_AUTH_SUCCESS").equals(action)){
       if(overlay!=null){
         android.widget.Toast.makeText(this,"Hoàn thành bài học trước khi đổi tài khoản",
           android.widget.Toast.LENGTH_LONG).show();
         return START_STICKY;
       }
-      gateway.pairAccount(intent.getStringExtra("code"));
+      try{
+        gateway.setAuthenticatedAccount(intent.getStringExtra("username"),
+          intent.getStringExtra("name"),intent.getStringExtra("deviceToken"));
+        android.widget.Toast.makeText(this,"Đăng nhập StudyTV thành công",
+          android.widget.Toast.LENGTH_LONG).show();
+      }catch(Exception e){Log.e(TAG,"Account login configuration failed",e);}
       return START_STICKY;
     }
     if((PREFIX+"CONFIGURE_GATEWAY").equals(action)){
