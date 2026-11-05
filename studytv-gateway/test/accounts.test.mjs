@@ -127,13 +127,13 @@ test("Password hash uses Cloudflare PBKDF2 maximum of 100000 iterations",async()
 test("TV QR login screen shows pairing and only one signed-in action",async()=>{
  const {readFileSync}=await import("node:fs");
  const tv=readFileSync(new URL("../../studytv-poc/app/src/main/java/io/linhsumi/studytv/MainActivity.java",import.meta.url),"utf8");
- assert.match(tv,/showQrCode/);
- assert.match(tv,/tv-pair\//);
+ assert.match(tv,/new StudyTvQrPairing/);
+ assert.match(tv,/onChallenge/);
  assert.match(tv,/ACCOUNT_AUTH_SUCCESS/);
- assert.match(tv,/addButton\(root,"Đăng xuất"/);
+ assert.match(tv,/logoutButton\.setText\("Đăng xuất"\)/);
  assert.match(tv,/qrPanel\.setVisibility\(signed\?View\.GONE/);
  assert.doesNotMatch(tv,/new EditText|Tạo tài khoản.*addButton|authenticate\(false\)/);
- assert.match(tv,/showNextPermission/);
+ assert.match(tv,/MediaListener\.enabled/);
 });
 test("QR pairing: only logged-in dashboard can approve; TV secret redeems once",async()=>{
  const {request,seen}=setup();
