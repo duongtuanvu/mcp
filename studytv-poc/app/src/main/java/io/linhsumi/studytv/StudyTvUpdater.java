@@ -145,7 +145,13 @@ final class StudyTvUpdater {
     Button b=new Button(service);
     b.setText(title);b.setAllCaps(false);b.setTextSize(20);b.setTextColor(Color.WHITE);
     b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-    b.setFocusable(true);b.setBackground(bg(color,18));return b;
+    b.setFocusable(true);b.setBackground(bg(color,18));
+    b.setOnFocusChangeListener((view,focused)->{
+      b.setBackground(bg(focused?0xffffd45e:color,18));
+      b.setTextColor(focused?0xff15255a:Color.WHITE);
+      b.setScaleX(focused?1.04f:1f);b.setScaleY(focused?1.04f:1f);
+    });
+    return b;
   }
   private void showPrompt(int code,String version,String url,String sha,long size){
     windowManager=(WindowManager)service.getSystemService(Service.WINDOW_SERVICE);

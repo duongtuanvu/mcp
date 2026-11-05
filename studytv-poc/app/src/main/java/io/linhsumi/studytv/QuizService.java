@@ -121,7 +121,7 @@ public final class QuizService extends Service {
       }
       try{
         gateway.setAuthenticatedAccount(intent.getStringExtra("username"),
-          intent.getStringExtra("name"),intent.getStringExtra("deviceToken"));
+          intent.getStringExtra("deviceToken"));
         android.widget.Toast.makeText(this,"Đăng nhập StudyTV thành công",
           android.widget.Toast.LENGTH_LONG).show();
       }catch(Exception e){Log.e(TAG,"Account login configuration failed",e);}
@@ -369,6 +369,7 @@ public final class QuizService extends Service {
         b.setBackground(choiceBackground(idx,false));
         b.setOnFocusChangeListener((view,focus)->{
           view.setBackground(choiceBackground(idx,focus));
+          ((Button)view).setTextColor(focus?0xff15255a:Color.WHITE);
           view.setScaleX(focus?1.025f:1.0f);
           view.setScaleY(focus?1.025f:1.0f);
         });
@@ -402,7 +403,7 @@ public final class QuizService extends Service {
     wm.addView(overlay,window);
   }
   private GradientDrawable choiceBackground(int idx, boolean focus) {
-    int c=buttonColors[idx];
+    int c=focus?0xffffd45e:buttonColors[idx];
     GradientDrawable d=gradient(new int[]{c, shade(c)},13);
     d.setStroke(dp(focus?4:1),focus?0xffffffff:0x77ffffff);
     return d;
@@ -437,7 +438,8 @@ public final class QuizService extends Service {
       choices[i].setVisibility(View.VISIBLE);
       choices[i].setEnabled(true);
       choices[i].setText(((char)('A'+i))+". "+current.options[i]);
-      choices[i].setBackground(choiceBackground(i,false));
+      choices[i].setBackground(choiceBackground(i,choices[i].hasFocus()));
+      choices[i].setTextColor(choices[i].hasFocus()?0xff15255a:Color.WHITE);
     }
     choices[0].requestFocus();
     persist("quiz");

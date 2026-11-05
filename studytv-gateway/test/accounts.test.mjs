@@ -37,15 +37,19 @@ function setup(){
 }
 test("Public signup with zero admin token; two users have isolated history",async()=>{
  const {request,seen}=setup();
- let a=await request("/api/auth/register",{username:"phong",name:"Tuấn Phong",password,device:true});
- let b=await request("/api/auth/register",{username:"mimi",name:"Mimi",password,device:true});
+ let a=await request("/api/auth/register",{username:"phong",password,device:true});
+ let b=await request("/api/auth/register",{username:"mimi",password,device:true});
  assert.equal(a.status,201);assert.equal(b.status,201);
+ assert.deepEqual(Object.keys(a.data.user).sort(),["id","username"]);
+ assert.equal(a.data.user.username,"phong");
  assert.equal(a.data.deviceToken.length,64);
  assert.equal(b.data.deviceToken.length,64);
  assert.notEqual(a.data.deviceToken,b.data.deviceToken);
  const sa=await request("/api/auth/login",{username:"phong",password});
  const sb=await request("/api/auth/login",{username:"mimi",password});
  assert.equal(sa.status,200);assert.equal(sb.status,200);
+ assert.deepEqual(Object.keys(sa.data.user).sort(),["id","username"]);
+ assert.equal(sa.data.user.username,"phong");
  const pa=await request("/api/history?page=1",null,sa.data.token,"GET");
  const pb=await request("/api/history?page=1",null,sb.data.token,"GET");
  assert.equal(pa.status,200);assert.equal(pb.status,200);
@@ -116,4 +120,16 @@ test("Password hash uses Cloudflare PBKDF2 maximum of 100000 iterations",async()
     body:JSON.stringify({username:"roundcheck",password})
   }));
   assert.equal(r.status,200);
+});
+
+test("TV signup UI is limited to two high-contrast focusable actions",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const tv=readFileSync(new URL("../../studytv-poc/app/src/main/java/io/linhsumi/studytv/MainActivity.java",import.meta.url),"utf8");
+ const buttons=tv.match(/addButton\(box,/g)||[];
+ assert.equal(buttons.length,2);
+ assert.match(tv,/addButton\(box,"Đăng nhập"/);
+ assert.match(tv,/addButton\(box,"Tạo tài khoản"/);
+ assert.doesNotMatch(tv,/displayName|Tên hiển thị|put\("name"/);
+ assert.match(tv,/state_focused/);
+ assert.match(tv,/showNextPermission/);
 });

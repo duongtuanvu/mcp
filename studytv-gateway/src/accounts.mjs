@@ -60,9 +60,8 @@ export class StudyTvAccounts {
     const now=Date.now();
     if(path==="/register"){
       const username=String(input.username||"").trim().toLowerCase();
-      const name=String(input.name||"").trim();
       const password=input.password;
-      if(!/^[a-z][a-z0-9_]{2,23}$/.test(username)||name.length<1||name.length>60||!validPassword(password))
+      if(!/^[a-z][a-z0-9_]{2,23}$/.test(username)||!validPassword(password))
         return json({error:"Username 3–24 ký tự; mật khẩu ≥10 ký tự có chữ hoa, thường, số và ký tự đặc biệt"},400);
       stage="register_username_lookup";
       if(await this.store.get("username:"+username))return json({error:"Tên đăng nhập đã tồn tại"},409);
@@ -80,10 +79,10 @@ export class StudyTvAccounts {
       const userId=crypto.randomUUID();
       const salt=randomHex(16),hash=await passwordHash(password,salt,PASSWORD_HASH_ITERATIONS);
       stage="register_store_user";
-      const record={id:userId,username,name,salt,hash,iterations:PASSWORD_HASH_ITERATIONS,createdAt:now};
+      const record={id:userId,username,salt,hash,iterations:PASSWORD_HASH_ITERATIONS,createdAt:now};
       await this.store.put("user:"+userId,record);
       await this.store.put("username:"+username,userId);
-      const userInfo={id:userId,username,name};
+      const userInfo={id:userId,username};
       if(input.device===true){
         const deviceToken=await this.issueDevice(userId);
         return json({created:true,user:userInfo,deviceToken},201);
@@ -112,7 +111,7 @@ export class StudyTvAccounts {
       await this.store.delete(limitsKey);
       const raw=randomHex(32),sessionHash=await hashSecret(raw);
       await this.store.put("session:"+sessionHash,{userId,exp:now+SESSION_MS});
-      const result={token:raw,expiresIn:SESSION_MS/1000,user:{id:userId,username,name:user.name}};
+      const result={token:raw,expiresIn:SESSION_MS/1000,user:{id:userId,username}};
       if(input.device===true)result.deviceToken=await this.issueDevice(userId);
       return json(result);
     }
@@ -124,7 +123,7 @@ export class StudyTvAccounts {
       if(!session||session.exp<now)return json({error:"Unauthorized"},401);
       const u=await this.store.get("user:"+session.userId);
       if(!u)return json({error:"Unauthorized"},401);
-      return json({user:{id:u.id,username:u.username,name:u.name}});
+      return json({user:{id:u.id,username:u.username}});
     }
     if(path==="/logout"){
       if(typeof input.token==="string"&&input.token.length===64)
@@ -153,7 +152,7 @@ export class StudyTvAccounts {
       const token=randomHex(32);
       await this.store.put("device:"+await hashSecret(token),{userId:pending.userId,issuedAt:now});
       const user=await this.store.get("user:"+pending.userId);
-      return json({deviceToken:token,expiresIn:null,user:{id:user.id,username:user.username,name:user.name}});
+      return json({deviceToken:token,expiresIn:null,user:{id:user.id,username:user.username}});
     }
     if(path==="/device"){
       const raw=String(input.token||"");
@@ -161,7 +160,7 @@ export class StudyTvAccounts {
       const device=await this.store.get("device:"+await hashSecret(raw));
       if(!device)return json({error:"Unauthorized"},401);
       const u=await this.store.get("user:"+device.userId);
-      return u?json({user:{id:u.id,username:u.username,name:u.name}}):json({error:"Unauthorized"},401);
+      return u?json({user:{id:u.id,username:u.username}}):json({error:"Unauthorized"},401);
     }
     return json({error:"Not found"},404);
     }catch(error){

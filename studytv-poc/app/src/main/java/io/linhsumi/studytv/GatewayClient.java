@@ -232,9 +232,8 @@ public final class GatewayClient {
     }catch(Exception e){Log.w(TAG,"Cannot acknowledge answer",e);}
   }
   /** Install a signed-in account credential without storing the password on TV. */
-  public void setAuthenticatedAccount(String username,String displayName,String token){
+  public void setAuthenticatedAccount(String username,String token){
     if(username==null||!username.matches("[a-z][a-z0-9_]{2,23}")||
-       displayName==null||displayName.isEmpty()||displayName.length()>60||
        token==null||!token.matches("[0-9a-f]{64}"))
       throw new IllegalArgumentException("Invalid authenticated account response");
     // Never mix the previous user's cached answers with the new account.
@@ -242,7 +241,7 @@ public final class GatewayClient {
     store.resetForNewAccount();
     listener.onBankActivated(store.selectedGrade(),store.version());
     prefs().edit().putString("linked_username",username)
-      .putString("linked_name",displayName).commit();
+      .remove("linked_name").commit();
     configure("wss://study.linhsumi.io.vn/ws/tv",token);
     Log.i(TAG,"Signed in as StudyTV account "+username);
   }

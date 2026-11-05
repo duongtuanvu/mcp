@@ -47,6 +47,9 @@ test("fixed page with a contained scroll table, Search and pagination",()=>{
   assert.match(CONTROL_JS,/history\?page=/);
   assert.match(CONTROL_JS,/encodeURIComponent\(search\)/);
   assert.match(CONTROL_JS,/replaceChildren/);
+  assert.doesNotMatch(CONTROL_HTML,/display-name|Tên hiển thị/);
+  assert.doesNotMatch(CONTROL_JS,/\.user\.name/);
+  assert.match(CONTROL_JS,/result\.user\.username/);
 });
 test("public dashboard assets never contain admin secrets; API still requires auth",async()=>{
   const env={STUDYTV_ADMIN_TOKEN:"admin-long-test-secret-key-00000000",

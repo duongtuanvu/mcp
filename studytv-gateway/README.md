@@ -114,8 +114,9 @@ proof of execution. Check /api/status.lastAck for confirmation.
 ## v0.9 — Direct user sign-up from TV, no pairing steps
 
 - Install the APK on Android TV and select "Tạo tài khoản" or "Đăng nhập".
-- Create an account with username, display name, and a password of at least ten
-  characters including uppercase, lowercase, digit, and symbol.
+- Create an account with **username** and a password of at least ten
+  characters including uppercase, lowercase, digit, and symbol. Display names
+  are no longer collected; the TV and iPhone show the same username.
 - Public registration does not require an admin token. Abuse control limits
   account creation by source IP address (Cloudflare connecting IP).
 - The TV receives its own opaque 256-bit device token immediately after
@@ -137,3 +138,15 @@ proof of execution. Check /api/status.lastAck for confirmation.
 **Build caveat:** APK is debug signed at present; install-over-update may fail
 when Android signing keys differ. Automatic installer updates are a separate
 future release and require a stable signing key.
+
+## v1.0.3 — simplified TV sign-in and remote focus
+
+- The TV launch screen has only two actions: **Đăng nhập** and **Tạo tài khoản**.
+  Essential Overlay / MediaSession / Usage Access permissions are requested
+  after account authentication instead of appearing as separate main buttons.
+- Navigation by TV D-pad highlights the focused action in yellow with a white
+  border; quiz answers and the update prompt also use high-contrast focus.
+- Signup needs only username and password. Existing accounts remain valid,
+  while the iPhone dashboard displays the username instead of display name.
+- Signed APK `v1.0.3` (versionCode 13) is published using the existing
+  R2 update manifest and permanent signing certificate.
