@@ -37,7 +37,13 @@ if($BuildExe){
   $iscc=Get-Command ISCC.exe -ErrorAction SilentlyContinue
   if(-not $iscc){foreach($candidate in @('C:\Program Files (x86)\Inno Setup 6\ISCC.exe','C:\Program Files\Inno Setup 6\ISCC.exe')){if(Test-Path $candidate){$iscc=@{Source=$candidate};break}}}
   if(-not $iscc){throw 'Inno Setup compiler not installed; portable installer ZIP was built'}
-  $versionArgs=if($env:LINSUMI_RELEASE_VERSION){@('/DMyAppVersion='+$env:LINSUMI_RELEASE_VERSION)}else{@()}
-  & $iscc.Source @versionArgs (Join-Path $PSScriptRoot 'MCP-Setup-V4.iss')
+  # Pass one explicit .iss filename and, when set, one version define.
+  # Do not splat a scalar string: Windows PowerShell may pass it incorrectly to ISCC.
+  $issScript=Join-Path $PSScriptRoot 'MCP-Setup-V4.iss'
+  if($env:LINSUMI_RELEASE_VERSION){
+    & $iscc.Source ("/DMyAppVersion=$($env:LINSUMI_RELEASE_VERSION)") $issScript
+  }else{
+    & $iscc.Source $issScript
+  }
   if($LASTEXITCODE -ne 0){throw 'Inno Setup V4 build failed'}
 }
