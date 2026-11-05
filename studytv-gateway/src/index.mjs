@@ -4,7 +4,7 @@ import { StudyTvAccounts } from "./accounts.mjs";
 export { StudyTvAccounts } from "./accounts.mjs";
 
 const PAGE_HEADERS = {
-  "content-security-policy":"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "content-security-policy":"default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "x-frame-options":"DENY",
   "referrer-policy":"no-referrer",
   "x-content-type-options":"nosniff",
