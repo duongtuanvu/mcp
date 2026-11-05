@@ -136,3 +136,37 @@ user-approved StudyTV updater; no uninstall or lost local configuration.
 - TV main screen shows only Logout after successful sign-in. Logout stops the study mode, removes local credentials and requests device-token revocation without logging out the iPhone browser.
 - The iPhone displays a minutes:seconds timer synchronized with the TV's confirmed Start and periodic playback samples; it pauses when TV stops recording YouTube playback. The interpolation between 30-second TV samples is an estimate.
 - A new Start replaces the previous configuration and resets the watched video time and target answer count; Stop disables the current cycle.
+
+## v1.0.6 — Đăng nhập bằng QR trên TV (06/11/2026)
+
+1. Trên iPhone mở https://study.linhsumi.io.vn và tạo tài khoản hoặc đăng nhập.
+2. Cài đè APK StudyTV qua VRLink, rồi mở StudyTV trên TV:
+   `adb -s 192.168.1.4:5555 shell monkey -p io.linhsumi.studytv 1`
+3. TV chưa đăng nhập tự hiện mã QR (hết 5 phút sẽ đổi mã tự động).
+4. Trên iPhone, mở menu Dashboard → **Liên kết TV bằng QR** → **Quét QR trên TV**.
+   Safari/Chrome xin quyền camera, quét QR, xác nhận liên kết với tài khoản đang đăng nhập.
+   Nếu camera bị chặn, có thể nhập mã 32 ký tự hiển thị dưới QR.
+5. TV tự nhận `deviceToken` do Gateway cấp, kết nối WebSocket và chỉ hiện nút Đăng xuất.
+   Tắt/mở TV giữ phiên, đăng xuất sẽ hủy token và quay lại màn hình QR mới.
+
+**Ba quyền Android cần được cấp riêng** (VRLink Terminal trên iPhone, không cần remote TV):
+
+```bash
+adb -s 192.168.1.4:5555 shell appops set io.linhsumi.studytv SYSTEM_ALERT_WINDOW allow
+adb -s 192.168.1.4:5555 shell appops set io.linhsumi.studytv GET_USAGE_STATS allow
+adb -s 192.168.1.4:5555 shell cmd notification allow_listener io.linhsumi.studytv/io.linhsumi.studytv.MediaListener
+```
+
+**Security:** QR chứa một mã ngẫu nhiên 128-bit, không chứa mật khẩu hay
+`deviceToken`. Chỉ tài khoản đã đăng nhập trên Dashboard mới được chấp thuận
+mã. TV giữ bí mật ngẫu nhiên 256-bit riêng biệt không có trong QR, dùng để
+poll và nhận token. Mã có thời hạn 5 phút, dùng một lần. Token bị thu hồi khi
+đăng xuất TV; phiên trên Dashboard không bị ảnh hưởng. JavaScript quét QR
+được phục vụ cùng domain (Apache-2.0 vendored jsQR 1.4.0), camera chỉ xử lý
+tại iPhone và dừng khi đóng hộp thoại. Chưa đăng nhập Dashboard thì không
+thể chấp thuận QR. Tài khoản và lịch sử câu hỏi vẫn lưu theo user ID trên
+Gateway, không xóa khi TV đăng xuất.
+
+**Note:** Android sideload installer thường không tự mở app sau khi cài.
+Dùng lệnh monkey ở bước 2. Nếu firmware TCL từ chối appops/notification
+qua ADB, phải cấp quyền trong Settings TV.
