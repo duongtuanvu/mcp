@@ -97,17 +97,25 @@ export class StudyTvAccounts {
       if(!/^[0-9a-f]{32}$/.test(code)||!/^[0-9a-f]{64}$/.test(secret))
         return json({error:"Invalid pairing challenge"},400);
       const key="tv-pair:"+code;
-      const entry=await this.store.get(key);
-      if(!entry||entry.expiresAt<=now){
-        if(entry)await this.store.delete(key);
-        return json({error:"QR expired"},410);
-      }
-      if(!equal(await hashSecret(secret),entry.secretHash))
-        return json({error:"Unauthorized"},401);
-      if(!entry.userId)return json({status:"pending"});
-      // Durable Object serializes requests, so redeeming consumes the code once.
-      await this.store.delete(key);
-      const user=await this.store.get("user:"+entry.userId);
+      const checked=await hashSecret(secret);
+      const redeem=async storage=>{
+        const entry=await storage.get(key);
+        if(!entry||entry.expiresAt<=now){
+          if(entry)await storage.delete(key);
+          return {status:410};
+        }
+        if(!equal(checked,entry.secretHash))return {status:401};
+        if(!entry.userId)return {status:202};
+        await storage.delete(key);
+        return {status:200,userId:entry.userId};
+      };
+      // A transaction prevents concurrent polls from redeeming the same QR twice.
+      const result=this.store.transaction
+        ?await this.store.transaction(redeem):await redeem(this.store);
+      if(result.status===410)return json({error:"QR expired"},410);
+      if(result.status===401)return json({error:"Unauthorized"},401);
+      if(result.status===202)return json({status:"pending"});
+      const user=await this.store.get("user:"+result.userId);
       if(!user)return json({error:"Account not found"},410);
       const deviceToken=await this.issueDevice(user.id);
       return json({status:"linked",user:{id:user.id,username:user.username},deviceToken});
