@@ -135,8 +135,22 @@ public final class MainActivity extends Activity {
           String result="Lỗi đăng nhập";
           JSONObject account=null;
           try(Response resp=response){
-            JSONObject json=new JSONObject(resp.body()==null?"{}":resp.body().string());
-            if(!resp.isSuccessful())throw new IOException(json.optString("error","HTTP "+resp.code()));
+            String contentType=resp.header("Content-Type","");
+            if(!contentType.toLowerCase(java.util.Locale.ROOT).contains("application/json")){
+              android.util.Log.w("StudyTV-Auth","Non-JSON auth response: HTTP "+resp.code());
+              throw new IOException("Máy chủ StudyTV đang gặp lỗi HTTP "+resp.code()+". Vui lòng thử lại.");
+            }
+            String responseText=resp.body()==null?"":resp.body().string();
+            JSONObject json;
+            try{json=new JSONObject(responseText);}
+            catch(org.json.JSONException parseError){
+              android.util.Log.w("StudyTV-Auth","Malformed auth JSON: HTTP "+resp.code());
+              throw new IOException("Dữ liệu phản hồi máy chủ không hợp lệ (HTTP "+resp.code()+")");
+            }
+            if(!resp.isSuccessful()){
+              String reason=json.optString("error","Máy chủ từ chối yêu cầu");
+              throw new IOException(reason+" (HTTP "+resp.code()+")");
+            }
             account=json.getJSONObject("user");
             String key=json.getString("deviceToken");
             if(!key.matches("[0-9a-f]{64}"))throw new IOException("Thiếu khóa thiết bị");
