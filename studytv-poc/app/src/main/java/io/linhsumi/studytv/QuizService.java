@@ -36,6 +36,7 @@ public final class QuizService extends Service {
   private PlaybackObserver observer;
   private GradeQuestionStore gradeStore;
   private GatewayClient gateway;
+  private StudyTvUpdater updater;
   private boolean pendingDeckReset=false;
   private static final long WATCH_POLL_MS=30_000L;
   private long watchedMs=0L, lastTickMs=0L, lastPersistMs=0L;
@@ -93,6 +94,8 @@ public final class QuizService extends Service {
       }
     });
     gateway.start();
+    updater=new StudyTvUpdater(this,()->overlay!=null);
+    updater.start();
   }
 
   private Notification notification(String msg) {
@@ -508,6 +511,7 @@ public final class QuizService extends Service {
     media.resume(this);
     if(api!=null)api.stop();
     if(gateway!=null)gateway.destroy();
+    if(updater!=null)updater.stop();
     super.onDestroy();
   }
   @Override public IBinder onBind(Intent i) { return null; }

@@ -5,9 +5,17 @@
   <uses-permission android:name="android.permission.SYSTEM_ALERT_WINDOW"/>
   <uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>
   <uses-permission android:name="android.permission.INTERNET"/>
+  <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES"/>
   <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>
   <uses-permission android:name="android.permission.PACKAGE_USAGE_STATS"/>
   <application android:allowBackup="false" android:label="StudyTV · Học vui" android:icon="@android:drawable/ic_dialog_info" android:theme="@android:style/Theme.Material.NoActionBar">
+    <activity android:name=".StudyTvUpdateActivity" android:exported="false"/>
+    <provider android:name="androidx.core.content.FileProvider"
+      android:authorities="io.linhsumi.studytv.updateprovider"
+      android:exported="false" android:grantUriPermissions="true">
+      <meta-data android:name="android.support.FILE_PROVIDER_PATHS"
+        android:resource="@xml/studytv_update_paths"/>
+    </provider>
     <activity android:name=".MainActivity" android:exported="true">
       <intent-filter>
         <action android:name="android.intent.action.MAIN"/>

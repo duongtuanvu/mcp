@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Publish StudyTV's debug APK to an isolated prefix of the existing R2 download bucket.
+"""Publish StudyTV's signed APK to an isolated prefix of the existing R2 download bucket.
 
 This script intentionally never writes any LinSuMi installer/update object.
 No GitHub Artifact, Release, or write-scoped GitHub token is required.
@@ -16,8 +16,9 @@ from urllib.request import Request, urlopen
 BUCKET = "linsumi-downloads"
 PREFIX = "studytv/"
 RELEASE_BRANCH = "studytv-poc-native"
-VERSION = "v0.9"
-FILENAME = "StudyTV-PoC-v0.9.apk"
+VERSION = "v1.0"
+VERSION_CODE = 10
+FILENAME = "StudyTV-PoC-v1.0.apk"
 PUBLIC_BASE = "https://download.linhsumi.io.vn/"
 
 
@@ -131,6 +132,8 @@ def main():
 
     manifest = {
         "version": VERSION,
+        "versionCode": VERSION_CODE,
+        "signingCertificateSha256": "cb6d2378d6057b66ebcb1f1d6afb265404ff36d2d96c67ba337f4fecf421ad1e",
         "filename": FILENAME,
         "sha256": sha,
         "size": file.stat().st_size,
