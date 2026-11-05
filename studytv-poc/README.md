@@ -77,15 +77,16 @@ persistent internal queue retries after Wi-Fi reconnect and removes entries
 after a gateway acknowledgement. It does NOT poll more frequently or create
 a second service. The iPhone dashboard is https://study.linhsumi.io.vn/.
 
-## v0.8 user pairing
-On TCL open StudyTV and select "Ghép TV với tài khoản".
-The parent signs into the StudyTV web dashboard from iPhone, presses
-"Ghép TV" and enters the displayed 12-character code on TV (or via VRLink
-PAIR_ACCOUNT broadcast). The code expires in ten minutes and can be used
-only once. No username/password are stored on the TV. Previous unassigned
-legacy answers are not silently attributed to the new account.
+## v0.9 — Bắt đầu sử dụng
 
-The TV independently authenticates its outbound WSS connection with its
-paired device credential. It sends question answers to that account's
-dedicated Cloudflare Durable Object. Family members can each have their
-own login and histories; a physical TV is attached to one account at a time.
+1. Cài StudyTV APK lên Android TV và mở ứng dụng.
+2. Nhập tên đăng nhập, mật khẩu và tên hiển thị, chọn **Tạo tài khoản**.
+   Nếu đã có tài khoản, nhập tên đăng nhập/mật khẩu và chọn **Đăng nhập**.
+3. Cho phép 3 quyền Android: overlay, notification access và usage access.
+4. Trên iPhone mở https://study.linhsumi.io.vn/ và đăng nhập bằng **cùng
+   username/password**. Trang hiển thị trạng thái, Start/Stop và lịch sử cá nhân.
+
+**Không cần mã ghép, Admin Token hay VRLink để đăng ký.**
+TV không lưu mật khẩu, chỉ lưu token ngẫu nhiên do gateway cấp.
+Mỗi TV gắn một tài khoản tại một thời điểm; đăng nhập tài khoản khác sẽ
+đổi kết nối sang lịch sử của tài khoản đó.

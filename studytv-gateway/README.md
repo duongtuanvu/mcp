@@ -111,44 +111,29 @@ stores the token in Safari sessionStorage and uses an Authorization header.
 API control replies with 202 when sent; the page shows that this is not
 proof of execution. Check /api/status.lastAck for confirmation.
 
-## v0.8 — Accounts and paired TVs
+## v0.9 — Direct user sign-up from TV, no pairing steps
 
-Each user signs into https://study.linhsumi.io.vn/ using **username/password**.
-The owner creates users with the old STUDYTV_ADMIN_TOKEN (kept out of the
-public page). Passwords must have >= 10 characters, uppercase, lowercase,
-digit and special character. The Cloudflare Durable Object stores only
-PBKDF2-SHA256 password hashes with random per-user salts, never cleartext.
-Access sessions are 7 days and their random bearer secrets are only
-held in Safari sessionStorage. Logout revokes the stored session.
+- Install the APK on Android TV and select "Tạo tài khoản" or "Đăng nhập".
+- Create an account with username, display name, and a password of at least ten
+  characters including uppercase, lowercase, digit, and symbol.
+- Public registration does not require an admin token. Abuse control limits
+  account creation by source IP address (Cloudflare connecting IP).
+- The TV receives its own opaque 256-bit device token immediately after
+  registering/signing in, then automatically establishes the existing WSS
+  connection. TV only stores the device token; **never the password**.
+- Sign in with the *same* username/password on https://study.linhsumi.io.vn/
+  to control the TV and see its private answer history. No 12-character code,
+  pairing action, or VRLink is required.
+- Users have independent Durable Object rooms and separate answer histories.
+  Changing the linked TV account clears unsent previous-user answers and resets
+  the cached question bank; history already on the server remains associated
+  with the original user.
+- Browser session token expires after seven days and is only held in
+  sessionStorage. The TV's device token is independent and can be revoked
+  by a fresh TV login (which rotates the credential).
+- Legacy admin/device credentials still work for older v0.6/v0.7 builds in
+  the legacy primary-tv room, but are not part of new-user onboarding.
 
-Users do not share history: each account has a different Durable Object
-("user:<account_id>") containing its own TV WebSocket, question bank and
-SQLite answer history. The old administrator token continues to access only
-the legacy "primary-tv" data, never all user data. Existing answers are not
-automatically reassigned to a newly registered user.
-
-After login, choose "Ghép TV" to create a 12-character, one-use pairing
-code expiring after 10 minutes. Enter it in the TV app, or on the iPhone
-VRLink ADB shell:
-
-    am broadcast -a io.linhsumi.studytv.PAIR_ACCOUNT -n io.linhsumi.studytv/.QuizReceiver --es code PAIR_CODE_FROM_WEB
-
-The TV calls POST /api/auth/pair/claim over HTTPS to redeem the code and
-receives an independent device credential. From then on its events,
-status and quiz responses belong exclusively to that user's room.
-The old shared device token is only for legacy installations; it does
-not unlock account rooms. Pairing switches the TV to the new account
-without uninstalling the app.
-
-User APIs:
-- POST /api/auth/register (admin bearer key required) -> username/name/password
-- POST /api/auth/login -> username/password -> session token
-- GET /api/auth/me (user session)
-- POST /api/auth/logout (user session)
-- POST /api/auth/pair/create (user session)
-- POST /api/auth/pair/claim (one-time code, TV only)
-- GET /api/history, POST /api/start, POST /api/stop etc. (user session)
-
-Note: v0.8 is currently a debug-signed APK. **In-place auto-updating
-must wait for a persistent signing key**, otherwise Android rejects
-APK signatures from different GitHub runner instances.
+**Build caveat:** APK is debug signed at present; install-over-update may fail
+when Android signing keys differ. Automatic installer updates are a separate
+future release and require a stable signing key.
