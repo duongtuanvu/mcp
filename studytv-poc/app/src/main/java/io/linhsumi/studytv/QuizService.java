@@ -51,6 +51,7 @@ public final class QuizService extends Service {
   private Button[] choices;
   private GradeQuestionStore.Deck deck;
   private QuestionBank.Question current;
+  private long questionStartedMs=0L, questionAskedAt=0L;
   private boolean enabled=false, locked=false, finished=false;
   private int minutes=5, target=5, correct=0, wrong=0, asked=0;
 
@@ -406,6 +407,8 @@ public final class QuizService extends Service {
   private void nextQuestion() {
     if (overlay==null||finished) return;
     current=deck.next();
+    questionAskedAt=System.currentTimeMillis();
+    questionStartedMs=SystemClock.elapsedRealtime();
     asked++;
     locked=false;
     drawProgress();
@@ -426,6 +429,9 @@ public final class QuizService extends Service {
     if (locked||finished||overlay==null||current==null) return;
     locked=true;
     boolean good=chosen==current.correct;
+    if(gateway!=null)gateway.recordAnswer(
+      current.text,current.options[chosen],current.options[current.correct],
+      good,SystemClock.elapsedRealtime()-questionStartedMs,questionAskedAt);
     if(good) correct++; else wrong++;
     drawProgress();
     String answer=current.options[current.correct];

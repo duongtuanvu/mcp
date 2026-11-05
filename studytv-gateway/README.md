@@ -84,3 +84,29 @@ to the open socket; check /api/status.lastAck to confirm TV handling.
 Production is linked to branch `studytv-poc-native` with the Worker name `studytv-gateway`. The gateway is isolated from all LinSuMi Workers.
 
 Cloudflare Workers Builds: production branch `studytv-poc-native`; use isolated service `studytv-gateway`.
+
+## Web Control page (StudyTV v0.7)
+
+Open https://study.linhsumi.io.vn/ in Safari on iPhone, including over 4G/5G.
+The page asks for STUDYTV_ADMIN_TOKEN, not the TV Device Token. It displays
+Start, Stop, Minutes, Questions and a 5-column answer history table.
+Search is server-side over question text, selected answer, and correct answer;
+page sizes: 10, 20, 50. The page body does not scroll. Only the internal table
+scrolls vertically/horizontally; pagination stays visible at the bottom.
+
+`GET /api/history?page=1&pageSize=20&search=...` returns JSON:
+`{items,total,page,pageSize,pages}`. Requires admin bearer token.
+
+**History requires StudyTV v0.7 on the TV**. The older v0.6 APK does not emit
+per-question events, so previous question answers cannot be reconstructed.
+TV buffers up to 150 recent events on local storage while disconnected and
+sends them when WSS reconnects; the gateway acknowledges unique IDs to
+prevent duplicates. Data is kept for up to 90 days, capped at 5,000 rows.
+SQLite runs on Cloudflare, NOT in TV RAM. A response row includes question,
+selected answer, correct answer, answering duration in milliseconds and the
+TV's question-presented timestamp; the page shows Vietnamese local time.
+
+The front end never embeds the admin secret in its shipped HTML/JS. It only
+stores the token in Safari sessionStorage and uses an Authorization header.
+API control replies with 202 when sent; the page shows that this is not
+proof of execution. Check /api/status.lastAck for confirmation.

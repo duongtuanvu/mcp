@@ -1,0 +1,104 @@
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {StudyTvRoom, default as worker} from "../src/index.mjs";
+import {CONTROL_HTML, CONTROL_JS} from "../src/control-page.mjs";
+
+function mockContext(){
+  const answers=new Map();
+  const kv=new Map();
+  const sql={
+    exec(query,...binds){
+      const q=query.trim();
+      if(q.startsWith("CREATE TABLE")||q.startsWith("CREATE INDEX"))return {toArray(){return []}};
+      if(q.startsWith("INSERT OR IGNORE")){
+        const [id,question,answer,correct_answer,is_correct,response_ms,asked_at,received_at]=binds;
+        if(!answers.has(id))answers.set(id,{id,question,answer,correct_answer,is_correct,response_ms,asked_at,received_at});
+        return {toArray(){return []}};
+      }
+      if(q.startsWith("DELETE FROM quiz_answers"))return {toArray(){return []}};
+      const filtering=q.includes("LIKE ?");
+      let rows=Array.from(answers.values());
+      if(filtering){
+        const needle=String(binds[0]).slice(1,-1).replace(/\\([\\%_])/g,"$1").toLowerCase();
+        rows=rows.filter(a=>[a.question,a.answer,a.correct_answer].some(s=>s.toLowerCase().includes(needle)));
+      }
+      rows.sort((a,b)=>b.asked_at-a.asked_at||b.id.localeCompare(a.id));
+      if(q.startsWith("SELECT COUNT(*)"))return {toArray(){return [{total:rows.length}]}};
+      if(q.startsWith("SELECT question")){
+        const [pageSize,offset]=binds.slice(-2);
+        return {toArray(){return rows.slice(offset,offset+pageSize).map(a=>({
+          question:a.question,answer:a.answer,correctAnswer:a.correct_answer,isCorrect:a.is_correct,
+          responseMs:a.response_ms,askedAt:a.asked_at
+        }))}};
+      }
+      throw Error("SQL not mocked: "+q);
+    }
+  };
+  return {storage:{sql,get:async k=>kv.get(k),put:async(k,v)=>kv.set(k,v)},getWebSockets(){return [];}};
+}
+test("fixed page with a contained scroll table, Search and pagination",()=>{
+  assert.match(CONTROL_HTML,/html,body\{[^}]*overflow:hidden/);
+  assert.match(CONTROL_HTML,/\.scroller\{[^}]*overflow:auto/);
+  assert.match(CONTROL_HTML,/id="search"/);
+  assert.match(CONTROL_HTML,/id="prev"/);
+  assert.match(CONTROL_HTML,/id="next"/);
+  assert.match(CONTROL_HTML,/id="size"/);
+  assert.match(CONTROL_HTML,/Thời gian hệ thống của câu hỏi/);
+  assert.match(CONTROL_JS,/history\?page=/);
+  assert.match(CONTROL_JS,/encodeURIComponent\(search\)/);
+  assert.match(CONTROL_JS,/replaceChildren/);
+});
+test("public dashboard assets never contain admin secrets; API still requires auth",async()=>{
+  const env={STUDYTV_ADMIN_TOKEN:"admin-long-test-secret-key-00000000",
+    STUDYTV_DEVICE_TOKEN:"device-long-test-secret-key-000000",
+    STUDYTV_ROOM:{idFromName:()=>1,get:()=>({fetch:async()=>new Response("{}")})}};
+  let response=await worker.fetch(new Request("https://study.example/"),env);
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("content-type"),/text\/html/);
+  assert.match(response.headers.get("content-security-policy"),/script-src 'self'/);
+  const html=await response.text();
+  assert.ok(!html.includes(env.STUDYTV_ADMIN_TOKEN));
+  response=await worker.fetch(new Request("https://study.example/control.js"),env);
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("content-type"),/javascript/);
+  assert.ok(!(await response.text()).includes(env.STUDYTV_ADMIN_TOKEN));
+  response=await worker.fetch(new Request("https://study.example/api/history"),env);
+  assert.equal(response.status,401);
+});
+test("SQLite history: answer insertion, deduplication, latest-first pagination, search, page size",()=>{
+  const room=new StudyTvRoom(mockContext(),{});
+  const now=Date.now();
+  for(let i=0;i<55;i++) {
+    assert.equal(room.saveAnswer({type:"answer",id:"aaaaaaaa-bbbb-4ccc-8ddd-"+String(i).padStart(12,"0"),
+      question:"Bài số "+i,answer:i%2===0?"Sai":"Đúng",correctAnswer:"Đúng",
+      isCorrect:i%2===1,responseMs:500+i,askedAt:now+i}),true);
+  }
+  // Duplicate id must not create a new record.
+  room.saveAnswer({id:"aaaaaaaa-bbbb-4ccc-8ddd-000000000054",question:"Duplicate",
+    answer:"Wrong",correctAnswer:"Right",isCorrect:false,responseMs:10,askedAt:now});
+  let p=room.historyPage({page:"1",pageSize:"20"});
+  assert.equal(p.total,55);
+  assert.equal(p.pages,3);
+  assert.equal(p.items.length,20);
+  assert.equal(p.items[0].question,"Bài số 54");
+  assert.equal(p.items[0].isCorrect,false);
+  p=room.historyPage({page:"3",pageSize:"20"});
+  assert.equal(p.items.length,15);
+  assert.equal(p.items[0].question,"Bài số 14");
+  p=room.historyPage({page:"2",pageSize:"10",search:"Bài số 5"});
+  assert.equal(p.total,6);
+  assert.equal(p.page,1);
+  assert.equal(p.items.length,6);
+  assert.equal(p.items[0].question,"Bài số 54");
+  p=room.historyPage({page:"9999",pageSize:"100",search:"không có"});
+  assert.equal(p.total,0);
+  assert.equal(p.pageSize,20);
+  assert.equal(p.pages,1);
+  assert.deepEqual(p.items,[]);
+});
+test("malformed telemetry rejected",()=>{
+  const room=new StudyTvRoom(mockContext(),{});
+  assert.equal(room.saveAnswer({id:"hi",question:"x",answer:"1",correctAnswer:"2",isCorrect:true,responseMs:100,askedAt:Date.now()}),false);
+  assert.equal(room.saveAnswer({id:"aaaaaaaa-bbbb-4ccc-8ddd-000000000000",question:"question",
+    answer:"A",correctAnswer:"B",isCorrect:"true",responseMs:-1,askedAt:Date.now()}),false);
+});

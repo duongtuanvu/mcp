@@ -67,3 +67,12 @@ deck loads lazily when needed. Previous APK fallback of 253 questions remains.
 - v0.6 is a PoC; TCL RAM and battery/CPU behaviour are not measured here.
 - Debug APK signing changes each GitHub Actions job; reinstall from scratch.
 - Never port-forward HTTP 8765. Local API is for trusted LAN only and uses its own key.
+
+## v0.7 — question answer history
+
+TCL v0.7 sends answered-question events over the existing TLS WebSocket, with
+question text, selected answer, correct answer, correct/incorrect status,
+answering time, and question presentation timestamp. A bounded 150-event
+persistent internal queue retries after Wi-Fi reconnect and removes entries
+after a gateway acknowledgement. It does NOT poll more frequently or create
+a second service. The iPhone dashboard is https://study.linhsumi.io.vn/.

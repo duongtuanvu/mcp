@@ -43,16 +43,16 @@ jobs:
       - name: Compile APK
         run: gradle --no-daemon :app:assembleDebug
       - name: Copy named APK
-        run: cp app/build/outputs/apk/debug/app-debug.apk StudyTV-PoC-v0.6.apk
+        run: cp app/build/outputs/apk/debug/app-debug.apk StudyTV-PoC-v0.7.apk
       - uses: actions/upload-artifact@v4
         with:
-          name: StudyTV-native-v0.6-APK
-          path: studytv-poc/StudyTV-PoC-v0.6.apk
+          name: StudyTV-native-v0.7-APK
+          path: studytv-poc/StudyTV-PoC-v0.7.apk
           if-no-files-found: error
       - name: Publish prerelease APK
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag=studytv-native-v0.6-poc
-          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "StudyTV Native PoC v0.6" --notes "Android TV 11 native overlay. 30s YouTube sampling, TLS WebSocket gateway, grade banks: 250 questions per subject, boot recovery. Debug-signed test build." --prerelease
-          gh release upload "$tag" "StudyTV-PoC-v0.6.apk" --repo "$GITHUB_REPOSITORY" --clobber
+          tag=studytv-native-v0.7-poc
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1 || gh release create "$tag" --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" --title "StudyTV Native PoC v0.7" --notes "Android TV 11 native overlay. Phone control page, searchable answer history, 30s YouTube sampling, WSS gateway, offline questions. Debug-signed test build." --prerelease
+          gh release upload "$tag" "StudyTV-PoC-v0.7.apk" --repo "$GITHUB_REPOSITORY" --clobber

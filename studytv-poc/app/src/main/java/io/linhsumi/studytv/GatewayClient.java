@@ -12,6 +12,8 @@ import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
 import org.json.JSONObject;
+import org.json.JSONArray;
+import java.util.UUID;
 
 /** One outbound TLS WebSocket. Uses small messages and reconnects with capped backoff. */
 public final class GatewayClient {
@@ -20,6 +22,7 @@ public final class GatewayClient {
     boolean onRemoteCommand(String name,int minutes,int questions);
     void onBankActivated(int grade,int version);
   }
+  private static final String OUTBOX="answer_outbox";
   private final Context ctx;
   private final GradeQuestionStore store;
   private final Listener listener;
@@ -101,6 +104,7 @@ public final class GatewayClient {
                 .put("grade",store.selectedGrade()).put("version",store.version()).toString());
             }catch(Exception error){Log.e(TAG,"Cannot send hello",error);}
             sendStatus();
+            sendQueuedAnswers();
             Log.i(TAG,"Connected to StudyTV gateway");
           });
         }
@@ -136,6 +140,10 @@ public final class GatewayClient {
               ws.send(new JSONObject().put("type","ack").put("id","bank-"+grade+"-"+version)
                  .put("success",true).toString());
               sendStatus();
+            }else if("answer-ack".equals(type)){
+              String ackId=data.optString("id","");
+              boolean accepted=data.optBoolean("success",false);
+              main.post(()->acknowledgeAnswer(ackId,accepted));
             }else if("grade".equals(type)){
               Log.i(TAG,"Gateway selected grade "+data.optInt("grade",3)
                 +" revision "+data.optInt("version",0));
@@ -170,6 +178,52 @@ public final class GatewayClient {
     int delay=backoffSeconds;
     backoffSeconds=Math.min(60,backoffSeconds*2);
     main.postDelayed(retry,delay*1000L);
+  }
+  /** Answer telemetry queued on Android internal storage until the gateway acknowledges. */
+  public void recordAnswer(String question,String answer,String correctAnswer,
+                           boolean correct,long responseMs,long askedAt){
+    try{
+      JSONObject event=new JSONObject();
+      event.put("type","answer").put("id",UUID.randomUUID().toString())
+          .put("question",question).put("answer",answer)
+          .put("correctAnswer",correctAnswer).put("isCorrect",correct)
+          .put("responseMs",Math.max(0,Math.min(responseMs,3600_000L)))
+          .put("askedAt",askedAt);
+      SharedPreferences pref=ctx.getSharedPreferences("gateway_outbox",Context.MODE_PRIVATE);
+      JSONArray existing=new JSONArray(pref.getString(OUTBOX,"[]"));
+      JSONArray next=new JSONArray();
+      // Bounded persistent queue; retain 149 newest pending entries.
+      for(int i=Math.max(0,existing.length()-149);i<existing.length();i++)
+        next.put(existing.getJSONObject(i));
+      next.put(event);
+      pref.edit().putString(OUTBOX,next.toString()).apply();
+      sendQueuedAnswers();
+    }catch(Exception error){Log.e(TAG,"Cannot queue answer",error);}
+  }
+  private void sendQueuedAnswers(){
+    if(!online||socket==null)return;
+    try{
+      String queued=ctx.getSharedPreferences("gateway_outbox",Context.MODE_PRIVATE)
+         .getString(OUTBOX,"[]");
+      JSONArray items=new JSONArray(queued);
+      for(int i=0;i<items.length();i++){
+        if(!socket.send(items.getJSONObject(i).toString()))break;
+      }
+    }catch(Exception error){Log.w(TAG,"Cannot flush answer queue",error);}
+  }
+  private void acknowledgeAnswer(String answerId,boolean success){
+    if(answerId==null||answerId.isEmpty())return;
+    try{
+      SharedPreferences pref=ctx.getSharedPreferences("gateway_outbox",Context.MODE_PRIVATE);
+      JSONArray items=new JSONArray(pref.getString(OUTBOX,"[]"));
+      JSONArray remaining=new JSONArray();
+      for(int i=0;i<items.length();i++){
+        JSONObject item=items.getJSONObject(i);
+        if(!answerId.equals(item.optString("id")))remaining.put(item);
+      }
+      pref.edit().putString(OUTBOX,remaining.toString()).apply();
+      if(!success)Log.w(TAG,"Gateway rejected answer telemetry");
+    }catch(Exception e){Log.w(TAG,"Cannot acknowledge answer",e);}
   }
   public void sendStatus(){
     if(!online||socket==null)return;
