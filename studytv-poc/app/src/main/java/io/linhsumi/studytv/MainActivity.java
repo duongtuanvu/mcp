@@ -8,6 +8,7 @@ import android.os.Bundle;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.widget.Button;
+import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.graphics.drawable.GradientDrawable;
@@ -50,9 +51,25 @@ public final class MainActivity extends Activity {
       try { startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); }
       catch(Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
     });
-    addButton(box,"4. Thử ngay 5 câu hỏi",()->send("SHOW",0,0));
-    addButton(box,"5. Bật: 5 phút YouTube, 5 câu đúng",()->send("START",5,5));
-    addButton(box,"6. Tắt học (API vẫn hoạt động)",()->send("STOP",0,0));
+    EditText pair=new EditText(this);
+    pair.setSingleLine(true);
+    pair.setTextColor(Color.WHITE);
+    pair.setHintTextColor(0xffafbfe7);
+    pair.setHint("Mã ghép tài khoản (12 ký tự)");
+    pair.setTextSize(19);
+    pair.setInputType(android.text.InputType.TYPE_CLASS_TEXT|
+      android.text.InputType.TYPE_TEXT_FLAG_CAP_CHARACTERS);
+    box.addView(pair,new LinearLayout.LayoutParams(760,55));
+    addButton(box,"4. Ghép TV với tài khoản",()->{
+      Intent command=new Intent(this,QuizService.class)
+        .setAction(QuizService.PREFIX+"PAIR_ACCOUNT");
+      command.putExtra("code",pair.getText().toString());
+      startForegroundService(command);
+      status.setText("Đang ghép tài khoản qua StudyTV Gateway...");
+    });
+    addButton(box,"5. Thử ngay 5 câu hỏi",()->send("SHOW",0,0));
+    addButton(box,"6. Bật: 5 phút YouTube, 5 câu đúng",()->send("START",5,5));
+    addButton(box,"7. Tắt học (API vẫn hoạt động)",()->send("STOP",0,0));
     setContentView(box);
     startForegroundService(new Intent(this,QuizService.class).setAction(QuizService.PREFIX+"RESTORE"));
   }
@@ -86,6 +103,7 @@ public final class MainActivity extends Activity {
        " | Media: "+(MediaListener.enabled(this)?"OK":"CHƯA CẤP")+
        "\nAPI: http://"+LocalApiServer.localIp()+":8765"+
        "\nKEY: "+LocalApiServer.getOrCreateToken(this)+
+       "\nTài khoản: "+getSharedPreferences("gateway",MODE_PRIVATE).getString("linked_name","CHƯA GHÉP")+
        "\nLớp: "+getSharedPreferences("grade_bank",MODE_PRIVATE).getInt("grade",3)+
        "  •  Gateway: "+
           (GatewayClient.validUrl(getSharedPreferences("gateway",MODE_PRIVATE).getString("url",""))

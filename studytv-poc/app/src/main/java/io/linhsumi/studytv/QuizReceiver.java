@@ -15,7 +15,8 @@ public final class QuizReceiver extends BroadcastReceiver {
     String action=intent==null?"":intent.getAction();
     if((BASE+"START").equals(action)||(BASE+"SHOW").equals(action)
        ||(BASE+"HIDE").equals(action)||(BASE+"STOP").equals(action)
-       ||(BASE+"CONFIGURE_GATEWAY").equals(action)) {
+       ||(BASE+"CONFIGURE_GATEWAY").equals(action)
+       ||(BASE+"PAIR_ACCOUNT").equals(action)) {
       if(((BASE+"START").equals(action)||(BASE+"SHOW").equals(action))
         && !Settings.canDrawOverlays(ctx)) {
         Toast.makeText(ctx,"StudyTV cần quyền hiển thị trên ứng dụng khác",Toast.LENGTH_LONG).show();
@@ -30,6 +31,8 @@ public final class QuizReceiver extends BroadcastReceiver {
         service.putExtra("url",intent.getStringExtra("url"));
         service.putExtra("token",intent.getStringExtra("token"));
       }
+      if((BASE+"PAIR_ACCOUNT").equals(action))
+        service.putExtra("code",intent.getStringExtra("code"));
       ctx.startForegroundService(service);
     } else if((BASE+"STATUS").equals(action)) {
       SharedPreferences p=ctx.getSharedPreferences("config",Context.MODE_PRIVATE);

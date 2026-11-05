@@ -1,0 +1,127 @@
+const TE=new TextEncoder();
+function json(data,status=200) {
+  return new Response(JSON.stringify(data),{status,headers:{"content-type":"application/json","cache-control":"no-store"}});
+}
+function randomHex(n=32) {
+  const a=new Uint8Array(n);crypto.getRandomValues(a);
+  return Array.from(a,x=>x.toString(16).padStart(2,"0")).join("");
+}
+async function hashSecret(s) {
+  const b=await crypto.subtle.digest("SHA-256",TE.encode(s));
+  return Array.from(new Uint8Array(b),v=>v.toString(16).padStart(2,"0")).join("");
+}
+async function passwordHash(password,salt) {
+  const base=await crypto.subtle.importKey("raw",TE.encode(password),"PBKDF2",false,["deriveBits"]);
+  const bits=await crypto.subtle.deriveBits(
+    {name:"PBKDF2",salt:TE.encode(salt),iterations:150000,hash:"SHA-256"},base,256);
+  return Array.from(new Uint8Array(bits),v=>v.toString(16).padStart(2,"0")).join("");
+}
+function equal(a,b){
+  if(typeof a!=="string"||typeof b!=="string"||a.length!==b.length)return false;
+  let x=0;for(let i=0;i<a.length;i++)x|=a.charCodeAt(i)^b.charCodeAt(i);
+  return x===0;
+}
+function validPassword(s){
+  return typeof s==="string"&&s.length>=10&&s.length<=128&&
+    /[A-Z]/.test(s)&&/[a-z]/.test(s)&&/[0-9]/.test(s)&&/[^A-Za-z0-9]/.test(s);
+}
+const SESSION_MS=7*86400_000;
+const PAIR_MS=10*60_000;
+/**
+ * Single Durable Object for account registry. Account records are disjoint;
+ * each account's TV and quiz history live in its own StudyTvRoom DO.
+ */
+export class StudyTvAccounts {
+  constructor(state,env){this.state=state;this.env=env;}
+  get store(){return this.state.storage;}
+  async fetch(req){
+    if(req.method!=="POST")return json({error:"Method not allowed"},405);
+    let input;
+    try{input=await req.json();}catch{return json({error:"Invalid JSON"},400);}
+    const path=new URL(req.url).pathname;
+    const now=Date.now();
+    if(path==="/register"){
+      const username=String(input.username||"").trim().toLowerCase();
+      const name=String(input.name||"").trim();
+      const password=input.password;
+      if(!/^[a-z][a-z0-9_]{2,23}$/.test(username)||name.length<1||name.length>60||!validPassword(password))
+        return json({error:"Username 3–24 ký tự; mật khẩu ≥10 ký tự có chữ hoa, thường, số và ký tự đặc biệt"},400);
+      if(await this.store.get("username:"+username))return json({error:"Tên đăng nhập đã tồn tại"},409);
+      const userId=crypto.randomUUID();
+      const salt=randomHex(16),hash=await passwordHash(password,salt);
+      const record={id:userId,username,name,salt,hash,createdAt:now};
+      await this.store.put("user:"+userId,record);
+      await this.store.put("username:"+username,userId);
+      return json({created:true,username,userId},201);
+    }
+    if(path==="/login"){
+      const username=String(input.username||"").toLowerCase().trim();
+      const password=String(input.password||"");
+      if(username.length>40||password.length>128)return json({error:"Invalid login"},401);
+      const limitsKey="fail:"+username;
+      const limits=await this.store.get(limitsKey)||{count:0,until:now+10*60_000};
+      if(limits.until>now&&limits.count>=5)return json({error:"Thử lại sau 10 phút"},429);
+      const userId=await this.store.get("username:"+username);
+      const user=userId?await this.store.get("user:"+userId):null;
+      // PBKDF2 for unknown users too (reduce timing discrimination).
+      const calculated=await passwordHash(password,user?.salt||"0123456789abcdef0123456789abcdef");
+      if(!user||!equal(calculated,user.hash)){
+        const counter=limits.until<=now?{count:1,until:now+10*60_000}:{count:limits.count+1,until:limits.until};
+        await this.store.put(limitsKey,counter);
+        return json({error:"Sai tài khoản hoặc mật khẩu"},401);
+      }
+      await this.store.delete(limitsKey);
+      const raw=randomHex(32),sessionHash=await hashSecret(raw);
+      await this.store.put("session:"+sessionHash,{userId,exp:now+SESSION_MS});
+      return json({token:raw,expiresIn:SESSION_MS/1000,user:{id:userId,username,name:user.name}});
+    }
+    if(path==="/session"){
+      const raw=String(input.token||"");
+      if(raw.length!==64)return json({error:"Unauthorized"},401);
+      const sh=await hashSecret(raw);
+      const session=await this.store.get("session:"+sh);
+      if(!session||session.exp<now)return json({error:"Unauthorized"},401);
+      const u=await this.store.get("user:"+session.userId);
+      if(!u)return json({error:"Unauthorized"},401);
+      return json({user:{id:u.id,username:u.username,name:u.name}});
+    }
+    if(path==="/logout"){
+      if(typeof input.token==="string"&&input.token.length===64)
+        await this.store.delete("session:"+await hashSecret(input.token));
+      return json({ok:true});
+    }
+    if(path==="/pair/create"){
+      const userId=String(input.userId||"");
+      const user=await this.store.get("user:"+userId);
+      if(!user)return json({error:"Unauthorized"},401);
+      const alphabet="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      const b=new Uint8Array(12);crypto.getRandomValues(b);
+      const code=Array.from(b,v=>alphabet[v%alphabet.length]).join("");
+      const key="pair:"+await hashSecret(code);
+      await this.store.put(key,{userId,expiresAt:now+PAIR_MS});
+      return json({code,expiresIn:PAIR_MS/1000});
+    }
+    if(path==="/pair/claim"){
+      const code=String(input.code||"").trim().toUpperCase();
+      if(!/^[A-HJ-NP-Z2-9]{12}$/.test(code))return json({error:"Invalid pairing code"},400);
+      const key="pair:"+await hashSecret(code);
+      const pending=await this.store.get(key);
+      if(!pending||pending.expiresAt<now)return json({error:"Mã ghép nối không hợp lệ hoặc đã hết hạn"},401);
+      // Atomically consume one-time code before returning a credential.
+      await this.store.delete(key);
+      const token=randomHex(32);
+      await this.store.put("device:"+await hashSecret(token),{userId:pending.userId,issuedAt:now});
+      const user=await this.store.get("user:"+pending.userId);
+      return json({deviceToken:token,expiresIn:null,user:{id:user.id,username:user.username,name:user.name}});
+    }
+    if(path==="/device"){
+      const raw=String(input.token||"");
+      if(raw.length!==64)return json({error:"Unauthorized"},401);
+      const device=await this.store.get("device:"+await hashSecret(raw));
+      if(!device)return json({error:"Unauthorized"},401);
+      const u=await this.store.get("user:"+device.userId);
+      return u?json({user:{id:u.id,username:u.username,name:u.name}}):json({error:"Unauthorized"},401);
+    }
+    return json({error:"Not found"},404);
+  }
+}

@@ -11,6 +11,12 @@ import okhttp3.Request;
 import okhttp3.Response;
 import okhttp3.WebSocket;
 import okhttp3.WebSocketListener;
+import okhttp3.Call;
+import okhttp3.Callback;
+import okhttp3.MediaType;
+import okhttp3.RequestBody;
+import java.io.IOException;
+import android.widget.Toast;
 import org.json.JSONObject;
 import org.json.JSONArray;
 import java.util.UUID;
@@ -224,6 +230,52 @@ public final class GatewayClient {
       pref.edit().putString(OUTBOX,remaining.toString()).apply();
       if(!success)Log.w(TAG,"Gateway rejected answer telemetry");
     }catch(Exception e){Log.w(TAG,"Cannot acknowledge answer",e);}
+  }
+  /** Redeem a one-time web pairing code over HTTPS; never send a login password to the TV. */
+  public void pairAccount(String code){
+    final String normalized=code==null?"":code.trim().toUpperCase(java.util.Locale.ROOT);
+    if(!normalized.matches("[A-HJ-NP-Z2-9]{12}")){
+      Toast.makeText(ctx,"Mã ghép tài khoản phải có 12 ký tự",Toast.LENGTH_LONG).show();
+      return;
+    }
+    try{
+      String payload=new JSONObject().put("code",normalized).toString();
+      Request req=new Request.Builder()
+        .url("https://study.linhsumi.io.vn/api/auth/pair/claim")
+        .post(RequestBody.create(payload,MediaType.parse("application/json; charset=utf-8")))
+        .build();
+      client.newCall(req).enqueue(new Callback(){
+        @Override public void onFailure(Call call,IOException error){
+          main.post(()->Toast.makeText(ctx,"Không kết nối được StudyTV Gateway",Toast.LENGTH_LONG).show());
+        }
+        @Override public void onResponse(Call call,Response response){
+          try(Response resp=response){
+            String body=resp.body()==null?"":resp.body().string();
+            if(!resp.isSuccessful())throw new IOException("Pairing rejected: HTTP "+resp.code());
+            JSONObject data=new JSONObject(body);
+            String deviceToken=data.getString("deviceToken");
+            JSONObject user=data.getJSONObject("user");
+            String username=user.getString("username");
+            String displayName=user.getString("name");
+            if(deviceToken.length()!=64||username.length()>40)throw new IOException("Invalid server response");
+            main.post(()->{
+              try{
+                // Never replay unassigned legacy answers into a different account.
+                ctx.getSharedPreferences("gateway_outbox",Context.MODE_PRIVATE).edit().clear().apply();
+                ctx.getSharedPreferences("gateway",Context.MODE_PRIVATE).edit()
+                  .putString("linked_username",username)
+                  .putString("linked_name",displayName).apply();
+                configure("wss://study.linhsumi.io.vn/ws/tv",deviceToken);
+                Toast.makeText(ctx,"StudyTV đã liên kết tài khoản: "+displayName,Toast.LENGTH_LONG).show();
+              }catch(Exception e){Log.e(TAG,"Cannot configure paired account",e);}
+            });
+          }catch(Exception error){
+            Log.w(TAG,"Pairing rejected: "+error.getClass().getSimpleName());
+            main.post(()->Toast.makeText(ctx,"Mã ghép sai, hết hạn hoặc đã dùng",Toast.LENGTH_LONG).show());
+          }
+        }
+      });
+    }catch(Exception error){Log.w(TAG,"Invalid pairing code",error);}
   }
   public void sendStatus(){
     if(!online||socket==null)return;

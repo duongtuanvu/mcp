@@ -110,3 +110,45 @@ The front end never embeds the admin secret in its shipped HTML/JS. It only
 stores the token in Safari sessionStorage and uses an Authorization header.
 API control replies with 202 when sent; the page shows that this is not
 proof of execution. Check /api/status.lastAck for confirmation.
+
+## v0.8 — Accounts and paired TVs
+
+Each user signs into https://study.linhsumi.io.vn/ using **username/password**.
+The owner creates users with the old STUDYTV_ADMIN_TOKEN (kept out of the
+public page). Passwords must have >= 10 characters, uppercase, lowercase,
+digit and special character. The Cloudflare Durable Object stores only
+PBKDF2-SHA256 password hashes with random per-user salts, never cleartext.
+Access sessions are 7 days and their random bearer secrets are only
+held in Safari sessionStorage. Logout revokes the stored session.
+
+Users do not share history: each account has a different Durable Object
+("user:<account_id>") containing its own TV WebSocket, question bank and
+SQLite answer history. The old administrator token continues to access only
+the legacy "primary-tv" data, never all user data. Existing answers are not
+automatically reassigned to a newly registered user.
+
+After login, choose "Ghép TV" to create a 12-character, one-use pairing
+code expiring after 10 minutes. Enter it in the TV app, or on the iPhone
+VRLink ADB shell:
+
+    am broadcast -a io.linhsumi.studytv.PAIR_ACCOUNT -n io.linhsumi.studytv/.QuizReceiver --es code PAIR_CODE_FROM_WEB
+
+The TV calls POST /api/auth/pair/claim over HTTPS to redeem the code and
+receives an independent device credential. From then on its events,
+status and quiz responses belong exclusively to that user's room.
+The old shared device token is only for legacy installations; it does
+not unlock account rooms. Pairing switches the TV to the new account
+without uninstalling the app.
+
+User APIs:
+- POST /api/auth/register (admin bearer key required) -> username/name/password
+- POST /api/auth/login -> username/password -> session token
+- GET /api/auth/me (user session)
+- POST /api/auth/logout (user session)
+- POST /api/auth/pair/create (user session)
+- POST /api/auth/pair/claim (one-time code, TV only)
+- GET /api/history, POST /api/start, POST /api/stop etc. (user session)
+
+Note: v0.8 is currently a debug-signed APK. **In-place auto-updating
+must wait for a persistent signing key**, otherwise Android rejects
+APK signatures from different GitHub runner instances.

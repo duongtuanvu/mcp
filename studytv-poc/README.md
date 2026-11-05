@@ -76,3 +76,16 @@ answering time, and question presentation timestamp. A bounded 150-event
 persistent internal queue retries after Wi-Fi reconnect and removes entries
 after a gateway acknowledgement. It does NOT poll more frequently or create
 a second service. The iPhone dashboard is https://study.linhsumi.io.vn/.
+
+## v0.8 user pairing
+On TCL open StudyTV and select "Ghép TV với tài khoản".
+The parent signs into the StudyTV web dashboard from iPhone, presses
+"Ghép TV" and enters the displayed 12-character code on TV (or via VRLink
+PAIR_ACCOUNT broadcast). The code expires in ten minutes and can be used
+only once. No username/password are stored on the TV. Previous unassigned
+legacy answers are not silently attributed to the new account.
+
+The TV independently authenticates its outbound WSS connection with its
+paired device credential. It sends question answers to that account's
+dedicated Cloudflare Durable Object. Family members can each have their
+own login and histories; a physical TV is attached to one account at a time.

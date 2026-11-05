@@ -110,6 +110,10 @@ public final class QuizService extends Service {
 
   @Override public int onStartCommand(Intent intent,int flags,int startId) {
     String action=intent==null?PREFIX+"RESTORE":intent.getAction();
+    if((PREFIX+"PAIR_ACCOUNT").equals(action)){
+      gateway.pairAccount(intent.getStringExtra("code"));
+      return START_STICKY;
+    }
     if((PREFIX+"CONFIGURE_GATEWAY").equals(action)){
       String url=intent.getStringExtra("url");
       String token=intent.getStringExtra("token");

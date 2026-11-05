@@ -1,5 +1,6 @@
 import { generateGradeBank } from "./question-generator.mjs";
 import { CONTROL_HTML, CONTROL_JS } from "./control-page.mjs";
+import { StudyTvAccounts } from "./accounts.mjs";
 
 const PAGE_HEADERS = {
   "content-security-policy":"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
@@ -42,30 +43,79 @@ async function smallBody(request) {
   return total?JSON.parse(new TextDecoder().decode(bytes)):{};
 }
 
+const SESSION_PATHS=new Set(["/api/auth/login","/api/auth/register","/api/auth/pair/claim",
+  "/api/auth/me","/api/auth/logout","/api/auth/pair/create"]);
+async function accountsRequest(registry,path,payload) {
+  return registry.fetch(new Request("https://accounts"+path,{
+    method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify(payload)
+  }));
+}
+async function identifySession(registry,token) {
+  if(!token||token.length!==64)return null;
+  const result=await accountsRequest(registry,"/session",{token});
+  if(!result.ok)return null;
+  return (await result.json()).user;
+}
 export default {
   async fetch(request,env) {
     if(!env.STUDYTV_ADMIN_TOKEN || !env.STUDYTV_DEVICE_TOKEN)
       return respond({error:"Gateway secrets not configured"},503);
     const url=new URL(request.url);
-    // Public shell has no secrets. All data/actions require the Bearer token.
     if(request.method==="GET"&&(url.pathname==="/"||url.pathname==="/control")){
       return new Response(CONTROL_HTML,{headers:{...PAGE_HEADERS,"content-type":"text/html; charset=utf-8"}});
     }
     if(request.method==="GET"&&url.pathname==="/control.js"){
       return new Response(CONTROL_JS,{headers:{...PAGE_HEADERS,"content-type":"application/javascript; charset=utf-8"}});
     }
-    const room=env.STUDYTV_ROOM.get(env.STUDYTV_ROOM.idFromName("primary-tv"));
+    if(request.url.length>1300)return respond({error:"Request URL too long"},414);
+    const auth=tokenOf(request);
+    const legacyAdmin=safeEqual(auth,env.STUDYTV_ADMIN_TOKEN);
+    const registry=env.STUDYTV_ACCOUNTS?.get(
+      env.STUDYTV_ACCOUNTS.idFromName("studytv-account-registry")
+    );
     if(url.pathname==="/ws/tv") {
       if(request.headers.get("Upgrade")?.toLowerCase()!=="websocket")
         return respond({error:"WebSocket required"},426);
-      if(!safeEqual(tokenOf(request),env.STUDYTV_DEVICE_TOKEN))
-        return respond({error:"Unauthorized"},401);
+      let roomName="primary-tv";
+      if(!safeEqual(auth,env.STUDYTV_DEVICE_TOKEN)){
+        if(!registry)return respond({error:"User account service unavailable"},503);
+        const deviceResponse=await accountsRequest(registry,"/device",{token:auth});
+        if(!deviceResponse.ok)return respond({error:"Unauthorized"},401);
+        const device=await deviceResponse.json();
+        roomName="user:"+device.user.id;
+      }
+      const room=env.STUDYTV_ROOM.get(env.STUDYTV_ROOM.idFromName(roomName));
       return room.fetch(new Request("https://room/internal/ws",{headers:{"Upgrade":"websocket"}}));
     }
+    if(SESSION_PATHS.has(url.pathname)){
+      if(!registry)return respond({error:"Account service unavailable"},503);
+      if(request.method!=="POST"&&url.pathname!=="/api/auth/me")
+        return respond({error:"Method not allowed"},405);
+      let body={};
+      if(request.method==="POST")try{body=await smallBody(request);}
+      catch{return respond({error:"Invalid request body"},400);}
+      if(url.pathname==="/api/auth/register"){
+        if(!legacyAdmin)return respond({error:"Admin key required for registration"},401);
+        return accountsRequest(registry,"/register",body);
+      }
+      if(url.pathname==="/api/auth/login")return accountsRequest(registry,"/login",body);
+      if(url.pathname==="/api/auth/pair/claim")return accountsRequest(registry,"/pair/claim",body);
+      const user=await identifySession(registry,auth);
+      if(!user)return respond({error:"Unauthorized"},401);
+      if(url.pathname==="/api/auth/me")return respond({user});
+      if(url.pathname==="/api/auth/logout")return accountsRequest(registry,"/logout",{token:auth});
+      if(url.pathname==="/api/auth/pair/create")
+        return accountsRequest(registry,"/pair/create",{userId:user.id});
+    }
     if(!url.pathname.startsWith("/api/"))return respond({error:"Not found"},404);
-    if(request.url.length>1300)return respond({error:"Request URL too long"},414);
-    if(!safeEqual(tokenOf(request),env.STUDYTV_ADMIN_TOKEN))
-      return respond({error:"Unauthorized"},401);
+    let roomName="primary-tv";
+    if(!legacyAdmin){
+      if(!registry)return respond({error:"Account service unavailable"},503);
+      const user=await identifySession(registry,auth);
+      if(!user)return respond({error:"Unauthorized"},401);
+      roomName="user:"+user.id;
+    }
     if(!["GET","POST"].includes(request.method))
       return respond({error:"Method not allowed"},405);
     let body={};
@@ -73,15 +123,14 @@ export default {
       try{body=await smallBody(request);}
       catch(error){return respond({error:error.message==="BODY_TOO_LARGE"?"Body too large":"Invalid JSON"},400);}
     }
+    const room=env.STUDYTV_ROOM.get(env.STUDYTV_ROOM.idFromName(roomName));
     try {
-      const internal=new Request("https://room/internal/api",{
-        method:"POST",
-        headers:{"content-type":"application/json"},
+      return await room.fetch(new Request("https://room/internal/api",{
+        method:"POST",headers:{"content-type":"application/json"},
         body:JSON.stringify({method:request.method,path:url.pathname,
           query:Object.fromEntries(url.searchParams),body})
-      });
-      return await room.fetch(internal);
-    }catch(e) {
+      }));
+    }catch(error){
       return respond({error:"Gateway internal failure"},502);
     }
   }
