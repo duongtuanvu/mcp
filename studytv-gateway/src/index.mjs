@@ -108,6 +108,10 @@ export default {
           clientIp:request.headers.get("CF-Connecting-IP")||"unknown"});
       }
       if(url.pathname==="/api/auth/login")return accountsRequest(registry,"/login",body);
+      if(url.pathname==="/api/auth/tv-pair/start")
+        return accountsRequest(registry,"/tv-pair/start",{clientIp:request.headers.get("CF-Connecting-IP")||"unknown"});
+      if(url.pathname==="/api/auth/tv-pair/poll")
+        return accountsRequest(registry,"/tv-pair/poll",body);
       if(url.pathname==="/api/auth/pair/claim")return accountsRequest(registry,"/pair/claim",body);
       if(url.pathname==="/api/auth/tv-pair/start")
         return accountsRequest(registry,"/tv-pair/start",{
@@ -123,6 +127,8 @@ export default {
         return accountsRequest(registry,"/tv-pair/approve",{userId:user.id,code:body.code});
       if(url.pathname==="/api/auth/pair/create")
         return accountsRequest(registry,"/pair/create",{userId:user.id});
+      if(url.pathname==="/api/auth/tv-pair/approve")
+        return accountsRequest(registry,"/tv-pair/approve",{userId:user.id,code:body.code});
     }
     if(!url.pathname.startsWith("/api/"))return respond({error:"Not found"},404);
     let roomName="primary-tv";
