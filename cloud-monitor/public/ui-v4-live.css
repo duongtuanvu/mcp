@@ -484,6 +484,7 @@ body[data-theme="neon"] #page-chat .chat-remote-popover{background:#152342;borde
 #page-logs .log-user-cell{white-space:nowrap}
 #page-logs .log-status-cell,#page-logs .log-time-cell{white-space:nowrap}
 #page-logs .log-token-cell{min-width:118px;white-space:nowrap}
+#page-logs .log-credit-cell{min-width:76px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600}
 #page-logs .log-token-values{font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 #page-logs .log-prompt-link{width:100%;max-width:100%;white-space:normal;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-align:left}
 @media(max-width:559px){
