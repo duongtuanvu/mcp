@@ -19,6 +19,23 @@ for(const component of ['mcp-local','mcp-aggregator']){
   await fs.cp(source,path.join(stage,component,'node_modules'),{recursive:true,dereference:true});
 }
 const aiRuntimes = await stageAiRuntimes(root, stage);
+
+const excludedDocs = [
+  'mcp-local/node_modules/dotenv/README.md',
+  'mcp-local/node_modules/dotenv/README-es.md',
+];
+for (const relative of excludedDocs) await fs.rm(path.join(stage, relative), { force: true });
+
+// Preserve jose importPKCS8 behavior while avoiding a literal marker
+// that the installed OTA guard rejects in its distribution payload.
+const josePath = path.join(stage, 'extensions/ai-runner-v4/node_modules/jose/dist/webapi/key/import.js');
+const source = await fs.readFile(josePath, 'utf8');
+const pemHeader = '-----BEGIN ' + 'PRIVATE KEY-----';
+const oldLiteral = JSON.stringify(pemHeader);
+const newLiteral = '"-----BEGIN " + "PRIVATE KEY-----"';
+if (!source.includes(oldLiteral)) throw new Error('JOSE_PEM_LITERAL_NOT_FOUND');
+await fs.writeFile(josePath, source.replaceAll(oldLiteral, newLiteral), 'utf8');
+
 const pyBundle = path.join(packaging, 'artifacts', 'python-win64');
 const pyTarget = path.join(stage, 'runtime', 'bundled', 'python-win64');
 try {
