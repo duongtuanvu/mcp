@@ -9,6 +9,11 @@ android {
     versionCode 9
     versionName '0.9-poc'
   }
+  // StudyTV is sideloaded onto TCL Android 11, not published to Google Play.
+  // Keep targetSdk 30 for compatibility; suppress only Play Store target-SDK lint.
+  lint {
+    disable 'ExpiredTargetSdkVersion'
+  }
   compileOptions {
     sourceCompatibility JavaVersion.VERSION_17
     targetCompatibility JavaVersion.VERSION_17
