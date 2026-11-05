@@ -18,7 +18,7 @@ Không cần cấu hình Monitor URL, Provisioner, CLI, Node.js hay Python thủ
 
 ## Source & development
 
-Nhánh phát triển hiện tại: `v4`. Nhánh `v4-backup` là bản chụp nguyên trạng trước đợt cleanup; không thay đổi nhánh backup trong quá trình dọn.
+Nhánh phát triển hiện tại: `develop` (phát hành: `product`). Nhánh `v4-backup` là bản chụp nguyên trạng trước đợt cleanup; không thay đổi nhánh backup trong quá trình dọn.
 
 - **Windows EXE**: `packaging/MCP-Setup-V4.iss` gọi `packaging/setup-v4.ps1`.
 - **Build EXE**: `powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\packaging\build-v4.ps1 -BuildExe` (Windows x64, Inno Setup 6).
