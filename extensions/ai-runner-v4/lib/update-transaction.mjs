@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { createHash, randomUUID } from 'node:crypto';
 import { readUpdateArchive } from './update-archive.mjs';
+import { containsPrivateKeyMaterial } from './release-private-key-guard.mjs';
 import { checkedRoot, noLinks, within, writeJson, readJson, atomicWrite, safeRelativePath, treeDigest } from './safe-files.mjs';
 import { verifyManifestWithPinnedKeys } from '../client/release-trust.mjs';
 import { compareSemver } from './release-protocol.mjs';
@@ -56,7 +57,7 @@ export async function stageUpdate({ installRoot, artifactPath, manifest, channel
   const bytes = await fs.readFile(await noLinks(artifactPath));
   if (bytes.length !== manifest.artifactSize || digest(bytes) !== manifest.sha256) throw Error('ARTIFACT_INVALID');
   const archive = readUpdateArchive(bytes);
-  for (const payload of archive.values()) if (/-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/.test(payload.toString('latin1'))) throw Error('PRIVATE_KEY_IN_ARTIFACT');
+  for (const [rel,payload] of archive) if (containsPrivateKeyMaterial(payload,rel)) throw Error('PRIVATE_KEY_IN_ARTIFACT');
   const patch = JSON.parse(archive.get('patch-manifest.json')?.toString() || 'null');
   if (!patch || patch.releaseId !== manifest.releaseId || patch.version !== manifest.version || (patch.type || 'patch') !== manifest.updateType || patch.packVersion !== manifest.packVersion) throw Error('PATCH_MANIFEST_MISMATCH');
   const deletes = patch.deleteFiles || [];
