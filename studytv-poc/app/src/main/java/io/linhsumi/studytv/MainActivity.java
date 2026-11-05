@@ -21,10 +21,16 @@ import java.io.IOException;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.StateListDrawable;
+import android.app.AlertDialog;
+import android.os.Handler;
+import android.os.Looper;
 
 public final class MainActivity extends Activity {
   private TextView status;
-  private EditText username,password,displayName;
+  private EditText username,password;
+  private TextView info;
+  private boolean permissionSetup=false,permissionDialogShowing=false;
   private boolean authenticating=false;
   @Override public void onCreate(Bundle state) {
     super.onCreate(state);
@@ -50,18 +56,11 @@ public final class MainActivity extends Activity {
     status.setGravity(Gravity.CENTER);
     status.setTextSize(18);
     box.addView(status,new LinearLayout.LayoutParams(-1,135));
-    addButton(box,"1. Cấp quyền hiển thị trên ứng dụng khác",()->{
-      try { startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))); }
-      catch(Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
-    });
-    addButton(box,"2. Cho phép MediaSession (bắt buộc)",()->{
-      try { startActivity(new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)); }
-      catch(Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
-    });
-    addButton(box,"3. Cấp quyền Usage Access (bắt buộc)",()->{
-      try { startActivity(new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS)); }
-      catch(Exception e) { startActivity(new Intent(Settings.ACTION_SETTINGS)); }
-    });
+    info=new TextView(this);
+    info.setTextColor(0xffe0eaff);
+    info.setGravity(Gravity.CENTER);
+    info.setTextSize(16);
+    box.addView(info,new LinearLayout.LayoutParams(-1,95));
     TextView authTitle=new TextView(this);
     authTitle.setText("Tài khoản StudyTV — dùng chung trên TV và iPhone");
     authTitle.setTextColor(0xffffdc79);
@@ -70,12 +69,9 @@ public final class MainActivity extends Activity {
     box.addView(authTitle,new LinearLayout.LayoutParams(-1,48));
     username=input(box,"Tên đăng nhập (ví dụ: phong)",false);
     password=input(box,"Mật khẩu (ít nhất 10 ký tự, có hoa, thường, số, ký tự đặc biệt)",true);
-    displayName=input(box,"Tên hiển thị (chỉ dùng khi tạo tài khoản)",false);
-    addButton(box,"4. Tạo tài khoản và bắt đầu sử dụng",()->authenticate(true));
-    addButton(box,"5. Đăng nhập tài khoản đã có",()->authenticate(false));
-    addButton(box,"6. Thử ngay 5 câu hỏi",()->send("SHOW",0,0));
-    addButton(box,"7. Bật: 5 phút YouTube, 5 câu đúng",()->send("START",5,5));
-    addButton(box,"8. Tắt học",()->send("STOP",0,0));
+    Button loginButton=addButton(box,"Đăng nhập",()->authenticate(false));
+    addButton(box,"Tạo tài khoản",()->authenticate(true));
+    loginButton.requestFocus();
     ScrollView scroll=new ScrollView(this);
     scroll.setFillViewport(true);
     scroll.addView(box);
@@ -102,9 +98,8 @@ public final class MainActivity extends Activity {
     if(authenticating)return;
     String u=username.getText().toString().trim().toLowerCase(java.util.Locale.ROOT);
     String pw=password.getText().toString();
-    String name=displayName.getText().toString().trim();
-    if(!u.matches("[a-z][a-z0-9_]{2,23}")||pw.isEmpty()||(create&&name.isEmpty())){
-      status.setText("Nhập tên đăng nhập, mật khẩu"+(create?" và tên hiển thị":""));
+    if(!u.matches("[a-z][a-z0-9_]{2,23}")||pw.isEmpty()){
+      status.setText("Nhập username (3–24 ký tự) và mật khẩu");
       return;
     }
     if(create&&(pw.length()<10||!pw.matches("(?s).*[A-Z].*")||
@@ -117,7 +112,6 @@ public final class MainActivity extends Activity {
     status.setText(create?"Đang tạo tài khoản...":"Đang đăng nhập...");
     try{
       JSONObject data=new JSONObject().put("username",u).put("password",pw).put("device",true);
-      if(create)data.put("name",name);
       String path=create?"register":"login";
       Request request=new Request.Builder()
         .url("https://study.linhsumi.io.vn/api/auth/"+path)
@@ -160,12 +154,13 @@ public final class MainActivity extends Activity {
                 Intent intent=new Intent(MainActivity.this,QuizService.class)
                   .setAction(QuizService.PREFIX+"ACCOUNT_AUTH_SUCCESS");
                 intent.putExtra("username",finalAccount.optString("username"));
-                intent.putExtra("name",finalAccount.optString("name"));
                 intent.putExtra("deviceToken",key);
                 startForegroundService(intent);
                 password.setText("");
-                status.setText("Thành công! Tài khoản: "+finalAccount.optString("name")+
-                  ". Mở study.linhsumi.io.vn trên iPhone và đăng nhập cùng tài khoản.");
+                status.setText("Thành công! Username: "+finalAccount.optString("username")+
+                  ". Đăng nhập cùng tài khoản tại study.linhsumi.io.vn trên iPhone.");
+                permissionSetup=true;
+                showNextPermission();
               }catch(Exception e){status.setText("Không thể lưu đăng nhập: "+e.getClass().getSimpleName());}
               finally{authenticating=false;}
             });
@@ -177,21 +172,90 @@ public final class MainActivity extends Activity {
       });
     }catch(Exception error){authenticating=false;status.setText("Lỗi yêu cầu: "+error.getClass().getSimpleName());}
   }
-  private void send(String name,int minutes,int count) {
-    if(!"STOP".equals(name) && !Settings.canDrawOverlays(this)) {
-      status.setText("Hãy cấp quyền Overlay ở bước 1");
+  // Keep only Login and Register on the main TV screen.
+  // Request the essential Android permissions after successful login.
+  private void showNextPermission(){
+    if(!permissionSetup||permissionDialogShowing||isFinishing())return;
+    final Intent settings;
+    final String permission;
+    if(!Settings.canDrawOverlays(this)){
+      permission="Hiển thị trên ứng dụng khác (Overlay)";
+      settings=new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,
+        Uri.parse("package:"+getPackageName()));
+    }else if(!MediaListener.enabled(this)){
+      permission="Truy cập thông báo / MediaSession";
+      settings=new Intent(Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS);
+    }else if(!PlaybackObserver.usageAccess(this)){
+      permission="Quyền truy cập dữ liệu sử dụng (Usage Access)";
+      settings=new Intent(Settings.ACTION_USAGE_ACCESS_SETTINGS);
+    }else{
+      permissionSetup=false;
+      status.setText("Tài khoản sẵn sàng! Mở study.linhsumi.io.vn trên iPhone để điều khiển.");
       return;
     }
-    Intent command=new Intent(this,QuizService.class)
-      .setAction(QuizService.PREFIX+name);
-    if("START".equals(name)) {
-      command.putExtra("minutes",minutes);
-      command.putExtra("questions",count);
-    }
-    startForegroundService(command);
-    if(!"STOP".equals(name))finish();
-    else status.setText("Đã dừng chế độ học; API Wi-Fi vẫn đang mở");
+    permissionDialogShowing=true;
+    new AlertDialog.Builder(this)
+      .setTitle("Cần cấp quyền cho StudyTV")
+      .setMessage("Để tạm dừng YouTube và hiển thị bài học, hãy cấp quyền: "+permission)
+      .setPositiveButton("Mở cài đặt",(dialog,which)->{
+        permissionDialogShowing=false;
+        try{startActivity(settings);}
+        catch(Exception error){
+          permissionSetup=false;
+          startActivity(new Intent(Settings.ACTION_SETTINGS));
+        }
+      })
+      .setNegativeButton("Để sau",(dialog,which)->{
+        permissionDialogShowing=false;permissionSetup=false;
+      })
+      .setOnCancelListener(dialog->{
+        permissionDialogShowing=false;permissionSetup=false;
+      })
+      .show();
   }
+  private GradientDrawable buttonBackground(int color,int border){
+    GradientDrawable d=new GradientDrawable();
+    d.setColor(color);
+    d.setCornerRadius(15);
+    d.setStroke(3,border);
+    return d;
+  }
+  private Button addButton(LinearLayout box,String label,Runnable action) {
+    Button b=new Button(this);
+    b.setText(label);b.setTextSize(20);b.setAllCaps(false);
+    b.setFocusable(true);
+    b.setTextColor(0xff15255a);
+    StateListDrawable backgrounds=new StateListDrawable();
+    backgrounds.addState(new int[]{android.R.attr.state_pressed},
+      buttonBackground(0xffffeb9d,0xffffffff));
+    backgrounds.addState(new int[]{android.R.attr.state_focused},
+      buttonBackground(0xffffd45e,0xffffffff));
+    backgrounds.addState(new int[]{},
+      buttonBackground(0xffcbe5ff,0xff5068a6));
+    b.setBackground(backgrounds);
+    b.setOnFocusChangeListener((view,focused)->{
+      view.setScaleX(focused?1.04f:1f);
+      view.setScaleY(focused?1.04f:1f);
+    });
+    b.setOnClickListener(v->action.run());
+    LinearLayout.LayoutParams p=new LinearLayout.LayoutParams(760,72);
+    p.bottomMargin=14;box.addView(b,p);
+    return b;
+  }
+  @Override protected void onResume(){
+    super.onResume();
+    if(info!=null){
+      String linked=getSharedPreferences("gateway",MODE_PRIVATE)
+        .getString("linked_username","CHƯA ĐĂNG NHẬP");
+      info.setText("Username: "+linked+
+        "\nOverlay: "+(Settings.canDrawOverlays(this)?"OK":"CHƯA CẤP")+
+        "  •  Media: "+(MediaListener.enabled(this)?"OK":"CHƯA CẤP")+
+        "  •  Usage: "+(PlaybackObserver.usageAccess(this)?"OK":"CHƯA CẤP"));
+    }
+    if(permissionSetup)
+      new Handler(Looper.getMainLooper()).postDelayed(this::showNextPermission,450);
+  }
+}
   private void addButton(LinearLayout box,String label,Runnable action) {
     Button b=new Button(this);
     b.setText(label);b.setTextSize(18);b.setAllCaps(false);
