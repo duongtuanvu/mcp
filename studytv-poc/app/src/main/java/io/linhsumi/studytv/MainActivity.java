@@ -27,7 +27,7 @@ import java.util.Map;
 
 /** TV sign-in occurs only after an authenticated iPhone dashboard scans its QR. */
 public final class MainActivity extends Activity {
-  private TextView status,info,expiry;
+  private TextView status,info,expiry,manualCode;
   private ImageView qrView;
   private LinearLayout qrPanel;
   private Button logoutButton;
@@ -73,6 +73,8 @@ public final class MainActivity extends Activity {
     LinearLayout.LayoutParams qrParams=new LinearLayout.LayoutParams(330,330);
     qrParams.gravity=Gravity.CENTER;
     qrPanel.addView(qrView,qrParams);
+    manualCode=text("",16,0xffe0eaff);
+    qrPanel.addView(manualCode,new LinearLayout.LayoutParams(-1,38));
     expiry=text("",17,0xffffdc79);
     qrPanel.addView(expiry,new LinearLayout.LayoutParams(-1,40));
 
@@ -101,6 +103,7 @@ public final class MainActivity extends Activity {
     pairing=new StudyTvQrPairing(new StudyTvQrPairing.Listener(){
       @Override public void onChallenge(String url,long expiresAt){
         codeExpiresAt=expiresAt;
+        manualCode.setText("Mã dự phòng: "+url.substring(url.lastIndexOf("=")+1));
         try{
           Map<EncodeHintType,Object> hints=new EnumMap<>(EncodeHintType.class);
           hints.put(EncodeHintType.MARGIN,1);
