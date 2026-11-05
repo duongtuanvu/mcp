@@ -22,6 +22,19 @@ class TestUpload(unittest.TestCase):
    s.items[p.NAME]=(b"damaged",s.items[p.NAME][1])
    with self.assertRaises(RuntimeError):p.verify(s,p.NAME,file.stat().st_size,sha,"a"*40)
 
+    def test_portable_archive_and_checksum_upload(self):
+        with tempfile.TemporaryDirectory() as root:
+            archive=Path(root)/p.PORTABLE_NAME
+            archive.write_bytes(b'PK'+b'portable example')
+            sha=p.checksum(archive)
+            checksum_file=archive.with_name(p.PORTABLE_NAME+'.sha256')
+            checksum_file.write_text(f'{sha}  {p.PORTABLE_NAME}\n',encoding='utf-8')
+            s=FakeS3()
+            p.publish_portable(s,archive,p.PORTABLE_NAME,'a'*40,sha)
+            p.publish_checksum(s,checksum_file,p.PORTABLE_NAME+'.sha256','a'*40)
+            self.assertEqual(s.items[p.PORTABLE_NAME][0],archive.read_bytes())
+            self.assertEqual(s.items[p.PORTABLE_NAME+'.sha256'][0],checksum_file.read_bytes())
+            self.assertEqual(s.items[p.PORTABLE_NAME][1]['Metadata']['sha256'],sha)
 class TestReleaseBranch(unittest.TestCase):
  def test_only_product_is_public_release_source(self):
   self.assertEqual(p.RELEASE_BRANCH,"product")

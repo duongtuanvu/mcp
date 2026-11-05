@@ -1,6 +1,7 @@
 name: LinSuMi Windows Installer
 # Production release: every push/merge into product builds and publishes the installer.
-# Development v4 never publishes to the public installer bucket.
+# Development branches never publish to the public installer bucket.
+# Build and publish on the same Windows runner; do not persist GitHub Actions artifacts.
 on:
   push:
     branches: [product]
@@ -10,6 +11,9 @@ permissions:
 jobs:
   installer:
     runs-on: windows-latest
+    concurrency:
+      group: linsumi-installer-publish-${{ github.ref }}
+      cancel-in-progress: false
     timeout-minutes: 70
     env:
       # The same monotonically increasing build version goes into the EXE and
@@ -66,92 +70,61 @@ jobs:
             if (!(Test-Path $p)) { throw "Missing artifact: $p" }
             Get-FileHash -Algorithm SHA256 $p | Format-List
           }
-      - uses: actions/upload-artifact@v4
-        if: success()
-        with:
-          name: LinSuMi-Setup
-          path: |
-            packaging/dist/LinSuMi-Setup.exe
-            packaging/dist/LinSuMi-Standalone-Windows-x64.zip
-            packaging/dist/LinSuMi-Standalone-Windows-x64.zip.sha256
-            packaging/dist/LinSuMi-Update.zip
-            packaging/dist/LinSuMi-Update-unsigned.json
-          retention-days: 3
-          if-no-files-found: error
-
-  publish-r2:
-    name: Publish latest LinSuMi EXE to R2
-    needs: installer
-    if: ${{ github.ref == 'refs/heads/product' && vars.LINSUMI_R2_PUBLISH_ENABLED == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    concurrency:
-      group: linsumi-installer-r2-latest
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: LinSuMi-Setup
-          path: dist
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install S3 client
-        run: python -m pip install 'boto3==1.40.60'
-      - name: Publish EXE and latest manifest
+      # The EXE, portable ZIP and optional signed-update ZIP are already on this runner.
+      # Upload them directly to R2 to avoid GitHub Actions artifact storage/quota.
+      - name: Require R2 publishing for production releases
+        if: ${{ github.ref == 'refs/heads/product' }}
+        shell: pwsh
+        env:
+          R2_PUBLISH_ENABLED: ${{ vars.LINSUMI_R2_PUBLISH_ENABLED }}
+        run: |
+          if ($env:R2_PUBLISH_ENABLED -ne 'true') { throw 'Set repository variable LINSUMI_R2_PUBLISH_ENABLED=true to publish a production build' }
+      - name: Install R2 S3 client
+        if: ${{ github.ref == 'refs/heads/product' }}
+        shell: pwsh
+        run: |
+          python -m pip install 'boto3==1.40.60'
+          if ($LASTEXITCODE -ne 0) { throw 'R2 S3 client install failed' }
+      - name: Publish EXE and portable ZIP directly to R2
+        if: ${{ github.ref == 'refs/heads/product' }}
+        shell: pwsh
         env:
           GITHUB_TOKEN: ${{ github.token }}
           R2_ACCESS_KEY_ID: ${{ secrets.LINSUMI_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.LINSUMI_R2_SECRET_ACCESS_KEY }}
           R2_ACCOUNT_ID: cdadc931cb2764297764e70159c2710c
-          INSTALLER_PATH: dist/LinSuMi-Setup.exe
-        run: python packaging/publish-installer-r2.py
-
-  publish-signed-update:
-    name: Publish signed stable updates to private R2
-    needs: installer
-    if: ${{ github.ref == 'refs/heads/product' && vars.LINSUMI_R2_PUBLISH_ENABLED == 'true' && vars.LINSUMI_SIGNED_UPDATE_ENABLED == 'true' }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 30
-    concurrency:
-      group: linsumi-signed-update-release
-      cancel-in-progress: false
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/download-artifact@v4
-        with:
-          name: LinSuMi-Setup
-          path: dist
-      - uses: actions/setup-node@v4
-        with:
-          node-version: '22'
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
-      - name: Install S3 client
-        run: python -m pip install 'boto3==1.40.60'
-      - name: Upload and hash-verify immutable update ZIP
+          INSTALLER_PATH: packaging/dist/LinSuMi-Setup.exe
+        run: |
+          if (-not $env:R2_ACCESS_KEY_ID -or -not $env:R2_SECRET_ACCESS_KEY) { throw 'R2 credentials are missing' }
+          python packaging/publish-installer-r2.py
+          if ($LASTEXITCODE -ne 0) { throw 'R2 installer publication failed' }
+      - name: Upload signed update ZIP directly to private R2
+        if: ${{ github.ref == 'refs/heads/product' && vars.LINSUMI_SIGNED_UPDATE_ENABLED == 'true' }}
+        shell: pwsh
         env:
-          GITHUB_REPOSITORY: ${{ github.repository }}
-          GITHUB_REF: ${{ github.ref }}
           R2_ACCESS_KEY_ID: ${{ secrets.LINSUMI_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.LINSUMI_R2_SECRET_ACCESS_KEY }}
           R2_ACCOUNT_ID: cdadc931cb2764297764e70159c2710c
-        run: python packaging/publish-signed-update-r2.py
-      - name: Sign and publish rollout metadata to Cloudflare
+          UPDATE_DIST: packaging/dist
+        run: |
+          python packaging/publish-signed-update-r2.py
+          if ($LASTEXITCODE -ne 0) { throw 'R2 signed-update publication failed' }
+      - name: Sign and publish stable rollout metadata
+        if: ${{ github.ref == 'refs/heads/product' && vars.LINSUMI_SIGNED_UPDATE_ENABLED == 'true' }}
+        shell: pwsh
         env:
           MONITOR_URL: https://ai.linhsumi.io.vn
           MONITOR_RELEASE_ADMIN_KEY: ${{ secrets.MONITOR_RELEASE_ADMIN_KEY }}
           LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM: ${{ secrets.LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM }}
-        shell: bash
         run: |
-          set -euo pipefail
-          umask 077
-          test -n "$MONITOR_RELEASE_ADMIN_KEY"
-          test -n "$LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM"
-          key_path="$(mktemp)"
-          trap 'rm -f "$key_path"' EXIT
-          printf '%s\n' "$LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM" > "$key_path"
-          export RELEASE_SIGNING_PRIVATE_KEY_PEM="$key_path"
-          node cloud-monitor/scripts/publish-release.mjs dist/LinSuMi-Update-unsigned.json
+          if (-not $env:MONITOR_RELEASE_ADMIN_KEY -or -not $env:LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM) { throw 'Release signing configuration is missing' }
+          $keyPath = [IO.Path]::GetTempFileName()
+          try {
+            [IO.File]::WriteAllText($keyPath, $env:LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM, [Text.UTF8Encoding]::new($false))
+            $env:RELEASE_SIGNING_PRIVATE_KEY_PEM = $keyPath
+            node cloud-monitor/scripts/publish-release.mjs packaging/dist/LinSuMi-Update-unsigned.json
+            if ($LASTEXITCODE -ne 0) { throw 'Release manifest publication failed' }
+          } finally {
+            Remove-Item -LiteralPath $keyPath -Force -ErrorAction SilentlyContinue
+            Remove-Item Env:\RELEASE_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue
+          }

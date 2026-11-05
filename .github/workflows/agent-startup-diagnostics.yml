@@ -82,5 +82,5 @@ jobs:
             packaging/dist/LinSuMi-Setup.exe
             packaging/dist/LinSuMi-Standalone-Windows-x64.zip
             packaging/dist/LinSuMi-Standalone-Windows-x64.zip.sha256
-          retention-days: 3
+          retention-days: 1
           if-no-files-found: error
