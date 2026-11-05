@@ -2,6 +2,7 @@ import {test} from "node:test";
 import assert from "node:assert/strict";
 import {StudyTvRoom, default as worker} from "../src/index.mjs";
 import {CONTROL_HTML, CONTROL_JS} from "../src/control-page.mjs";
+import {Script} from "node:vm";
 
 function mockContext(){
   const answers=new Map(),questions=new Map();
@@ -55,6 +56,12 @@ function mockContext(){
   };
   return {storage:{sql,get:async k=>kv.get(k),put:async(k,v)=>kv.set(k,v)},getWebSockets(){return [];}};
 }
+test("browser QR scanner script compiles and uses in-page permission flow",()=>{
+  assert.doesNotThrow(()=>new Script(CONTROL_JS));
+  assert.match(CONTROL_JS,/getUserMedia/);
+  assert.match(CONTROL_JS,/auth\\/tv-pair\\/approve/);
+  assert.match(CONTROL_HTML,/id="pair-overlay" hidden/);
+});
 test("fixed page with a contained scroll table, Search and pagination",()=>{
   assert.match(CONTROL_HTML,/html,body\{[^}]*overflow:hidden/);
   assert.match(CONTROL_HTML,/\.scroller\{[^}]*overflow:auto/);
