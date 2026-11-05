@@ -6,8 +6,23 @@ android {
     applicationId 'io.linhsumi.studytv'
     minSdk 26
     targetSdk 30
-    versionCode 9
-    versionName '0.9-poc'
+    versionCode 10
+    versionName '1.0.0'
+  }
+  signingConfigs {
+    production {
+      storeFile file(System.getenv('STUDYTV_KEYSTORE_PATH') ?: 'not-configured.p12')
+      storePassword System.getenv('STUDYTV_SIGNING_PASSWORD') ?: ''
+      keyAlias 'studytv-release'
+      keyPassword System.getenv('STUDYTV_SIGNING_PASSWORD') ?: ''
+      storeType 'pkcs12'
+    }
+  }
+  buildTypes {
+    release {
+      signingConfig signingConfigs.production
+      minifyEnabled false
+    }
   }
   // StudyTV is sideloaded onto TCL Android 11, not published to Google Play.
   // Keep targetSdk 30 for compatibility; suppress only Play Store target-SDK lint.
