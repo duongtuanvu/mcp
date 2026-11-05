@@ -93,6 +93,15 @@ test("fixed page with a contained scroll table, Search and pagination",()=>{
   assert.match(CONTROL_JS,/id\("history-back"\)\.addEventListener\("click",showOverview\)/);
   assert.match(CONTROL_JS,/id\("control-backdrop"\)\.addEventListener\("click"/);
   assert.doesNotMatch(CONTROL_JS,/id\("menu-update"\)\.addEventListener/);
+  assert.match(CONTROL_HTML,/id="menu-pair"/);
+  assert.match(CONTROL_HTML,/id="pair-camera"/);
+  assert.match(CONTROL_HTML,/id="pair-code"/);
+  assert.match(CONTROL_HTML,/id="pair-overlay" hidden/);
+  assert.match(CONTROL_HTML,/src="\/jsqr.js"/);
+  assert.match(CONTROL_JS,/getUserMedia/);
+  assert.match(CONTROL_JS,/auth\/tv-pair\/approve/);
+  assert.match(CONTROL_JS,/stopPairCamera/);
+
 
   assert.match(CONTROL_JS,/ack\.id===pendingCommand\.id/);
   assert.match(CONTROL_JS,/s\.watching/);
@@ -108,6 +117,10 @@ test("public dashboard assets never contain admin secrets; API still requires au
   assert.match(response.headers.get("content-security-policy"),/script-src 'self'/);
   const html=await response.text();
   assert.ok(!html.includes(env.STUDYTV_ADMIN_TOKEN));
+  response=await worker.fetch(new Request("https://study.example/jsqr.js"),env);
+  assert.equal(response.status,200);
+  assert.match(response.headers.get("content-type"),/javascript/);
+  assert.match(await response.text(),/webpackUniversalModuleDefinition/);
   response=await worker.fetch(new Request("https://study.example/control.js"),env);
   assert.equal(response.status,200);
   assert.match(response.headers.get("content-type"),/javascript/);
