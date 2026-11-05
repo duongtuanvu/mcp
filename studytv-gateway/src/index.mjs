@@ -1,10 +1,11 @@
 import { generateGradeBank } from "./question-generator.mjs";
 import { CONTROL_HTML, CONTROL_JS } from "./control-page.mjs";
+import { JSQR_SOURCE } from "./jsqr-vendor.mjs";
 import { StudyTvAccounts } from "./accounts.mjs";
 export { StudyTvAccounts } from "./accounts.mjs";
 
 const PAGE_HEADERS = {
-  "content-security-policy":"default-src 'none'; script-src 'self' https://cdn.jsdelivr.net; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
+  "content-security-policy":"default-src 'none'; script-src 'self'; style-src 'unsafe-inline'; connect-src 'self'; img-src 'self'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'",
   "x-frame-options":"DENY",
   "referrer-policy":"no-referrer",
   "x-content-type-options":"nosniff",
@@ -66,6 +67,9 @@ export default {
     const url=new URL(request.url);
     if(request.method==="GET"&&(url.pathname==="/"||url.pathname==="/control")){
       return new Response(CONTROL_HTML,{headers:{...PAGE_HEADERS,"content-type":"text/html; charset=utf-8"}});
+    }
+    if(request.method==="GET"&&url.pathname==="/jsqr.js"){
+      return new Response(JSQR_SOURCE,{headers:{...PAGE_HEADERS,"content-type":"application/javascript; charset=utf-8"}});
     }
     if(request.method==="GET"&&url.pathname==="/control.js"){
       return new Response(CONTROL_JS,{headers:{...PAGE_HEADERS,"content-type":"application/javascript; charset=utf-8"}});
