@@ -70,3 +70,27 @@ Ba model API key là **server-side catalog**, không đồng nghĩa API key th�
 
 **Bindings (không phải secret):** `DB` → D1 `linsumi-monitor-db`; `PROVISION_DB` → D1 `linsumi-provision-db`; `AI_UPLOADS` → R2 `linsumi-files` (file AI/user giữ 3 ngày); `UPDATE_RELEASES` → R2 `linsumi-downloads` (EXE và OTA ZIP); `SCREEN_HUB`/`AI_CONNECTION_HUB` → Durable Objects. Xem [Wrangler production](cloud-monitor/wrangler.release.toml).
 
+
+
+### Cloudflare Worker `linsumi-provisioner`
+
+Cấu hình tại **Workers & Pages → linsumi-provisioner → Settings → Variables and Secrets**.
+
+| Tên | Loại | Mục đích |
+|---|---|---|
+| `CF_API_TOKEN` | Secret | Cloudflare API token có quyền tạo/quản lý Tunnel và DNS cho PC mới. Khác R2 S3 key và release admin token. |
+| `PROVISION_ADMIN_KEY` | Secret (legacy) | Token tối thiểu 32 ký tự, chỉ dùng tạo activation code cho PC cũ. Luồng tự đăng ký PC mới không yêu cầu key này. |
+| `CF_ACCOUNT_ID`, `CF_ZONE_ID`, `DOMAIN` | Variables | Account, zone, tên miền; không phải bí mật, khai báo trong [wrangler.toml](cloudflare-provisioner/wrangler.toml). |
+| `DB` | D1 binding | `linsumi-provision-db`, dữ liệu đăng ký thiết bị. |
+
+Xem [hướng dẫn Provisioner](cloudflare-provisioner/README-DEPLOY.md).
+
+### Khóa và token trên mỗi PC
+
+| Loại | Công dụng |
+|---|---|
+| Device Private/Public Key **P-256** | Cặp riêng cho từng máy; private identity tại `extensions/secrets/device.json`, public key gửi tới Provisioner/Monitor để xác thực thiết bị. Không phải cặp Ed25519 ký release. |
+| Cloudflare Tunnel Token | Credential riêng cho từng tunnel/PC, được provision khi cài và giữ cục bộ. |
+| Gateway Token | Credential local bảo vệ MCP Gateway, không cần nhập vào GitHub hoặc Cloudflare Worker. |
+| Release Public Key **Ed25519** | Trong [trusted-release-keys.json](extensions/ai-runner-v4/runtime/trusted-release-keys.json) được đóng gói EXE. Dùng xác minh chữ ký manifest trước khi kiểm tra SHA256 và áp dụng ZIP cập nhật. |
+
