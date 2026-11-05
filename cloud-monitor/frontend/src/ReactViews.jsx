@@ -31,7 +31,7 @@ const knownStages=[
  ['job.cancelled','Đã dừng xử lý'],
  ['job.failed','Tác vụ gặp lỗi']
 ];
-const token=(usage,key,status)=>typeof usage?.[key]==='number'?(status==='cancelled'?'≥':'')+usage[key]:'—';
+const token=(usage,key)=>Number.isFinite(usage?.[key])?String(usage[key]):'';
 function SymbolIcon({name}){return <svg className="icon" aria-hidden="true"><use href={'#i-'+name}/></svg>}
 // Preserve textarea focus through the pointer-down half of a composer
 // gesture. Otherwise the focused two-row layout collapses before click, so
@@ -308,12 +308,13 @@ function LogRows({m}){return <>
   {r.promptPreview||'—'}</button></td>
  {m.logData.isAdmin&&<td className="log-user-cell">{r.username||'—'}</td>}
  <td className="log-token-cell"><span className="log-token-values" title="Input / Output / Cache">
-  {[token(r.usage,'input_tokens',r.status),token(r.usage,'output_tokens',r.status),
-    token(r.usage,'cached_input_tokens',r.status)].join('/')}
+  {r.usage?[token(r.usage,'input_tokens'),token(r.usage,'output_tokens'),
+    token(r.usage,'cached_input_tokens')].join('/'):''}
  </span></td>
+ <td className="log-credit-cell">{Number.isSafeInteger(r.creditsCharged)?r.creditsCharged.toLocaleString('vi-VN'):''}</td>
  <td className="log-status-cell">{({queued:'Đang chờ',claimed:'Đã nhận',running:'Đang chạy',verifying:'Đang kiểm tra',completed:'Hoàn thành',failed:'Lỗi',cancelled:'Đã hủy',needs_review:'Cần xem lại',waiting_approval:'Chờ quyền'})[r.status]||r.status||'—'}</td>
  <td className="log-time-cell">{Number(r.createdAt)?new Date(r.createdAt*1000).toLocaleString('vi-VN'):'—'}</td>
- </tr>):<tr><td className="log-empty" colSpan={m.logData.isAdmin?5:4}>Không tìm thấy yêu cầu nào.</td></tr>}
+ </tr>):<tr><td className="log-empty" colSpan={m.logData.isAdmin?6:5}>Không tìm thấy yêu cầu nào.</td></tr>}
  </>}
 
 function LogDetailDialog({m}){
