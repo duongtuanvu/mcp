@@ -154,6 +154,18 @@ export class StudyTvAccounts {
       const user=await this.store.get("user:"+pending.userId);
       return json({deviceToken:token,expiresIn:null,user:{id:user.id,username:user.username}});
     }
+    if(path==="/device/logout"){
+      const raw=String(input.token||"");
+      if(!/^[0-9a-f]{64}$/.test(raw))return json({error:"Unauthorized"},401);
+      const tokenHash=await hashSecret(raw);
+      const active=await this.store.get("device:"+tokenHash);
+      if(active){
+        await this.store.delete("device:"+tokenHash);
+        if((await this.store.get("user-device:"+active.userId))===tokenHash)
+          await this.store.delete("user-device:"+active.userId);
+      }
+      return json({ok:true});
+    }
     if(path==="/device"){
       const raw=String(input.token||"");
       if(raw.length!==64)return json({error:"Unauthorized"},401);

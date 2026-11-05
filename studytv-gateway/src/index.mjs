@@ -89,6 +89,11 @@ export default {
       const room=env.STUDYTV_ROOM.get(env.STUDYTV_ROOM.idFromName(roomName));
       return room.fetch(new Request("https://room/internal/ws",{headers:{"Upgrade":"websocket"}}));
     }
+    if(url.pathname==="/api/auth/device/logout"){
+      if(request.method!=="POST")return respond({error:"Method not allowed"},405);
+      if(!registry)return respond({error:"Account service unavailable"},503);
+      return accountsRequest(registry,"/device/logout",{token:auth});
+    }
     if(SESSION_PATHS.has(url.pathname)){
       if(!registry)return respond({error:"Account service unavailable"},503);
       if(request.method!=="POST"&&url.pathname!=="/api/auth/me")

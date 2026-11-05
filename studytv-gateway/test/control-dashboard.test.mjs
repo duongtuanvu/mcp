@@ -50,6 +50,10 @@ test("fixed page with a contained scroll table, Search and pagination",()=>{
   assert.doesNotMatch(CONTROL_HTML,/display-name|Tên hiển thị/);
   assert.doesNotMatch(CONTROL_JS,/\.user\.name/);
   assert.match(CONTROL_JS,/result\.user\.username/);
+  assert.match(CONTROL_HTML,/id="countdown"/);
+  assert.match(CONTROL_JS,/ack\.id===pendingCommand\.id/);
+  assert.match(CONTROL_JS,/s\.watching/);
+  assert.match(CONTROL_JS,/setInterval\(drawCountdown,1000\)/);
 });
 test("public dashboard assets never contain admin secrets; API still requires auth",async()=>{
   const env={STUDYTV_ADMIN_TOKEN:"admin-long-test-secret-key-00000000",

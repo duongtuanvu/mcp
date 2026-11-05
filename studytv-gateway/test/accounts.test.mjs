@@ -102,6 +102,8 @@ test("Device credential can be validated by the registry",async()=>{
  const revoked=await post("/device",{token:r.data.deviceToken});
  assert.equal(revoked.status,401);
  assert.equal((await post("/device",{token:another.data.deviceToken})).status,200);
+ assert.equal((await post("/device/logout",{token:another.data.deviceToken})).status,200);
+ assert.equal((await post("/device",{token:another.data.deviceToken})).status,401);
 });
 
 test("Password hash uses Cloudflare PBKDF2 maximum of 100000 iterations",async()=>{
@@ -132,4 +134,17 @@ test("TV signup UI is limited to two high-contrast focusable actions",async()=>{
  assert.doesNotMatch(tv,/displayName|Tên hiển thị|put\("name"/);
  assert.match(tv,/state_focused/);
  assert.match(tv,/showNextPermission/);
+});
+
+test("TV logout revokes device token without ending browser session",async()=>{
+ const {request}=setup();
+ const device=await request("/api/auth/register",{username:"familytv",password,device:true});
+ assert.equal(device.status,201);
+ const browser=await request("/api/auth/login",{username:"familytv",password});
+ assert.equal(browser.status,200);
+ const out=await request("/api/auth/device/logout",{},device.data.deviceToken);
+ assert.equal(out.status,200);
+ assert.equal(out.data.ok,true);
+ assert.equal((await request("/api/auth/device/logout",{},device.data.deviceToken)).status,200);
+ assert.equal((await request("/api/auth/me",null,browser.data.token,"GET")).status,200);
 });
