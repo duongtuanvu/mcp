@@ -3,104 +3,99 @@ import assert from "node:assert/strict";
 import worker from "../src/index.mjs";
 import {StudyTvAccounts} from "../src/accounts.mjs";
 
-const ADMIN="admin-token-for-tests-000000000000000000000";
-const DEVICE="device-token-for-tests-0000000000000000000";
 const password="SecurePassword123!";
 function fakeRegistry(){
-  const map=new Map();
-  const storage={
-    get:async k=>map.get(k),
-    put:async(k,v)=>{map.set(k,v);},
-    delete:async k=>{map.delete(k);}
-  };
-  return new StudyTvAccounts({storage},{});
-}
-async function post(registry,path,body){
-  const r=await registry.fetch(new Request("https://accounts"+path,{method:"POST",
-    headers:{"content-type":"application/json"},
-    body:JSON.stringify(body)}));
-  return {status:r.status,data:await r.json()};
+ const map=new Map();
+ return new StudyTvAccounts({storage:{
+  get:async k=>map.get(k),
+  put:async(k,v)=>{map.set(k,v);},
+  delete:async k=>{map.delete(k);}
+ }},{});
 }
 function setup(){
-  const registry=fakeRegistry();
-  const seen=[];
-  const env={
-    STUDYTV_ADMIN_TOKEN:ADMIN,STUDYTV_DEVICE_TOKEN:DEVICE,
-    STUDYTV_ACCOUNTS:{idFromName:x=>x,get:()=>registry},
-    STUDYTV_ROOM:{idFromName:x=>x,get:key=>({
-      fetch:async request=>{
-        const body=await request.json();
-        seen.push({key,path:body.path});
-        return new Response(JSON.stringify({room:key,path:body.path}),{
-          headers:{"content-type":"application/json"}
-        });
-      }
-    })}
-  };
-  const request=async(path,{bearer="",body,method="POST"}={})=>{
-    const r=await worker.fetch(new Request("https://study.example"+path,{
-      method,headers:{"Authorization":"Bearer "+bearer,"Content-Type":"application/json"},
-      body:method==="POST"?JSON.stringify(body||{}):undefined
-    }),env);
-    return {status:r.status,data:await r.json()};
-  };
-  return {registry,env,request,seen};
+ const registry=fakeRegistry(),seen=[];
+ const env={
+  STUDYTV_ADMIN_TOKEN:"admin-test-token-00000000000000000000",
+  STUDYTV_DEVICE_TOKEN:"legacy-device-test-token-00000000000000000",
+  STUDYTV_ACCOUNTS:{idFromName:s=>s,get:()=>registry},
+  STUDYTV_ROOM:{idFromName:s=>s,get:key=>({
+   fetch:async r=>{
+    if(r.headers.get("Upgrade")==="websocket")throw Error("WebSocket not supported in mock");
+    const b=await r.json();seen.push({key,path:b.path});
+    return new Response(JSON.stringify({room:key,path:b.path}),{headers:{"content-type":"application/json"}});
+   }
+  })}
+ };
+ async function request(path,body,token="",method="POST",ip="203.0.113.100"){
+  const r=await worker.fetch(new Request("https://study.example"+path,{
+   method,headers:{"Content-Type":"application/json","Authorization":"Bearer "+token,"CF-Connecting-IP":ip},
+   body:method==="POST"?JSON.stringify(body||{}):undefined
+  }),env);
+  return {status:r.status,data:await r.json()};
+ }
+ return {request,seen,registry};
 }
-test("registration needs admin; two account histories route to different rooms",async()=>{
-  const {request,seen}=setup();
-  let r=await request("/api/auth/register",{body:{username:"phong",name:"Phong",password}});
-  assert.equal(r.status,401);
-  for(const [username,name] of [["phong","Tuấn Phong"],["mimi","Mimi"]]){
-    r=await request("/api/auth/register",{bearer:ADMIN,body:{username,name,password}});
-    assert.equal(r.status,201);
-  }
-  let a=await request("/api/auth/login",{body:{username:"phong",password}});
-  let b=await request("/api/auth/login",{body:{username:"mimi",password}});
-  assert.equal(a.status,200);assert.equal(b.status,200);
-  assert.notEqual(a.data.token,b.data.token);
-  assert.equal(a.data.token.length,64);
-  let own=await request("/api/history?page=1",{method:"GET",bearer:a.data.token});
-  let other=await request("/api/history?page=1",{method:"GET",bearer:b.data.token});
-  assert.equal(own.status,200);assert.equal(other.status,200);
-  assert.notEqual(own.data.room,other.data.room);
-  assert.ok(own.data.room.startsWith("user:"));
-  assert.ok(other.data.room.startsWith("user:"));
-  assert.equal(seen.length,2);
-  let admin=await request("/api/history",{method:"GET",bearer:ADMIN});
-  assert.equal(admin.data.room,"primary-tv");
+test("Public signup with zero admin token; two users have isolated history",async()=>{
+ const {request,seen}=setup();
+ let a=await request("/api/auth/register",{username:"phong",name:"Tuấn Phong",password,device:true});
+ let b=await request("/api/auth/register",{username:"mimi",name:"Mimi",password,device:true});
+ assert.equal(a.status,201);assert.equal(b.status,201);
+ assert.equal(a.data.deviceToken.length,64);
+ assert.equal(b.data.deviceToken.length,64);
+ assert.notEqual(a.data.deviceToken,b.data.deviceToken);
+ const sa=await request("/api/auth/login",{username:"phong",password});
+ const sb=await request("/api/auth/login",{username:"mimi",password});
+ assert.equal(sa.status,200);assert.equal(sb.status,200);
+ const pa=await request("/api/history?page=1",null,sa.data.token,"GET");
+ const pb=await request("/api/history?page=1",null,sb.data.token,"GET");
+ assert.equal(pa.status,200);assert.equal(pb.status,200);
+ assert.notEqual(pa.data.room,pb.data.room);
+ assert.ok(pa.data.room.startsWith("user:"));
+ assert.ok(pb.data.room.startsWith("user:"));
+ const unauthed=await request("/api/history",null,"","GET");
+ assert.equal(unauthed.status,401);
+ assert.equal(seen.length,2);
 });
-test("password policy, login failure, session logout and 12-character one-time pairing",async()=>{
-  const {request}=setup();
-  let r=await request("/api/auth/register",{bearer:ADMIN,body:{username:"student",name:"Student",password:"weak"}});
-  assert.equal(r.status,400);
-  r=await request("/api/auth/register",{bearer:ADMIN,body:{username:"student",name:"Student",password}});
+test("TV can login directly, receiving device credential; wrong password fails",async()=>{
+ const {request}=setup();
+ let r=await request("/api/auth/register",{username:"student",name:"Student",password});
+ assert.equal(r.status,201);assert.equal(r.data.deviceToken,undefined);
+ r=await request("/api/auth/login",{username:"student",password:"wrong"});
+ assert.equal(r.status,401);
+ r=await request("/api/auth/login",{username:"student",password,device:true});
+ assert.equal(r.status,200);assert.equal(r.data.deviceToken.length,64);
+ const a=await request("/api/auth/me",null,r.data.token,"GET");
+ assert.equal(a.status,200);assert.equal(a.data.user.username,"student");
+ await request("/api/auth/logout",null,r.data.token);
+ const gone=await request("/api/auth/me",null,r.data.token,"GET");
+ assert.equal(gone.status,401);
+});
+test("Public signup enforces password rules and per-IP rate limiting",async()=>{
+ const {request}=setup();
+ let r=await request("/api/auth/register",{username:"student",name:"Test",password:"abc"});
+ assert.equal(r.status,400);
+ for(let i=0;i<10;i++){
+  r=await request("/api/auth/register",{username:"user"+i,name:"Test",password});
   assert.equal(r.status,201);
-  r=await request("/api/auth/login",{body:{username:"student",password:"WrongSecret123!"}});
-  assert.equal(r.status,401);
-  r=await request("/api/auth/login",{body:{username:"student",password}});
-  assert.equal(r.status,200);
-  const session=r.data.token;
-  r=await request("/api/auth/me",{method:"GET",bearer:session});
-  assert.equal(r.data.user.username,"student");
-  r=await request("/api/auth/pair/create",{bearer:session});
-  assert.equal(r.status,200);
-  assert.equal(r.data.code.length,12);
-  const code=r.data.code;
-  r=await request("/api/auth/pair/claim",{body:{code}});
-  assert.equal(r.status,200);
-  assert.equal(r.data.deviceToken.length,64);
-  assert.equal(r.data.user.username,"student");
-  let used=await request("/api/auth/pair/claim",{body:{code}});
-  assert.equal(used.status,401);
-  const tv=await request("/api/auth/pair/claim",{body:{code:"AAAAAAAAAAAA"}});
-  assert.equal(tv.status,401);
-  r=await request("/api/auth/logout",{bearer:session});
-  assert.equal(r.status,200);
-  r=await request("/api/auth/me",{method:"GET",bearer:session});
-  assert.equal(r.status,401);
+ }
+ r=await request("/api/auth/register",{username:"moreusers",name:"Test",password});
+ assert.equal(r.status,429);
+ r=await request("/api/auth/register",{username:"allowed",name:"Test",password},"","POST","198.51.100.5");
+ assert.equal(r.status,201);
 });
-test("unknown session cannot request device pairing",async()=>{
-  const {request}=setup();
-  const r=await request("/api/auth/pair/create",{bearer:"a".repeat(64)});
-  assert.equal(r.status,401);
+test("Device credential can be validated by the registry",async()=>{
+ const registry=fakeRegistry();
+ async function post(path,body){
+  const r=await registry.fetch(new Request("https://accounts"+path,{method:"POST",
+   headers:{"content-type":"application/json"},body:JSON.stringify(body)}));
+  return {status:r.status,data:await r.json()};
+ }
+ let r=await post("/register",{username:"account",name:"Account",password,device:true});
+ assert.equal(r.status,201);
+ const device=await post("/device",{token:r.data.deviceToken});
+ assert.equal(device.data.user.username,"account");
+ const another=await post("/login",{username:"account",password,device:true});
+ const revoked=await post("/device",{token:r.data.deviceToken});
+ assert.equal(revoked.status,401);
+ assert.equal((await post("/device",{token:another.data.deviceToken})).status,200);
 });
