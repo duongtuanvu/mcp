@@ -124,20 +124,82 @@ test("Password hash uses Cloudflare PBKDF2 maximum of 100000 iterations",async()
   assert.equal(r.status,200);
 });
 
-test("TV signup UI is limited to two high-contrast focusable actions",async()=>{
+test("TV QR login screen shows pairing and only one signed-in action",async()=>{
  const {readFileSync}=await import("node:fs");
  const tv=readFileSync(new URL("../../studytv-poc/app/src/main/java/io/linhsumi/studytv/MainActivity.java",import.meta.url),"utf8");
- const loginButtons=tv.match(/addButton\(authPanel,/g)||[];
- assert.equal(loginButtons.length,2);
- assert.match(tv,/addButton\(authPanel,"Đăng nhập"/);
- assert.match(tv,/addButton\(authPanel,"Tạo tài khoản"/);
- assert.match(tv,/addButton\(box,"Đăng xuất"/);
- assert.match(tv,/authPanel\.setVisibility\(signedIn\?View\.GONE/);
- assert.doesNotMatch(tv,/displayName|Tên hiển thị|put\("name"/);
- assert.match(tv,/state_focused/);
+ assert.match(tv,/showQrCode/);
+ assert.match(tv,/tv-pair\//);
+ assert.match(tv,/ACCOUNT_AUTH_SUCCESS/);
+ assert.match(tv,/addButton\(root,"Đăng xuất"/);
+ assert.match(tv,/qrPanel\.setVisibility\(signed\?View\.GONE/);
+ assert.doesNotMatch(tv,/new EditText|Tạo tài khoản.*addButton|authenticate\(false\)/);
  assert.match(tv,/showNextPermission/);
 });
-
+test("QR pairing: only logged-in dashboard can approve; TV secret redeems once",async()=>{
+ const {request,seen}=setup();
+ const register=await request("/api/auth/register",{username:"phongtv",password});
+ assert.equal(register.status,201);
+ const session=await request("/api/auth/login",{username:"phongtv",password});
+ assert.equal(session.status,200);
+ const begin=await request("/api/auth/tv-pair/start",{});
+ assert.equal(begin.status,200);
+ assert.match(begin.data.code,/^[0-9a-f]{32}$/);
+ assert.match(begin.data.secret,/^[0-9a-f]{64}$/);
+ assert.ok(begin.data.expiresAt>Date.now());
+ const unauthorized=await request("/api/auth/tv-pair/approve",{code:begin.data.code});
+ assert.equal(unauthorized.status,401);
+ const wrongSecret=await request("/api/auth/tv-pair/poll",{
+  code:begin.data.code,secret:"0".repeat(64)
+ });
+ assert.equal(wrongSecret.status,401);
+ const pending=await request("/api/auth/tv-pair/poll",{
+  code:begin.data.code,secret:begin.data.secret
+ });
+ assert.equal(pending.status,200);
+ assert.equal(pending.data.status,"pending");
+ const approved=await request("/api/auth/tv-pair/approve",{
+  code:begin.data.code
+ },session.data.token);
+ assert.equal(approved.status,200);
+ assert.equal(approved.data.username,"phongtv");
+ assert.equal(approved.data.deviceToken,undefined);
+ const duplicate=await request("/api/auth/tv-pair/approve",{
+  code:begin.data.code
+ },session.data.token);
+ assert.equal(duplicate.status,409);
+ const linked=await request("/api/auth/tv-pair/poll",{
+  code:begin.data.code,secret:begin.data.secret
+ });
+ assert.equal(linked.status,200);
+ assert.equal(linked.data.status,"linked");
+ assert.equal(linked.data.user.username,"phongtv");
+ assert.match(linked.data.deviceToken,/^[0-9a-f]{64}$/);
+ const replay=await request("/api/auth/tv-pair/poll",{
+  code:begin.data.code,secret:begin.data.secret
+ });
+ assert.equal(replay.status,410);
+ const privateData=await request("/api/history",null,session.data.token,"GET");
+ assert.equal(privateData.status,200);
+ assert.equal(seen.length,1);
+ const active=await request("/api/auth/device/logout",{},linked.data.deviceToken);
+ assert.equal(active.status,200);
+ assert.equal((await request("/api/auth/me",null,session.data.token,"GET")).status,200);
+});
+test("Expired QR cannot be approved or redeemed",async()=>{
+ const {request,registry}=setup();
+ await request("/api/auth/register",{username:"expiretv",password});
+ const session=await request("/api/auth/login",{username:"expiretv",password});
+ const begin=await request("/api/auth/tv-pair/start",{});
+ const k="tv-pair:"+begin.data.code;
+ const old=await registry.store.get(k);
+ await registry.store.put(k,{...old,expiresAt:Date.now()-1});
+ assert.equal((await request("/api/auth/tv-pair/approve",{
+  code:begin.data.code
+ },session.data.token)).status,410);
+ assert.equal((await request("/api/auth/tv-pair/poll",{
+  code:begin.data.code,secret:begin.data.secret
+ })).status,410);
+});
 test("TV logout revokes device token without ending browser session",async()=>{
  const {request}=setup();
  const device=await request("/api/auth/register",{username:"familytv",password,device:true});
