@@ -141,6 +141,16 @@ public final class GradeQuestionStore {
     }
     if(!f.delete())Log.w(TAG,"Cannot remove stale bank file "+f.getName());
   }
+  /** A newly linked account cannot accidentally reuse another user's custom question bank. */
+  public synchronized void resetForNewAccount(){
+    pref.edit().putInt("grade",3).putInt("version",0).commit();
+    File[] files=root.listFiles();
+    if(files!=null)for(File folder:files){
+      if(folder.isDirectory()&&(folder.getName().startsWith("active-")||
+          folder.getName().startsWith("stage-")))delete(folder);
+    }
+    bootstrapGrade3();
+  }
   public Deck newDeck(){return new Deck(this);}
   public static final class Deck {
     private final GradeQuestionStore store;

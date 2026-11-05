@@ -111,6 +111,7 @@ export default {
     if(!url.pathname.startsWith("/api/"))return respond({error:"Not found"},404);
     let roomName="primary-tv";
     if(!legacyAdmin){
+      if(!auth)return respond({error:"Unauthorized"},401);
       if(!registry)return respond({error:"Account service unavailable"},503);
       const user=await identifySession(registry,auth);
       if(!user)return respond({error:"Unauthorized"},401);

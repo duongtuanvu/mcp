@@ -262,6 +262,8 @@ public final class GatewayClient {
               try{
                 // Never replay unassigned legacy answers into a different account.
                 ctx.getSharedPreferences("gateway_outbox",Context.MODE_PRIVATE).edit().clear().apply();
+                store.resetForNewAccount();
+                listener.onBankActivated(store.selectedGrade(),store.version());
                 ctx.getSharedPreferences("gateway",Context.MODE_PRIVATE).edit()
                   .putString("linked_username",username)
                   .putString("linked_name",displayName).apply();

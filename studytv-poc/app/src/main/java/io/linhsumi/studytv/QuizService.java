@@ -111,6 +111,11 @@ public final class QuizService extends Service {
   @Override public int onStartCommand(Intent intent,int flags,int startId) {
     String action=intent==null?PREFIX+"RESTORE":intent.getAction();
     if((PREFIX+"PAIR_ACCOUNT").equals(action)){
+      if(overlay!=null){
+        android.widget.Toast.makeText(this,"Hoàn thành bài học trước khi đổi tài khoản",
+          android.widget.Toast.LENGTH_LONG).show();
+        return START_STICKY;
+      }
       gateway.pairAccount(intent.getStringExtra("code"));
       return START_STICKY;
     }
