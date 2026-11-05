@@ -99,3 +99,21 @@ test("Device credential can be validated by the registry",async()=>{
  assert.equal(revoked.status,401);
  assert.equal((await post("/device",{token:another.data.deviceToken})).status,200);
 });
+
+test("Password hash uses Cloudflare PBKDF2 maximum of 100000 iterations",async()=>{
+  const registry=fakeRegistry();
+  const response=await registry.fetch(new Request("https://accounts/register",{
+    method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({username:"roundcheck",name:"Rounds",password})
+  }));
+  assert.equal(response.status,201);
+  const userId=await registry.store.get("username:roundcheck");
+  const record=await registry.store.get("user:"+userId);
+  assert.equal(record.iterations,100000);
+  assert.equal(record.hash.length,64);
+  const r=await registry.fetch(new Request("https://accounts/login",{
+    method:"POST",headers:{"content-type":"application/json"},
+    body:JSON.stringify({username:"roundcheck",password})
+  }));
+  assert.equal(r.status,200);
+});

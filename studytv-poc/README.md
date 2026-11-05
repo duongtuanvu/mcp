@@ -119,3 +119,14 @@ will reset on this one-time transition; Cloudflare account data is unaffected.
 
 Each future release **must increment Android versionCode** and provide a matching
 VERSION_CODE and VERSION in publish-apk-r2.py; otherwise no upgrade is offered.
+
+## v1.0.2 — Sửa lỗi đăng ký / đăng nhập (05/11/2026)
+
+Cloudflare Workers production WebCrypto rejects PBKDF2 calls with more than
+100,000 iterations. Earlier account creation used 150,000 iterations and
+therefore returned HTTP 500/HTML instead of a JSON auth response. The gateway
+now uses 100,000 PBKDF2-HMAC-SHA256 iterations with unique salts and stores the
+iteration count per account, retaining username/password rules and throttling.
+Both iPhone web and TV report a clear HTTP error when a proxy/server returns
+non-JSON. Signed APK v1.0.2 updates in place from v1.0/1.0.1 using the
+user-approved StudyTV updater; no uninstall or lost local configuration.
