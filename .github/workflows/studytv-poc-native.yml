@@ -67,9 +67,9 @@ jobs:
           find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -printf '%f\n'
           apk="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$apk" || { echo "::error::Gradle produced no release APK"; exit 1; }
-          cp "$apk" StudyTV-PoC-v1.0.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose StudyTV-PoC-v1.0.apk
-          actual="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs StudyTV-PoC-v1.0.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]')"
+          cp "$apk" StudyTV-PoC-v1.0.1.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose StudyTV-PoC-v1.0.1.apk
+          actual="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs StudyTV-PoC-v1.0.1.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]')"
           test "$actual" = "cb6d2378d6057b66ebcb1f1d6afb265404ff36d2d96c67ba337f4fecf421ad1e" || { echo "::error::Unexpected APK signer"; exit 1; }
           echo "Stable release signing certificate verified"
       # Upload directly to Cloudflare R2 in this job. No GitHub Actions Artifact,
@@ -82,7 +82,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.LINSUMI_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.LINSUMI_R2_SECRET_ACCESS_KEY }}
           R2_ACCOUNT_ID: cdadc931cb2764297764e70159c2710c
-          STUDYTV_APK_PATH: studytv-poc/StudyTV-PoC-v1.0.apk
+          STUDYTV_APK_PATH: studytv-poc/StudyTV-PoC-v1.0.1.apk
         working-directory: .
         run: |
           set -euo pipefail

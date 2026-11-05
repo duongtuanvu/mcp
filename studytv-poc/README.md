@@ -90,3 +90,32 @@ a second service. The iPhone dashboard is https://study.linhsumi.io.vn/.
 TV không lưu mật khẩu, chỉ lưu token ngẫu nhiên do gateway cấp.
 Mỗi TV gắn một tài khoản tại một thời điểm; đăng nhập tài khoản khác sẽ
 đổi kết nối sang lịch sử của tài khoản đó.
+
+## Stable-signed StudyTV Auto Update (v1.0 and newer)
+
+The TV polls https://download.linhsumi.io.vn/studytv/latest.json about
+60 seconds after starting its foreground service and every 6 hours thereafter.
+When a greater versionCode is available, the TV offers **Cập nhật / Để sau**.
+No APK is downloaded until a user selects Cập nhật. Declining defers the same
+version for 24 hours. Active question overlays postpone the prompt.
+
+Upon acceptance the TV uses Android DownloadManager. It verifies APK size,
+SHA-256, package name, monotonically higher Android versionCode, and an exact
+match to its currently installed APK signing certificate before opening the
+standard Android package installer; users must confirm installation there.
+On first use they may need to grant StudyTV permission to install apps from
+unknown sources. This does not authorize silent installations.
+
+All StudyTV releases starting with v1.0 are signed using the permanent PKCS12
+keystore from GitHub Actions Secrets STUDYTV_SIGNING_KEY_B64 and
+STUDYTV_SIGNING_PASSWORD. GitHub Actions validates the public signer SHA-256
+before publishing to Cloudflare R2. The private key never goes into Git.
+
+For testing, install signed v1.0 as a baseline. v1.0.1 is a separate release
+built from the same signing key specifically to exercise the upgrade prompt.
+Note v0.9 and older were signed by unrelated debug keys, so users must uninstall
+their old debug APK once before installing signed v1.0. Local configuration
+will reset on this one-time transition; Cloudflare account data is unaffected.
+
+Each future release **must increment Android versionCode** and provide a matching
+VERSION_CODE and VERSION in publish-apk-r2.py; otherwise no upgrade is offered.
