@@ -50,6 +50,30 @@ for (const name of ['setup-v4.ps1', 'uninstall-v4.ps1', 'configure.ps1', 'ai-run
 // Documentation in the distributed EXE is for end users only; internal
 // packaging/README-V4.md remains available to developers in the source.
 await fs.copyFile(path.join(packaging,'USER-GUIDE.md'),path.join(stage,'README.md'));
+
+// Third-party packages can ship documentation with PEM private-key examples.
+// They are not runtime files. Drop only README docs that match the existing
+// OTA private-key guard, regardless of which nested node_modules owns them.
+const privateKeyExample = /-----BEGIN (?:[A-Z]+ )*PRIVATE KEY-----/;
+let strippedKeyExampleDocs = 0;
+async function stripDependencyKeyExampleDocs(dir, isDependency = false) {
+  for (const entry of await fs.readdir(dir, { withFileTypes: true })) {
+    const target = path.join(dir, entry.name);
+    if (entry.isSymbolicLink()) throw Error('STAGE_SYMLINK_FORBIDDEN');
+    if (entry.isDirectory()) {
+      await stripDependencyKeyExampleDocs(target, isDependency || entry.name === 'node_modules');
+    } else if (entry.isFile() && isDependency && /^readme(?:[-_.][a-z0-9-]+)*\.(?:md|markdown|txt)$/i.test(entry.name)) {
+      const doc = await fs.readFile(target);
+      if (privateKeyExample.test(doc.toString('latin1'))) {
+        await fs.rm(target);
+        strippedKeyExampleDocs++;
+      }
+    }
+  }
+}
+await stripDependencyKeyExampleDocs(stage);
+console.log('Discarded dependency README files containing private-key examples:', strippedKeyExampleDocs);
+
 const required = [
   'mcp-local/node_modules/tsx/package.json',
   'mcp-aggregator/node_modules/playwright-core/package.json',
