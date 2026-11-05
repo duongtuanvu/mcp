@@ -49,6 +49,8 @@ export class StudyTvAccounts {
     return token;
   }
   async fetch(req){
+    let stage="begin";
+    try{
     if(req.method!=="POST")return json({error:"Method not allowed"},405);
     let input;
     try{input=await req.json();}catch{return json({error:"Invalid JSON"},400);}
@@ -60,6 +62,7 @@ export class StudyTvAccounts {
       const password=input.password;
       if(!/^[a-z][a-z0-9_]{2,23}$/.test(username)||name.length<1||name.length>60||!validPassword(password))
         return json({error:"Username 3–24 ký tự; mật khẩu ≥10 ký tự có chữ hoa, thường, số và ký tự đặc biệt"},400);
+      stage="register_username_lookup";
       if(await this.store.get("username:"+username))return json({error:"Tên đăng nhập đã tồn tại"},409);
       const ip=typeof input.clientIp==="string"?input.clientIp:"";
       if(ip&&ip.length<=70){
@@ -71,8 +74,10 @@ export class StudyTvAccounts {
           {count:tracker.count+1,until:tracker.until}:{count:1,until:now+SIGNUP_WINDOW_MS};
         await this.store.put(ipKey,updated);
       }
+      stage="register_password_hash";
       const userId=crypto.randomUUID();
       const salt=randomHex(16),hash=await passwordHash(password,salt);
+      stage="register_store_user";
       const record={id:userId,username,name,salt,hash,createdAt:now};
       await this.store.put("user:"+userId,record);
       await this.store.put("username:"+username,userId);
@@ -88,12 +93,15 @@ export class StudyTvAccounts {
       const password=String(input.password||"");
       if(username.length>40||password.length>128)return json({error:"Invalid login"},401);
       const limitsKey="fail:"+username;
+      stage="login_rate_limit";
       const limits=await this.store.get(limitsKey)||{count:0,until:now+10*60_000};
       if(limits.until>now&&limits.count>=5)return json({error:"Thử lại sau 10 phút"},429);
       const userId=await this.store.get("username:"+username);
       const user=userId?await this.store.get("user:"+userId):null;
       // PBKDF2 for unknown users too (reduce timing discrimination).
+      stage="login_password_hash";
       const calculated=await passwordHash(password,user?.salt||"0123456789abcdef0123456789abcdef");
+      stage="login_verify";
       if(!user||!equal(calculated,user.hash)){
         const counter=limits.until<=now?{count:1,until:now+10*60_000}:{count:limits.count+1,until:limits.until};
         await this.store.put(limitsKey,counter);
@@ -154,5 +162,10 @@ export class StudyTvAccounts {
       return u?json({user:{id:u.id,username:u.username,name:u.name}}):json({error:"Unauthorized"},401);
     }
     return json({error:"Not found"},404);
+    }catch(error){
+      const name=error?.name||"Error";
+      console.error("StudyTV accounts",stage,name,error?.message||"unknown");
+      return json({error:"Lỗi dịch vụ tài khoản. Vui lòng thử lại.",code:"AUTH_INTERNAL_ERROR",stage},500);
+    }
   }
 }
