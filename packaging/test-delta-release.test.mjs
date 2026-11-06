@@ -139,6 +139,51 @@ test('code-only OTA retains generated pip artifacts from the installed baseline'
  }
 });
 
+test('unlocked wheel cache drift is not included in legacy code-only delta',async t=>{
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-wheel-drift-'));
+ t.after(()=>fs.rm(tmp,{recursive:true,force:true}));
+ const stage=path.join(tmp,'stage'),dist=path.join(tmp,'dist');
+ const master=JSON.stringify({packVersion:'1.0.0'});
+ const req='openpyxl==3.1.5\\n';
+ const py='unchanged pinned CPython embedded runtime';
+ const requirementFile='extensions/ai-runner-v4/runtime/python/requirements.txt';
+ const pythonFile='runtime/bundled/python-win64/embed/python.exe';
+ const prefix='runtime/bundled/python-win64/';
+ const oldWheel=prefix+'wheels/filelock-4.2.7-py3-none-any.whl';
+ const newWheel=prefix+'wheels/filelock-4.2.9-py3-none-any.whl';
+ const removedWheel=prefix+'wheels/platformdirs-4.14.3-py3-none-any.whl';
+ const getPip=prefix+'get-pip.py';
+ const wheelLock=prefix+'wheels.lock.json';
+ const sourceCode='extensions/hybrid/core-updater.mjs';
+ for(const [rel,contents] of [
+  ['extensions/ai-runner-v4/skill-packs/manifest.json',master],
+  [requirementFile,req],[pythonFile,py],
+  [newWheel,'new-wheel-bytes'],[getPip,'new-get-pip'],
+  [wheelLock,'new-builtAt'],[sourceCode,'new-source'],
+ ])await write(stage,rel,contents);
+ const baseline={version:'4.0.20',files:{
+  ['extensions/ai-runner-v4/skill-packs/manifest.json']:hash(master),
+  [requirementFile]:hash(req),[pythonFile]:hash(py),
+  [oldWheel]:hash('old-wheel-bytes'),[removedWheel]:hash('removed-wheel-bytes'),
+  [getPip]:hash('old-get-pip'),[wheelLock]:hash('old-builtAt'),
+  [sourceCode]:hash('old-source'),
+ }};
+ const built=await makeUpdateArtifact({stage,dist,version:'4.0.28',
+  signingKeyId:'linsumi-prod-2026',baseVersion:'4.0.20',baseInventory:baseline});
+ const archive=readUpdateArchive(await fs.readFile(built.archivePath));
+ const patch=JSON.parse(archive.get('patch-manifest.json'));
+ assert.deepEqual(patch.files,[sourceCode]);
+ assert.deepEqual(patch.deleteFiles,[]);
+ assert.equal(built.changedBundledPythonFiles,0);
+ assert.deepEqual(built.changedBundledPythonPaths,[]);
+ for(const rel of [newWheel,getPip,wheelLock,oldWheel,removedWheel]){
+  assert.equal(archive.has(rel),false,rel);
+ }
+ assert.ok(!Object.hasOwn(built.inventory.files,newWheel));
+ for(const rel of [oldWheel,removedWheel,getPip,wheelLock])
+  assert.equal(built.inventory.files[rel],baseline.files[rel],rel);
+});
+
 test('real Python dependency changes are not suppressed by the pip drift guard',async t=>{
  const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-python-change-'));
  t.after(()=>fs.rm(tmp,{recursive:true,force:true}));
