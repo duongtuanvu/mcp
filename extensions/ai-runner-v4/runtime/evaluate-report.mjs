@@ -32,9 +32,12 @@ export function evaluateDoctorReport(report, manifest) {
   return { ok, healthStatus, requiredMissing, requiredDegraded, requiredUnknown, skillsInvalid };
 }
 
-export function runLibrarySmokeSync(dataRoot, installRoot = null) {
+export function runLibrarySmokeSync(dataRoot, installRoot = null, { gitExecutable = null } = {}) {
   const py = pythonExe(dataRoot);
   const runnerRoot = installRoot ? path.join(installRoot, 'extensions/ai-runner-v4') : resolveRunnerRoot();
   const script = path.join(runnerRoot, 'runtime', 'python', 'smoke_runner.py');
-  return spawnSync(py, [script], { encoding: 'utf8', windowsHide: true, cwd: runnerRoot });
+  return spawnSync(py, [script], {
+    encoding: 'utf8', windowsHide: true, cwd: runnerRoot,
+    env: gitExecutable ? { ...process.env, LINSUMI_SMOKE_GIT: gitExecutable } : process.env,
+  });
 }
