@@ -19,7 +19,8 @@ class TestUpload(unittest.TestCase):
    self.assertEqual(sha,hashlib.sha256(file.read_bytes()).hexdigest())
    s=FakeS3()
    p.publish(s,file,p.NAME,"a"*40,sha)
-   s.items[p.NAME]=(b"damaged",s.items[p.NAME][1])
+   # Preserve object length so this test isolates full-body SHA256 corruption.
+   s.items[p.NAME]=(b"Z"*file.stat().st_size,s.items[p.NAME][1])
    with self.assertRaises(RuntimeError):p.verify(s,p.NAME,file.stat().st_size,sha,"a"*40)
 
  def test_portable_archive_and_checksum_upload(self):
