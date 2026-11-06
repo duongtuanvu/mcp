@@ -116,7 +116,11 @@ test("fixed page with a contained scroll table, Search and pagination",()=>{
   assert.match(CONTROL_JS,/id\("control-backdrop"\)\.addEventListener\("click"/);
   assert.doesNotMatch(CONTROL_JS,/id\("menu-update"\)\.addEventListener/);
   assert.match(CONTROL_HTML,/id="menu-pair"/);
-  assert.match(CONTROL_HTML,/id="pair-camera"/);
+  assert.doesNotMatch(CONTROL_HTML,/id="pair-camera"/);
+  assert.doesNotMatch(CONTROL_JS,/id\\("pair-camera"\\)/);
+  assert.match(CONTROL_JS,/function openPair\\(\\)\\{[\\s\\S]*?startPairCamera\\(\\)/);
+  assert.match(CONTROL_JS,/id\\("menu-pair"\\)\\.addEventListener\\("click",openPair\\)/);
+  assert.match(CONTROL_JS,/id\\("qr-shortcut"\\)\\.addEventListener\\("click"/);
   assert.match(CONTROL_HTML,/id="pair-code"/);
   assert.match(CONTROL_HTML,/id="pair-overlay" hidden/);
   assert.match(CONTROL_HTML,/src="\/jsqr.js"/);
