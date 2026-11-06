@@ -113,8 +113,8 @@ body[data-theme="dark"] .auth-extra-form input,body[data-theme="dark"] .live-for
 #page-logs .log-table{border-collapse:collapse;table-layout:auto;width:100%;min-width:740px;font-size:12px;color:var(--ink)}
 #page-logs .log-table th,#page-logs .log-table td{padding:13px 12px;text-align:left;border-bottom:1px solid var(--outline);vertical-align:middle}
 #page-logs .log-table th{font-size:11px;color:var(--muted);background:var(--blue-soft);font-weight:700;white-space:nowrap}
-#page-logs .log-table td:nth-child(3){max-width:310px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
-#page-logs .log-table td:nth-child(n+5){white-space:nowrap;font-variant-numeric:tabular-nums}
+
+#page-logs .log-token-cell,#page-logs .log-credit-cell,#page-logs .log-status-cell,#page-logs .log-time-cell{white-space:nowrap;font-variant-numeric:tabular-nums}
 #page-logs .log-table tr:last-child td{border-bottom:0}
 #page-logs .log-pagination{display:flex;align-items:center;justify-content:flex-end;gap:12px;margin-top:14px;font-size:12px;color:var(--muted)}
 #page-logs .log-pagination button{padding:9px 14px;border:1px solid var(--outline);border-radius:10px;background:var(--card);color:var(--ink);font-size:12px}
@@ -448,7 +448,13 @@ body[data-theme="neon"] #page-chat .chat-remote-popover{background:#152342;borde
 /* Logs: responsive search and page-size controls. */
 #page-logs .log-toolbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 12px;min-width:0}
 #page-logs .log-toolbar input{flex:1;min-width:0;height:40px;border:1px solid var(--outline);border-radius:12px;padding:8px 12px;background:var(--card);color:var(--ink);font:inherit;font-size:13px}
-#page-logs .log-toolbar select{flex:none;min-width:74px;height:40px;border:1px solid var(--outline);border-radius:12px;background:var(--card);color:var(--ink);font-size:13px}
+#page-logs .log-page-size-control{display:flex;align-items:center;gap:8px;flex:none;height:42px;padding:0 12px;background:var(--card);border:1px solid var(--outline);border-radius:12px;box-shadow:0 2px 8px #20385809;transition:border-color .15s,box-shadow .15s}
+#page-logs .log-page-size-control:focus-within{border-color:var(--blue);box-shadow:0 0 0 3px var(--blue-soft)}
+#page-logs .log-page-size-title{font-size:12px;font-weight:500;color:var(--muted);white-space:nowrap}
+#page-logs .log-page-size-wrap{position:relative;display:flex;align-items:center}
+#page-logs .log-page-size-wrap:after{content:"";position:absolute;right:2px;top:calc(50% - 4px);width:7px;height:7px;border-right:1.7px solid var(--muted);border-bottom:1.7px solid var(--muted);transform:rotate(45deg);pointer-events:none}
+#page-logs .log-page-size-control select{appearance:none;-webkit-appearance:none;flex:none;min-width:80px;height:40px;padding:0 18px 0 0;border:0;border-radius:0;background:transparent;color:var(--ink);font-size:13px;font-weight:600;cursor:pointer;outline:none}
+#page-logs .log-page-size-control select option{background:var(--card);color:var(--ink)}
 #page-logs .log-table th[hidden]{display:none}
 #page-logs .log-prompt-link{max-width:300px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;text-align:left;padding:0;border:0;background:transparent;color:var(--blue);font:inherit;cursor:pointer}
 #page-logs .log-prompt-link:hover{text-decoration:underline}
@@ -476,10 +482,10 @@ body[data-theme="neon"] #page-chat .chat-remote-popover{background:#152342;borde
  overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
  scrollbar-width:thin;
 }
-#page-logs .log-table{min-width:690px}
+#page-logs .log-table{min-width:760px}
 #page-logs .log-table th{position:sticky;top:0;z-index:1}
-#page-logs .log-table td:nth-child(3){max-width:none;overflow:visible;white-space:normal;text-overflow:clip}
-#page-logs .log-table td:nth-child(n+5){white-space:normal}
+#page-logs .log-table th:first-child{width:54px;text-align:center}
+#page-logs .log-no-cell{min-width:50px;text-align:center;color:var(--muted);font-variant-numeric:tabular-nums}
 #page-logs .log-prompt-cell{width:44%;min-width:225px;max-width:440px}
 #page-logs .log-user-cell{white-space:nowrap}
 #page-logs .log-status-cell,#page-logs .log-time-cell{white-space:nowrap}
@@ -488,6 +494,9 @@ body[data-theme="neon"] #page-chat .chat-remote-popover{background:#152342;borde
 #page-logs .log-token-values{font-size:12px;font-weight:650;font-variant-numeric:tabular-nums;white-space:nowrap}
 #page-logs .log-prompt-link{width:100%;max-width:100%;white-space:normal;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;line-clamp:2;text-align:left}
 @media(max-width:559px){
+ #page-logs .log-page-size-title{display:none}
+ #page-logs .log-page-size-control{padding:0 10px}
+ #page-logs .log-page-size-control select{font-size:16px;min-width:85px}
  #page-logs .settings-content{padding-bottom:calc(14px + env(safe-area-inset-bottom,0px))!important}
  #page-logs .log-pagination{gap:8px;margin-top:10px}
  #page-logs .log-table th,#page-logs .log-table td{padding:10px}

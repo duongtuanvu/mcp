@@ -303,6 +303,7 @@ function SavedHistory({m}){return <>
  </>}
 function LogRows({m}){return <>
  {m.logData.logs?.length?m.logData.logs.map((r,i)=><tr className="log-row" key={r.id||i} title={r.status==='cancelled'?'Token có thể chưa gồm lượt xử lý cuối.':undefined}>
+ <td className="log-no-cell">{((Number(m.logData.page)||1)-1)*(Number(m.logData.pageSize)||Number(m.pageSize)||10)+i+1}</td>
  <td className="log-prompt-cell"><button type="button" className="log-prompt-link"
   onClick={()=>m.openLogDetails(r.id)} aria-label={'Xem log: '+(r.promptPreview||'Prompt')}>
   {r.promptPreview||'—'}</button></td>
@@ -314,7 +315,7 @@ function LogRows({m}){return <>
  <td className="log-credit-cell">{Number.isSafeInteger(r.creditsCharged)?r.creditsCharged.toLocaleString('vi-VN'):''}</td>
  <td className="log-status-cell">{({queued:'Đang chờ',claimed:'Đã nhận',running:'Đang chạy',verifying:'Đang kiểm tra',completed:'Hoàn thành',failed:'Lỗi',cancelled:'Đã hủy',needs_review:'Cần xem lại',waiting_approval:'Chờ quyền'})[r.status]||r.status||'—'}</td>
  <td className="log-time-cell">{Number(r.createdAt)?new Date(r.createdAt*1000).toLocaleString('vi-VN'):'—'}</td>
- </tr>):<tr><td className="log-empty" colSpan={m.logData.isAdmin?6:5}>Không tìm thấy yêu cầu nào.</td></tr>}
+ </tr>):<tr><td className="log-empty" colSpan={m.logData.isAdmin?7:6}>Không tìm thấy yêu cầu nào.</td></tr>}
  </>}
 
 function LogDetailDialog({m}){
@@ -447,7 +448,7 @@ function renderStatic(node,key,m){
   'messages':()=> <ChatMessages m={m}/>,
   'conversation-library':()=> <SavedHistory m={m}/>,
   'log-list':()=> <LogRows m={m}/>,
-  'log-page-info':()=> 'Trang '+(m.logData.page||1)+' / '+(m.logData.totalPages||1)+' · '+(m.logData.total||0)+' yêu cầu',
+  'log-page-info':()=> 'Trang '+(m.logData.page||1)+' / '+(m.logData.totalPages||1),
   'job-actions-state':()=>m.jobStatus,
   'job-event-timeline':()=> <ActivitySteps events={m.jobEvents} active={m.stopButton}/>,
   'screen-state-label':()=>m.screen.label,
@@ -460,7 +461,7 @@ function renderStatic(node,key,m){
  if(id==='chat-send-stop')return React.createElement('button',props,
   <SymbolIcon name={m.stopButton?'stop':'arrow-up'}/>);
  if(id==='log-page-size')return React.createElement(tag,props,
-  [10,20,50].map(n=><option value={String(n)} key={n}>{n}</option>));
+  [10,20,50].map(n=><option value={String(n)} key={n}>{n} dòng</option>));
  if(Object.prototype.hasOwnProperty.call(dynamic,id))
   return React.createElement(tag,props,dynamic[id]());
  if(empty.has(tag))return React.createElement(tag,props);
