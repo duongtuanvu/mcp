@@ -1,0 +1,80 @@
+name: Diagnose Monitor release API 403
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/diagnose-monitor-release-api.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      MONITOR_RELEASE_ADMIN_KEY: ${{ secrets.MONITOR_RELEASE_ADMIN_KEY }}
+    steps:
+      - name: Compare HTTP clients without revealing credentials
+        shell: bash
+        run: |
+          python3 - <<'PY'
+          import json, os, urllib.request, urllib.error
+          base='https://ai.linhsumi.io.vn'
+          key=os.getenv('MONITOR_RELEASE_ADMIN_KEY', '')
+          print('credential_configured:',bool(key))
+          for label,path,auth,ua in [
+            ('health','/api/health',False,'python-urllib/3.12'),
+            ('noauth','/api/admin/releases',False,'python-urllib/3.12'),
+            ('urllib-default','/api/admin/releases',True,'Python-urllib/3.12'),
+            ('urllib-browser','/api/admin/releases',True,'Mozilla/5.0 (compatible; LinSuMiRelease/1.0; +https://ai.linhsumi.io.vn)'),
+          ]:
+            req=urllib.request.Request(base+path,headers={
+              'User-Agent':ua,
+              **({'x-monitor-release-admin-key':key} if auth else {}),
+            })
+            try:
+              rsp=urllib.request.urlopen(req,timeout=12)
+            except urllib.error.HTTPError as e:
+              rsp=e
+            except Exception as e:
+              print(label,'network_error',type(e).__name__,str(e)[:80]);continue
+            with rsp:
+              raw=rsp.read(1024).decode('utf8','replace')
+              ct=rsp.headers.get('content-type','')
+              summary={}
+              if 'json' in ct:
+                try:
+                  parsed=json.loads(raw)
+                  summary={'error':parsed.get('error'),'releases_count':len(parsed.get('releases',[])) if isinstance(parsed.get('releases'),list) else None}
+                except Exception:
+                  summary={'json_invalid':True}
+              else:
+                summary={'is_cloudflare_challenge':any(x in raw.lower() for x in ('cloudflare','attention required','access denied','challenge'))}
+              print(label,'http',rsp.status,'server',rsp.headers.get('server'),
+                'cf_mitigated',rsp.headers.get('cf-mitigated'),
+                'cf_ray_present',bool(rsp.headers.get('cf-ray')),
+                'protocol',rsp.headers.get('x-linsumi-delta-protocol'),
+                'content_type',ct,'summary',json.dumps(summary))
+          PY
+          node --input-type=module <<'JS'
+          const key=process.env.MONITOR_RELEASE_ADMIN_KEY||'';
+          for(const [name,ua] of [['node-default',null],['node-browser','Mozilla/5.0 LinSuMiRelease/1.0']]){
+            const headers={'x-monitor-release-admin-key':key};
+            if(ua)headers['user-agent']=ua;
+            try{
+              const r=await fetch('https://ai.linhsumi.io.vn/api/admin/releases',{headers,signal:AbortSignal.timeout(12000)});
+              const t=await r.text();
+              let result={};
+              if(r.headers.get('content-type')?.includes('json')){
+                try{let j=JSON.parse(t);result={error:j.error,releaseCount:Array.isArray(j.releases)?j.releases.length:null};}catch{}
+              }else result={isCloudflareChallenge:/cloudflare|attention required|access denied|challenge/i.test(t)};
+              console.log(name,'http',r.status,'server',r.headers.get('server'),
+                'cf_mitigated',r.headers.get('cf-mitigated'),
+                'cf_ray_present',!!r.headers.get('cf-ray'),
+                'protocol',r.headers.get('x-linsumi-delta-protocol'),'result',JSON.stringify(result));
+            }catch(e){console.log(name,'network_error',e?.name)}
+          }
+          JS
