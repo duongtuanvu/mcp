@@ -52,7 +52,19 @@ export async function createCoreUpdater(installRoot,{
           currentPackVersion:current.packVersion||manifest?.packVersion||'0.0.0',
         });
         if(!result?.updateAvailable)return false;
+        // The Cloud API returns a manifest only after explicit owner approval.
+        // A legacy Core cannot distinguish notification-only from approval:
+        // server-side gating is mandatory for backward compatibility.
         const updated=await updater.maybeApplyFromCheck(transport,result);
+        if(['completed','needs_attention','rolled_back'].includes(updated?.status)&&transport.updateOutcome){
+          const installed=await readInstallVersion(installRoot);
+          await transport.updateOutcome({
+            releaseId:result.manifest.releaseId,
+            status:updated.status==='completed'?'completed':'failed',
+            currentVersion:installed.version,
+            lastErrorCode:updated.lastErrorCode||null,
+          }).catch(()=>{});
+        }
         return updated?.status==='completed';
       }catch(error){
         // A running user job holds the shared lock. Retry next cycle without
