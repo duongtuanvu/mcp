@@ -26,12 +26,15 @@ for (const file of versions) {
     // legitimate virtualenv links. Do not issue a runtime-mutating delta to
     // those legacy clients. Publish a code-only bridge release first.
     if (['4.0.20','4.0.21'].includes(baseline.version) && built.changedBundledPythonFiles>0)
-      throw Error('LEGACY_CORE_PYTHON_DELTA_UNSAFE:'+baseline.version+':'+built.changedBundledPythonFiles);
+      throw Error('LEGACY_CORE_PYTHON_DELTA_UNSAFE:'+baseline.version+':'+
+        built.changedBundledPythonFiles+':'+built.changedBundledPythonPaths.join(','));
     published.push({ baseVersion: baseline.version, releaseId: built.releaseId,
       archive: path.basename(built.archivePath), manifest: path.basename(built.manifestPath),
       changedFiles: built.fileCount, deletedFiles: built.deleteCount,
       ignoredGeneratedPython: built.ignoredGeneratedPython,
-      changedBundledPythonFiles: built.changedBundledPythonFiles, size: built.size });
+      changedBundledPythonFiles: built.changedBundledPythonFiles,
+      changedBundledPythonPaths: built.changedBundledPythonPaths,
+      size: built.size });
     currentInventory = built.inventory;
   } catch (e) {
     if (e.message !== 'RELEASE_NO_RUNTIME_CHANGES') throw e;

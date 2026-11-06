@@ -23,6 +23,11 @@ function isGeneratedPipArtifact(rel){
   const value=rel.toLowerCase();
   if(!value.startsWith(PYTHON_BUNDLE))return false;
   if(value.endsWith('/wheels.lock.json'))return true; // volatile builtAt
+  // pip download resolves non-pinned transitive and virtualenv wheels anew on
+  // every build; changing this offline cache must not rebuild a healthy venv.
+  // A deliberate Python dependency update must change requirements.txt.
+  if(value.startsWith(PYTHON_BUNDLE+'wheels/')&&value.endsWith('.whl'))return true;
+  if(value===PYTHON_BUNDLE+'get-pip.py')return true; // build-only bootstrap
   if(value.includes('/__pycache__/')||value.endsWith('.pyc'))return true;
   if(/\/embed\/lib\/site-packages\/pip(?:\/|-.*\.dist-info\/)/.test(value))return true;
   return /\/embed\/scripts\/pip(?:3(?:\.12)?)?\.exe$/.test(value);
@@ -110,10 +115,22 @@ export async function makeUpdateArtifact({
     if(stablePython&&isGeneratedPipArtifact(rel)){
       // The delta payload intentionally retains this base-version file.
       if(baseInventory.files[rel])inventory.files[rel]=baseInventory.files[rel];
+      else delete inventory.files[rel]; // newly resolved wheel is NOT installed by this patch
       ignoredGeneratedPython++;
       continue;
     }
     if(!baseVersion || baseInventory.files[rel]!==inventory.files[rel])entries.push([rel,data]);
+  }
+  if(stablePython){
+    // Preserve old wheel/pip artifacts that were not fetched by this build.
+    // The signed delta must describe the *installed* inventory, not the new
+    // build cache, otherwise later cumulative baselines become inconsistent.
+    for(const [rel,sha] of Object.entries(baseInventory.files)){
+      if(isGeneratedPipArtifact(rel)&&!Object.hasOwn(inventory.files,rel)){
+        inventory.files[rel]=sha;
+        ignoredGeneratedPython++;
+      }
+    }
   }
   const deleteFiles=baseVersion?Object.keys(baseInventory.files).filter(rel=>
     !Object.hasOwn(inventory.files,rel)&&
@@ -140,9 +157,13 @@ export async function makeUpdateArtifact({
   const manifestPath=path.join(dist,'LinSuMi-Update-unsigned'+suffix+'.json');
   await fs.writeFile(archivePath,zip);
   await fs.writeFile(manifestPath,JSON.stringify(manifest,null,2));
+  const changedBundledPythonPaths=[
+    ...entries.map(([rel])=>rel).filter(rel=>rel.startsWith(PYTHON_BUNDLE)),
+    ...deleteFiles.filter(rel=>rel.startsWith(PYTHON_BUNDLE)),
+  ];
   return {archivePath,manifestPath,fileCount:entries.length,deleteCount:deleteFiles.length,
-    changedBundledPythonFiles:entries.filter(([rel])=>rel.startsWith(PYTHON_BUNDLE)).length+
-      deleteFiles.filter(rel=>rel.startsWith(PYTHON_BUNDLE)).length,
+    changedBundledPythonFiles:changedBundledPythonPaths.length,
+    changedBundledPythonPaths,
     ignoredGeneratedPython,size:zip.length,releaseId,version,inventory};
 }
 
