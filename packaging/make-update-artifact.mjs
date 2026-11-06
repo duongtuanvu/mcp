@@ -71,10 +71,10 @@ export async function makeUpdateArtifact({
   if(!validSemver(version)||!/^[0-9a-f-]{36}$/i.test(releaseId))throw Error('RELEASE_VERSION_OR_ID_INVALID');
   if(!/^[a-z0-9][a-z0-9_-]{5,79}$/i.test(signingKeyId||'')||
     /staging|test/i.test(signingKeyId))throw Error('PRODUCTION_SIGNING_KEY_ID_REQUIRED');
+  if(baseVersion && (!validSemver(baseVersion) || compareSemver(baseVersion,version)>=0 || !baseInventory || baseInventory.version!==baseVersion || !baseInventory.files || typeof baseInventory.files!=='object'))throw Error('PATCH_BASELINE_REQUIRED');
   const master=JSON.parse(await fs.readFile(path.join(stage,
     'extensions/ai-runner-v4/skill-packs/manifest.json'),'utf8'));
   if(!validSemver(master.packVersion))throw Error('SKILL_PACK_VERSION_INVALID');
-  if(baseVersion && (!validSemver(baseVersion) || compareSemver(baseVersion,version)>=0 || !baseInventory || baseInventory.version!==baseVersion || !baseInventory.files || typeof baseInventory.files!=='object'))throw Error('PATCH_BASELINE_REQUIRED');
   const inventory={version,files:{}};
   const entries=[];
   for(const rel of (await collect(stage)).sort()){
