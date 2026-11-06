@@ -189,6 +189,7 @@ export async function routeAiJobsRequest(ctx) {
      attachments.push(...attachmentIds);
     }
     const jobId=crypto.randomUUID(),conversationId=conversation?.id||crypto.randomUUID();
+    try{
     await env.DB.batch([
       ...(!conversation?[env.DB.prepare('INSERT INTO ai_conversations(id,owner_user_id,device_id,title,created_at,updated_at) VALUES(?,?,?,?,?,?)')
         .bind(conversationId,user.id,device.id,(prompt||'Tệp đính kèm').slice(0,72),t,t)]:[]),
@@ -203,6 +204,10 @@ export async function routeAiJobsRequest(ctx) {
        'UPDATE ai_uploads SET job_id=?,expires_at=? WHERE id=? AND owner_user_id=? AND job_id IS NULL AND expires_at>?'
       ).bind(jobId,t+7*24*3600,id,user.id,t)),
     ]);
+    }catch(error){
+      if(String(error).includes('PC_UPDATE_IN_PROGRESS'))return json({error:'pc_update_in_progress'},409);
+      throw error;
+    }
     if(attachments.length){
       // A competing submit may have consumed one of the same upload IDs.
       // Never dispatch a job if any attachment could not be assigned atomically.
