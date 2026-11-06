@@ -97,3 +97,66 @@ test('patch rejects unknown/mismatched baselines',async t=>{
     baseVersion:'4.0.20',baseInventory:{version:'4.0.19',files:{}}
   }),/PATCH_BASELINE_REQUIRED/);
 });
+
+test('code-only OTA retains generated pip artifacts from the installed baseline',async t=>{
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-pip-drift-'));
+ t.after(()=>fs.rm(tmp,{recursive:true,force:true}));
+ const stage=path.join(tmp,'stage'),dist=path.join(tmp,'dist');
+ const master=JSON.stringify({packVersion:'1.0.0'});
+ const req='openpyxl==3.1.5\n';
+ const python='CPython 3.12.7 embedded executable';
+ const pipSource='runtime/bundled/python-win64/embed/Lib/site-packages/pip/__pycache__/main.cpython-312.pyc';
+ const pipMetadata='runtime/bundled/python-win64/embed/Lib/site-packages/pip-26.3.dist-info/RECORD';
+ const pipExe='runtime/bundled/python-win64/embed/Scripts/pip.exe';
+ const wheelLock='runtime/bundled/python-win64/wheels.lock.json';
+ const requirementFile='extensions/ai-runner-v4/runtime/python/requirements.txt';
+ const pythonFile='runtime/bundled/python-win64/embed/python.exe';
+ for(const [rel,value] of [
+  ['extensions/ai-runner-v4/skill-packs/manifest.json',master],
+  [requirementFile,req],[pythonFile,python],
+  [pipSource,'new-bytecode'],[pipMetadata,'new-metadata'],
+  [pipExe,'new-pip-launcher'],[wheelLock,'new-timestamp'],
+  ['extensions/hybrid/core-updater.mjs','new updater code'],
+ ])await write(stage,rel,value);
+ const baseline={version:'4.0.20',files:{
+  ['extensions/ai-runner-v4/skill-packs/manifest.json']:hash(master),
+  [requirementFile]:hash(req),[pythonFile]:hash(python),
+  [pipSource]:hash('old-bytecode'),[pipMetadata]:hash('old-metadata'),
+  [pipExe]:hash('old-pip-launcher'),[wheelLock]:hash('old-timestamp'),
+  ['extensions/hybrid/core-updater.mjs']:hash('old updater code'),
+ }};
+ const result=await makeUpdateArtifact({stage,dist,version:'4.0.24',signingKeyId:'linsumi-prod-2026',
+   baseVersion:'4.0.20',baseInventory:baseline});
+ const zip=readUpdateArchive(await fs.readFile(result.archivePath));
+ const patch=JSON.parse(zip.get('patch-manifest.json'));
+ assert.deepEqual(patch.files,['extensions/hybrid/core-updater.mjs']);
+ assert.deepEqual(patch.deleteFiles,[]);
+ assert.equal(result.ignoredGeneratedPython,4);
+ for(const rel of [pipSource,pipMetadata,pipExe,wheelLock]){
+   assert.equal(zip.has(rel),false);
+   assert.equal(result.inventory.files[rel],baseline.files[rel]);
+ }
+});
+
+test('real Python dependency changes are not suppressed by the pip drift guard',async t=>{
+ const tmp=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-python-change-'));
+ t.after(()=>fs.rm(tmp,{recursive:true,force:true}));
+ const stage=path.join(tmp,'stage'),dist=path.join(tmp,'dist');
+ const reqPath='extensions/ai-runner-v4/runtime/python/requirements.txt';
+ const pythonPath='runtime/bundled/python-win64/embed/python.exe';
+ const generated='runtime/bundled/python-win64/embed/Lib/site-packages/pip/__pycache__/main.cpython-312.pyc';
+ const master=JSON.stringify({packVersion:'1.0.0'});
+ for(const [rel,value] of [
+  ['extensions/ai-runner-v4/skill-packs/manifest.json',master],
+  [reqPath,'openpyxl==3.1.6\n'],[pythonPath,'same-python'],[generated,'new-bytecode'],
+ ])await write(stage,rel,value);
+ const built=await makeUpdateArtifact({stage,dist,version:'4.0.24',signingKeyId:'linsumi-prod-2026',
+  baseVersion:'4.0.20',baseInventory:{version:'4.0.20',files:{
+   ['extensions/ai-runner-v4/skill-packs/manifest.json']:hash(master),
+   [reqPath]:hash('openpyxl==3.1.5\n'),[pythonPath]:hash('same-python'),[generated]:hash('old-bytecode'),
+  }}});
+ const patch=JSON.parse(readUpdateArchive(await fs.readFile(built.archivePath)).get('patch-manifest.json'));
+ assert.ok(patch.files.includes(reqPath));
+ assert.ok(patch.files.includes(generated));
+ assert.equal(built.ignoredGeneratedPython,0);
+});
