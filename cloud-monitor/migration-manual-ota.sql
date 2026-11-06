@@ -24,7 +24,7 @@ WHEN NEW.status IN ('queued','claimed','running','waiting_approval','verifying')
   AND EXISTS (
     SELECT 1 FROM pc_manual_update_requests u
     WHERE u.device_id=NEW.device_id
-      AND (u.status='installing' OR (u.status='approved' AND u.expires_at>unixepoch()))
+      AND (u.status IN ('installing','approved') AND u.expires_at>unixepoch())
   )
 BEGIN
   SELECT RAISE(ABORT,'PC_UPDATE_IN_PROGRESS');
@@ -38,7 +38,7 @@ WHEN NEW.status IN ('queued','claimed','running','waiting_approval','verifying')
   AND EXISTS (
     SELECT 1 FROM pc_manual_update_requests u
     WHERE u.device_id=NEW.device_id
-      AND (u.status='installing' OR (u.status='approved' AND u.expires_at>unixepoch()))
+      AND (u.status IN ('installing','approved') AND u.expires_at>unixepoch())
   )
 BEGIN
   SELECT RAISE(ABORT,'PC_UPDATE_IN_PROGRESS');
