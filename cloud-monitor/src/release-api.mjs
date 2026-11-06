@@ -8,6 +8,7 @@ import {
 } from '../../extensions/ai-runner-v4/lib/release-protocol.mjs';
 import { verifyAiAgentBody, verifySessionToken, sanitizeEventPayload } from './ai-agent-protocol.mjs';
 import { sha, UUID } from './monitor-security.mjs';
+import { hubOnline } from './ai-websocket-api.mjs';
 
 const HEALTH_SCHEMA = 1;
 const MAX_HEALTH_BYTES = 8192;
@@ -123,7 +124,9 @@ async function deviceUpdateView(env,device,t){
   const currentVersion=stored?.current_version||health?.current_version;
   const latest=validSemver(currentVersion)
     ?await chooseUpdateRelease(env,device,currentVersion,'0.0.0','stable'):null;
-  const online=health&&t-health.reported_at<300;
+  const online=env.AI_CONNECTION_HUB
+    ? await hubOnline(env,device.id).catch(()=>false)
+    : Boolean(health&&t-health.reported_at<300);
   const open=manual&&['approved','installing'].includes(manual.status)&&manual.expires_at>t;
   return {
     currentVersion:currentVersion||null,
@@ -133,8 +136,8 @@ async function deviceUpdateView(env,device,t){
     activeJobs:Number(busy?.n||0),
     online:Boolean(online),
     updateStatus:open?manual.status:stored?.update_status||'idle',
-    manualStatus:manual?.status||null,
-    lastErrorCode:manual?.last_error_code||null
+    manualStatus:manual&&['approved','installing'].includes(manual.status)&&!open?'failed':manual?.status||null,
+    lastErrorCode:manual&&['approved','installing'].includes(manual.status)&&!open?'UPDATE_APPROVAL_EXPIRED':manual?.last_error_code||null
   };
 }
 
@@ -371,6 +374,7 @@ export async function routeReleaseRequest(ctx) {
   if(path==='/api/ai/agent/update/outcome'&&method==='POST'){
     let body;
     try{body=await readReleaseBody(request)}catch{return json({error:'invalid_json'},400)}
+    if(!/^[a-f0-9]{64}$/.test(body?.payloadHash||''))return json({error:'invalid_device_proof'},403);
     const verified=await verifyAiAgentBody(env,body,'update-outcome',t);
     if(!verified)return json({error:'invalid_device_proof'},403);
     const session=await verifySessionToken(env,body,t);
