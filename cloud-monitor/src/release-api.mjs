@@ -147,6 +147,7 @@ async function deviceUpdateView(env,device,t){
     totalFiles:progressFresh&&Number.isSafeInteger(savedProgress.totalFiles)?savedProgress.totalFiles:null,
     updatedAt:progressFresh?stored.updated_at:manual?.updated_at||null,
     errorCode:manual?.last_error_code||((manual?.status==='failed'&&progressFresh)?stored?.last_error_code:null),
+    errorStage:progressFresh&&typeof savedProgress.errorStage==='string'?savedProgress.errorStage:null,
   };
 
   return {
