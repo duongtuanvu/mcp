@@ -9,7 +9,13 @@ class FakeS3:
   data=Path(path).read_bytes()
   self.items[key]=(data,{"ContentLength":len(data),"Metadata":ExtraArgs["Metadata"]})
  def head_object(self,Bucket,Key):return self.items[Key][1]
- def get_object(self,Bucket,Key):return {"Body":io.BytesIO(self.items[Key][0])}
+ def get_object(self,Bucket,Key,**kwargs):
+  data=self.items[Key][0]
+  offset=int(kwargs["Range"][6:-1]) if "Range" in kwargs else 0
+  if offset<0 or offset>=len(data):raise ValueError("Invalid byte range")
+  result={"Body":io.BytesIO(data[offset:]),"ContentLength":len(data)-offset}
+  if offset:result["ContentRange"]=f"bytes {offset}-{len(data)-1}/{len(data)}"
+  return result
 class TestUpload(unittest.TestCase):
  def test_verification(self):
   with tempfile.TemporaryDirectory() as root:
