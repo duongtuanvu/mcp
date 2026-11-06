@@ -34,8 +34,10 @@ export async function verifyAiAgentBody(env, body, operation, t, { requireJobId 
 
   // Existing V4 PCs must still be able to obtain the hardened client. A v1 proof
   // remains identity/session-bound; new clients additionally bind their payload.
-  if (['update-check', 'health'].includes(operation) && body.payloadHash !== undefined) {
-    const payload = operation === 'health' ? { report: body.report } : { channel: body.channel, currentVersion: body.currentVersion, currentPackVersion: body.currentPackVersion };
+  if (['update-check', 'health', 'update-outcome'].includes(operation) && body.payloadHash !== undefined) {
+    const payload = operation === 'health' ? { report: body.report } : operation === 'update-outcome'
+      ? { releaseId: body.releaseId, status: body.status, currentVersion: body.currentVersion, lastErrorCode: body.lastErrorCode }
+      : { channel: body.channel, currentVersion: body.currentVersion, currentPackVersion: body.currentPackVersion };
     if (!/^[a-f0-9]{64}$/.test(body.payloadHash) || body.payloadHash !== await sha(JSON.stringify(payload))) return null;
   }
   const message = agentProofMessage(operation, body.provisionDeviceId, body.requestId, body.eventTime, body.jobId || '', body.payloadHash || null);
