@@ -673,6 +673,36 @@ function TwoFactorSetupModal({m}){
   </div>
  </dialog>;
 }
+function UpdateNotice({m}){
+ const info=m.updateInfo;
+ if(!m.logged||!info)return null;
+ const active=['approved','installing'].includes(info.manualStatus);
+ const complete=info.manualStatus==='completed'&&!info.updateAvailable;
+ const failed=info.manualStatus==='failed';
+ if(!active&&!complete&&!failed&&!info.updateAvailable)return null;
+ if(info.updateAvailable&&!active&&!failed&&m.updateDismissed===info.releaseId)return null;
+ const blocked=active||m.updateBusy||!info.online||info.activeJobs>0||!info.updateAvailable;
+ const label=active?'Đang chuẩn bị cập nhật':complete?'Cập nhật thành công':failed?'Cập nhật cần kiểm tra':'Có bản cập nhật LinSuMi';
+ const message=active?'Hệ thống đã nhận yêu cầu. Không gửi job mới cho đến khi hoàn tất hoặc hết hạn xác nhận.'
+   :complete?'Phiên bản hiện tại: '+(info.currentVersion||'mới nhất')
+   :failed?'Bản cập nhật gặp lỗi. Có thể thử lại khi PC rảnh.'
+   :'Phiên bản '+(info.currentVersion||'hiện tại')+' → '+info.targetVersion+'. Chỉ tải file thay đổi.';
+ return <aside className="linsumi-update-notice" role="status" aria-live="polite">
+  <div className="linsumi-update-notice-icon" aria-hidden="true">↑</div>
+  <div className="linsumi-update-notice-body">
+   <strong>{label}</strong><span>{message}</span>
+   {info.activeJobs>0&&!active&&<small>PC còn {info.activeJobs} job chưa hoàn thành. Cập nhật sau khi các job kết thúc.</small>}
+   {!info.online&&!active&&<small>PC chưa xác nhận online. Vui lòng kết nối PC trước khi cập nhật.</small>}
+  </div>
+  <div className="linsumi-update-notice-actions">
+   {(info.updateAvailable||failed)&&!active&&<button type="button" onClick={m.requestUpdate} disabled={blocked}>
+    {m.updateBusy?'Đang gửi...':'Cập nhật'}
+   </button>}
+   {!active&&!complete&&<button type="button" className="linsumi-update-later"
+    onClick={m.dismissUpdate}>Để sau</button>}
+  </div>
+ </aside>;
+}
 export default function MonitorView(){
  const m=useMonitorApp();
  // Unauthenticated visitors see the public Home unless they explicitly
@@ -686,6 +716,7 @@ export default function MonitorView(){
  const tree=Array.from(parsed.body.childNodes,(el,i)=>renderStatic(el,i,visibleModel));
  return <>
   {tree}
+  <UpdateNotice m={m}/>
   {!m.logged&&!showLogin&&<PublicLanding view={guestView}
    onNavigate={setGuestView}/>}
   {showLogin&&!authRequired&&<button type="button" id="public-back-home"
