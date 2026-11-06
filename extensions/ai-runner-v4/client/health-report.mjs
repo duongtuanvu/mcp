@@ -47,6 +47,7 @@ export async function buildHealthReport({
       totalFiles: Number.isSafeInteger(updateState?.totalFiles) ? updateState.totalFiles : null,
       completedFiles: Number.isSafeInteger(updateState?.completedFiles) ? updateState.completedFiles : null,
       releaseId: updateState?.targetReleaseId || updateState?.manifest?.releaseId || null,
+      errorStage: updateState?.failureStage || null,
     },
     doctorOk: doctorSummary?.healthStatus === 'unknown' ? null : typeof doctorSummary?.ok === 'boolean' ? doctorSummary.ok : null,
     healthStatus: doctorSummary?.healthStatus || (doctorSummary?.ok === true ? 'healthy' : doctorSummary?.ok === false ? 'failed' : 'unknown'),
