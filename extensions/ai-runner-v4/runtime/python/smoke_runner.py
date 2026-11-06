@@ -106,13 +106,19 @@ def test_data():
 
 
 def test_git():
+    # LocalService cannot rely on a user's PATH or global Git identity.
+    git = os.environ.get("LINSUMI_SMOKE_GIT") or "git"
     repo = FIXTURE / "repo"
     repo.mkdir()
-    subprocess.check_call(["git", "init"], cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    subprocess.check_call([git, "init"], cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     (repo / "f.txt").write_text("x", encoding="utf-8")
-    subprocess.check_call(["git", "add", "f.txt"], cwd=repo)
-    subprocess.check_call(["git", "commit", "-m", "smoke"], cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
-    diff = subprocess.check_output(["git", "status", "--porcelain"], cwd=repo, text=True)
+    subprocess.check_call([git, "add", "f.txt"], cwd=repo)
+    # Identity/signature are limited to this throwaway commit; no global config writes.
+    subprocess.check_call([
+        git, "-c", "user.name=LinSuMi Smoke", "-c", "user.email=smoke@localhost",
+        "-c", "commit.gpgsign=false", "commit", "-m", "smoke",
+    ], cwd=repo, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    diff = subprocess.check_output([git, "status", "--porcelain"], cwd=repo, text=True)
     record("git.repo", diff.strip() == "")
 
 

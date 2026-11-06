@@ -16,7 +16,7 @@ const pem = fs.readFileSync(new URL('./fixtures/release-signing-key.pem', import
 class LocalD1 {
   constructor() {
     this.sqlite = new DatabaseSync(':memory:');
-    for (const file of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-ai-model-management.sql', 'migration-chat-history.sql', 'migration-release-health.sql']) this.sqlite.exec(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
+    for (const file of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-ai-model-management.sql', 'migration-chat-history.sql', 'migration-release-health.sql', 'migration-manual-ota.sql']) this.sqlite.exec(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
     this.sqlite.exec('CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY, public_key TEXT, key_hash TEXT, phase TEXT)');
   }
   prepare(sql) {
@@ -42,6 +42,14 @@ async function fixture() {
   db.sqlite.prepare('INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,1,1)').run(id, users[0].id, 'Phase7 PC', identity.deviceId, JSON.stringify(identity.publicKey), await sha(identity.publicKey.x + '.' + identity.publicKey.y));
   const transport = new CloudJobTransport({ monitorBaseUrl: origin, identity: { deviceId: identity.deviceId, privateKeyPem: identity.privateKeyPem }, fetchFn: (url, init) => worker.fetch(new Request(url, init), env) });
   return { db, env, users, identity, id, transport };
+}
+// Existing release-selection tests exercise the explicitly owner-approved manual OTA flow.
+function approveManual({db,users,id}, release) {
+  const t=Math.floor(Date.now()/1000);
+  db.sqlite.prepare(
+    "INSERT INTO pc_manual_update_requests(device_id,release_id,current_version,target_version,status,requested_by,requested_at,expires_at,updated_at) VALUES(?,?,?,?,'approved',?,?,?,?) " +
+    "ON CONFLICT(device_id) DO UPDATE SET release_id=excluded.release_id,current_version=excluded.current_version,target_version=excluded.target_version,status='approved',requested_at=excluded.requested_at,expires_at=excluded.expires_at,updated_at=excluded.updated_at"
+  ).run(id,release.releaseId,'4.0.0',release.version,users[0].id,t,t+900,t);
 }
 const manifest = (overrides = {}) => signReleaseManifest({ releaseId: randomUUID(), version: '4.0.1', channel: 'staging', platform: 'win32', architecture: 'x64', publishedAt: Math.floor(Date.now() / 1000), minimumSupportedVersion: '4.0.0', artifactUrl: 'https://example.invalid/a.zip', artifactSize: 100, sha256: 'a'.repeat(64), signingKeyId: 'linsumi-staging-test-ed25519', rolloutPolicy: { percent: 100, paused: false, pilotDeviceIds: [] }, updateType: 'patch', healthChecks: ['doctor'], rollbackPolicy: { automatic: true }, ...overrides }, pem);
 const adminHeaders = { 'x-monitor-release-admin-key': adminKey };
@@ -72,7 +80,7 @@ test('Admin PC route and details enforce Admin authorization; users only see the
 });
 
 test('publish, pause, rollout, revoke and immutable IDs; staging key never publishes stable', async () => {
-  const { env, transport } = await fixture(); const m = manifest();
+  const setup = await fixture(); const { env, transport } = setup; const m = manifest();
   const publish = data => call(env, '/api/admin/releases/publish', { method: 'POST', headers: adminHeaders, data: { manifest: data } });
   assert.equal((await publish(manifest({ channel: 'stable' }))).status, 400);
   env.RELEASE_TRUSTED_PUBLIC_JWKS = JSON.stringify({ keys: [{ id: 'production-key', channels: ['stable'], publicJwk: { kty: 'OKP', crv: 'Ed25519', x: 'XYje2aZt7rznabwMjwHvKh1N0DYo0pbMkn8ZIE4X1NQ' } }] });
@@ -80,7 +88,11 @@ test('publish, pause, rollout, revoke and immutable IDs; staging key never publi
   delete env.RELEASE_TRUSTED_PUBLIC_JWKS;
   assert.equal((await publish(m)).status, 201);
   assert.equal((await publish(signReleaseManifest({ ...m, version: '4.0.2' }, pem))).status, 409);
+  // Authorization guard: a release is visible only after owner manual approval.
+  // Unauthorised installation must not leak a manifest to the legacy Core.
   const check = () => transport.updateCheck({ channel: 'staging', currentVersion: '4.0.0' });
+  assert.equal((await check()).updateAvailable, false);
+  approveManual(setup,m);
   assert.equal((await check()).updateAvailable, true);
   const control = (action, data = {}) => call(env, `/api/admin/releases/${m.releaseId}/${action}`, { method: 'POST', headers: adminHeaders, data });
   assert.equal((await control('pause')).status, 200); assert.equal((await check()).updateAvailable, false);
@@ -96,24 +108,28 @@ test('publish, pause, rollout, revoke and immutable IDs; staging key never publi
 });
 
 test('skills release selection uses pack semver even when application version matches', async () => {
-  const { env, transport } = await fixture();
+  const setup = await fixture(); const {env,transport}=setup;
   const m = manifest({ version: '4.0.0', updateType: 'skills', packVersion: '1.2.0' });
   assert.equal((await call(env, '/api/admin/releases/publish', { method: 'POST', headers: adminHeaders, data: { manifest: m } })).status, 201);
+  approveManual(setup,m);
   assert.equal((await transport.updateCheck({ channel: 'staging', currentVersion: '4.0.0', currentPackVersion: '1.1.0' })).updateAvailable, true);
   assert.equal((await transport.updateCheck({ channel: 'staging', currentVersion: '4.0.0', currentPackVersion: '1.2.0' })).updateAvailable, false);
   assert.equal((await transport.updateCheck({ channel: 'staging', currentVersion: '4.0.1', currentPackVersion: '1.1.0' })).updateAvailable, false);
 });
 
 test('new pilot, paused or unsupported releases do not starve another eligible release',async()=>{
-  const {env,transport,id,db}=await fixture();
+  const setup=await fixture(); const {env,transport,id,db}=setup;
   const publish=async m=>assert.equal((await call(env,'/api/admin/releases/publish',{method:'POST',headers:adminHeaders,data:{manifest:m}})).status,201);
   const older=manifest(),pilot=manifest({version:'4.0.2',rolloutPolicy:{percent:100,paused:false,pilotDeviceIds:[randomUUID()]}});
   await publish(older);await publish(pilot);
+  approveManual(setup,older);
   const check=()=>transport.updateCheck({channel:'staging',currentVersion:'4.0.0'});
   assert.equal((await check()).manifest.releaseId,older.releaseId);
   await call(env,`/api/admin/releases/${pilot.releaseId}/rollout`,{method:'POST',headers:adminHeaders,data:{percent:100,pilotDeviceIds:[id]}});
+  approveManual(setup,pilot);
   assert.equal((await check()).manifest.releaseId,pilot.releaseId);
   await call(env,`/api/admin/releases/${pilot.releaseId}/pause`,{method:'POST',headers:adminHeaders,data:{paused:true}});
+  approveManual(setup,older);
   assert.equal((await check()).manifest.releaseId,older.releaseId);
   await publish(manifest({version:'4.0.3',minimumSupportedVersion:'4.0.2'}));
   assert.equal((await check()).manifest.releaseId,older.releaseId);

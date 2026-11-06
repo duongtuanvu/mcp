@@ -51,7 +51,7 @@ export async function buildHealthReport({
     },
     doctorOk: doctorSummary?.healthStatus === 'unknown' ? null : typeof doctorSummary?.ok === 'boolean' ? doctorSummary.ok : null,
     healthStatus: doctorSummary?.healthStatus || (doctorSummary?.ok === true ? 'healthy' : doctorSummary?.ok === false ? 'failed' : 'unknown'),
-    doctorRequiredMissing: doctorSummary?.requiredMissing?.slice(0, 20) || [],
+    doctorRequiredMissing: (doctorSummary?.requiredMissing ?? (['rolled_back','needs_attention'].includes(updateState?.status) ? updateState?.doctorFailure?.requiredMissing : null) ?? []).slice(0, 20),
     gatewayStatus,
     supervisorHealthy,
     codexSdk: '0.164.0',

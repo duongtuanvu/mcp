@@ -79,7 +79,7 @@ export async function createCoreUpdater(installRoot,{
         // touching live code. Retain the last signed update state for recovery.
         if(error?.message==='MAINTENANCE_BUSY')return false;
         const state=await updater.loadState().catch(()=>null);
-        if(state?.status==='needs_attention'&&state.manifest?.releaseId&&transport.updateOutcome){
+        if(['needs_attention','rolled_back'].includes(state?.status)&&state.manifest?.releaseId&&transport.updateOutcome){
           const installed=await readInstallVersion(installRoot).catch(()=>null);
           await transport.updateOutcome({
             releaseId:state.manifest.releaseId,status:'failed',

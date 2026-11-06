@@ -686,14 +686,14 @@ function UpdateNotice({m}){
  const blocked=active||m.updateBusy||!info.online||info.activeJobs>0||!info.updateAvailable;
  const label=active?'Đang cập nhật LinSuMi':complete?'Cập nhật thành công':failed?'Cập nhật thất bại':'Có bản cập nhật LinSuMi';
  const steps=[
-  {id:'waiting_pc',title:'Chờ PC nhận yêu cầu'},
+  {id:'waiting_pc',title:info.manualStatus==='installing'?'PC đã nhận yêu cầu':'Chờ PC nhận yêu cầu'},
   {id:'downloading',title:'Tải bản vá'},
   {id:'verified',title:'Kiểm tra bản vá'},
   {id:'applying',title:'Cài đặt bản vá'},
   {id:'health_check',title:'Kiểm tra và khởi động lại'},
  ];
- const ordering=['waiting_pc','available','downloading','verified','applying','health_check','completed'];
- const current=phase==='checking'?'waiting_pc':phase;
+ const ordering=['waiting_pc','awaiting_report','available','downloading','verified','applying','health_check','completed'];
+ const current=phase==='checking'?'awaiting_report':phase;
  const at=ordering.indexOf(current);
  const bytes=Number(info.progress?.downloadBytes)||0;
  const total=Number(info.progress?.downloadTotalBytes)||0;
@@ -705,9 +705,9 @@ function UpdateNotice({m}){
   SYMLINK_ESCAPE:'Phát hiện liên kết thư mục không an toàn; bản cập nhật đã được hoàn tác.',
   PATCH_BASE_VERSION_MISMATCH:'Gói cập nhật không khớp phiên bản đang cài.',
   ARTIFACT_HASH_MISMATCH:'Gói cập nhật không khớp mã kiểm tra SHA-256.',
-  RELEASE_NO_LONGER_APPROVED:'Bản cập nhật không còn được Cloud chấp thuận.',
+  RELEASE_NO_LONGER_APPROVED:'Bản cập nhật không còn được Cloud chấp thuận.',  POST_UPDATE_DOCTOR_FAILED:'Kiểm tra sức khỏe sau cập nhật không đạt. PC đã hoàn tác về phiên bản cũ.',  UPDATE_APPROVAL_EXPIRED:'Cloud chưa nhận kết quả đúng hạn. Hãy kiểm tra trạng thái Core trước khi thử lại.',
  };
- const failingStep=errorStage==='checking'||errorStage==='available'?'waiting_pc':errorStage;
+ const failingStep=errorCode==='POST_UPDATE_DOCTOR_FAILED'&&!errorStage?'health_check':errorStage==='checking'||errorStage==='available'?'waiting_pc':errorStage;
  const failingIndex=steps.findIndex(step=>step.id===failingStep);
  const fmtBytes=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':n>=1024?(n/1024).toFixed(1)+' KB':n+' B';
  return <aside className="linsumi-update-notice" role="status" aria-live="polite">
@@ -739,7 +739,7 @@ function UpdateNotice({m}){
        </div>;
      })}
    </div>}
-   {isFailure&&<small className="linsumi-ota-error">Lỗi: {errorCode||'Chưa có mã lỗi chi tiết'}. {errorLabels[errorCode]||'Bản cập nhật chưa hoàn thành; PC giữ phiên bản cũ.'} {failingIndex<0?'Core chưa cung cấp chính xác bước gặp lỗi.':''}</small>}
+   {active&&current==='awaiting_report'&&<small>PC đã nhận yêu cầu, nhưng Cloud chưa nhận được báo cáo tiến độ từ Core. {info.currentVersion==='4.0.20'?'Core 4.0.20 báo trạng thái định kỳ khoảng 15 phút nên thông tin có thể đến muộn.':'Đang chờ Core gửi trạng thái thực tế.'}</small>} {isFailure&&<small className="linsumi-ota-error">Lỗi: {errorCode||'Chưa có mã lỗi chi tiết'}. {errorLabels[errorCode]||'Bản cập nhật chưa hoàn thành; PC giữ phiên bản cũ.'} {info.progress?.doctorRequiredMissing?.length?' Kiểm tra bắt buộc không đạt: '+info.progress.doctorRequiredMissing.join(', ')+'.':''} {failingIndex<0?'Core chưa cung cấp chính xác bước gặp lỗi.':''}</small>}
    {info.activeJobs>0&&!active&&<small>PC còn {info.activeJobs} job chưa hoàn thành.</small>}
    {!info.online&&!active&&<small>PC chưa online. Kết nối PC trước khi cập nhật.</small>}
   </div>

@@ -97,3 +97,41 @@ test('after signed completion user Agent restarts only once when all jobs are id
  assert.equal(restarts,1);
 });
 
+
+
+test('Core publishes rolled_back outcome after updater throws',async t=>{
+  const base=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-rollback-outcome-'));
+  t.after(()=>fs.rm(base,{recursive:true,force:true}));
+  const root=path.join(base,'LinSuMi');
+  await fs.mkdir(path.join(root,'runtime','v4-agent'),{recursive:true});
+  await fs.mkdir(path.join(root,'extensions','ai-runner-v4','skill-packs'),{recursive:true});
+  await fs.writeFile(path.join(root,'runtime','v4-agent','config.json'),JSON.stringify({
+    enabled:true,monitorUrl:'https://ai.example.test',updateChannel:'stable'
+  }));
+  await fs.writeFile(path.join(root,'runtime','linsumi-version.json'),JSON.stringify({
+    version:'4.0.20',packVersion:'1.0.0'
+  }));
+  await fs.writeFile(path.join(root,'extensions','ai-runner-v4','skill-packs','manifest.json'),JSON.stringify({
+    packVersion:'1.0.0'
+  }));
+  const env={ProgramFiles:base,ProgramData:path.join(base,'machine')};
+  const results=[],releaseId='f73ec43d-bbcb-42b3-b83a-4cc123a3068f';
+  const core=await createCoreUpdater(root,{
+    platform:'win32',env,
+    transportFactory:async()=>({
+      updateCheck:async()=>({updateAvailable:true,manifest:{releaseId}}),
+      updateOutcome:async outcome=>{results.push(outcome);return {ok:true};},
+    }),
+    agentFactory:()=>({
+      recover:async()=>{},
+      maybeApplyFromCheck:async()=>{throw Error('POST_UPDATE_DOCTOR_FAILED');},
+      loadState:async()=>({status:'rolled_back',manifest:{releaseId},
+        lastErrorCode:'POST_UPDATE_DOCTOR_FAILED'}),
+    }),
+  });
+  await assert.rejects(core.check(),/POST_UPDATE_DOCTOR_FAILED/);
+  assert.deepEqual(results,[{
+    releaseId,status:'failed',currentVersion:'4.0.20',
+    lastErrorCode:'POST_UPDATE_DOCTOR_FAILED'
+  }]);
+});

@@ -17,6 +17,7 @@ import { runPostVerify } from './verification.mjs';
 import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gateway-resolver.mjs';
 import { accumulateUsage, usageSnapshot } from './usage-tracker.mjs';
 import { readCodexSessionTotals, reconcileSessionUsage } from './codex-session-usage.mjs';
+import { writeModelUsage } from './codex-model-usage.mjs';
 import { isTerminal } from './state-machine.mjs';
 import { acquireMaintenanceLock, isProtectedWindowsInstall } from './safe-files.mjs';
 import { recoverUpdate } from './update-transaction.mjs';
@@ -433,6 +434,15 @@ export class LocalJobRunner {
       }
       throw error;
     } finally {
+      // Local telemetry only: never alter job state, credits or SDK execution.
+      if (!isClaude && activeCodexHome && activeThreadId) {
+        try {
+          await writeModelUsage({
+            jobsDir: this.store.jobsDir, jobId, codexHome: activeCodexHome,
+            threadId: activeThreadId, since: job.createdAt, model: job.model,
+          });
+        } catch { /* Missing or corrupt journal must not fail an otherwise valid job. */ }
+      }
       this.activeControllers.delete(jobId);
       await this.store.releaseRunLock(jobId, executionToken);
       await releaseMaintenance?.();

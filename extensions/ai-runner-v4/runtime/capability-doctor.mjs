@@ -2,7 +2,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { runDependencyChecks } from './dependency-check.mjs';
+import { runDependencyChecks, resolveGitForDoctor } from './dependency-check.mjs';
 import { validateAllPacks } from './skill-validator.mjs';
 import { loadMasterManifest, validateMasterManifest, verifySkillInstallations } from './skill-manifest.mjs';
 import { provisionLinSuMiSkills, listInstalledSkillPaths } from './skill-installer.mjs';
@@ -53,10 +53,20 @@ export async function runCapabilityDoctor(options = {}) {
   let librarySmoke = { status: 'NOT_TESTED', detail: 'venv missing' };
   const venv = await ensurePythonVenv({ dataRoot, allowInstall: false, installRoot });
   if (!venv.missing) {
-    const smoke = runLibrarySmokeSync(dataRoot, installRoot);
+    const gitExecutable = await resolveGitForDoctor();
+    const smoke = runLibrarySmokeSync(dataRoot, installRoot, { gitExecutable });
+    let failedChecks = [];
+    try {
+      const parsed = JSON.parse(smoke.stdout || '{}');
+      failedChecks = (parsed.results || []).filter(row => row.ok !== true)
+        .map(row => row.name).filter(name => typeof name === 'string'
+          && /^[a-zA-Z0-9_.-]{1,80}$/.test(name)).slice(0,20);
+    } catch { /* Preserve strict failure when smoke output cannot be parsed. */ }
     librarySmoke = smoke.status === 0
       ? { status: 'READY', detail: 'library-smoke pass' }
-      : { status: 'MISSING', detail: (smoke.stderr || smoke.stdout || '').slice(0, 200) };
+      : { status: 'MISSING', detail: failedChecks.length
+        ? 'failed smoke checks: ' + failedChecks.join(', ')
+        : 'library-smoke process failed' };
   }
 
   const checks = await runDependencyChecks({
@@ -123,6 +133,12 @@ export function summarizeDoctorForUpdater(report) {
       ? report.capabilities.filter(x => x && ['MISSING','UNSUPPORTED','DEGRADED','NOT_TESTED'].includes(x.status)
         && typeof x.id === 'string' && /^[a-zA-Z0-9_.-]{1,80}$/.test(x.id))
         .slice(0,40).map(x => ({ id: x.id, status: x.status })) : [],
+    failedSmokeChecks: report?.capabilities
+      ?.find(x => x.id === 'library.functional_smoke')?.detail
+      ?.startsWith('failed smoke checks: ')
+        ? report.capabilities.find(x => x.id === 'library.functional_smoke').detail
+          .slice('failed smoke checks: '.length).split(', ')
+          .filter(x => /^[a-zA-Z0-9_.-]{1,80}$/.test(x)).slice(0,20) : [],
   };
 }
 
