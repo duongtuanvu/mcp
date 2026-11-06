@@ -37,6 +37,8 @@ export function canonicalReleaseBytes(manifest) {
   }
   // Optional in schema 1 for backwards compatibility; always signed when present.
   if (manifest.packVersion !== undefined) payload.packVersion = manifest.packVersion;
+  // Bind delta payloads to their exact installed base version.
+  if (manifest.baseVersion !== undefined) payload.baseVersion = manifest.baseVersion;
   payload.schemaVersion = RELEASE_SCHEMA_VERSION;
   return new TextEncoder().encode(JSON.stringify(payload));
 }
@@ -52,6 +54,7 @@ export function validateManifestShape(manifest) {
   if (!validSemver(manifest.version) || !validSemver(manifest.minimumSupportedVersion)) return 'invalid_version';
   if (manifest.updateType === 'skills' && !validSemver(manifest.packVersion)) return 'invalid_pack_version';
   if (manifest.packVersion !== undefined && !validSemver(manifest.packVersion)) return 'invalid_pack_version';
+  if (manifest.baseVersion !== undefined && (!validSemver(manifest.baseVersion) || manifest.updateType !== 'patch' || compareSemver(manifest.baseVersion, manifest.version) >= 0)) return 'invalid_base_version';
   if (!Number.isSafeInteger(manifest.publishedAt) || manifest.publishedAt <= 0) return 'invalid_published_at';
   try {
     const url = new URL(manifest.artifactUrl);
