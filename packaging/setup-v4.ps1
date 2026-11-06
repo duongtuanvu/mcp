@@ -146,7 +146,29 @@ try {
   $tmp=Join-Path $agentDir ('config.'+[Guid]::NewGuid().ToString('N')+'.tmp')
   [IO.File]::WriteAllText($tmp,$next,[Text.UTF8Encoding]::new($false))
   Move-Item -LiteralPath $tmp -Destination $configFile -Force
-  if(-not $SkipBaseSetup){Start-Process -FilePath $node -ArgumentList ('"'+(Join-Path $Root 'extensions\hybrid\v4-pc-agent.mjs')+'"') -WorkingDirectory $Root -WindowStyle Hidden}
+  if(-not $SkipBaseSetup){
+    # An existing healthy Gateway is NOT proof that service-host loaded the
+    # newly installed files. Restart after config is committed so its 15-minute
+    # signed updater is active on both fresh installs and manual upgrades.
+    # A running AI job owns this cross-process lock; fail safely rather than
+    # interrupt its execution.
+    $canonical=[IO.Path]::GetFullPath($Root).TrimEnd('\').ToLowerInvariant()
+    $hasher=[Security.Cryptography.SHA256]::Create()
+    try {
+      $hash=[BitConverter]::ToString($hasher.ComputeHash([Text.Encoding]::UTF8.GetBytes($canonical))).Replace('-','').ToLowerInvariant()
+    }finally{$hasher.Dispose()}
+    $lockPath=Join-Path ([Environment]::GetFolderPath('CommonApplicationData')) ('LinSuMi\MaintenanceLocks\'+$hash.Substring(0,16)+'\maintenance.lock')
+    if(Test-Path -LiteralPath $lockPath){throw 'LINSUMI_ACTIVE_JOB_BLOCKS_CORE_RESTART'}
+    $core=Get-Service -Name 'LinSuMiCore' -ErrorAction Stop
+    if($core.Status -eq 'Running'){
+      Restart-Service -Name 'LinSuMiCore' -Force -ErrorAction Stop
+    }else{
+      Start-Service -Name 'LinSuMiCore' -ErrorAction Stop
+    }
+    (Get-Service -Name 'LinSuMiCore' -ErrorAction Stop).WaitForStatus('Running',[TimeSpan]::FromSeconds(60))
+    Write-Host '[SERVICE] LinSuMiCore restarted with the installed code and OTA settings.'
+    Start-Process -FilePath $node -ArgumentList ('"'+(Join-Path $Root 'extensions\hybrid\v4-pc-agent.mjs')+'"') -WorkingDirectory $Root -WindowStyle Hidden
+  }
   Write-Host '[READY] LinSuMi installed; Agent starts at user login.'
 } catch {
   [IO.File]::WriteAllText($configPath,$oldMonitor,[Text.UTF8Encoding]::new($false))
