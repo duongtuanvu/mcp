@@ -27,7 +27,7 @@ class TestUpload(unittest.TestCase):
    p.publish(s,file,p.NAME,"a"*40,sha)
    # Preserve object length so this test isolates full-body SHA256 corruption.
    s.items[p.NAME]=(b"Z"*file.stat().st_size,s.items[p.NAME][1])
-   with self.assertRaises(RuntimeError):p.verify(s,p.NAME,file.stat().st_size,sha,"a"*40)
+   with self.assertRaises(p.R2ChecksumMismatch):p.verify(s,p.NAME,file.stat().st_size,sha,"a"*40)
 
  def test_portable_archive_and_checksum_upload(self):
      with tempfile.TemporaryDirectory() as root:
@@ -92,6 +92,16 @@ class RangedFakeS3(FakeS3):
   return result
 
 class TestR2Retry(unittest.TestCase):
+ def test_conflicting_size_is_reported_and_replaceable_without_overwriting(self):
+  s=RangedFakeS3();commit="a"*40;key=f"releases/{commit}/{p.NAME}"
+  data=b"MZ-same";old_sha=hashlib.sha256(data).hexdigest()
+  s.items[key]=(data,{"ContentLength":len(data),"Metadata":{"sha256":old_sha,"commit":commit}})
+  with self.assertRaises(p.R2MetadataMismatch) as ctx:
+   p.verify(s,key,len(data)+1,"f"*64,commit)
+  self.assertTrue(ctx.exception.replaceable)
+  self.assertIn(f"expected bytes={len(data)+1}",str(ctx.exception))
+  self.assertIn(f"stored bytes={len(data)}",str(ctx.exception))
+  self.assertEqual(s.uploads,[])
  def test_timeout_resumes_at_the_next_byte(self):
   s=RangedFakeS3()
   data=b"abcdefghij";sha=hashlib.sha256(data).hexdigest()
