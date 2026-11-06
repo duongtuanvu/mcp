@@ -250,16 +250,18 @@ public final class QuizService extends Service {
     boolean changed=playing!=watching;
     watching=playing;
     lastTickMs=now;
-    watchReason=observer.reason();
+    String newReason=observer.reason();
+    boolean reasonChanged=!newReason.equals(watchReason);
+    watchReason=newReason;
     if(watchedMs >= minutes*60_000L) {
       persist("waiting");
       startRound();
       return;
     }
-    if(changed||now-lastPersistMs>=WATCH_POLL_MS) {
+    if(changed||reasonChanged||now-lastPersistMs>=WATCH_POLL_MS) {
       lastPersistMs=now;
       persist("waiting");
-      if(changed)Log.i(TAG,"Watch state="+playing+", reason="+watchReason);
+      if(changed||reasonChanged)Log.i(TAG,"Watch state="+playing+", reason="+watchReason);
     }
     if(gateway!=null)gateway.sendStatus();
     handler.postDelayed(tickTask,WATCH_POLL_MS);
