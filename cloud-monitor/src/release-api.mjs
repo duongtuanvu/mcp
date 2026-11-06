@@ -275,7 +275,7 @@ export async function routeReleaseRequest(ctx) {
 
   // Every owner may view and request updates for their own PC; admin privileges
   // are deliberately not required for the owner's explicit consent.
-  const userUpdate=path.match(/^\\/api\\/devices\\/([0-9a-f-]{36})\\/update$/);
+  const userUpdate=path.match(/^\/api\/devices\/([0-9a-f-]{36})\/update$/);
   if(userUpdate&&(method==='GET'||method==='POST')){
     const user=await getSession(env,request);
     if(!user)return json({error:'unauthorized'},401);
