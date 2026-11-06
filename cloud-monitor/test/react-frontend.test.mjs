@@ -247,7 +247,8 @@ test('Log is table-scroll-only with No, Prompt, User, Token, Credit, Status, Tim
  assert.match(rows,/Number\(m\.logData\.page\)/);
  assert.match(rows,/Number\(m\.logData\.pageSize\)/);
  assert.match(views,/'log-page-info':\(\)=> 'Trang '/);
- assert.doesNotMatch(views,/'log-page-info':[\s\S]*?'[^']* yêu cầu'/);
+ const pagerLine=views.split('\n').find(line=>line.includes("'log-page-info':"))||'';
+ assert.doesNotMatch(pagerLine,/yêu cầu/);
  assert.match(shell,/class="log-page-size-control"/);
  assert.match(shell,/class="log-page-size-wrap"/);
  assert.match(views,/\{n\} dòng<\/option>/);
