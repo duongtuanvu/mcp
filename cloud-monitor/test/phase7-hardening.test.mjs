@@ -88,8 +88,11 @@ test('publish, pause, rollout, revoke and immutable IDs; staging key never publi
   delete env.RELEASE_TRUSTED_PUBLIC_JWKS;
   assert.equal((await publish(m)).status, 201);
   assert.equal((await publish(signReleaseManifest({ ...m, version: '4.0.2' }, pem))).status, 409);
-  approveManual(setup,m);
+  // Authorization guard: a release is visible only after owner manual approval.
+  // Unauthorised installation must not leak a manifest to the legacy Core.
   const check = () => transport.updateCheck({ channel: 'staging', currentVersion: '4.0.0' });
+  assert.equal((await check()).updateAvailable, false);
+  approveManual(setup,m);
   assert.equal((await check()).updateAvailable, true);
   const control = (action, data = {}) => call(env, `/api/admin/releases/${m.releaseId}/${action}`, { method: 'POST', headers: adminHeaders, data });
   assert.equal((await control('pause')).status, 200); assert.equal((await check()).updateAvailable, false);
