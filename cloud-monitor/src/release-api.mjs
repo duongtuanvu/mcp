@@ -164,7 +164,7 @@ export async function routeReleaseRequest(ctx) {
       ).all();
       // CI must not publish base-specific patches until the production Worker
       // understands exact-base routing (older Workers could offer a wrong delta).
-      return json({ releases: rows.results || [] },200,{'x-linsumi-delta-protocol':'signed-base-v1'});
+      return json({ releases: rows.results || [] },200,{'x-linsumi-delta-protocol':'signed-base-manual-v1'});
     }
 
     if (path === '/api/admin/releases/publish' && method === 'POST') {
