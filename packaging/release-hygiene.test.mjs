@@ -69,3 +69,13 @@ test('unused public static demos and superseded root documentation are absent',a
  for(const path of removed)await assert.rejects(fs.stat(new URL(path,root)),{code:'ENOENT'},path);
  assert.match(await read('README.md'),/^# LinSuMi\r?\n/);
 });
+
+test('fresh and replacement installs restart Core with the newest OTA configuration',async()=>{
+ const setup=await read('packaging/setup-v4.ps1');
+ assert.match(setup,/Restart-Service -Name 'LinSuMiCore' -Force -ErrorAction Stop/);
+ assert.match(setup,/Start-Service -Name 'LinSuMiCore' -ErrorAction Stop/);
+ assert.match(setup,/LINSUMI_ACTIVE_JOB_BLOCKS_CORE_RESTART/);
+ assert.match(setup,/WaitForStatus\('Running'/);
+ assert.ok(setup.indexOf('Move-Item -LiteralPath $tmp -Destination $configFile -Force') <
+  setup.indexOf("Restart-Service -Name 'LinSuMiCore'"), 'restart only after OTA config committed');
+});
