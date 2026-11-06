@@ -116,7 +116,7 @@ async function ownedUpdateDevice(env,user,deviceId){
 }
 async function deviceUpdateView(env,device,t){
   const [stored,health,manual,busy] = await Promise.all([
-    env.DB.prepare('SELECT current_version,update_status,target_version FROM pc_update_state WHERE device_id=?').bind(device.id).first(),
+    env.DB.prepare('SELECT current_version,update_status,target_version,last_error_code,state_json,updated_at FROM pc_update_state WHERE device_id=?').bind(device.id).first(),
     env.DB.prepare('SELECT current_version,reported_at FROM pc_health_reports WHERE device_id=? ORDER BY reported_at DESC LIMIT 1').bind(device.id).first(),
     getManualState(env,device.id),
     env.DB.prepare(activeJobSql).bind(device.id).first()
@@ -128,6 +128,27 @@ async function deviceUpdateView(env,device,t){
     ? await hubOnline(env,device.id).catch(()=>false)
     : Boolean(health&&t-health.reported_at<300);
   const open=manual&&['approved','installing'].includes(manual.status)&&manual.expires_at>t;
+  let savedProgress={};
+  try{savedProgress=JSON.parse(stored?.state_json||'{}')||{};}catch{}
+  const bytes=Number(savedProgress.downloadBytes);
+  const progressFresh=Boolean(manual&&stored?.updated_at>=manual.requested_at&&
+    stored?.target_version===manual.target_version);
+  const progressStatus=progressFresh?stored.update_status:null;
+  // Do not leak stale progress from a prior release or attempt.
+  const progress={
+    stage:manual?.status==='completed'?'completed':
+      manual?.status==='failed'?'failed':
+      manual?.status==='approved'?'waiting_pc':
+      manual?.status==='installing'&&manual.expires_at<=t?'failed':
+      manual?.status==='installing'?(progressStatus||'waiting_pc'):'idle',
+    downloadBytes:progressFresh&&Number.isFinite(bytes)&&bytes>=0?Math.floor(bytes):0,
+    downloadTotalBytes:latest?.manifest?.artifactSize||0,
+    completedFiles:progressFresh&&Number.isSafeInteger(savedProgress.completedFiles)?savedProgress.completedFiles:null,
+    totalFiles:progressFresh&&Number.isSafeInteger(savedProgress.totalFiles)?savedProgress.totalFiles:null,
+    updatedAt:progressFresh?stored.updated_at:manual?.updated_at||null,
+    errorCode:manual?.last_error_code||((manual?.status==='failed'&&progressFresh)?stored?.last_error_code:null),
+  };
+
   return {
     currentVersion:currentVersion||null,
     targetVersion:latest?.manifest.version||null,
@@ -137,7 +158,8 @@ async function deviceUpdateView(env,device,t){
     online:Boolean(online),
     updateStatus:open?manual.status:stored?.update_status||'idle',
     manualStatus:manual&&['approved','installing'].includes(manual.status)&&!open?'failed':manual?.status||null,
-    lastErrorCode:manual&&['approved','installing'].includes(manual.status)&&!open?'UPDATE_APPROVAL_EXPIRED':manual?.last_error_code||null
+    lastErrorCode:manual&&['approved','installing'].includes(manual.status)&&!open?'UPDATE_APPROVAL_EXPIRED':manual?.last_error_code||null,
+    progress
   };
 }
 
