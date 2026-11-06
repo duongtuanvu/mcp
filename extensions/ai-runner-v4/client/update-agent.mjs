@@ -198,7 +198,8 @@ export class UpdateAgent {
       const manifest = checkResponse.manifest;
       await verifyUpdateManifest(manifest, this.installRoot, this.channel);
       const state = await this.loadState();
-      Object.assign(state, { status: 'available', manifest });
+      Object.assign(state, { status: 'available', manifest, targetVersion: manifest.version,
+        targetReleaseId: manifest.releaseId, lastErrorCode: null });
       await this.saveState(state);
       const artifactPath = await this.downloadArtifact(manifest, state);
       unlock = await acquireMaintenanceLock(this.installRoot);
