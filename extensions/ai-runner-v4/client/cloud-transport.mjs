@@ -256,6 +256,17 @@ export class CloudJobTransport {
     });
   }
 
+  async updateOutcome({releaseId,status,currentVersion,lastErrorCode=null}){
+    await this.ensureSession();
+    return this.withSession(async()=>{
+      const payload={releaseId,status,currentVersion,lastErrorCode};
+      const signed=signAgentRequest(this.identity.privateKeyPem,'update-outcome',this.identity.deviceId,'',payload);
+      return this.post('/api/ai/agent/update/outcome',{
+        ...signed,sessionToken:this.sessionToken,...payload
+      });
+    });
+  }
+
   async reportHealth(report) {
     await this.ensureSession();
     return this.withSession(async () => {

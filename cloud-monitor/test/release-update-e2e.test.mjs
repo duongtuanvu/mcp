@@ -6,7 +6,8 @@ import os from 'node:os';
 import path from 'node:path';
 import http from 'node:http';
 import { DatabaseSync } from 'node:sqlite';
-import { randomUUID, createHash } from 'node:crypto';
+import { randomUUID, createHash, generateKeyPairSync } from 'node:crypto';
+import { routeReleaseRequest } from '../src/release-api.mjs';
 import worker from '../src/worker.mjs';
 import { crc32 } from '../../extensions/ai-runner-v4/lib/update-archive.mjs';
 import { signReleaseManifest } from '../../extensions/ai-runner-v4/lib/release-sign-node.mjs';
@@ -70,7 +71,7 @@ class LocalD1 {
     for (const f of [
       'schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql',
       'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql',
-      'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-chat-history.sql', 'migration-release-health.sql',
+      'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-chat-history.sql', 'migration-release-health.sql', 'migration-manual-ota.sql',
     ]) {
       this.sqlite.exec(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'));
     }
@@ -158,6 +159,11 @@ test('admin publish and signed device update check', async () => {
     identity: { deviceId: pc.deviceId, privateKeyPem: pc.privateKeyPem },
     fetchFn: (url, init) => monitorFetch(env, url, init),
   });
+  const probe = await transport.updateCheck({ channel: 'staging', currentVersion: '4.0.0' });
+  assert.equal(probe.updateAvailable, false, 'Unattended clients receive no update without consent');
+  const pcRow = db.sqlite.prepare('SELECT id FROM monitor_devices WHERE provision_device_id=?').get(pc.deviceId);
+  db.sqlite.prepare("INSERT INTO pc_manual_update_requests(device_id,release_id,current_version,target_version,status,requested_by,requested_at,expires_at,updated_at) VALUES(?,?,?,?,'approved',?,?,?,?)")
+    .run(pcRow.id,manifest.releaseId,'4.0.0','4.0.1',userId,1,Math.floor(Date.now()/1000)+900,1);
   const check = await transport.updateCheck({ channel: 'staging', currentVersion: '4.0.0' });
   assert.equal(check.updateAvailable, true);
   assert.equal(check.manifest.version, '4.0.1');
@@ -225,4 +231,122 @@ test('local patch apply and rollback with an explicit unit-test Doctor fixture',
   await agent.rollback(state, 'SIMULATED_FAILURE');
   version = JSON.parse(await fsp.readFile(path.join(tmpInstall, 'runtime', 'linsumi-version.json'), 'utf8'));
   assert.equal(version.version, '4.0.0');
+});
+
+
+test('Cloud selects only a signed delta for the requesting installed base version', async () => {
+  const db = new LocalD1();
+  const env = { DB: db, PROVISION_DB: db, MONITOR_RELEASE_ADMIN_KEY: adminKey };
+  const userId = randomUUID();
+  db.sqlite.prepare('INSERT INTO users(id,username,password_salt,password_hash,password_iterations,must_change_password,created_at,updated_at) VALUES(?,?,?,?,?,0,?,?)')
+    .run(userId, 'delta-user', 'aa', 'bb', 210_000, 1, 1);
+  const pc = deviceIdentity(env);
+  db.sqlite.prepare('INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)')
+    .run(randomUUID(), userId, 'Delta Test PC', pc.deviceId, JSON.stringify(pc.publicKey), await sha(pc.publicKey.x + '.' + pc.publicKey.y), 1, 1);
+  const signed = baseVersion => signReleaseManifest({
+    releaseId: randomUUID(), version: '4.0.22', channel: 'staging',
+    platform: 'win32', architecture: 'x64', publishedAt: Math.floor(Date.now()/1000),
+    minimumSupportedVersion: '4.0.0',
+    artifactUrl: 'http://127.0.0.1/delta-'+baseVersion+'.zip',
+    artifactSize: 123, sha256: 'a'.repeat(64),
+    signingKeyId: 'linsumi-staging-test-ed25519',
+    rolloutPolicy: { percent: 100, paused: false, pilotDeviceIds: [], baseVersion },
+    updateType: 'patch', healthChecks: ['doctor'], rollbackPolicy: { automatic: true },
+  }, signingPem);
+  for (const baseVersion of ['4.0.20','4.0.21']) {
+    const manifest = signed(baseVersion);
+    const res = await monitorFetch(env, origin + '/api/admin/releases/publish', {
+      method: 'POST', headers: {'content-type':'application/json','x-monitor-release-admin-key':adminKey},
+      body: JSON.stringify({manifest}),
+    });
+    assert.equal(res.status,201,await res.text());
+  }
+  const transport = new CloudJobTransport({
+    monitorBaseUrl: origin,
+    identity: {deviceId:pc.deviceId,privateKeyPem:pc.privateKeyPem},
+    fetchFn:(url,init)=>monitorFetch(env,url,init),
+  });
+  const ownerPc=db.sqlite.prepare('SELECT id FROM monitor_devices WHERE provision_device_id=?').get(pc.deviceId);
+  for (const currentVersion of ['4.0.20','4.0.21']) {
+    const probe=await transport.updateCheck({channel:'staging',currentVersion});
+    assert.equal(probe.updateAvailable,false);
+    const releases=db.sqlite.prepare('SELECT id,manifest_json FROM linsumi_releases').all();
+    const selected=releases.find(r=>JSON.parse(r.manifest_json).rolloutPolicy.baseVersion===currentVersion);
+    db.sqlite.prepare("INSERT INTO pc_manual_update_requests(device_id,release_id,current_version,target_version,status,requested_by,requested_at,expires_at,updated_at) VALUES(?,?,?,?,'approved',?,?,?,?) ON CONFLICT(device_id) DO UPDATE SET release_id=excluded.release_id,current_version=excluded.current_version,target_version=excluded.target_version,status='approved',expires_at=excluded.expires_at")
+      .run(ownerPc.id,selected.id,currentVersion,'4.0.22',userId,1,Math.floor(Date.now()/1000)+900,1);
+    const check = await transport.updateCheck({ channel: 'staging', currentVersion });
+    assert.equal(check.updateAvailable,true);
+    assert.equal(check.manifest.version,'4.0.22');
+    assert.equal(check.manifest.rolloutPolicy.baseVersion,currentVersion);
+    db.sqlite.prepare("UPDATE pc_manual_update_requests SET status='completed' WHERE device_id=?").run(ownerPc.id);
+  }
+  const upToDate = await transport.updateCheck({channel:'staging',currentVersion:'4.0.22'});
+  assert.equal(upToDate.updateAvailable,false);
+  const unsupported = await transport.updateCheck({channel:'staging',currentVersion:'4.0.19'});
+  assert.equal(unsupported.updateAvailable,false);
+});
+
+
+test('Manual OTA: owner approval, atomic job gate, legacy client and restarted Core',async()=>{
+ const db=new LocalD1(),t=Math.floor(Date.now()/1000);
+ const keys=generateKeyPairSync('ed25519');
+ const privateKey=keys.privateKey.export({format:'pem',type:'pkcs8'});
+ const publicKey=keys.publicKey.export({format:'jwk'});
+ const env={DB:db,PROVISION_DB:db,MONITOR_RELEASE_ADMIN_KEY:adminKey,
+  RELEASE_TRUSTED_PUBLIC_JWKS:JSON.stringify({keys:[{id:'linsumi-prod-fixture',channels:['stable'],publicJwk:publicKey}]})};
+ const userId=randomUUID();
+ db.sqlite.prepare('INSERT INTO users(id,username,password_salt,password_hash,password_iterations,must_change_password,created_at,updated_at) VALUES(?,?,?,?,?,0,?,?)')
+  .run(userId,'manualowner','aa','bb',210000,1,1);
+ const pc=deviceIdentity(env),deviceId=randomUUID();
+ db.sqlite.prepare('INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)')
+  .run(deviceId,userId,'Manual PC',pc.deviceId,JSON.stringify(pc.publicKey),await sha(pc.publicKey.x+'.'+pc.publicKey.y),1,1);
+ db.sqlite.prepare('INSERT INTO pc_health_reports(id,device_id,owner_user_id,schema_version,reported_at,payload_json,current_version,update_status,doctor_ok,online) VALUES(?,?,?,?,?,?,?,?,?,?)')
+  .run(randomUUID(),deviceId,userId,1,t,'{}','4.0.20','idle',null,1);
+ const manifest=signReleaseManifest({
+  releaseId:randomUUID(),version:'4.0.22',channel:'stable',platform:'win32',architecture:'x64',
+  publishedAt:t,minimumSupportedVersion:'4.0.0',
+  artifactUrl:'https://ai.linhsumi.io.vn/updates/'+randomUUID()+'.zip',
+  artifactSize:1024,sha256:'b'.repeat(64),signingKeyId:'linsumi-prod-fixture',
+  rolloutPolicy:{percent:100,paused:false,pilotDeviceIds:[],baseVersion:'4.0.20'},
+  updateType:'patch',packVersion:'1.0.0',healthChecks:['doctor'],rollbackPolicy:{automatic:true},
+ },privateKey);
+ const publish=await monitorFetch(env,origin+'/api/admin/releases/publish',{
+  method:'POST',headers:{'content-type':'application/json','x-monitor-release-admin-key':adminKey},
+  body:JSON.stringify({manifest})});
+ assert.equal(publish.status,201,await publish.text());
+ const client=new CloudJobTransport({monitorBaseUrl:origin,
+  identity:{deviceId:pc.deviceId,privateKeyPem:pc.privateKeyPem},
+  fetchFn:(url,init)=>monitorFetch(env,url,init)});
+ const owner={id:userId,role:'member'};
+ const route=async(method)=>routeReleaseRequest({
+  request:new Request(origin+'/api/devices/'+deviceId+'/update',{method}),
+  env,path:'/api/devices/'+deviceId+'/update',getSession:async()=>owner,
+  json:(x,status=200)=>new Response(JSON.stringify(x),{status}),now:()=>t
+ });
+ let result=await client.updateCheck({channel:'stable',currentVersion:'4.0.20',currentPackVersion:'1.0.0'});
+ assert.equal(result.updateAvailable,false);
+ const view=await route('GET');assert.equal(view.status,200);
+ const detail=await view.json();
+ assert.equal(detail.targetVersion,'4.0.22');
+ assert.equal(detail.updateAvailable,true);
+ assert.equal(detail.online,true);
+ // The same database serializes owner consent with every new job admission.
+ const insertJob=id=>db.sqlite.prepare(
+  'INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,created_at) VALUES(?,?,?,?,?,?,?)'
+ ).run(id,userId,deviceId,pc.deviceId,'queued','test',t);
+ const busyId=randomUUID();insertJob(busyId);
+ assert.equal((await route('POST')).status,409);
+ db.sqlite.prepare("UPDATE ai_jobs SET status='completed',finished_at=? WHERE id=?").run(t,busyId);
+ const approval=await route('POST');
+ assert.equal(approval.status,200,await approval.text());
+ assert.throws(()=>insertJob(randomUUID()),/PC_UPDATE_IN_PROGRESS/);
+ result=await client.updateCheck({channel:'stable',currentVersion:'4.0.20',currentPackVersion:'1.0.0'});
+ assert.equal(result.updateAvailable,true);
+ assert.equal(result.manifest.releaseId,manifest.releaseId);
+ assert.equal((await route('POST')).status,409);
+ const afterRestart=await client.updateCheck({channel:'stable',currentVersion:'4.0.22',currentPackVersion:'1.0.0'});
+ assert.equal(afterRestart.updateAvailable,false);
+ const final=db.sqlite.prepare('SELECT status FROM pc_manual_update_requests WHERE device_id=?').get(deviceId);
+ assert.equal(final.status,'completed');
+ assert.doesNotThrow(()=>insertJob(randomUUID()));
 });

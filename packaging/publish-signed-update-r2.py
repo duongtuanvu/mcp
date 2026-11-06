@@ -53,21 +53,50 @@ def publish_update(s3, archive, manifest):
     return key
 
 
+def publish_inventory(s3, inventory_path):
+    inventory = json.loads(inventory_path.read_text(encoding="utf-8"))
+    version = inventory.get("version")
+    if version != os.environ.get("LINSUMI_RELEASE_VERSION") or not isinstance(inventory.get("files"), dict):
+        raise RuntimeError("Invalid current-stage inventory")
+    key = f"updates/inventories/stable/{version}.json"
+    data = json.dumps(inventory, sort_keys=True, separators=(",", ":")).encode()
+    try:
+        existing = s3.get_object(Bucket=BUCKET, Key=key)["Body"]
+        try:
+            old = json.loads(existing.read())
+        finally:
+            existing.close()
+        if old != inventory:
+            raise RuntimeError("Immutable inventory conflict")
+    except Exception as exc:
+        if getattr(exc, "response", {}).get("Error", {}).get("Code") not in ("404", "NoSuchKey", "NotFound"):
+            raise
+        s3.put_object(Bucket=BUCKET, Key=key, Body=data,
+                      ContentType="application/json", CacheControl="private, max-age=3600")
+    return key
+
+
 def main():
     if not all(os.getenv(n) for n in ("R2_ACCOUNT_ID", "R2_ACCESS_KEY_ID", "R2_SECRET_ACCESS_KEY")):
         raise RuntimeError("R2 credentials not provisioned")
     import boto3
-    stage = Path(os.environ.get("UPDATE_DIST", "dist"))
-    manifest = json.loads((stage / "LinSuMi-Update-unsigned.json").read_text())
+    stage = Path(os.environ.get("UPDATE_DIST", "packaging/dist"))
+    patches = json.loads((stage / "LinSuMi-Patches.json").read_text(encoding="utf-8"))
     client = boto3.client(
         "s3", region_name="auto",
         endpoint_url="https://" + os.environ["R2_ACCOUNT_ID"] + ".r2.cloudflarestorage.com",
         aws_access_key_id=os.environ["R2_ACCESS_KEY_ID"],
         aws_secret_access_key=os.environ["R2_SECRET_ACCESS_KEY"],
     )
-    print(json.dumps({"uploadedUpdateKey": publish_update(
-        client, stage / "LinSuMi-Update.zip", manifest
-    )}))
+    uploaded = []
+    for patch in patches:
+        manifest = json.loads((stage / patch["manifest"]).read_text(encoding="utf-8"))
+        if manifest.get("rolloutPolicy", {}).get("baseVersion") != patch["baseVersion"] or manifest.get("updateType") != "patch":
+            raise RuntimeError("Delta manifest mismatch")
+        uploaded.append(publish_update(client, stage / patch["archive"], manifest))
+    if uploaded:
+        publish_inventory(client, stage / "LinSuMi-Stage-Inventory.json")
+    print(json.dumps({"uploadedUpdateKeys": uploaded, "count": len(uploaded)}))
 
 
 if __name__ == "__main__":

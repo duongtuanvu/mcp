@@ -1,0 +1,78 @@
+name: LinSuMi Delta OTA Regression
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/ota-delta-regression.yml'
+      - '.github/workflows/linsumi-installer.yml'
+      - 'packaging/classify-release-changes.mjs'
+      - 'packaging/make-update-artifact.mjs'
+      - 'packaging/make-delta-updates.mjs'
+      - 'packaging/prepare-delta-baselines.py'
+      - 'packaging/publish-signed-update-r2.py'
+      - 'packaging/setup-v4.ps1'
+      - 'packaging/test-delta-release.test.mjs'
+      - 'packaging/release-hygiene.test.mjs'
+      - 'extensions/ai-runner-v4/lib/update-transaction.mjs'
+      - 'extensions/ai-runner-v4/lib/release-protocol.mjs'
+      - 'cloud-monitor/migration-manual-ota.sql'
+      - 'cloud-monitor/src/ai-agent-protocol.mjs'
+      - 'cloud-monitor/src/ai-jobs-api.mjs'
+      - 'extensions/hybrid/core-updater.mjs'
+      - 'extensions/hybrid/service-host.mjs'
+      - 'cloud-monitor/src/release-api.mjs'
+      - 'cloud-monitor/test/release-update-e2e.test.mjs'
+      - 'cloud-monitor/frontend/src/useMonitorApp.jsx'
+      - 'cloud-monitor/frontend/src/ReactViews.jsx'
+      - 'cloud-monitor/frontend/src/update-notice.css'
+      - 'extensions/ai-runner-v4/client/cloud-transport.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  delta:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax
+        run: |
+          node --check packaging/classify-release-changes.mjs
+          node --check packaging/make-update-artifact.mjs
+          node --check packaging/make-delta-updates.mjs
+          node --check extensions/ai-runner-v4/lib/release-protocol.mjs
+          node --check cloud-monitor/src/release-api.mjs
+          node --check cloud-monitor/src/ai-agent-protocol.mjs
+          node --check cloud-monitor/src/ai-jobs-api.mjs
+          node --check extensions/hybrid/core-updater.mjs
+          node --check extensions/ai-runner-v4/client/cloud-transport.mjs
+      - name: Python packaging syntax
+        run: python -m py_compile packaging/prepare-delta-baselines.py packaging/publish-signed-update-r2.py
+      - name: Release delta, full-backward-compatibility and cloud selection regression
+        run: node --test packaging/release-hygiene.test.mjs packaging/test-delta-release.test.mjs packaging/test-make-update-artifact.test.mjs cloud-monitor/test/release-update-e2e.test.mjs
+      - name: Install React dependencies
+        if: runner.os == 'ubuntu'
+        run: npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
+      - name: Build and type-check Monitor UI
+        if: runner.os == 'ubuntu'
+        run: npm run test:frontend --prefix cloud-monitor
+      - name: Windows PowerShell installer syntax
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: |
+          $tokens=$null
+          $parseErrors=$null
+          [System.Management.Automation.Language.Parser]::ParseFile(
+            (Resolve-Path packaging/setup-v4.ps1), [ref]$tokens, [ref]$parseErrors
+          ) | Out-Null
+          if ($parseErrors.Count) { $parseErrors | Format-List; throw 'Installer PowerShell syntax invalid' }

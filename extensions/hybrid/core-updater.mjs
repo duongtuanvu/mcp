@@ -52,12 +52,35 @@ export async function createCoreUpdater(installRoot,{
           currentPackVersion:current.packVersion||manifest?.packVersion||'0.0.0',
         });
         if(!result?.updateAvailable)return false;
+        // The Cloud API returns a manifest only after explicit owner approval.
+        // A legacy Core cannot distinguish notification-only from approval:
+        // server-side gating is mandatory for backward compatibility.
         const updated=await updater.maybeApplyFromCheck(transport,result);
+        // Keep Cloud's job gate until the RESTARTED Core confirms the target
+        // version. Never unlock as soon as the old Core finishes file writes.
+        if(['needs_attention','rolled_back'].includes(updated?.status)&&transport.updateOutcome){
+          const installed=await readInstallVersion(installRoot);
+          await transport.updateOutcome({
+            releaseId:result.manifest.releaseId,
+            status:updated.status==='completed'?'completed':'failed',
+            currentVersion:installed.version,
+            lastErrorCode:updated.lastErrorCode||null,
+          }).catch(()=>{});
+        }
         return updated?.status==='completed';
       }catch(error){
         // A running user job holds the shared lock. Retry next cycle without
         // touching live code. Retain the last signed update state for recovery.
         if(error?.message==='MAINTENANCE_BUSY')return false;
+        const state=await updater.loadState().catch(()=>null);
+        if(state?.status==='needs_attention'&&state.manifest?.releaseId&&transport.updateOutcome){
+          const installed=await readInstallVersion(installRoot).catch(()=>null);
+          await transport.updateOutcome({
+            releaseId:state.manifest.releaseId,status:'failed',
+            currentVersion:installed?.version||'0.0.0',
+            lastErrorCode:String(state.lastErrorCode||error?.message||'UPDATE_FAILED').slice(0,120),
+          }).catch(()=>{});
+        }
         throw error;
       }finally{inFlight=false;}
     },

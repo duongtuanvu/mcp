@@ -38,6 +38,9 @@ const errorLabels={
  workflow_not_found:'Không tìm thấy Workflow. Kiểm tra tên gọi @ trong Settings → Workflow.',
  workflow_disabled:'Workflow đang tắt. Bật lại trong Settings → Workflow.',
  insufficient_credits:'Credit không đủ. Cần tối thiểu 10 credit để gửi prompt.',
+ pc_jobs_active:'PC đang có tác vụ AI. Hãy hoàn thành tất cả job trước khi cập nhật.',
+ pc_update_in_progress:'PC đang cập nhật. Không thể gửi job mới.',
+ update_not_available:'Hiện không có bản cập nhật phù hợp cho PC này.',
  model_pricing_unavailable:'Model chưa có đầy đủ giá token. Vui lòng liên hệ Admin để cập nhật model.'
 };
 export const messageFor=e=>errorLabels[e?.message]||e?.message||'Có lỗi kết nối';
@@ -69,6 +72,7 @@ export function useMonitorApp(){
  const [twoFactorSetup,setTwoFactorSetup]=useState(null),[backups,setBackups]=useState(null);
  const [devices,setDevices]=useState([]),[activeDevice,setActiveDevice]=useState('');
  const [presence,setPresence]=useState({}),[pcOptions,setPcOptions]=useState(false);
+ const [updateInfo,setUpdateInfo]=useState(null),[updateBusy,setUpdateBusy]=useState(false),[updateDismissed,setUpdateDismissed]=useState(null);
  const [conversations,setConversations]=useState([]),[tabs,setTabs]=useState(normalizeTabs);
  const [activeId,setActiveId]=useState(null),[turns,setTurns]=useState([]);
  const [logData,setLogData]=useState({logs:[],page:1,total:0,totalPages:1}),[pageSize,setPageSize]=useState(10);
@@ -188,6 +192,7 @@ export function useMonitorApp(){
   setConversations([]);setTabs([]);setActiveId(null);setTurns([]);setJob(null);
   setJobEvents([]);setApproval(null);jobEventsRef.current.clear();jobIdRef.current=null;
   eventsAfter.current=0;setDevices([]);setActiveDevice('');setPresence({});setPcOptions(false);
+  setUpdateInfo(null);setUpdateBusy(false);setUpdateDismissed(null);
   ++logVersion.current;++logDetailVersion.current;clearTimeout(logSearchTimer.current);
    logSearchRef.current='';setLogSearch('');setLogDetail(null);
    setLogData({logs:[],page:1,total:0,totalPages:1});setActivity([]);
@@ -206,6 +211,36 @@ export function useMonitorApp(){
   const preferred=state.current.activeDevice||readSession('linsumi-selected-device');
   setActiveDevice(list.some(x=>x.id===preferred)?preferred:list[0]?.id||'');
  },[]);
+ const loadUpdateInfo=useCallback(async(deviceId)=>{
+  if(!deviceId)return;
+  const info=await api('/api/devices/'+encodeURIComponent(deviceId)+'/update');
+  if(state.current.activeDevice===deviceId)setUpdateInfo(info);
+  return info;
+ },[]);
+ useEffect(()=>{
+  if(!logged||!activeDevice){setUpdateInfo(null);return;}
+  setUpdateInfo(null);setUpdateDismissed(null);
+  void loadUpdateInfo(activeDevice).catch(()=>{});
+  const timer=setInterval(()=>{
+   if(!document.hidden)void loadUpdateInfo(activeDevice).catch(()=>{});
+  },30000);
+  return()=>clearInterval(timer);
+ },[logged,activeDevice,loadUpdateInfo]);
+ const requestUpdate=async()=>{
+  const deviceId=state.current.activeDevice;
+  if(!deviceId||updateBusy)return;
+  if(!updateInfo?.updateAvailable||!updateInfo?.online||updateInfo.activeJobs>0||
+     ['approved','installing'].includes(updateInfo.manualStatus))return;
+  // The server arbitrates concurrent job submissions; this frontend check is advisory only.
+  setUpdateBusy(true);
+  try{
+   const result=await api('/api/devices/'+encodeURIComponent(deviceId)+'/update',
+     {method:'POST',data:{},timeout:15000});
+   updateToast('Đã yêu cầu cập nhật '+result.targetVersion+'. PC sẽ cập nhật khi sẵn sàng.');
+   setUpdateDismissed(null);
+   await loadUpdateInfo(deviceId);
+  }finally{setUpdateBusy(false);}
+ };
  const openConversation=useCallback(async(id,{refresh=false}={})=>{
   const current=state.current;
   const convo=current.conversations.find(x=>x.id===id);
@@ -410,6 +445,9 @@ export function useMonitorApp(){
  };
  const send=async()=>{
   if(runningRef.current||jobIdRef.current)return;
+  if(['approved','installing'].includes(updateInfo?.manualStatus)&&updateInfo?.online){
+   updateToast('PC đang chuẩn bị hoặc thực hiện cập nhật. Hãy đợi hoàn tất.',true);return;
+  }
   if(readSession(pendingKey)){
    updateToast('Đang xác minh yêu cầu trước. Không gửi lại để tránh chạy trùng.',true);
    return;
@@ -743,7 +781,9 @@ export function useMonitorApp(){
  const jobStatus=job?adminJobStatus({status:job.status,errorCode:job.error_code,stage:job.error_stage,
   finishedAt:job.finished_at,jobId:job.id,httpStatus:job.error_http_status,relatedCode:job.related_code}):'';
  return {logged,account,profile,challenge,authMessage,authResult,page,toast,theme,twoFactor,twoFactorSetup,backups,
-  devices,activeDevice,presence,pcOptions,conversations,tabs,activeId,turns,logData,pageSize,logSearch,logDetail,
+  devices,activeDevice,presence,pcOptions,updateInfo,updateBusy,updateDismissed,
+  dismissUpdate:()=>setUpdateDismissed(updateInfo?.releaseId||'none'),
+  requestUpdate:()=>void safe(requestUpdate()),conversations,tabs,activeId,turns,logData,pageSize,logSearch,logDetail,
   job,jobEvents,approval,busy,screen,activity,stopButton,jobStatus,
   attachments,onFilesSelected,removeAttachment,remoteToolsEnabled,setTabRemoteTools,
   onAction,onForm,onChange,onKeyDown,onClick,selectConversation,newConversation,closeTab,openSaved,

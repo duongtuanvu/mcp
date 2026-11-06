@@ -52,6 +52,9 @@ export function validateManifestShape(manifest) {
   if (!validSemver(manifest.version) || !validSemver(manifest.minimumSupportedVersion)) return 'invalid_version';
   if (manifest.updateType === 'skills' && !validSemver(manifest.packVersion)) return 'invalid_pack_version';
   if (manifest.packVersion !== undefined && !validSemver(manifest.packVersion)) return 'invalid_pack_version';
+  // Keep the baseline INSIDE signed rolloutPolicy. Older 4.0.20 clients
+  // already sign that object, so they can verify newly published delta ZIPs.
+  if (manifest.rolloutPolicy?.baseVersion !== undefined && (!validSemver(manifest.rolloutPolicy.baseVersion) || manifest.updateType !== 'patch' || compareSemver(manifest.rolloutPolicy.baseVersion, manifest.version) >= 0)) return 'invalid_base_version';
   if (!Number.isSafeInteger(manifest.publishedAt) || manifest.publishedAt <= 0) return 'invalid_published_at';
   try {
     const url = new URL(manifest.artifactUrl);

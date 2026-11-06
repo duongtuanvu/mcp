@@ -8,7 +8,7 @@ import { deflateRawSync } from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { allowedUpdatePath } from '../extensions/ai-runner-v4/lib/update-transaction.mjs';
 import { crc32, readUpdateArchive } from '../extensions/ai-runner-v4/lib/update-archive.mjs';
-import { validSemver } from '../extensions/ai-runner-v4/lib/release-protocol.mjs';
+import { validSemver, compareSemver } from '../extensions/ai-runner-v4/lib/release-protocol.mjs';
 import { containsPrivateKeyMaterial } from '../extensions/ai-runner-v4/lib/release-private-key-guard.mjs';
 
 const scriptRoot=path.dirname(fileURLToPath(import.meta.url));
@@ -66,23 +66,29 @@ function zipFiles(files){
 
 export async function makeUpdateArtifact({
   stage,dist,version,signingKeyId,releaseId=randomUUID(),
-  artifactBaseUrl='https://ai.linhsumi.io.vn',
+  artifactBaseUrl='https://ai.linhsumi.io.vn',baseVersion=null,baseInventory=null,
 }){
   if(!validSemver(version)||!/^[0-9a-f-]{36}$/i.test(releaseId))throw Error('RELEASE_VERSION_OR_ID_INVALID');
   if(!/^[a-z0-9][a-z0-9_-]{5,79}$/i.test(signingKeyId||'')||
     /staging|test/i.test(signingKeyId))throw Error('PRODUCTION_SIGNING_KEY_ID_REQUIRED');
+  if(baseVersion && (!validSemver(baseVersion) || compareSemver(baseVersion,version)>=0 || !baseInventory || baseInventory.version!==baseVersion || !baseInventory.files || typeof baseInventory.files!=='object'))throw Error('PATCH_BASELINE_REQUIRED');
   const master=JSON.parse(await fs.readFile(path.join(stage,
     'extensions/ai-runner-v4/skill-packs/manifest.json'),'utf8'));
   if(!validSemver(master.packVersion))throw Error('SKILL_PACK_VERSION_INVALID');
+  const inventory={version,files:{}};
   const entries=[];
   for(const rel of (await collect(stage)).sort()){
     const data=await fs.readFile(path.join(stage,...rel.split('/')));
     if(containsPrivateKeyMaterial(data,rel))
       throw Error('RELEASE_PRIVATE_KEY_IN_ARTIFACT:' + rel);
-    entries.push([rel,data]);
+    inventory.files[rel]=digest(data);
+    if(!baseVersion || baseInventory.files[rel]!==inventory.files[rel])entries.push([rel,data]);
   }
-  const patch={type:'full',version,releaseId,packVersion:master.packVersion,
-    files:entries.map(([rel])=>rel)};
+  const deleteFiles=baseVersion?Object.keys(baseInventory.files).filter(rel=>
+    !Object.hasOwn(inventory.files,rel)&&rel!=='runtime/linsumi-version.json'&&allowedUpdatePath(rel,'patch')).sort():[];
+  if(baseVersion && !entries.length && !deleteFiles.length)throw Error('RELEASE_NO_RUNTIME_CHANGES');
+  const patch={type:baseVersion?'patch':'full',version,releaseId,packVersion:master.packVersion,
+    ...(baseVersion?{baseVersion,deleteFiles}:{}),files:entries.map(([rel])=>rel)};
   const zip=zipFiles([['patch-manifest.json',Buffer.from(JSON.stringify(patch))],...entries]);
   const parsed=readUpdateArchive(zip);
   if(parsed.size!==entries.length+1)throw Error('RELEASE_ZIP_SELF_CHECK_FAILED');
@@ -91,16 +97,17 @@ export async function makeUpdateArtifact({
     publishedAt:Math.floor(Date.now()/1000),minimumSupportedVersion:'4.0.0',
     artifactUrl:artifactBaseUrl.replace(/\/$/,'')+'/updates/'+releaseId+'.zip',
     artifactSize:zip.length,sha256:digest(zip),signingKeyId,
-    rolloutPolicy:{percent:100,paused:false,pilotDeviceIds:[]},
-    updateType:'full',healthChecks:['doctor'],rollbackPolicy:{automatic:true},
+    rolloutPolicy:{percent:100,paused:false,pilotDeviceIds:[],...(baseVersion?{baseVersion}:{})},
+    updateType:baseVersion?'patch':'full',healthChecks:['doctor'],rollbackPolicy:{automatic:true},
     packVersion:master.packVersion,
   };
   await fs.mkdir(dist,{recursive:true});
-  const archivePath=path.join(dist,'LinSuMi-Update.zip');
-  const manifestPath=path.join(dist,'LinSuMi-Update-unsigned.json');
+  const suffix=baseVersion?'-'+baseVersion:'';
+  const archivePath=path.join(dist,'LinSuMi-Update'+suffix+'.zip');
+  const manifestPath=path.join(dist,'LinSuMi-Update-unsigned'+suffix+'.json');
   await fs.writeFile(archivePath,zip);
   await fs.writeFile(manifestPath,JSON.stringify(manifest,null,2));
-  return {archivePath,manifestPath,fileCount:entries.length,size:zip.length,releaseId,version};
+  return {archivePath,manifestPath,fileCount:entries.length,deleteCount:deleteFiles.length,size:zip.length,releaseId,version,inventory};
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve(fileURLToPath(import.meta.url))){

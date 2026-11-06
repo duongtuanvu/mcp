@@ -8,6 +8,7 @@ import {
 } from '../../extensions/ai-runner-v4/lib/release-protocol.mjs';
 import { verifyAiAgentBody, verifySessionToken, sanitizeEventPayload } from './ai-agent-protocol.mjs';
 import { sha, UUID } from './monitor-security.mjs';
+import { hubOnline } from './ai-websocket-api.mjs';
 
 const HEALTH_SCHEMA = 1;
 const MAX_HEALTH_BYTES = 8192;
@@ -81,6 +82,65 @@ function rolloutEligible(manifest, rollout, deviceRow) {
   return true;
 }
 
+// Use the same signed rollout policy for device notification and manual install.
+async function chooseUpdateRelease(env,device,currentVersion,currentPackVersion,channel='stable') {
+  const stateRow=await env.DB.prepare('SELECT pinned_hold FROM pc_update_state WHERE device_id=?').bind(device.id).first();
+  const deviceRow={id:device.id,provision_device_id:device.provision_device_id,current_version:currentVersion,pinned_hold:stateRow?.pinned_hold||0};
+  const candidates=await env.DB.prepare(
+    'SELECT r.*,ro.paused,ro.rollout_percent,ro.pilot_device_ids_json FROM linsumi_releases r JOIN linsumi_release_rollouts ro ON ro.release_id=r.id WHERE r.channel=? AND r.revoked_at IS NULL ORDER BY r.published_at DESC'
+  ).bind(channel).all();
+  const parsed=(candidates.results||[]).flatMap(row=>{
+    try{const manifest=JSON.parse(row.manifest_json);return validateManifestShape(manifest)?[]:[{row,manifest}];}
+    catch{return [];}
+  }).sort((a,b)=>compareSemver(b.manifest.version,a.manifest.version)||
+    compareSemver(b.manifest.packVersion||'0.0.0',a.manifest.packVersion||'0.0.0')||b.row.published_at-a.row.published_at);
+  for(const {row,manifest:m} of parsed){
+    const newer=m.updateType==='skills'
+      ? compareSemver(currentVersion,m.version)===0&&compareSemver(currentPackVersion,m.packVersion)<0
+      : compareSemver(currentVersion,m.version)<0;
+    if(m.rolloutPolicy?.baseVersion&&m.rolloutPolicy.baseVersion!==currentVersion)continue;
+    if(!newer||(m.packVersion&&compareSemver(currentPackVersion,m.packVersion)>0))continue;
+    if(m.channel!==channel||compareSemver(currentVersion,m.minimumSupportedVersion)<0||!rolloutEligible(m,row,deviceRow))continue;
+    if(await verifyStoredRelease(env,m))continue;
+    return {row,manifest:m};
+  }
+  return null;
+}
+const activeJobSql="SELECT COUNT(*) AS n FROM ai_jobs WHERE device_id=? AND status IN ('queued','claimed','running','waiting_approval','verifying')";
+async function getManualState(env,deviceId){
+  return env.DB.prepare('SELECT * FROM pc_manual_update_requests WHERE device_id=?').bind(deviceId).first();
+}
+async function ownedUpdateDevice(env,user,deviceId){
+  return env.DB.prepare('SELECT id,owner_user_id,provision_device_id FROM monitor_devices WHERE id=? AND owner_user_id=? AND disabled_at IS NULL')
+    .bind(deviceId,user.id).first();
+}
+async function deviceUpdateView(env,device,t){
+  const [stored,health,manual,busy] = await Promise.all([
+    env.DB.prepare('SELECT current_version,update_status,target_version FROM pc_update_state WHERE device_id=?').bind(device.id).first(),
+    env.DB.prepare('SELECT current_version,reported_at FROM pc_health_reports WHERE device_id=? ORDER BY reported_at DESC LIMIT 1').bind(device.id).first(),
+    getManualState(env,device.id),
+    env.DB.prepare(activeJobSql).bind(device.id).first()
+  ]);
+  const currentVersion=stored?.current_version||health?.current_version;
+  const latest=validSemver(currentVersion)
+    ?await chooseUpdateRelease(env,device,currentVersion,'0.0.0','stable'):null;
+  const online=env.AI_CONNECTION_HUB
+    ? await hubOnline(env,device.id).catch(()=>false)
+    : Boolean(health&&t-health.reported_at<300);
+  const open=manual&&['approved','installing'].includes(manual.status)&&manual.expires_at>t;
+  return {
+    currentVersion:currentVersion||null,
+    targetVersion:latest?.manifest.version||null,
+    releaseId:latest?.manifest.releaseId||null,
+    updateAvailable:Boolean(latest),
+    activeJobs:Number(busy?.n||0),
+    online:Boolean(online),
+    updateStatus:open?manual.status:stored?.update_status||'idle',
+    manualStatus:manual&&['approved','installing'].includes(manual.status)&&!open?'failed':manual?.status||null,
+    lastErrorCode:manual&&['approved','installing'].includes(manual.status)&&!open?'UPDATE_APPROVAL_EXPIRED':manual?.last_error_code||null
+  };
+}
+
 async function readReleaseBody(request) {
   const text = await request.text();
   if (new TextEncoder().encode(text).length > 65536) throw Error('too_large');
@@ -102,7 +162,9 @@ export async function routeReleaseRequest(ctx) {
       const rows = await env.DB.prepare(
         'SELECT r.id,r.version,r.channel,r.platform,r.architecture,r.published_at,r.update_type,r.revoked_at,ro.paused,ro.rollout_percent FROM linsumi_releases r LEFT JOIN linsumi_release_rollouts ro ON ro.release_id=r.id ORDER BY r.published_at DESC LIMIT 50',
       ).all();
-      return json({ releases: rows.results || [] });
+      // CI must not publish base-specific patches until the production Worker
+      // understands exact-base routing (older Workers could offer a wrong delta).
+      return json({ releases: rows.results || [] },200,{'x-linsumi-delta-protocol':'signed-base-manual-v1'});
     }
 
     if (path === '/api/admin/releases/publish' && method === 'POST') {
@@ -211,6 +273,41 @@ export async function routeReleaseRequest(ctx) {
     }
   }
 
+  // Every owner may view and request updates for their own PC; admin privileges
+  // are deliberately not required for the owner's explicit consent.
+  const userUpdate=path.match(/^\/api\/devices\/([0-9a-f-]{36})\/update$/);
+  if(userUpdate&&(method==='GET'||method==='POST')){
+    const user=await getSession(env,request);
+    if(!user)return json({error:'unauthorized'},401);
+    const device=await ownedUpdateDevice(env,user,userUpdate[1]);
+    if(!device)return json({error:'device_not_owned'},403);
+    if(method==='GET')return json(await deviceUpdateView(env,device,t));
+    const current=await deviceUpdateView(env,device,t);
+    if(!current.online)return json({error:'pc_offline'},409);
+    if(!current.updateAvailable)return json({error:'update_not_available'},409);
+    if(current.activeJobs)return json({error:'pc_jobs_active'},409);
+    const release=await env.DB.prepare('SELECT id FROM linsumi_releases WHERE id=? AND revoked_at IS NULL').bind(current.releaseId).first();
+    if(!release)return json({error:'update_not_available'},409);
+    const expires=t+15*60;
+    try{
+      const saved=await env.DB.prepare(
+        `INSERT INTO pc_manual_update_requests(device_id,release_id,current_version,target_version,status,requested_by,requested_at,expires_at,updated_at)
+         VALUES(?,?,?,?,'approved',?,?,?,?)
+         ON CONFLICT(device_id) DO UPDATE SET release_id=excluded.release_id,current_version=excluded.current_version,
+         target_version=excluded.target_version,status='approved',requested_by=excluded.requested_by,
+         requested_at=excluded.requested_at,expires_at=excluded.expires_at,
+         started_at=NULL,finished_at=NULL,last_error_code=NULL,updated_at=excluded.updated_at
+         WHERE pc_manual_update_requests.status IN ('completed','failed','cancelled')
+            OR pc_manual_update_requests.expires_at<=?`
+      ).bind(device.id,current.releaseId,current.currentVersion,current.targetVersion,user.id,t,expires,t,t).run();
+      if(!(saved.meta?.changes))return json({error:'pc_update_in_progress'},409);
+    }catch(error){
+      if(String(error).includes('PC_JOBS_ACTIVE'))return json({error:'pc_jobs_active'},409);
+      throw error;
+    }
+    return json({ok:true,status:'approved',targetVersion:current.targetVersion});
+  }
+
   if (path === '/api/ai/agent/update/check' && method === 'POST') {
     let body;
     try { body = await readReleaseBody(request); } catch { return json({ error: 'invalid_json' }, 400); }
@@ -223,28 +320,19 @@ export async function routeReleaseRequest(ctx) {
     const currentVersion = typeof body.currentVersion === 'string' ? body.currentVersion : '0.0.0';
     const currentPackVersion = body.currentPackVersion || '0.0.0';
     if (!['stable', 'staging'].includes(channel) || !validSemver(currentVersion) || !validSemver(currentPackVersion)) return json({ error: 'invalid_update_request' }, 400);
-    const stateRow = await env.DB.prepare('SELECT * FROM pc_update_state WHERE device_id=?').bind(verified.device.id).first();
-
-    const deviceRow = { id: verified.device.id, provision_device_id: verified.device.provision_device_id, current_version: currentVersion, pinned_hold: stateRow?.pinned_hold || 0 };
-    const candidates = await env.DB.prepare(
-      'SELECT r.*, ro.paused, ro.rollout_percent, ro.pilot_device_ids_json FROM linsumi_releases r JOIN linsumi_release_rollouts ro ON ro.release_id=r.id WHERE r.channel=? AND r.revoked_at IS NULL ORDER BY r.published_at DESC',
-    ).bind(channel).all();
-    const parsed = (candidates.results || []).flatMap(row => {
-      try { const manifest = JSON.parse(row.manifest_json); return validateManifestShape(manifest) ? [] : [{ row, manifest }]; }
-      catch { return []; }
-    }).sort((a,b) => compareSemver(b.manifest.version,a.manifest.version) || compareSemver(b.manifest.packVersion || '0.0.0',a.manifest.packVersion || '0.0.0') || b.row.published_at-a.row.published_at);
-    let release = null, manifest = null;
-    // Eligibility belongs to each candidate, rather than only the newest release.
-    // A pilot/paused/unsupported release cannot hide a valid release for this PC.
-    for(const candidate of parsed){
-      const m=candidate.manifest;
-      const newer=m.updateType==='skills' ? compareSemver(currentVersion,m.version)===0 && compareSemver(currentPackVersion,m.packVersion)<0 : compareSemver(currentVersion,m.version)<0;
-      if(!newer || (m.packVersion && compareSemver(currentPackVersion,m.packVersion)>0))continue;
-      if(m.channel!==channel || compareSemver(currentVersion,m.minimumSupportedVersion)<0 || !rolloutEligible(m,candidate.row,deviceRow))continue;
-      if(await verifyStoredRelease(env,m))continue;
-      release=candidate.row;manifest=m;break;
+    const selected=await chooseUpdateRelease(env,verified.device,currentVersion,currentPackVersion,channel);
+    const release=selected?.row||null,manifest=selected?.manifest||null;
+    const manual=await getManualState(env,verified.device.id);
+    const approved=Boolean(manual&&['approved','installing'].includes(manual.status)&&
+      manual.expires_at>t&&release&&manual.release_id===release.id&&
+      manual.current_version===currentVersion);
+    // Legacy 4.0.20 clients automatically install every manifest received.
+    // Return metadata ONLY after the PC owner explicitly pressed Update.
+    if(manual?.status==='installing'&&manual.expires_at>t&&currentVersion===manual.target_version){
+      await env.DB.prepare(
+        "UPDATE pc_manual_update_requests SET status='completed',finished_at=?,updated_at=? WHERE device_id=? AND status='installing'"
+      ).bind(t,t,verified.device.id).run();
     }
-
     if (!release) {
       await env.DB.prepare(
         'INSERT INTO pc_update_state(device_id,provision_device_id,update_status,current_version,last_check_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(device_id) DO UPDATE SET last_check_at=excluded.last_check_at, current_version=excluded.current_version, updated_at=excluded.updated_at',
@@ -270,8 +358,40 @@ export async function routeReleaseRequest(ctx) {
       t,
     ).run();
 
+    if(!approved){
+      return json({updateAvailable:false});
+    }
+    // Installation approval is consumed atomically with an extended lease
+    // before the signed manifest becomes visible to the PC updater.
+    const consumed=await env.DB.prepare(
+      "UPDATE pc_manual_update_requests SET status='installing',started_at=COALESCE(started_at,?),expires_at=?,updated_at=? WHERE device_id=? AND release_id=? AND current_version=? AND status IN ('approved','installing') AND expires_at>?"
+    ).bind(t,t+3600,t,verified.device.id,manifest.releaseId,currentVersion,t).run();
+    if(!(consumed.meta?.changes))return json({updateAvailable:false});
     const { signature, ...publicManifest } = manifest;
     return json({ updateAvailable: true, manifest: { ...publicManifest, signature } });
+  }
+
+  if(path==='/api/ai/agent/update/outcome'&&method==='POST'){
+    let body;
+    try{body=await readReleaseBody(request)}catch{return json({error:'invalid_json'},400)}
+    if(!/^[a-f0-9]{64}$/.test(body?.payloadHash||''))return json({error:'invalid_device_proof'},403);
+    const verified=await verifyAiAgentBody(env,body,'update-outcome',t);
+    if(!verified)return json({error:'invalid_device_proof'},403);
+    const session=await verifySessionToken(env,body,t);
+    if(!session||session.device_id!==verified.device.id)return json({error:'invalid_session'},401);
+    if(!UUID.test(body.releaseId)||!['completed','failed'].includes(body.status)||
+      !validSemver(body.currentVersion)||body.lastErrorCode!==null&&body.lastErrorCode!==undefined&&
+        (typeof body.lastErrorCode!=='string'||body.lastErrorCode.length>120))
+      return json({error:'invalid_update_outcome'},400);
+    const manual=await getManualState(env,verified.device.id);
+    if(!manual||manual.release_id!==body.releaseId||manual.status!=='installing')
+      return json({error:'update_not_pending'},409);
+    if(body.status==='completed'&&body.currentVersion!==manual.target_version)
+      return json({error:'update_version_mismatch'},409);
+    await env.DB.prepare(
+      "UPDATE pc_manual_update_requests SET status=?,finished_at=?,last_error_code=?,updated_at=? WHERE device_id=? AND release_id=? AND status='installing'"
+    ).bind(body.status,t,body.status==='failed'?(body.lastErrorCode||'UPDATE_FAILED'):null,t,verified.device.id,body.releaseId).run();
+    return json({ok:true});
   }
 
   if (path === '/api/ai/agent/health' && method === 'POST') {
@@ -304,6 +424,22 @@ export async function routeReleaseRequest(ctx) {
       report.doctorOk === true ? 1 : report.doctorOk === false ? 0 : null,
     ).run();
 
+    // Release the Cloud job gate on a confirmed terminal updater report.
+    // A routine Agent health report cannot clear an approved update.
+    // Only the restarted Core's authenticated update-check may confirm success.
+    // Agent health could observe the new version file BEFORE the service restarts.
+    if(['rolled_back','needs_attention'].includes(report.updateStatus)){
+      const status='failed';
+      // Ignore a stale health report from a previous update; do not unlock
+      // a newer approved release merely because an Agent reconnects.
+      const row=await getManualState(env,verified.device.id);
+      if(row?.status==='installing'&&(
+        report.targetVersion===row.target_version)){
+        await env.DB.prepare(
+          "UPDATE pc_manual_update_requests SET status=?,finished_at=?,last_error_code=?,updated_at=? WHERE device_id=? AND status='installing' AND release_id=?"
+        ).bind(status,t,status==='failed'?report.lastErrorCode||report.updateStatus:null,t,verified.device.id,row.release_id).run();
+      }
+    }
     if (report.updateStatus) {
       await env.DB.prepare(
         'INSERT INTO pc_update_state(device_id,provision_device_id,update_status,current_version,target_version,last_success_at,last_failure_at,last_error_code,state_json,updated_at) VALUES(?,?,?,?,?,?,?,?,?,?) ON CONFLICT(device_id) DO UPDATE SET update_status=excluded.update_status, current_version=COALESCE(excluded.current_version,pc_update_state.current_version), target_version=excluded.target_version, last_success_at=COALESCE(excluded.last_success_at,pc_update_state.last_success_at), last_failure_at=COALESCE(excluded.last_failure_at,pc_update_state.last_failure_at), last_error_code=excluded.last_error_code, state_json=excluded.state_json, updated_at=excluded.updated_at',

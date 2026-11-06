@@ -34,6 +34,7 @@ export async function verifyUpdateManifest(manifest, installRoot, channel) {
   if (!trusted.ok) throw Error(trusted.reason || 'MANIFEST_UNTRUSTED');
   if (manifest.channel !== channel) throw Error('CHANNEL_MISMATCH');
   const current = await readInstallVersion(installRoot);
+  if (manifest.rolloutPolicy?.baseVersion && manifest.rolloutPolicy?.baseVersion !== current.version) throw Error('PATCH_BASE_VERSION_MISMATCH');
   if (current.channel && current.channel !== channel) throw Error('INSTALL_CHANNEL_MISMATCH');
   if (compareSemver(current.version, manifest.minimumSupportedVersion) < 0) throw Error('UNSUPPORTED_UPGRADE_PATH');
   const order = compareSemver(manifest.version, current.version);
@@ -52,6 +53,7 @@ export async function transactionState(root) { return readJson(journalFile(root)
 export async function stageUpdate({ installRoot, artifactPath, manifest, channel }) {
   const root = await checkedRoot(installRoot);
   const current = await verifyUpdateManifest(manifest, root, channel);
+  if (manifest.rolloutPolicy?.baseVersion && current.version !== manifest.rolloutPolicy?.baseVersion) throw Error('PATCH_BASE_VERSION_MISMATCH');
   const existing = await transactionState(root);
   if (existing && !['committed', 'rolled_back'].includes(existing.phase)) throw Error('RECOVERY_REQUIRED');
   const bytes = await fs.readFile(await noLinks(artifactPath));
@@ -59,7 +61,7 @@ export async function stageUpdate({ installRoot, artifactPath, manifest, channel
   const archive = readUpdateArchive(bytes);
   for (const [rel,payload] of archive) if (containsPrivateKeyMaterial(payload,rel)) throw Error('PRIVATE_KEY_IN_ARTIFACT');
   const patch = JSON.parse(archive.get('patch-manifest.json')?.toString() || 'null');
-  if (!patch || patch.releaseId !== manifest.releaseId || patch.version !== manifest.version || (patch.type || 'patch') !== manifest.updateType || patch.packVersion !== manifest.packVersion) throw Error('PATCH_MANIFEST_MISMATCH');
+  if (!patch || patch.releaseId !== manifest.releaseId || patch.version !== manifest.version || (patch.type || 'patch') !== manifest.updateType || patch.packVersion !== manifest.packVersion || (manifest.rolloutPolicy?.baseVersion && patch.baseVersion !== manifest.rolloutPolicy?.baseVersion)) throw Error('PATCH_MANIFEST_MISMATCH');
   const deletes = patch.deleteFiles || [];
   if (!Array.isArray(patch.files) || !Array.isArray(deletes)) throw Error('PATCH_FILES_INVALID');
   const changedFiles = [...patch.files, ...deletes];

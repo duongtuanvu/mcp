@@ -13,6 +13,9 @@ const node=process.execPath,service=path.join(ROOT,'installer','service.mjs');
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 let stopping=false,child=null;
 let coreUpdater=null,lastUpdateCheck=0;
+// Manual approvals must be picked up promptly; periodic checks never install
+// without explicit Cloud authorization. One check per minute, no WebSocket in Session 0.
+const UPDATE_CHECK_MS=60*1000;
 const log=s=>console.log('[V2-SERVICE] '+s);
 async function runningGateway(){
   try{const response=await fetch('http://127.0.0.1:'+gatewayPort()+'/health',{signal:AbortSignal.timeout(2500)});
@@ -56,7 +59,7 @@ while(!stopping){
       log('Core/Tunnel needs startup or recovery');
       await startComponents();
     }
-    if(Date.now()-lastUpdateCheck>=15*60*1000){
+    if(Date.now()-lastUpdateCheck>=UPDATE_CHECK_MS){
       try{
         if(!coreUpdater)coreUpdater=await createCoreUpdater(ROOT);
         if(coreUpdater){
