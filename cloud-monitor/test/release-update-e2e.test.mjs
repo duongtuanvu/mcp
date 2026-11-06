@@ -226,3 +226,48 @@ test('local patch apply and rollback with an explicit unit-test Doctor fixture',
   version = JSON.parse(await fsp.readFile(path.join(tmpInstall, 'runtime', 'linsumi-version.json'), 'utf8'));
   assert.equal(version.version, '4.0.0');
 });
+
+
+test('Cloud selects only a signed delta for the requesting installed base version', async () => {
+  const db = new LocalD1();
+  const env = { DB: db, PROVISION_DB: db, MONITOR_RELEASE_ADMIN_KEY: adminKey };
+  const userId = randomUUID();
+  db.sqlite.prepare('INSERT INTO users(id,username,password_salt,password_hash,password_iterations,must_change_password,created_at,updated_at) VALUES(?,?,?,?,?,0,?,?)')
+    .run(userId, 'delta-user', 'aa', 'bb', 210_000, 1, 1);
+  const pc = deviceIdentity(env);
+  db.sqlite.prepare('INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)')
+    .run(randomUUID(), userId, 'Delta Test PC', pc.deviceId, JSON.stringify(pc.publicKey), await sha(pc.publicKey.x + '.' + pc.publicKey.y), 1, 1);
+  const signed = baseVersion => signReleaseManifest({
+    releaseId: randomUUID(), version: '4.0.22', channel: 'staging',
+    platform: 'win32', architecture: 'x64', publishedAt: Math.floor(Date.now()/1000),
+    minimumSupportedVersion: '4.0.0',
+    artifactUrl: 'http://127.0.0.1/delta-'+baseVersion+'.zip',
+    artifactSize: 123, sha256: 'a'.repeat(64),
+    signingKeyId: 'linsumi-staging-test-ed25519',
+    rolloutPolicy: { percent: 100, paused: false, pilotDeviceIds: [], baseVersion },
+    updateType: 'patch', healthChecks: ['doctor'], rollbackPolicy: { automatic: true },
+  }, signingPem);
+  for (const baseVersion of ['4.0.20','4.0.21']) {
+    const manifest = signed(baseVersion);
+    const res = await monitorFetch(env, origin + '/api/admin/releases/publish', {
+      method: 'POST', headers: {'content-type':'application/json','x-monitor-release-admin-key':adminKey},
+      body: JSON.stringify({manifest}),
+    });
+    assert.equal(res.status,201,await res.text());
+  }
+  const transport = new CloudJobTransport({
+    monitorBaseUrl: origin,
+    identity: {deviceId:pc.deviceId,privateKeyPem:pc.privateKeyPem},
+    fetchFn:(url,init)=>monitorFetch(env,url,init),
+  });
+  for (const currentVersion of ['4.0.20','4.0.21']) {
+    const check = await transport.updateCheck({ channel: 'staging', currentVersion });
+    assert.equal(check.updateAvailable,true);
+    assert.equal(check.manifest.version,'4.0.22');
+    assert.equal(check.manifest.rolloutPolicy.baseVersion,currentVersion);
+  }
+  const upToDate = await transport.updateCheck({channel:'staging',currentVersion:'4.0.22'});
+  assert.equal(upToDate.updateAvailable,false);
+  const unsupported = await transport.updateCheck({channel:'staging',currentVersion:'4.0.19'});
+  assert.equal(unsupported.updateAvailable,false);
+});
