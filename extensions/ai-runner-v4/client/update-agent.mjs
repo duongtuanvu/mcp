@@ -55,6 +55,7 @@ export class UpdateAgent {
     if (!res.body) throw Error('DOWNLOAD_BODY_MISSING');
     const reader = res.body.getReader(), chunks = [];
     let size = 0;
+    let lastProgressAt = Date.now();
     try {
       while (true) {
         const { done, value } = await reader.read();
@@ -62,6 +63,13 @@ export class UpdateAgent {
         size += value.length;
         if (size > manifest.artifactSize) throw Error('ARTIFACT_SIZE_MISMATCH');
         chunks.push(value);
+        // Persist measured bytes at most once per second, and only while
+        // receiving real data. Older clients lack this streaming telemetry.
+        if (Date.now() - lastProgressAt >= 1000) {
+          state.downloadBytes = size;
+          await this.saveState(state);
+          lastProgressAt = Date.now();
+        }
       }
     } finally { await reader.cancel().catch(() => {}); }
     if (size !== manifest.artifactSize) throw Error('ARTIFACT_SIZE_MISMATCH');
