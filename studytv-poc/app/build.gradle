@@ -6,8 +6,8 @@ android {
     applicationId 'io.linhsumi.studytv'
     minSdk 26
     targetSdk 30
-    versionCode 16
-    versionName '1.0.6'
+    versionCode 17
+    versionName '1.0.7'
   }
   signingConfigs {
     production {
@@ -39,6 +39,5 @@ dependencies {
   // TLS, hostname verification, and one persistent low-traffic WebSocket.
   implementation 'com.squareup.okhttp3:okhttp:4.12.0'
   implementation 'androidx.core:core:1.13.1'
-  implementation 'com.google.zxing:core:3.5.3'
   implementation 'com.google.zxing:core:3.5.3'
 }
