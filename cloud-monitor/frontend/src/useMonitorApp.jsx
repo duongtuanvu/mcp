@@ -226,6 +226,14 @@ export function useMonitorApp(){
   },30000);
   return()=>clearInterval(timer);
  },[logged,activeDevice,loadUpdateInfo]);
+ // Active OTA gets a frequent fresh read; idle accounts keep the low-cost poll.
+ useEffect(()=>{
+  if(!logged||!activeDevice||!['approved','installing'].includes(updateInfo?.manualStatus))return;
+  const timer=setInterval(()=>{
+   if(!document.hidden)void loadUpdateInfo(activeDevice).catch(()=>{});
+  },5000);
+  return()=>clearInterval(timer);
+ },[logged,activeDevice,updateInfo?.manualStatus,loadUpdateInfo]);
  const requestUpdate=async()=>{
   const deviceId=state.current.activeDevice;
   if(!deviceId||updateBusy)return;
