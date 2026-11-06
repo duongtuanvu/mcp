@@ -368,6 +368,28 @@ export async function routeReleaseRequest(ctx) {
     return json({ updateAvailable: true, manifest: { ...publicManifest, signature } });
   }
 
+  if(path==='/api/ai/agent/update/outcome'&&method==='POST'){
+    let body;
+    try{body=await readReleaseBody(request)}catch{return json({error:'invalid_json'},400)}
+    const verified=await verifyAiAgentBody(env,body,'update-outcome',t);
+    if(!verified)return json({error:'invalid_device_proof'},403);
+    const session=await verifySessionToken(env,body,t);
+    if(!session||session.device_id!==verified.device.id)return json({error:'invalid_session'},401);
+    if(!UUID.test(body.releaseId)||!['completed','failed'].includes(body.status)||
+      !validSemver(body.currentVersion)||body.lastErrorCode!==null&&body.lastErrorCode!==undefined&&
+        (typeof body.lastErrorCode!=='string'||body.lastErrorCode.length>120))
+      return json({error:'invalid_update_outcome'},400);
+    const manual=await getManualState(env,verified.device.id);
+    if(!manual||manual.release_id!==body.releaseId||manual.status!=='installing')
+      return json({error:'update_not_pending'},409);
+    if(body.status==='completed'&&body.currentVersion!==manual.target_version)
+      return json({error:'update_version_mismatch'},409);
+    await env.DB.prepare(
+      "UPDATE pc_manual_update_requests SET status=?,finished_at=?,last_error_code=?,updated_at=? WHERE device_id=? AND release_id=? AND status='installing'"
+    ).bind(body.status,t,body.status==='failed'?(body.lastErrorCode||'UPDATE_FAILED'):null,t,verified.device.id,body.releaseId).run();
+    return json({ok:true});
+  }
+
   if (path === '/api/ai/agent/health' && method === 'POST') {
     let body;
     try { body = await readReleaseBody(request); } catch { return json({ error: 'invalid_json' }, 400); }
@@ -402,9 +424,16 @@ export async function routeReleaseRequest(ctx) {
     // A routine Agent health report cannot clear an approved update.
     if(['completed','rolled_back','needs_attention'].includes(report.updateStatus)){
       const status=report.updateStatus==='completed'?'completed':'failed';
-      await env.DB.prepare(
-        "UPDATE pc_manual_update_requests SET status=?,finished_at=?,last_error_code=?,updated_at=? WHERE device_id=? AND status='installing'"
-      ).bind(status,t,status==='failed'?report.lastErrorCode||report.updateStatus:null,t,verified.device.id).run();
+      // Ignore a stale health report from a previous update; do not unlock
+      // a newer approved release merely because an Agent reconnects.
+      const row=await getManualState(env,verified.device.id);
+      if(row?.status==='installing'&&(
+        status==='completed'?report.currentVersion===row.target_version:
+          report.targetVersion===row.target_version)){
+        await env.DB.prepare(
+          "UPDATE pc_manual_update_requests SET status=?,finished_at=?,last_error_code=?,updated_at=? WHERE device_id=? AND status='installing' AND release_id=?"
+        ).bind(status,t,status==='failed'?report.lastErrorCode||report.updateStatus:null,t,verified.device.id,row.release_id).run();
+      }
     }
     if (report.updateStatus) {
       await env.DB.prepare(
