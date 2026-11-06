@@ -102,7 +102,9 @@ export async function routeReleaseRequest(ctx) {
       const rows = await env.DB.prepare(
         'SELECT r.id,r.version,r.channel,r.platform,r.architecture,r.published_at,r.update_type,r.revoked_at,ro.paused,ro.rollout_percent FROM linsumi_releases r LEFT JOIN linsumi_release_rollouts ro ON ro.release_id=r.id ORDER BY r.published_at DESC LIMIT 50',
       ).all();
-      return json({ releases: rows.results || [] });
+      // CI must not publish base-specific patches until the production Worker
+      // understands exact-base routing (older Workers could offer a wrong delta).
+      return json({ releases: rows.results || [] },200,{'x-linsumi-delta-protocol':'signed-base-v1'});
     }
 
     if (path === '/api/admin/releases/publish' && method === 'POST') {
