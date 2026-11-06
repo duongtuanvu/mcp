@@ -419,7 +419,9 @@ export class StudyTvRoom {
       }
     } else if(data.type==="status"){
       const minimal={phase:String(data.phase||"").slice(0,64),
-        watching:!!data.watching,selectedGrade:Number(data.grade)||3,
+        watching:!!data.watching,
+        watchReason:String(data.watchReason||"").slice(0,160),
+        selectedGrade:Number(data.grade)||3,
         remainingSeconds:Number(data.remainingSeconds)||0,
         enabled:!!data.enabled,at:Date.now()};
       await this.ctx.storage.put("lastTvStatus",minimal);
