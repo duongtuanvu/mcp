@@ -13,6 +13,7 @@ on:
       - 'packaging/publish-signed-update-r2.py'
       - 'packaging/setup-v4.ps1'
       - 'packaging/test-delta-release.test.mjs'
+      - 'packaging/release-hygiene.test.mjs'
       - 'extensions/ai-runner-v4/lib/update-transaction.mjs'
       - 'extensions/ai-runner-v4/lib/release-protocol.mjs'
       - 'cloud-monitor/src/release-api.mjs'
@@ -45,7 +46,7 @@ jobs:
       - name: Python packaging syntax
         run: python -m py_compile packaging/prepare-delta-baselines.py packaging/publish-signed-update-r2.py
       - name: Release delta, full-backward-compatibility and cloud selection regression
-        run: node --test packaging/test-delta-release.test.mjs packaging/test-make-update-artifact.test.mjs cloud-monitor/test/release-update-e2e.test.mjs
+        run: node --test packaging/release-hygiene.test.mjs packaging/test-delta-release.test.mjs packaging/test-make-update-artifact.test.mjs cloud-monitor/test/release-update-e2e.test.mjs
       - name: Windows PowerShell installer syntax
         if: runner.os == 'Windows'
         shell: pwsh
