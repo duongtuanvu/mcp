@@ -96,3 +96,4 @@ test('after signed completion user Agent restarts only once when all jobs are id
  assert.equal(await agent.reloadAfterCoreUpdate(),false);
  assert.equal(restarts,1);
 });
+

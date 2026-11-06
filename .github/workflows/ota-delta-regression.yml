@@ -29,6 +29,8 @@ on:
       - 'extensions/ai-runner-v4/client/cloud-transport.mjs'
       - 'extensions/ai-runner-v4/client/health-report.mjs'
       - 'extensions/ai-runner-v4/client/update-agent.mjs'
+      - 'extensions/ai-runner-v4/runtime/capability-doctor.mjs'
+      - 'extensions/ai-runner-v4/tests/doctor-diagnostics.test.mjs'
   workflow_dispatch:
 
 permissions:
@@ -60,10 +62,11 @@ jobs:
           node --check extensions/ai-runner-v4/client/cloud-transport.mjs
           node --check extensions/ai-runner-v4/client/health-report.mjs
           node --check extensions/ai-runner-v4/client/update-agent.mjs
+          node --check extensions/ai-runner-v4/runtime/capability-doctor.mjs
       - name: Python packaging syntax
         run: python -m py_compile packaging/prepare-delta-baselines.py packaging/publish-signed-update-r2.py
       - name: Release delta, full-backward-compatibility and cloud selection regression
-        run: node --test packaging/release-hygiene.test.mjs packaging/test-delta-release.test.mjs packaging/test-make-update-artifact.test.mjs cloud-monitor/test/release-update-e2e.test.mjs
+        run: node --test packaging/release-hygiene.test.mjs packaging/test-delta-release.test.mjs packaging/test-make-update-artifact.test.mjs cloud-monitor/test/release-update-e2e.test.mjs extensions/ai-runner-v4/tests/doctor-diagnostics.test.mjs
       - name: Install React dependencies
         if: runner.os == 'ubuntu'
         run: npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund

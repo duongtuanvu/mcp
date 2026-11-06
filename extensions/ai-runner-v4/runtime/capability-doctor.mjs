@@ -9,7 +9,7 @@ import { provisionLinSuMiSkills, listInstalledSkillPaths } from './skill-install
 import { ensurePythonVenv } from './python/bootstrap-venv.mjs';
 import { resolveRunnerRoot, resolvePackRoot, resolveInstallationPaths } from './paths.mjs';
 import { evaluateDoctorReport, runLibrarySmokeSync } from './evaluate-report.mjs';
-import { acquireMaintenanceLock } from '../lib/safe-files.mjs';
+import { acquireMaintenanceLock, serviceUpdateStatePath, writeJson } from '../lib/safe-files.mjs';
 
 async function loadManifest(installRoot = null) {
   return JSON.parse(await fs.readFile(path.join(installRoot ? path.join(installRoot, 'extensions/ai-runner-v4') : resolveRunnerRoot(), 'runtime', 'library-manifest.json'), 'utf8'));
@@ -103,6 +103,40 @@ export async function runCapabilityDoctor(options = {}) {
   return report;
 }
 
+// This executable is loaded from the newly staged files even when the updater
+// itself is still the old 4.0.20 process. Keep the failing Doctor result outside
+// the rollback transaction so a legacy installation can be diagnosed safely.
+export function summarizeDoctorForUpdater(report) {
+  const ids = xs => Array.isArray(xs) ? xs.filter(x =>
+    typeof x === 'string' && /^[a-zA-Z0-9_.-]{1,80}$/.test(x)).slice(0,40) : [];
+  return {
+    schemaVersion: 1,
+    checkedAt: new Date().toISOString(),
+    ok: report?.ok === true,
+    healthStatus: ['healthy','degraded','failed','unknown'].includes(report?.healthStatus)
+      ? report.healthStatus : 'unknown',
+    requiredMissing: ids(report?.requiredMissing),
+    requiredDegraded: ids(report?.requiredDegraded),
+    requiredUnknown: ids(report?.requiredUnknown),
+    skillsInvalid: ids(report?.skillsInvalid),
+    failedCapabilities: Array.isArray(report?.capabilities)
+      ? report.capabilities.filter(x => x && ['MISSING','UNSUPPORTED','DEGRADED','NOT_TESTED'].includes(x.status)
+        && typeof x.id === 'string' && /^[a-zA-Z0-9_.-]{1,80}$/.test(x.id))
+        .slice(0,40).map(x => ({ id: x.id, status: x.status })) : [],
+  };
+}
+
+export async function persistDoctorForUpdater(report, installRoot, {
+  platform = process.platform, env = process.env,
+} = {}) {
+  if (!installRoot) return null;
+  const stateFile = serviceUpdateStatePath(installRoot, { platform, env });
+  if (!stateFile) return null;
+  const target = path.join(path.dirname(stateFile), 'doctor-last-report.json');
+  await writeJson(target, summarizeDoctorForUpdater(report));
+  return target;
+}
+
 async function main() {
   const listOnly = process.argv.includes('--list');
   const json = process.argv.includes('--json') || listOnly;
@@ -120,6 +154,9 @@ async function main() {
     workspace: process.env.LINSUMI_CODEX_WORKSPACE,
     codexHome: process.env.LINSUMI_CODEX_HOME,
   });
+  // Diagnostic write is best-effort: a report permission problem must never
+  // change whether the install passes the original strict Doctor checks.
+  await persistDoctorForUpdater(report, installRoot).catch(() => {});
   if (json) console.log(JSON.stringify(report, null, 2));
   else {
     for (const c of report.capabilities) console.log(`${c.status.padEnd(12)} ${c.id}  ${c.detail || ''}`);

@@ -8,6 +8,27 @@ import { checkedRoot, noLinks, writeJson, readJson, atomicWrite, acquireMaintena
 import { resolveInstallationPaths, skillInstallManifestPath } from '../runtime/paths.mjs';
 import { provisionLinSuMiSkills } from '../runtime/skill-installer.mjs';
 
+// Persist only diagnostic identifiers, never Doctor command output, paths,
+// gateway credentials, environment variables or sensitive skill details.
+export function summarizeDoctorFailure(report, exitCode) {
+  const items = value => Array.isArray(value)
+    ? value.filter(x => typeof x === 'string' && /^[a-zA-Z0-9_.-]{1,80}$/.test(x)).slice(0, 32)
+    : [];
+  return {
+    healthStatus: ['healthy','degraded','failed','unknown'].includes(report?.healthStatus)
+      ? report.healthStatus : 'unknown',
+    exitCode: Number.isInteger(exitCode) ? exitCode : null,
+    requiredMissing: items(report?.requiredMissing),
+    requiredDegraded: items(report?.requiredDegraded),
+    requiredUnknown: items(report?.requiredUnknown),
+    skillsInvalid: items(report?.skillsInvalid),
+    failedCapabilities: Array.isArray(report?.capabilities) ? report.capabilities
+      .filter(x => x && typeof x.id === 'string' && /^[a-zA-Z0-9_.-]{1,80}$/.test(x.id)
+        && ['MISSING','UNSUPPORTED','DEGRADED','NOT_TESTED','UNKNOWN'].includes(x.status))
+      .slice(0, 32).map(x => ({ id: x.id, status: x.status })) : [],
+  };
+}
+
 export class UpdateAgent {
   constructor({ installRoot, stateDir, channel = 'stable', isJobActive = () => false, fetchFn = fetch, onState = async () => {}, ...context }) {
     this.context = resolveInstallationPaths({ ...context, installRoot });
@@ -99,7 +120,11 @@ export class UpdateAgent {
     let report;
     try { report = JSON.parse(result.stdout); } catch { throw Error('POST_UPDATE_DOCTOR_INVALID'); }
     if (Object.entries(c).some(([key, value]) => path.resolve(report[key] || '.') !== value)) throw Error('POST_UPDATE_DOCTOR_CONTEXT_MISMATCH');
-    if (!allowUnhealthy && (result.code !== 0 || report.ok !== true || report.healthStatus !== 'healthy')) throw Error('POST_UPDATE_DOCTOR_FAILED');
+    if (!allowUnhealthy && (result.code !== 0 || report.ok !== true || report.healthStatus !== 'healthy')) {
+      this.lastDoctorFailure = summarizeDoctorFailure(report, result.code);
+      throw Error('POST_UPDATE_DOCTOR_FAILED');
+    }
+    this.lastDoctorFailure = null;
     return report;
   }
 
@@ -143,7 +168,18 @@ export class UpdateAgent {
     if (masters) await provisionLinSuMiSkills({ ...c, maintenanceLockHeld: true });
     state.status = 'health_check';
     await this.saveState(state);
-    state.doctorSummary = await this.runDoctor();
+    try {
+      state.doctorSummary = await this.runDoctor();
+      state.doctorFailure = null;
+    } catch (error) {
+      // The old updater discarded Doctor's useful JSON before rollback. Save
+      // bounded, non-sensitive failure IDs while the full report is in memory.
+      if (error.message === 'POST_UPDATE_DOCTOR_FAILED' && this.lastDoctorFailure) {
+        state.doctorFailure = this.lastDoctorFailure;
+        await this.saveState(state);
+      }
+      throw error;
+    }
     await commitUpdate(this.installRoot);
     Object.assign(state, { status: 'completed', lastSuccessAt: Math.floor(Date.now() / 1000), lastErrorCode: null });
     await this.saveState(state);
@@ -200,7 +236,8 @@ export class UpdateAgent {
       await verifyUpdateManifest(manifest, this.installRoot, this.channel);
       const state = await this.loadState();
       Object.assign(state, { status: 'available', manifest, targetVersion: manifest.version,
-        targetReleaseId: manifest.releaseId, lastErrorCode: null, failureStage: null });
+        targetReleaseId: manifest.releaseId, lastErrorCode: null, failureStage: null,
+        doctorFailure: null });
       await this.saveState(state);
       const artifactPath = await this.downloadArtifact(manifest, state);
       unlock = await acquireMaintenanceLock(this.installRoot);
