@@ -140,7 +140,10 @@ export async function makeUpdateArtifact({
   const manifestPath=path.join(dist,'LinSuMi-Update-unsigned'+suffix+'.json');
   await fs.writeFile(archivePath,zip);
   await fs.writeFile(manifestPath,JSON.stringify(manifest,null,2));
-  return {archivePath,manifestPath,fileCount:entries.length,deleteCount:deleteFiles.length,ignoredGeneratedPython,size:zip.length,releaseId,version,inventory};
+  return {archivePath,manifestPath,fileCount:entries.length,deleteCount:deleteFiles.length,
+    changedBundledPythonFiles:entries.filter(([rel])=>rel.startsWith(PYTHON_BUNDLE)).length+
+      deleteFiles.filter(rel=>rel.startsWith(PYTHON_BUNDLE)).length,
+    ignoredGeneratedPython,size:zip.length,releaseId,version,inventory};
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve(fileURLToPath(import.meta.url))){
