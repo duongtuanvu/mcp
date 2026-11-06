@@ -71,7 +71,12 @@ public final class PlaybackObserver {
     if(!usageAccess(context)){reason="Chưa có quyền Usage Access";return false;}
     if(!MediaListener.enabled(context)){reason="Chưa có quyền Notification Access";return false;}
     String fg=detectForeground();
-    if(!isYouTube(fg)){reason="YouTube không ở màn hình trước";return false;}
+    if(!isYouTube(fg)){
+      reason=fg.isEmpty()
+        ?"Không xác định được ứng dụng ở màn hình trước"
+        :"Ứng dụng hiện tại: "+fg+" (chỉ đếm khi YouTube đang phát)";
+      return false;
+    }
     try {
       List<MediaController> list=sessions.getActiveSessions(MediaListener.component(context));
       for(MediaController controller:list) {
@@ -82,7 +87,7 @@ public final class PlaybackObserver {
           return true;
         }
       }
-      reason="YouTube đang dừng hoặc chưa có MediaSession PLAYING";
+      reason="YouTube đã mở nhưng chưa báo MediaSession PLAYING (video có đang phát không?)";
     }catch(Exception error) {
       reason="Không đọc được MediaSession";
       Log.w(TAG,"Playback probe failed",error);
