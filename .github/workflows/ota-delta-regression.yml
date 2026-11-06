@@ -16,6 +16,11 @@ on:
       - 'packaging/release-hygiene.test.mjs'
       - 'extensions/ai-runner-v4/lib/update-transaction.mjs'
       - 'extensions/ai-runner-v4/lib/release-protocol.mjs'
+      - 'cloud-monitor/migration-manual-ota.sql'
+      - 'cloud-monitor/src/ai-agent-protocol.mjs'
+      - 'cloud-monitor/src/ai-jobs-api.mjs'
+      - 'extensions/hybrid/core-updater.mjs'
+      - 'extensions/hybrid/service-host.mjs'
       - 'cloud-monitor/src/release-api.mjs'
       - 'cloud-monitor/test/release-update-e2e.test.mjs'
   workflow_dispatch:
@@ -43,6 +48,9 @@ jobs:
           node --check packaging/make-delta-updates.mjs
           node --check extensions/ai-runner-v4/lib/release-protocol.mjs
           node --check cloud-monitor/src/release-api.mjs
+          node --check cloud-monitor/src/ai-agent-protocol.mjs
+          node --check cloud-monitor/src/ai-jobs-api.mjs
+          node --check extensions/hybrid/core-updater.mjs
       - name: Python packaging syntax
         run: python -m py_compile packaging/prepare-delta-baselines.py packaging/publish-signed-update-r2.py
       - name: Release delta, full-backward-compatibility and cloud selection regression
