@@ -343,6 +343,9 @@ test('Manual OTA: owner approval, atomic job gate, legacy client and restarted C
  result=await client.updateCheck({channel:'stable',currentVersion:'4.0.20',currentPackVersion:'1.0.0'});
  assert.equal(result.updateAvailable,true);
  assert.equal(result.manifest.releaseId,manifest.releaseId);
+ const acknowledged=await (await route('GET')).json();
+ assert.equal(acknowledged.manualStatus,'installing');
+ assert.equal(acknowledged.progress.stage,'awaiting_report');
  assert.equal((await route('POST')).status,409);
  // Only measured state from this approved release is exposed to the owner.
  db.sqlite.prepare(
