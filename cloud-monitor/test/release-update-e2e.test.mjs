@@ -265,11 +265,19 @@ test('Cloud selects only a signed delta for the requesting installed base versio
     identity: {deviceId:pc.deviceId,privateKeyPem:pc.privateKeyPem},
     fetchFn:(url,init)=>monitorFetch(env,url,init),
   });
+  const ownerPc=db.sqlite.prepare('SELECT id FROM monitor_devices WHERE provision_device_id=?').get(pc.deviceId);
   for (const currentVersion of ['4.0.20','4.0.21']) {
+    const probe=await transport.updateCheck({channel:'staging',currentVersion});
+    assert.equal(probe.updateAvailable,false);
+    const releases=db.sqlite.prepare('SELECT id,manifest_json FROM linsumi_releases').all();
+    const selected=releases.find(r=>JSON.parse(r.manifest_json).rolloutPolicy.baseVersion===currentVersion);
+    db.sqlite.prepare("INSERT INTO pc_manual_update_requests(device_id,release_id,current_version,target_version,status,requested_by,requested_at,expires_at,updated_at) VALUES(?,?,?,?,'approved',?,?,?,?) ON CONFLICT(device_id) DO UPDATE SET release_id=excluded.release_id,current_version=excluded.current_version,target_version=excluded.target_version,status='approved',expires_at=excluded.expires_at")
+      .run(ownerPc.id,selected.id,currentVersion,'4.0.22',userId,1,Math.floor(Date.now()/1000)+900,1);
     const check = await transport.updateCheck({ channel: 'staging', currentVersion });
     assert.equal(check.updateAvailable,true);
     assert.equal(check.manifest.version,'4.0.22');
     assert.equal(check.manifest.rolloutPolicy.baseVersion,currentVersion);
+    db.sqlite.prepare("UPDATE pc_manual_update_requests SET status='completed' WHERE device_id=?").run(ownerPc.id);
   }
   const upToDate = await transport.updateCheck({channel:'staging',currentVersion:'4.0.22'});
   assert.equal(upToDate.updateAvailable,false);
