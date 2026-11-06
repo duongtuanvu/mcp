@@ -22,10 +22,16 @@ for (const file of versions) {
       stage, dist, version, signingKeyId,
       baseVersion: baseline.version, baseInventory: baseline,
     });
+    // Existing 4.0.20/4.0.21 updater snapshots python-venv and refuses
+    // legitimate virtualenv links. Do not issue a runtime-mutating delta to
+    // those legacy clients. Publish a code-only bridge release first.
+    if (['4.0.20','4.0.21'].includes(baseline.version) && built.changedBundledPythonFiles>0)
+      throw Error('LEGACY_CORE_PYTHON_DELTA_UNSAFE:'+baseline.version+':'+built.changedBundledPythonFiles);
     published.push({ baseVersion: baseline.version, releaseId: built.releaseId,
       archive: path.basename(built.archivePath), manifest: path.basename(built.manifestPath),
       changedFiles: built.fileCount, deletedFiles: built.deleteCount,
-      ignoredGeneratedPython: built.ignoredGeneratedPython, size: built.size });
+      ignoredGeneratedPython: built.ignoredGeneratedPython,
+      changedBundledPythonFiles: built.changedBundledPythonFiles, size: built.size });
     currentInventory = built.inventory;
   } catch (e) {
     if (e.message !== 'RELEASE_NO_RUNTIME_CHANGES') throw e;
