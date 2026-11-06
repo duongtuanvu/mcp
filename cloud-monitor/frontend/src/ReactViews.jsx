@@ -681,7 +681,7 @@ function UpdateNotice({m}){
  const complete=info.manualStatus==='completed'&&!info.updateAvailable;
  const failed=info.manualStatus==='failed';
  if(!active&&!complete&&!failed&&!info.updateAvailable)return null;
- if(info.updateAvailable&&!active&&!failed&&m.updateDismissed===info.releaseId)return null;
+ if(!active&&!complete&&m.updateDismissed===(info.releaseId||'none'))return null;
  const blocked=active||m.updateBusy||!info.online||info.activeJobs>0||!info.updateAvailable;
  const label=active?'Đang chuẩn bị cập nhật':complete?'Cập nhật thành công':failed?'Cập nhật cần kiểm tra':'Có bản cập nhật LinSuMi';
  const message=active?'Hệ thống đã nhận yêu cầu. Không gửi job mới cho đến khi hoàn tất hoặc hết hạn xác nhận.'
