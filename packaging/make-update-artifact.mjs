@@ -97,9 +97,8 @@ export async function makeUpdateArtifact({
     publishedAt:Math.floor(Date.now()/1000),minimumSupportedVersion:'4.0.0',
     artifactUrl:artifactBaseUrl.replace(/\/$/,'')+'/updates/'+releaseId+'.zip',
     artifactSize:zip.length,sha256:digest(zip),signingKeyId,
-    rolloutPolicy:{percent:100,paused:false,pilotDeviceIds:[]},
+    rolloutPolicy:{percent:100,paused:false,pilotDeviceIds:[],...(baseVersion?{baseVersion}:{})},
     updateType:baseVersion?'patch':'full',healthChecks:['doctor'],rollbackPolicy:{automatic:true},
-    ...(baseVersion?{baseVersion}:{}),
     packVersion:master.packVersion,
   };
   await fs.mkdir(dist,{recursive:true});
