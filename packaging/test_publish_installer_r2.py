@@ -49,3 +49,89 @@ class TestReleaseBranch(unittest.TestCase):
   with mock.patch.object(p,"urlopen",return_value=io.BytesIO(('{"object":{"sha":"'+sha+'"}}').encode())) as opener:
    self.assertEqual(p.current_head("test-token"),sha)
    self.assertEqual(opener.call_args.args[0].full_url,"https://api.github.com/repos/duongtuanvu/mcp/git/ref/heads/product")
+
+
+# Rerun regressions: stalled R2 GET and mismatched immutable same-commit objects.
+class MissingR2Key(Exception):
+ response={"Error":{"Code":"NoSuchKey"}}
+
+class TimeoutOnceBody:
+ def __init__(self,underlying):self.underlying=underlying;self.once=False
+ def read(self,n=-1):
+  if not self.once:
+   self.once=True
+   return self.underlying.read(min(n,3))
+  raise TimeoutError("temporarily stalled")
+ def close(self):self.underlying.close()
+
+class RangedFakeS3(FakeS3):
+ def __init__(self):super().__init__();self.uploads=[];self.offsets=[];self.timeout_offsets=set()
+ def upload_file(self,path,bucket,key,ExtraArgs):
+  self.uploads.append(key)
+  return super().upload_file(path,bucket,key,ExtraArgs)
+ def head_object(self,Bucket,Key):
+  if Key not in self.items:raise MissingR2Key()
+  return super().head_object(Bucket,Key)
+ def get_object(self,Bucket,Key,**kwargs):
+  data=self.items[Key][0]
+  offset=int(kwargs["Range"][6:-1]) if "Range" in kwargs else 0
+  self.offsets.append(offset)
+  body=io.BytesIO(data[offset:])
+  if offset in self.timeout_offsets:
+   self.timeout_offsets.remove(offset)
+   body=TimeoutOnceBody(body)
+  result={"Body":body,"ContentLength":len(data)-offset}
+  if offset:result["ContentRange"]=f"bytes {offset}-{len(data)-1}/{len(data)}"
+  return result
+
+class TestR2Retry(unittest.TestCase):
+ def test_timeout_resumes_at_the_next_byte(self):
+  s=RangedFakeS3()
+  data=b"abcdefghij";sha=hashlib.sha256(data).hexdigest()
+  s.items["key"]=(data,{"ContentLength":len(data),"Metadata":{"sha256":sha,"commit":"a"*40}})
+  s.timeout_offsets.add(0)
+  with mock.patch.object(p.time,"sleep"):p.verify(s,"key",len(data),sha,"a"*40)
+  self.assertEqual(s.offsets,[0,3])
+
+ def test_repeated_timeout_fails_closed(self):
+  s=RangedFakeS3()
+  data=b"abcdefghijklm";sha=hashlib.sha256(data).hexdigest()
+  s.items["key"]=(data,{"ContentLength":len(data),"Metadata":{"sha256":sha,"commit":"a"*40}})
+  s.timeout_offsets.update((0,3,6,9))
+  with mock.patch.object(p.time,"sleep"):
+   with self.assertRaises(TimeoutError):p.verify(s,"key",len(data),sha,"a"*40)
+
+ def test_new_sha_uses_new_immutable_key_without_overwrite(self):
+  commit="a"*40
+  with tempfile.TemporaryDirectory() as root:
+   f=Path(root)/p.NAME;f.write_bytes(b"MZ-new")
+   old=b"MZ-old";orig=f"releases/{commit}/{p.NAME}"
+   s=RangedFakeS3()
+   s.items[orig]=(old,{"ContentLength":len(old),"Metadata":{"sha256":hashlib.sha256(old).hexdigest(),"commit":commit}})
+   sha=p.checksum(f);new=p.publish_immutable(s,f,commit,sha,p.publish)
+   self.assertEqual(new,f"releases/{commit}/sha256-{sha}/{p.NAME}")
+   self.assertEqual(s.items[orig][0],old)
+   self.assertEqual(s.uploads,[new])
+   self.assertEqual(p.publish_immutable(s,f,commit,sha,p.publish),new)
+   self.assertEqual(s.uploads,[new])
+
+ def test_matching_release_is_reused(self):
+  commit="b"*40
+  with tempfile.TemporaryDirectory() as root:
+   f=Path(root)/p.NAME;f.write_bytes(b"MZ-same")
+   s=RangedFakeS3()
+   key=p.publish_immutable(s,f,commit,p.checksum(f),p.publish)
+   self.assertEqual(p.publish_immutable(s,f,commit,p.checksum(f),p.publish),key)
+   self.assertEqual(s.uploads,[key])
+
+ def test_corrupt_body_and_wrong_commit_remain_fatal(self):
+  commit="c"*40
+  with tempfile.TemporaryDirectory() as root:
+   f=Path(root)/p.NAME;f.write_bytes(b"MZ-good")
+   sha=p.checksum(f);key=f"releases/{commit}/{p.NAME}"
+   s=RangedFakeS3()
+   s.items[key]=(b"MZ-bad!",{"ContentLength":f.stat().st_size,"Metadata":{"sha256":sha,"commit":commit}})
+   with self.assertRaises(p.R2ChecksumMismatch):p.publish_immutable(s,f,commit,sha,p.publish)
+   s.items[key]=(f.read_bytes(),{"ContentLength":f.stat().st_size,"Metadata":{"sha256":sha,"commit":"d"*40}})
+   with self.assertRaises(p.R2MetadataMismatch):p.publish_immutable(s,f,commit,sha,p.publish)
+   self.assertEqual(s.uploads,[])

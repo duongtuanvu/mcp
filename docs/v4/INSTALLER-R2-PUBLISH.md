@@ -9,3 +9,18 @@ After Windows CI success, publish-r2 uploads releases/<commit>/LinSuMi-Setup.exe
 GitHub Settings > Secrets and variables > Actions: add Secrets LINSUMI_R2_ACCESS_KEY_ID and LINSUMI_R2_SECRET_ACCESS_KEY from an R2 S3 token restricted to bucket linsumi-downloads, Object Read & Write; set variable LINSUMI_R2_PUBLISH_ENABLED to true when ready. Never store credentials in the repository. Without the variable, build works but R2 publish is skipped.
 
 The R2 custom domain must be active and must not override Cache-Control: no-store for latest EXE. No 3-day lifecycle rule on installer bucket. The Worker actually hosting ai.linhsumi.io.vn must be deployed with /download worker-first asset routing. No D1 migration. This flow is distinct from the PC Agent signed auto-update system.
+
+
+## Safe rerun after a failed R2 publish
+
+The public download keys and latest.json schema remain unchanged. The immutable
+releases/<commit>/<filename> key is reused only if size, SHA256 metadata, commit
+metadata, and a full-body remote SHA256 all match. If the same commit is rebuilt
+with different bytes, the new object is stored at
+releases/<commit>/sha256-<artifact-sha256>/<filename>; the old object is never
+overwritten. The actual immutable key is recorded in latest.json.
+
+Streaming GET verification uses bounded retries and a checked Content-Range to
+resume from the last hashed byte after a read timeout. Unexpected metadata,
+incorrect ranges, truncated responses after retries, or checksum corruption
+still fail the publication. GitHub job logs record the key, offset and retry.
