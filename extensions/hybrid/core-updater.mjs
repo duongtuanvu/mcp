@@ -56,7 +56,9 @@ export async function createCoreUpdater(installRoot,{
         // A legacy Core cannot distinguish notification-only from approval:
         // server-side gating is mandatory for backward compatibility.
         const updated=await updater.maybeApplyFromCheck(transport,result);
-        if(['completed','needs_attention','rolled_back'].includes(updated?.status)&&transport.updateOutcome){
+        // Keep Cloud's job gate until the RESTARTED Core confirms the target
+        // version. Never unlock as soon as the old Core finishes file writes.
+        if(['needs_attention','rolled_back'].includes(updated?.status)&&transport.updateOutcome){
           const installed=await readInstallVersion(installRoot);
           await transport.updateOutcome({
             releaseId:result.manifest.releaseId,
