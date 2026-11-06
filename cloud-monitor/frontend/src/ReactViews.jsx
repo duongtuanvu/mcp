@@ -700,19 +700,30 @@ function UpdateNotice({m}){
  const downloadPercent=total>0?Math.min(100,Math.max(0,Math.round(bytes/total*100))):null;
  const isFailure=failed||['failed','rolled_back','needs_attention','rolling_back'].includes(current);
  const errorCode=info.progress?.errorCode||info.lastErrorCode;
+ const errorStage=info.progress?.errorStage||null;
+ const errorLabels={
+  SYMLINK_ESCAPE:'Phát hiện liên kết thư mục không an toàn; bản cập nhật đã được hoàn tác.',
+  PATCH_BASE_VERSION_MISMATCH:'Gói cập nhật không khớp phiên bản đang cài.',
+  ARTIFACT_HASH_MISMATCH:'Gói cập nhật không khớp mã kiểm tra SHA-256.',
+  RELEASE_NO_LONGER_APPROVED:'Bản cập nhật không còn được Cloud chấp thuận.',
+ };
+ const failingStep=errorStage==='checking'||errorStage==='available'?'waiting_pc':errorStage;
+ const failingIndex=steps.findIndex(step=>step.id===failingStep);
  const fmtBytes=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':n>=1024?(n/1024).toFixed(1)+' KB':n+' B';
  return <aside className="linsumi-update-notice" role="status" aria-live="polite">
   <div className="linsumi-update-notice-icon" aria-hidden="true">↑</div>
   <div className="linsumi-update-notice-body">
    <strong>{label}</strong>
    <span>{'Phiên bản '+(info.currentVersion||'hiện tại')+' → '+(info.targetVersion||'mới nhất')}</span>
-   {active&&<div className="linsumi-ota-steps">
+   {(active||complete||failed)&&<div className="linsumi-ota-steps">
      {steps.map((step,i)=>{
-       const done=complete||!isFailure&&(at>ordering.indexOf(step.id));
+       const errored=isFailure&&failingIndex===i;
+       const done=complete||isFailure&&failingIndex>=0&&i<failingIndex||
+        !isFailure&&(at>ordering.indexOf(step.id));
        const running=!complete&&!isFailure&&(current===step.id||
         current==='available'&&step.id==='waiting_pc');
-       return <div className={'linsumi-ota-step '+(done?'is-done':running?'is-running':'')} key={step.id}>
-        <span className="linsumi-ota-step-marker" aria-hidden="true">{done?'✓':running?'●':String(i+1)}</span>
+       return <div className={'linsumi-ota-step '+(errored?'is-error':done?'is-done':running?'is-running':'')} key={step.id}>
+        <span className="linsumi-ota-step-marker" aria-hidden="true">{errored?'!':done?'✓':running?'●':String(i+1)}</span>
         <div className="linsumi-ota-step-content">
          <span>{step.title}</span>
          {running&&step.id==='waiting_pc'&&<small>Yêu cầu đã được Cloud ghi nhận. Đang đợi Core kiểm tra cập nhật.</small>}
@@ -728,7 +739,7 @@ function UpdateNotice({m}){
        </div>;
      })}
    </div>}
-   {isFailure&&<small className="linsumi-ota-error">Lỗi: {errorCode||'Chưa có mã lỗi chi tiết'}. PC vẫn đang chạy phiên bản cũ. Có thể thử lại sau khi kiểm tra lỗi.</small>}
+   {isFailure&&<small className="linsumi-ota-error">Lỗi: {errorCode||'Chưa có mã lỗi chi tiết'}. {errorLabels[errorCode]||'Bản cập nhật chưa hoàn thành; PC giữ phiên bản cũ.'} {failingIndex<0?'Core chưa cung cấp chính xác bước gặp lỗi.':''}</small>}
    {info.activeJobs>0&&!active&&<small>PC còn {info.activeJobs} job chưa hoàn thành.</small>}
    {!info.online&&!active&&<small>PC chưa online. Kết nối PC trước khi cập nhật.</small>}
   </div>
