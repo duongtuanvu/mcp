@@ -411,6 +411,8 @@ body[data-theme="neon"] #page-logs .log-toolbar select {
   border-color:#31567d;
   color-scheme:dark;
 }
+body[data-theme="neon"] #page-logs .log-page-size-control{background:#112441;border-color:#31567d}
+body[data-theme="neon"] #page-logs .log-page-size-control select{background:transparent;border:0;color:#e8f6ff;color-scheme:dark}
 body[data-theme="neon"] .live-action,
 body[data-theme="neon"] .live-form button,
 body[data-theme="neon"] #page-logs .log-pagination button {
