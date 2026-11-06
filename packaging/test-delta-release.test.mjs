@@ -132,6 +132,7 @@ test('code-only OTA retains generated pip artifacts from the installed baseline'
  assert.deepEqual(patch.files,['extensions/hybrid/core-updater.mjs']);
  assert.deepEqual(patch.deleteFiles,[]);
  assert.equal(result.ignoredGeneratedPython,4);
+ assert.equal(result.changedBundledPythonFiles,0);
  for(const rel of [pipSource,pipMetadata,pipExe,wheelLock]){
    assert.equal(zip.has(rel),false);
    assert.equal(result.inventory.files[rel],baseline.files[rel]);
@@ -159,4 +160,5 @@ test('real Python dependency changes are not suppressed by the pip drift guard',
  assert.ok(patch.files.includes(reqPath));
  assert.ok(patch.files.includes(generated));
  assert.equal(built.ignoredGeneratedPython,0);
+ assert.equal(built.changedBundledPythonFiles,1);
 });
