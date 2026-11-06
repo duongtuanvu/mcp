@@ -14,6 +14,20 @@ import { containsPrivateKeyMaterial } from '../extensions/ai-runner-v4/lib/relea
 const scriptRoot=path.dirname(fileURLToPath(import.meta.url));
 const MB=1024*1024;
 const digest=buffer=>createHash('sha256').update(buffer).digest('hex');
+// The embedded Python bootstrap runs get-pip on every Windows build. The
+// generated pip bytecode, metadata and launchers vary even when requirements
+// and the Python interpreter have NOT changed. Do not force an installed
+// 4.0.20 Core to snapshot/rebuild a venv for those build-only artifacts.
+const PYTHON_BUNDLE='runtime/bundled/python-win64/';
+function isGeneratedPipArtifact(rel){
+  const value=rel.toLowerCase();
+  if(!value.startsWith(PYTHON_BUNDLE))return false;
+  if(value.endsWith('/wheels.lock.json'))return true; // volatile builtAt
+  if(value.includes('/__pycache__/')||value.endsWith('.pyc'))return true;
+  if(/\/embed\/lib\/site-packages\/pip(?:\/|-.*\.dist-info\/)/.test(value))return true;
+  return /\/embed\/scripts\/pip(?:3(?:\.12)?)?\.exe$/.test(value);
+}
+
 
 async function collect(stage,relative='',items=[]){
   for(const entry of await fs.readdir(path.join(stage,relative),{withFileTypes:true})){
@@ -76,16 +90,35 @@ export async function makeUpdateArtifact({
     'extensions/ai-runner-v4/skill-packs/manifest.json'),'utf8'));
   if(!validSemver(master.packVersion))throw Error('SKILL_PACK_VERSION_INVALID');
   const inventory={version,files:{}};
+  // Only preserve already installed pip artifacts when source requirements
+  // and the embedded Python interpreter are byte-identical to the base.
+  // Other Python runtime changes still receive normal signed OTA treatment.
+  const requirementsRel='extensions/ai-runner-v4/runtime/python/requirements.txt';
+  const pythonExeRel=PYTHON_BUNDLE+'embed/python.exe';
+  const sourceReq=await fs.readFile(path.join(stage,...requirementsRel.split('/'))).catch(()=>null);
+  const pythonExe=await fs.readFile(path.join(stage,...pythonExeRel.split('/'))).catch(()=>null);
+  const stablePython=Boolean(baseVersion&&sourceReq&&pythonExe&&
+    baseInventory.files[requirementsRel]===digest(sourceReq)&&
+    baseInventory.files[pythonExeRel]===digest(pythonExe));
+  let ignoredGeneratedPython=0;
   const entries=[];
   for(const rel of (await collect(stage)).sort()){
     const data=await fs.readFile(path.join(stage,...rel.split('/')));
     if(containsPrivateKeyMaterial(data,rel))
       throw Error('RELEASE_PRIVATE_KEY_IN_ARTIFACT:' + rel);
     inventory.files[rel]=digest(data);
+    if(stablePython&&isGeneratedPipArtifact(rel)){
+      // The delta payload intentionally retains this base-version file.
+      if(baseInventory.files[rel])inventory.files[rel]=baseInventory.files[rel];
+      ignoredGeneratedPython++;
+      continue;
+    }
     if(!baseVersion || baseInventory.files[rel]!==inventory.files[rel])entries.push([rel,data]);
   }
   const deleteFiles=baseVersion?Object.keys(baseInventory.files).filter(rel=>
-    !Object.hasOwn(inventory.files,rel)&&rel!=='runtime/linsumi-version.json'&&allowedUpdatePath(rel,'patch')).sort():[];
+    !Object.hasOwn(inventory.files,rel)&&
+    !(stablePython&&isGeneratedPipArtifact(rel))&&
+    rel!=='runtime/linsumi-version.json'&&allowedUpdatePath(rel,'patch')).sort():[];
   if(baseVersion && !entries.length && !deleteFiles.length)throw Error('RELEASE_NO_RUNTIME_CHANGES');
   const patch={type:baseVersion?'patch':'full',version,releaseId,packVersion:master.packVersion,
     ...(baseVersion?{baseVersion,deleteFiles}:{}),files:entries.map(([rel])=>rel)};
@@ -107,7 +140,10 @@ export async function makeUpdateArtifact({
   const manifestPath=path.join(dist,'LinSuMi-Update-unsigned'+suffix+'.json');
   await fs.writeFile(archivePath,zip);
   await fs.writeFile(manifestPath,JSON.stringify(manifest,null,2));
-  return {archivePath,manifestPath,fileCount:entries.length,deleteCount:deleteFiles.length,size:zip.length,releaseId,version,inventory};
+  return {archivePath,manifestPath,fileCount:entries.length,deleteCount:deleteFiles.length,
+    changedBundledPythonFiles:entries.filter(([rel])=>rel.startsWith(PYTHON_BUNDLE)).length+
+      deleteFiles.filter(rel=>rel.startsWith(PYTHON_BUNDLE)).length,
+    ignoredGeneratedPython,size:zip.length,releaseId,version,inventory};
 }
 
 if(process.argv[1]&&path.resolve(process.argv[1])===path.resolve(fileURLToPath(import.meta.url))){

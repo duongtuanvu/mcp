@@ -27,6 +27,8 @@ on:
       - 'cloud-monitor/frontend/src/ReactViews.jsx'
       - 'cloud-monitor/frontend/src/update-notice.css'
       - 'extensions/ai-runner-v4/client/cloud-transport.mjs'
+      - 'extensions/ai-runner-v4/client/health-report.mjs'
+      - 'extensions/ai-runner-v4/client/update-agent.mjs'
   workflow_dispatch:
 
 permissions:
@@ -56,6 +58,8 @@ jobs:
           node --check cloud-monitor/src/ai-jobs-api.mjs
           node --check extensions/hybrid/core-updater.mjs
           node --check extensions/ai-runner-v4/client/cloud-transport.mjs
+          node --check extensions/ai-runner-v4/client/health-report.mjs
+          node --check extensions/ai-runner-v4/client/update-agent.mjs
       - name: Python packaging syntax
         run: python -m py_compile packaging/prepare-delta-baselines.py packaging/publish-signed-update-r2.py
       - name: Release delta, full-backward-compatibility and cloud selection regression

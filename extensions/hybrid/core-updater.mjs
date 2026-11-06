@@ -4,7 +4,7 @@ import path from 'node:path';
 import { loadDeviceIdentity } from '../ai-runner-v4/client/agent-sign.mjs';
 import { CloudJobTransport } from '../ai-runner-v4/client/cloud-transport.mjs';
 import { UpdateAgent } from '../ai-runner-v4/client/update-agent.mjs';
-import { readInstallVersion } from '../ai-runner-v4/client/health-report.mjs';
+import { buildHealthReport, readInstallVersion } from '../ai-runner-v4/client/health-report.mjs';
 import { isProtectedWindowsInstall, readJson, serviceUpdateStatePath } from '../ai-runner-v4/lib/safe-files.mjs';
 
 const SUPPORTED_CHANNELS=new Set(['stable','staging']);
@@ -33,6 +33,12 @@ export async function createCoreUpdater(installRoot,{
       installRoot,stateDir:path.dirname(stateFile),channel,
       // Cross-process maintenance gate blocks a running AI job.
       isJobActive:()=>false,
+      // Only reports signed, observed updater state; never guesses progress.
+      onState:async state=>{
+        if(!transport.reportHealth)return;
+        const report=await buildHealthReport({installRoot,updateState:state,supervisorHealthy:null});
+        await transport.reportHealth(report);
+      },
     });
   let inFlight=false;
   return {

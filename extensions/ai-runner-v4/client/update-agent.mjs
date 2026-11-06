@@ -55,6 +55,7 @@ export class UpdateAgent {
     if (!res.body) throw Error('DOWNLOAD_BODY_MISSING');
     const reader = res.body.getReader(), chunks = [];
     let size = 0;
+    let lastProgressAt = Date.now();
     try {
       while (true) {
         const { done, value } = await reader.read();
@@ -62,6 +63,13 @@ export class UpdateAgent {
         size += value.length;
         if (size > manifest.artifactSize) throw Error('ARTIFACT_SIZE_MISMATCH');
         chunks.push(value);
+        // Persist measured bytes at most once per second, and only while
+        // receiving real data. Older clients lack this streaming telemetry.
+        if (Date.now() - lastProgressAt >= 1000) {
+          state.downloadBytes = size;
+          await this.saveState(state);
+          lastProgressAt = Date.now();
+        }
       }
     } finally { await reader.cancel().catch(() => {}); }
     if (size !== manifest.artifactSize) throw Error('ARTIFACT_SIZE_MISMATCH');
@@ -145,7 +153,8 @@ export class UpdateAgent {
     if (this.isJobActive()) throw Error('UPDATE_JOB_ACTIVE');
     const unlock = maintenanceLockHeld ? null : await acquireMaintenanceLock(this.installRoot);
     try {
-      Object.assign(state, { status: 'rolling_back', lastFailureAt: Math.floor(Date.now() / 1000), lastErrorCode: reason });
+      Object.assign(state, { failureStage: state.failureStage || state.status,
+        status: 'rolling_back', lastFailureAt: Math.floor(Date.now() / 1000), lastErrorCode: reason });
       await this.saveState(state);
       try {
         await rollbackUpdate(this.installRoot);
@@ -190,7 +199,8 @@ export class UpdateAgent {
       const manifest = checkResponse.manifest;
       await verifyUpdateManifest(manifest, this.installRoot, this.channel);
       const state = await this.loadState();
-      Object.assign(state, { status: 'available', manifest });
+      Object.assign(state, { status: 'available', manifest, targetVersion: manifest.version,
+        targetReleaseId: manifest.releaseId, lastErrorCode: null, failureStage: null });
       await this.saveState(state);
       const artifactPath = await this.downloadArtifact(manifest, state);
       unlock = await acquireMaintenanceLock(this.installRoot);
@@ -205,6 +215,7 @@ export class UpdateAgent {
       return this.loadState();
     } catch (error) {
       const state = await this.loadState();
+      state.failureStage = state.status;
       const tx = await transactionState(this.installRoot);
       if (unlock && tx && !['committed', 'rolled_back'].includes(tx.phase)) await this.rollback(state, error.message, { maintenanceLockHeld: true });
       else { Object.assign(state, { status: error.message === 'MAINTENANCE_BUSY' ? 'waiting_for_idle' : 'needs_attention', lastErrorCode: error.message }); await this.saveState(state); }

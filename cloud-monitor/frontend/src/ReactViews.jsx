@@ -677,27 +677,75 @@ function TwoFactorSetupModal({m}){
 function UpdateNotice({m}){
  const info=m.updateInfo;
  if(!m.logged||!info)return null;
+ const phase=info.progress?.stage||'idle';
  const active=['approved','installing'].includes(info.manualStatus);
  const complete=info.manualStatus==='completed'&&!info.updateAvailable;
  const failed=info.manualStatus==='failed';
  if(!active&&!complete&&!failed&&!info.updateAvailable)return null;
  if(!active&&m.updateDismissed===(info.releaseId||'none'))return null;
  const blocked=active||m.updateBusy||!info.online||info.activeJobs>0||!info.updateAvailable;
- const label=active?'Đang chuẩn bị cập nhật':complete?'Cập nhật thành công':failed?'Cập nhật cần kiểm tra':'Có bản cập nhật LinSuMi';
- const message=active?'Hệ thống đã nhận yêu cầu. Không gửi job mới cho đến khi hoàn tất hoặc hết hạn xác nhận.'
-   :complete?'Phiên bản hiện tại: '+(info.currentVersion||'mới nhất')
-   :failed?'Bản cập nhật gặp lỗi. Có thể thử lại khi PC rảnh.'
-   :'Phiên bản '+(info.currentVersion||'hiện tại')+' → '+info.targetVersion+'. Chỉ tải file thay đổi.';
+ const label=active?'Đang cập nhật LinSuMi':complete?'Cập nhật thành công':failed?'Cập nhật thất bại':'Có bản cập nhật LinSuMi';
+ const steps=[
+  {id:'waiting_pc',title:'Chờ PC nhận yêu cầu'},
+  {id:'downloading',title:'Tải bản vá'},
+  {id:'verified',title:'Kiểm tra bản vá'},
+  {id:'applying',title:'Cài đặt bản vá'},
+  {id:'health_check',title:'Kiểm tra và khởi động lại'},
+ ];
+ const ordering=['waiting_pc','available','downloading','verified','applying','health_check','completed'];
+ const current=phase==='checking'?'waiting_pc':phase;
+ const at=ordering.indexOf(current);
+ const bytes=Number(info.progress?.downloadBytes)||0;
+ const total=Number(info.progress?.downloadTotalBytes)||0;
+ const downloadPercent=total>0?Math.min(100,Math.max(0,Math.round(bytes/total*100))):null;
+ const isFailure=failed||['failed','rolled_back','needs_attention','rolling_back'].includes(current);
+ const errorCode=info.progress?.errorCode||info.lastErrorCode;
+ const errorStage=info.progress?.errorStage||null;
+ const errorLabels={
+  SYMLINK_ESCAPE:'Phát hiện liên kết thư mục không an toàn; bản cập nhật đã được hoàn tác.',
+  PATCH_BASE_VERSION_MISMATCH:'Gói cập nhật không khớp phiên bản đang cài.',
+  ARTIFACT_HASH_MISMATCH:'Gói cập nhật không khớp mã kiểm tra SHA-256.',
+  RELEASE_NO_LONGER_APPROVED:'Bản cập nhật không còn được Cloud chấp thuận.',
+ };
+ const failingStep=errorStage==='checking'||errorStage==='available'?'waiting_pc':errorStage;
+ const failingIndex=steps.findIndex(step=>step.id===failingStep);
+ const fmtBytes=n=>n>=1048576?(n/1048576).toFixed(2)+' MB':n>=1024?(n/1024).toFixed(1)+' KB':n+' B';
  return <aside className="linsumi-update-notice" role="status" aria-live="polite">
   <div className="linsumi-update-notice-icon" aria-hidden="true">↑</div>
   <div className="linsumi-update-notice-body">
-   <strong>{label}</strong><span>{message}</span>
-   {info.activeJobs>0&&!active&&<small>PC còn {info.activeJobs} job chưa hoàn thành. Cập nhật sau khi các job kết thúc.</small>}
-   {!info.online&&!active&&<small>PC chưa xác nhận online. Vui lòng kết nối PC trước khi cập nhật.</small>}
+   <strong>{label}</strong>
+   <span>{'Phiên bản '+(info.currentVersion||'hiện tại')+' → '+(info.targetVersion||'mới nhất')}</span>
+   {(active||complete||failed)&&<div className="linsumi-ota-steps">
+     {steps.map((step,i)=>{
+       const errored=isFailure&&failingIndex===i;
+       const done=complete||isFailure&&failingIndex>=0&&i<failingIndex||
+        !isFailure&&(at>ordering.indexOf(step.id));
+       const running=!complete&&!isFailure&&(current===step.id||
+        current==='available'&&step.id==='waiting_pc');
+       return <div className={'linsumi-ota-step '+(errored?'is-error':done?'is-done':running?'is-running':'')} key={step.id}>
+        <span className="linsumi-ota-step-marker" aria-hidden="true">{errored?'!':done?'✓':running?'●':String(i+1)}</span>
+        <div className="linsumi-ota-step-content">
+         <span>{step.title}</span>
+         {running&&step.id==='waiting_pc'&&<small>Yêu cầu đã được Cloud ghi nhận. Đang đợi Core kiểm tra cập nhật.</small>}
+         {running&&step.id==='downloading'&&<small>{fmtBytes(bytes)} / {total?fmtBytes(total):'Chưa có dung lượng'}{downloadPercent!==null?' ('+downloadPercent+'%)':''}</small>}
+         {running&&<div className={'linsumi-ota-progress '+(downloadPercent!==null&&step.id==='downloading'?'has-measure':'is-indeterminate')}
+           role="progressbar" aria-label={step.title}
+           aria-valuemin={0} aria-valuemax={100}
+           {...(step.id==='downloading'&&downloadPercent!==null?{'aria-valuenow':downloadPercent}:{})}>
+          <div className="linsumi-ota-progress-fill"
+           style={step.id==='downloading'&&downloadPercent!==null?{width:downloadPercent+'%'}:undefined}/>
+         </div>}
+        </div>
+       </div>;
+     })}
+   </div>}
+   {isFailure&&<small className="linsumi-ota-error">Lỗi: {errorCode||'Chưa có mã lỗi chi tiết'}. {errorLabels[errorCode]||'Bản cập nhật chưa hoàn thành; PC giữ phiên bản cũ.'} {failingIndex<0?'Core chưa cung cấp chính xác bước gặp lỗi.':''}</small>}
+   {info.activeJobs>0&&!active&&<small>PC còn {info.activeJobs} job chưa hoàn thành.</small>}
+   {!info.online&&!active&&<small>PC chưa online. Kết nối PC trước khi cập nhật.</small>}
   </div>
   <div className="linsumi-update-notice-actions">
    {(info.updateAvailable||failed)&&!active&&<button type="button" onClick={m.requestUpdate} disabled={blocked}>
-    {m.updateBusy?'Đang gửi...':'Cập nhật'}
+    {m.updateBusy?'Đang gửi...':failed?'Thử lại':'Cập nhật'}
    </button>}
    {!active&&<button type="button" className="linsumi-update-later"
     onClick={m.dismissUpdate}>{complete?'Đóng':'Để sau'}</button>}
