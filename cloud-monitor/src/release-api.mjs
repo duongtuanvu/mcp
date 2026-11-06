@@ -426,14 +426,15 @@ export async function routeReleaseRequest(ctx) {
 
     // Release the Cloud job gate on a confirmed terminal updater report.
     // A routine Agent health report cannot clear an approved update.
-    if(['completed','rolled_back','needs_attention'].includes(report.updateStatus)){
-      const status=report.updateStatus==='completed'?'completed':'failed';
+    // Only the restarted Core's authenticated update-check may confirm success.
+    // Agent health could observe the new version file BEFORE the service restarts.
+    if(['rolled_back','needs_attention'].includes(report.updateStatus)){
+      const status='failed';
       // Ignore a stale health report from a previous update; do not unlock
       // a newer approved release merely because an Agent reconnects.
       const row=await getManualState(env,verified.device.id);
       if(row?.status==='installing'&&(
-        status==='completed'?report.currentVersion===row.target_version:
-          report.targetVersion===row.target_version)){
+        report.targetVersion===row.target_version)){
         await env.DB.prepare(
           "UPDATE pc_manual_update_requests SET status=?,finished_at=?,last_error_code=?,updated_at=? WHERE device_id=? AND status='installing' AND release_id=?"
         ).bind(status,t,status==='failed'?report.lastErrorCode||report.updateStatus:null,t,verified.device.id,row.release_id).run();
