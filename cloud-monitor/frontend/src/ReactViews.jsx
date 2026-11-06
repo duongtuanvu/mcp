@@ -6,6 +6,7 @@ import WorkflowMention from './WorkflowMention.jsx';
 import PublicLanding from './PublicLanding.jsx';
 import AdminDashboard from './AdminDashboard.jsx';
 import './artifact-cards.css';
+import './update-notice.css';
 import {QRCodeSVG} from 'qrcode.react';
 import {createPortal} from 'react-dom';
 import shell from '../shell.html?raw';
