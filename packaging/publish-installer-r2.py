@@ -41,7 +41,12 @@ def verify(s3,key,size,sha,commit,max_read_retries=MAX_READ_RETRIES):
  if md.get("commit")!=commit:
   raise R2MetadataMismatch(f"R2 commit metadata mismatch for {key}")
  if obj["ContentLength"]!=size or md.get("sha256")!=sha:
-  raise R2MetadataMismatch(f"R2 metadata/size mismatch for {key}",replaceable=True)
+  # Commit and SHA are public identifiers; don't print credentials or file
+  # contents. Distinguish stale same-commit objects from transport failures.
+  raise R2MetadataMismatch(
+   f"R2 metadata/size mismatch for {key}: expected bytes={size} sha256={sha[:12]}; "
+   f"stored bytes={obj['ContentLength']} sha256={str(md.get('sha256') or 'missing')[:12]}",
+   replaceable=True)
  h=hashlib.sha256()
  offset=0
  retries=0
