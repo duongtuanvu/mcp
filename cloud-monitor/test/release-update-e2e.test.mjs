@@ -344,6 +344,16 @@ test('Manual OTA: owner approval, atomic job gate, legacy client and restarted C
  assert.equal(result.updateAvailable,true);
  assert.equal(result.manifest.releaseId,manifest.releaseId);
  assert.equal((await route('POST')).status,409);
+ // Only measured state from this approved release is exposed to the owner.
+ db.sqlite.prepare(
+  "INSERT INTO pc_update_state(device_id,provision_device_id,update_status,current_version,target_version,last_error_code,state_json,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(device_id) DO UPDATE SET update_status=excluded.update_status,current_version=excluded.current_version,target_version=excluded.target_version,state_json=excluded.state_json,updated_at=excluded.updated_at"
+ ).run(deviceId,pc.deviceId,'downloading','4.0.20','4.0.22',null,
+  JSON.stringify({phase:'downloading',downloadBytes:512,releaseId:manifest.releaseId}),t);
+ const downloading=await (await route('GET')).json();
+ assert.equal(downloading.progress.stage,'downloading');
+ assert.equal(downloading.progress.downloadBytes,512);
+ assert.equal(downloading.progress.downloadTotalBytes,1024);
+ assert.equal(downloading.progress.errorCode,null);
  const afterRestart=await client.updateCheck({channel:'stable',currentVersion:'4.0.22',currentPackVersion:'1.0.0'});
  assert.equal(afterRestart.updateAvailable,false);
  const final=db.sqlite.prepare('SELECT status FROM pc_manual_update_requests WHERE device_id=?').get(deviceId);
