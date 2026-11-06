@@ -91,7 +91,7 @@ def main():
     uploaded = []
     for patch in patches:
         manifest = json.loads((stage / patch["manifest"]).read_text(encoding="utf-8"))
-        if manifest.get("baseVersion") != patch["baseVersion"] or manifest.get("updateType") != "patch":
+        if manifest.get("rolloutPolicy", {}).get("baseVersion") != patch["baseVersion"] or manifest.get("updateType") != "patch":
             raise RuntimeError("Delta manifest mismatch")
         uploaded.append(publish_update(client, stage / patch["archive"], manifest))
     if uploaded:
