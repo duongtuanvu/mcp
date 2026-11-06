@@ -17,6 +17,7 @@ export function requiresPcRelease(name) {
        'cloud-monitor/public/action-context.mjs'].includes(p);
   }
   if (p.startsWith('.github/')) return p === '.github/workflows/linsumi-installer.yml';
+  if (/^[^/]+\\.cmd$/i.test(p)) return true; // Root launchers are staged into Windows EXE.
   if (p.startsWith('packaging/')) return !/(?:^|\/)(?:test_|.*\.test\.)/.test(p);
   return /^(?:extensions|mcp-gateway|mcp-local|mcp-aggregator|desktop-mcp|installer)\//.test(p) ||
     /^(?:package\.json|package-lock\.json|\.gitattributes)$/.test(p);
@@ -29,7 +30,7 @@ export function classifyChangedFiles(files) {
 
 function diffFiles(base, head) {
   if (!base || /^0{40}$/.test(base)) return null;
-  const result = spawnSync('git', ['diff', '--name-only', '-z', base, head], { encoding: 'buffer', maxBuffer: 8 * 1024 * 1024 });
+  const result = spawnSync('git', ['diff', '--no-renames', '--name-only', '-z', base, head], { encoding: 'buffer', maxBuffer: 8 * 1024 * 1024 });
   if (result.status !== 0) throw Error('RELEASE_DIFF_FAILED: ' + String(result.stderr));
   return result.stdout.toString('utf8').split('\0').filter(Boolean);
 }
