@@ -24,7 +24,8 @@ for (const file of versions) {
     });
     published.push({ baseVersion: baseline.version, releaseId: built.releaseId,
       archive: path.basename(built.archivePath), manifest: path.basename(built.manifestPath),
-      changedFiles: built.fileCount, deletedFiles: built.deleteCount, size: built.size });
+      changedFiles: built.fileCount, deletedFiles: built.deleteCount,
+      ignoredGeneratedPython: built.ignoredGeneratedPython, size: built.size });
     currentInventory = built.inventory;
   } catch (e) {
     if (e.message !== 'RELEASE_NO_RUNTIME_CHANGES') throw e;
