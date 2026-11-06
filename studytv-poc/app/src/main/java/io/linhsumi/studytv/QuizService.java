@@ -38,7 +38,7 @@ public final class QuizService extends Service {
   private GatewayClient gateway;
   private StudyTvUpdater updater;
   private boolean pendingDeckReset=false;
-  private static final long WATCH_POLL_MS=30_000L;
+  private static final long WATCH_POLL_MS=5_000L;
   private long watchedMs=0L, lastTickMs=0L, lastPersistMs=0L;
   private boolean watching=false;
   private String watchReason="Chưa theo dõi YouTube";
