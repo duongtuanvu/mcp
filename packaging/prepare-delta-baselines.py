@@ -105,8 +105,14 @@ def release_list():
     url = os.environ.get("MONITOR_URL", "https://ai.linhsumi.io.vn").rstrip("/")
     if not key:
         raise RuntimeError("MONITOR_RELEASE_ADMIN_KEY_MISSING")
-    req = Request(url + "/api/admin/releases",
-                  headers={"x-monitor-release-admin-key": key})
+    req = Request(
+        url + "/api/admin/releases",
+        headers={
+            "x-monitor-release-admin-key": key,
+            "User-Agent": "Mozilla/5.0 (compatible; LinSuMiRelease/1.0; +https://ai.linhsumi.io.vn)",
+            "Accept": "application/json",
+        }
+    )
     with urlopen(req, timeout=30) as response:
         if response.headers.get("x-linsumi-delta-protocol") != "signed-base-manual-v1":
             raise RuntimeError("PRODUCTION_WORKER_DELTA_PROTOCOL_NOT_DEPLOYED")
