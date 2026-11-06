@@ -240,7 +240,7 @@ export async function routeReleaseRequest(ctx) {
       const m=candidate.manifest;
       const newer=m.updateType==='skills' ? compareSemver(currentVersion,m.version)===0 && compareSemver(currentPackVersion,m.packVersion)<0 : compareSemver(currentVersion,m.version)<0;
       // A delta cannot be applied to a different installation baseline.
-      if(m.baseVersion && m.baseVersion !== currentVersion)continue;
+      if(m.rolloutPolicy?.baseVersion && m.rolloutPolicy.baseVersion !== currentVersion)continue;
       if(!newer || (m.packVersion && compareSemver(currentPackVersion,m.packVersion)>0))continue;
       if(m.channel!==channel || compareSemver(currentVersion,m.minimumSupportedVersion)<0 || !rolloutEligible(m,candidate.row,deviceRow))continue;
       if(await verifyStoredRelease(env,m))continue;
