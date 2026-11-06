@@ -10,6 +10,34 @@ function commandOk(cmd, args) {
   return r.status === 0 ? { ok: true, out: (r.stdout || '').trim() } : { ok: false, error: r.stderr || r.stdout };
 }
 
+// Services launched by WinSW/LocalService may not inherit the interactive
+// user's PATH, even if Git for Windows is installed machine-wide. Resolve
+// system Git from its conventional Program Files location before PATH fallback.
+// Do not call a user-profile Git executable from the low-privilege service.
+export async function resolveGitForDoctor({
+  platform = process.platform,
+  env = process.env,
+  isFile = async file => (await fs.stat(file)).isFile(),
+} = {}) {
+  if (platform !== 'win32') return 'git';
+  const programFiles = [
+    env.ProgramFiles || 'C:\\Program Files',
+    env['ProgramFiles(x86)'] || 'C:\\Program Files (x86)',
+  ];
+  const candidates = programFiles.flatMap(root => [
+    path.win32.join(root, 'Git', 'cmd', 'git.exe'),
+    path.win32.join(root, 'Git', 'bin', 'git.exe'),
+  ]);
+  for (const candidate of candidates) {
+    try {
+      if (await isFile(candidate)) return candidate;
+    } catch (error) {
+      if (error?.code !== 'ENOENT' && error?.code !== 'ENOTDIR') throw error;
+    }
+  }
+  return 'git';
+}
+
 export async function checkPythonImport(pythonPath, moduleName, expectedVersion = null) {
   const distributions = { docx: 'python-docx', pptx: 'python-pptx', fitz: 'pymupdf', PIL: 'Pillow' };
   const distribution = distributions[moduleName] || moduleName;
@@ -93,7 +121,8 @@ export async function runDependencyChecks(ctx) {
   const nodeV = commandOk(process.execPath, ['-v']);
   checks.push({ id: 'node.runtime', status: nodeV.ok ? 'READY' : 'MISSING', detail: nodeV.out || nodeV.error });
 
-  const git = commandOk('git', ['--version']);
+  const gitExecutable = await resolveGitForDoctor();
+  const git = commandOk(gitExecutable, ['--version']);
   checks.push({ id: 'git.cli', status: git.ok ? 'READY' : 'MISSING', detail: git.out || git.error });
 
   if (pyExists) {
