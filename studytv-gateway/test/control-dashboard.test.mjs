@@ -62,6 +62,21 @@ test("browser QR scanner script compiles and uses in-page permission flow",()=>{
   assert.match(CONTROL_JS,/auth\/tv-pair\/approve/);
   assert.match(CONTROL_HTML,/id="pair-overlay" hidden/);
 });
+test("scanner decodes the exact TV URL and approves without manual camera confirmation",()=>{
+ const match=CONTROL_JS.match(/function parsePairCode\\(input\\)\\{([\\s\\S]*?)\\n\\}/);
+ assert.ok(match,"QR parsing function must exist");
+ const decode=new Function("input",match[1]);
+ const code="0123456789abcdef0123456789abcdef";
+ assert.equal(decode("https://study.linhsumi.io.vn/?pair="+code),code);
+ assert.equal(decode("STUDYTV:"+code),code);
+ assert.equal(decode(code),code);
+ assert.equal(decode("https://wrong.example/?pair="+code),"");
+ assert.equal(decode("https://study.linhsumi.io.vn/?pair=wrong"),"");
+ assert.match(CONTROL_JS,/requestAnimationFrame\\(scanFrame\\)/);
+ assert.match(CONTROL_JS,/approvePair\\(code\\)/);
+ assert.match(CONTROL_HTML,/id="pair-scanner" hidden/);
+ assert.doesNotMatch(CONTROL_JS,/window\\.confirm\\(/);
+});
 test("fixed page with a contained scroll table, Search and pagination",()=>{
   assert.match(CONTROL_HTML,/html,body\{[^}]*overflow:hidden/);
   assert.match(CONTROL_HTML,/\.scroller\{[^}]*overflow:auto/);
