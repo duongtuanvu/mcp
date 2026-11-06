@@ -158,6 +158,11 @@ test('admin publish and signed device update check', async () => {
     identity: { deviceId: pc.deviceId, privateKeyPem: pc.privateKeyPem },
     fetchFn: (url, init) => monitorFetch(env, url, init),
   });
+  const probe = await transport.updateCheck({ channel: 'staging', currentVersion: '4.0.0' });
+  assert.equal(probe.updateAvailable, false, 'Unattended clients receive no update without consent');
+  const pcRow = db.sqlite.prepare('SELECT id FROM monitor_devices WHERE provision_device_id=?').get(pc.deviceId);
+  db.sqlite.prepare("INSERT INTO pc_manual_update_requests(device_id,release_id,current_version,target_version,status,requested_by,requested_at,expires_at,updated_at) VALUES(?,?,?,?,'approved',?,?,?,?)")
+    .run(pcRow.id,manifest.releaseId,'4.0.0','4.0.1',userId,1,Math.floor(Date.now()/1000)+900,1);
   const check = await transport.updateCheck({ channel: 'staging', currentVersion: '4.0.0' });
   assert.equal(check.updateAvailable, true);
   assert.equal(check.manifest.version, '4.0.1');
