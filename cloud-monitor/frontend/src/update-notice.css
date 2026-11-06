@@ -30,6 +30,8 @@
 .linsumi-ota-step.is-done .linsumi-ota-step-marker{background:#dcfce7;color:#15803d}
 .linsumi-ota-step.is-running .linsumi-ota-step-marker{background:#dbeafe;color:#2563eb}
 .linsumi-ota-step.is-running{color:inherit;font-weight:600}
+.linsumi-ota-step.is-error{color:#b91c1c;font-weight:600}
+.linsumi-ota-step.is-error .linsumi-ota-step-marker{background:#fee2e2;color:#b91c1c}
 .linsumi-ota-step-content{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
 .linsumi-ota-step-content small{font-weight:400;line-height:1.4;color:var(--muted-text,#64748b)}
 .linsumi-ota-progress{height:6px;border-radius:999px;overflow:hidden;background:#e2e8f0;width:100%}
