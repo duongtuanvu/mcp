@@ -296,6 +296,7 @@ public final class GatewayClient {
         .put("phase",pref.getString("phase","unknown"))
         .put("enabled",pref.getBoolean("enabled",false))
         .put("watching",pref.getBoolean("watching",false))
+        .put("watchReason",pref.getString("watchReason",""))
         .put("remainingSeconds",Math.max(0,(minutes*60000L-watched+999)/1000))
         .put("grade",store.selectedGrade())
         .put("version",store.version());
