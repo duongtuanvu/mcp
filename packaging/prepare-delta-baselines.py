@@ -108,6 +108,8 @@ def release_list():
     req = Request(url + "/api/admin/releases",
                   headers={"x-monitor-release-admin-key": key})
     with urlopen(req, timeout=30) as response:
+        if response.headers.get("x-linsumi-delta-protocol") != "signed-base-v1":
+            raise RuntimeError("PRODUCTION_WORKER_DELTA_PROTOCOL_NOT_DEPLOYED")
         return json.load(response)["releases"]
 
 
