@@ -363,3 +363,47 @@ test('Manual OTA: owner approval, atomic job gate, legacy client and restarted C
  assert.equal(final.status,'completed');
  assert.doesNotThrow(()=>insertJob(randomUUID()));
 });
+
+
+test('legacy signed rollback health marks the matching request failed',async()=>{
+ const db=new LocalD1(),time=Math.floor(Date.now()/1000);
+ const env={DB:db,PROVISION_DB:db};
+ const userId=randomUUID(),deviceId=randomUUID(),pc=deviceIdentity(env),releaseId=randomUUID();
+ db.sqlite.prepare('INSERT INTO users(id,username,password_salt,password_hash,password_iterations,must_change_password,created_at,updated_at) VALUES(?,?,?,?,?,0,?,?)')
+  .run(userId,'otaowner','aa','bb',210000,1,1);
+ db.sqlite.prepare('INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)')
+  .run(deviceId,userId,'PC',pc.deviceId,JSON.stringify(pc.publicKey),await sha(pc.publicKey.x+'.'+pc.publicKey.y),1,1);
+ db.sqlite.prepare("INSERT INTO pc_manual_update_requests(device_id,release_id,current_version,target_version,status,requested_by,requested_at,expires_at,updated_at,started_at) VALUES(?,?,?,?,'installing',?,?,?,?,?)")
+  .run(deviceId,releaseId,'4.0.20','4.0.29',userId,time-60,time+3600,time-60,time-50);
+ db.sqlite.prepare('INSERT INTO pc_update_state(device_id,provision_device_id,update_status,current_version,updated_at) VALUES(?,?,?,?,?)')
+  .run(deviceId,pc.deviceId,'available','4.0.20',time-50);
+ const owner={id:userId,role:'member'};
+ const view=()=>routeReleaseRequest({
+  request:new Request(origin+'/api/devices/'+deviceId+'/update'),
+  env,path:'/api/devices/'+deviceId+'/update',getSession:async()=>owner,
+  json:(data,status=200)=>new Response(JSON.stringify(data),{status}),now:()=>time
+ });
+ const before=await (await view()).json();
+ assert.equal(before.manualStatus,'installing');
+ assert.equal(before.progress.stage,'awaiting_report');
+ assert.equal(before.targetVersion,'4.0.29');
+ const transport=new CloudJobTransport({
+  monitorBaseUrl:origin,identity:{deviceId:pc.deviceId,privateKeyPem:pc.privateKeyPem},
+  fetchFn:(url,init)=>monitorFetch(env,url,init)
+ });
+ const outcome=await transport.reportHealth({
+  schemaVersion:1,currentVersion:'4.0.20',updateStatus:'rolled_back',targetVersion:'4.0.29',
+  lastErrorCode:'POST_UPDATE_DOCTOR_FAILED',lastFailureAt:time,
+  doctorOk:false,healthStatus:'failed',supervisorHealthy:null,
+  doctorRequiredMissing:['library.functional_smoke'],
+  updateState:{phase:'rolled_back',downloadBytes:32038,releaseId,errorStage:'health_check'}
+ });
+ assert.ok(outcome.ok);
+ const after=await (await view()).json();
+ assert.equal(after.manualStatus,'failed');
+ assert.equal(after.progress.stage,'failed');
+ assert.equal(after.progress.errorCode,'POST_UPDATE_DOCTOR_FAILED');
+ assert.equal(after.progress.errorStage,'health_check');
+ assert.deepEqual(after.progress.doctorRequiredMissing,['library.functional_smoke']);
+ assert.equal(db.sqlite.prepare('SELECT status FROM pc_manual_update_requests WHERE device_id=?').get(deviceId).status,'failed');
+});
