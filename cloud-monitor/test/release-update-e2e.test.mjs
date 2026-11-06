@@ -70,7 +70,7 @@ class LocalD1 {
     for (const f of [
       'schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql',
       'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql',
-      'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-chat-history.sql', 'migration-release-health.sql',
+      'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-chat-history.sql', 'migration-release-health.sql', 'migration-manual-ota.sql',
     ]) {
       this.sqlite.exec(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'));
     }
