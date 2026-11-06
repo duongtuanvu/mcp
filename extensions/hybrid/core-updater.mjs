@@ -72,6 +72,15 @@ export async function createCoreUpdater(installRoot,{
         // A running user job holds the shared lock. Retry next cycle without
         // touching live code. Retain the last signed update state for recovery.
         if(error?.message==='MAINTENANCE_BUSY')return false;
+        const state=await updater.loadState().catch(()=>null);
+        if(state?.status==='needs_attention'&&state.manifest?.releaseId&&transport.updateOutcome){
+          const installed=await readInstallVersion(installRoot).catch(()=>null);
+          await transport.updateOutcome({
+            releaseId:state.manifest.releaseId,status:'failed',
+            currentVersion:installed?.version||'0.0.0',
+            lastErrorCode:String(state.lastErrorCode||error?.message||'UPDATE_FAILED').slice(0,120),
+          }).catch(()=>{});
+        }
         throw error;
       }finally{inFlight=false;}
     },
