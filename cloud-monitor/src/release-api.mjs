@@ -134,13 +134,16 @@ async function deviceUpdateView(env,device,t){
   const progressFresh=Boolean(manual&&stored?.updated_at>=manual.requested_at&&
     stored?.target_version===manual.target_version);
   const progressStatus=progressFresh?stored.update_status:null;
+  // The manual request is already installing after authenticated Core acceptance.
+  // Do not display "waiting for PC" while only progress telemetry is missing.
+  const awaitingReport=!progressStatus||['available','checking','idle'].includes(progressStatus);
   // Do not leak stale progress from a prior release or attempt.
   const progress={
     stage:manual?.status==='completed'?'completed':
       manual?.status==='failed'?'failed':
       manual?.status==='approved'?'waiting_pc':
       manual?.status==='installing'&&manual.expires_at<=t?'failed':
-      manual?.status==='installing'?(progressStatus||'waiting_pc'):'idle',
+      manual?.status==='installing'?(awaitingReport?'awaiting_report':progressStatus):'idle',
     downloadBytes:progressFresh&&Number.isFinite(bytes)&&bytes>=0?Math.floor(bytes):0,
     downloadTotalBytes:latest?.manifest?.artifactSize||0,
     completedFiles:progressFresh&&Number.isSafeInteger(savedProgress.completedFiles)?savedProgress.completedFiles:null,
@@ -148,12 +151,14 @@ async function deviceUpdateView(env,device,t){
     updatedAt:progressFresh?stored.updated_at:manual?.updated_at||null,
     errorCode:manual?.last_error_code||((manual?.status==='failed'&&progressFresh)?stored?.last_error_code:null),
     errorStage:progressFresh&&typeof savedProgress.errorStage==='string'?savedProgress.errorStage:null,
+    doctorRequiredMissing:progressFresh&&Array.isArray(savedProgress.doctorRequiredMissing)
+      ?savedProgress.doctorRequiredMissing.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9_.-]{1,80}$/.test(x)).slice(0,20):[],
   };
 
   return {
     currentVersion:currentVersion||null,
-    targetVersion:latest?.manifest.version||null,
-    releaseId:latest?.manifest.releaseId||null,
+    targetVersion:manual?.target_version||latest?.manifest.version||null,
+    releaseId:manual?.release_id||latest?.manifest.releaseId||null,
     updateAvailable:Boolean(latest),
     activeJobs:Number(busy?.n||0),
     online:Boolean(online),
@@ -475,7 +480,11 @@ export async function routeReleaseRequest(ctx) {
         report.lastSuccessAt || null,
         report.lastFailureAt || null,
         report.lastErrorCode || null,
-        JSON.stringify(report.updateState || {}),
+        JSON.stringify({
+          ...(report.updateState && typeof report.updateState==='object' && !Array.isArray(report.updateState)?report.updateState:{}),
+          doctorRequiredMissing:Array.isArray(report.doctorRequiredMissing)
+            ?report.doctorRequiredMissing.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9_.-]{1,80}$/.test(x)).slice(0,20):[],
+        }),
         t,
       ).run();
     }
