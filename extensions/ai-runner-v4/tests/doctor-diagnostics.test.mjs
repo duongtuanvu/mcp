@@ -4,6 +4,7 @@ import fs from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
 import { summarizeDoctorForUpdater, persistDoctorForUpdater } from '../runtime/capability-doctor.mjs';
+import { resolveGitForDoctor } from '../runtime/dependency-check.mjs';
 
 test('Doctor failure diagnostics expose only bounded capability IDs, not private details', () => {
  const report={
@@ -47,4 +48,23 @@ test('installed Windows Doctor persists a failure report outside the rollback tr
  const saved=JSON.parse(await fs.readFile(dest,'utf8'));
  assert.deepEqual(saved.requiredMissing,['git.cli']);
  assert.equal(JSON.stringify(saved).includes('private'),false);
+});
+
+test('LocalService Doctor resolves machine-wide Git without an interactive PATH', async () => {
+ const env={ProgramFiles:'C:\\Program Files','ProgramFiles(x86)':'C:\\Program Files (x86)',PATH:'C:\\Windows\\System32'};
+ const visited=[];
+ const candidate=await resolveGitForDoctor({platform:'win32',env,isFile:async file=>{
+   visited.push(file);
+   return file==='C:\\Program Files\\Git\\bin\\git.exe';
+ }});
+ assert.equal(candidate,'C:\\Program Files\\Git\\bin\\git.exe');
+ assert.ok(visited.includes('C:\\Program Files\\Git\\cmd\\git.exe'));
+ assert.ok(visited.includes('C:\\Program Files\\Git\\bin\\git.exe'));
+ assert.ok(visited.every(p=>!p.includes('Users')));
+});
+
+test('Git Doctor retains PATH fallback on platforms without machine-wide Git', async () => {
+ const candidate=await resolveGitForDoctor({platform:'win32',env:{ProgramFiles:'C:\\Test'},isFile:async()=>false});
+ assert.equal(candidate,'git');
+ assert.equal(await resolveGitForDoctor({platform:'linux'}),'git');
 });
