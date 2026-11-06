@@ -373,6 +373,9 @@ test('legacy signed rollback health marks the matching request failed',async()=>
   .run(userId,'otaowner','aa','bb',210000,1,1);
  db.sqlite.prepare('INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)')
   .run(deviceId,userId,'PC',pc.deviceId,JSON.stringify(pc.publicKey),await sha(pc.publicKey.x+'.'+pc.publicKey.y),1,1);
+ // The manual request has a foreign key to its published release.
+ db.sqlite.prepare('INSERT INTO linsumi_releases(id,version,channel,platform,architecture,published_at,artifact_url,artifact_size,sha256,signature,signing_key_id,update_type,manifest_json,created_at) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+  .run(releaseId,'4.0.29','stable','win32','x64',time,'https://example.invalid/update.zip',1,'a'.repeat(64),'fixture','fixture','patch','{}',time);
  db.sqlite.prepare("INSERT INTO pc_manual_update_requests(device_id,release_id,current_version,target_version,status,requested_by,requested_at,expires_at,updated_at,started_at) VALUES(?,?,?,?,'installing',?,?,?,?,?)")
   .run(deviceId,releaseId,'4.0.20','4.0.29',userId,time-60,time+3600,time-60,time-50);
  db.sqlite.prepare('INSERT INTO pc_update_state(device_id,provision_device_id,update_status,current_version,updated_at) VALUES(?,?,?,?,?)')
