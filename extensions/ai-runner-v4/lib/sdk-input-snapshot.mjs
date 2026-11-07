@@ -23,6 +23,15 @@ async function installedSkillMetadata(workspace, codexHome) {
 }
 
 export async function snapshotSdkInput({ job, context, prompt, resumeThreadId }) {
+  if(job.aiRuntime==='pi')return {
+    version:1,capturedAt:new Date().toISOString(),provider:job.aiProvider,runtime:'pi-sdk',
+    model:job.model,resumeThreadId:resumeThreadId||null,
+    promptKind:job.resumeRequested?'resume_instruction':'user_prompt',
+    threadOptions:{model:job.model,workingDirectory:job.workspace},
+    sdkConfig:{mcpServer:'linsumi_local',mcpEnabled:context.remoteToolsEnabled,sessionStorage:'local'},
+    mcpToolMode:context.remoteToolsEnabled?'gateway_filtered':'disabled',
+    installedSkills:[],sdkInternalInstructionsCaptured:false,sdkInternalToolSchemasCaptured:false,sdkThreadHistoryCaptured:false,
+  };
   if (job.aiProvider === 'anthropic') return {
     version: 1, capturedAt: new Date().toISOString(), provider: 'anthropic',
     runtime: 'claude-agent-sdk', model: job.model, resumeThreadId: resumeThreadId || null,

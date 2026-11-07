@@ -101,7 +101,7 @@ export async function runCapabilityDoctor(options = {}) {
     },
     capabilities: checks,
     modelSkillSelection: 'NOT_TESTED',
-    versions: { codexSdk: '0.164.0' },
+    versions: { codexSdk: '0.164.0', piSdk: '0.99.1' },
   };
   const summary = evaluateDoctorReport(report, manifest);
   report.ok = summary.ok;

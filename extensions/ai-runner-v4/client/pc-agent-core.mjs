@@ -307,17 +307,18 @@ export class PcAgent {
     let local = this.runner.getJob(jobId);
     // Missing/invalid policy always disables remote MCP tools for cloud jobs.
     const remoteToolsEnabled=cloudJob.remoteToolsEnabled===true;
-    try { validateJobModel(cloudJob.aiProvider, cloudJob.model); }
+    try { validateJobModel(cloudJob.aiProvider, cloudJob.model, cloudJob.aiRuntime); }
     catch (error) { await this.finish(jobId,leaseGeneration,{state:'failed',errorCode:error.message}); return; }
     const missingResumeState = cloudJob.resumeRequested && !local;
     if (!local)local=await this.runner.createJob({jobId,prompt,workspace,
       continuationThreadId:cloudJob.continuationThreadId||null,remoteToolsEnabled,
-      aiProvider:cloudJob.aiProvider,model:cloudJob.model});
-    else if((local.aiProvider||'openai')!==cloudJob.aiProvider||(local.model&&local.model!==cloudJob.model)) {
+      aiProvider:cloudJob.aiProvider,model:cloudJob.model,aiRuntime:cloudJob.aiRuntime});
+    else if((local.aiProvider||'openai')!==cloudJob.aiProvider||(local.model&&local.model!==cloudJob.model)||
+      (local.aiRuntime||({openai:'codex',anthropic:'claude'}[local.aiProvider]))!==cloudJob.aiRuntime) {
       if(local.state==='queued')await this.runner.store.transition(jobId,'needs_review',{errorCode:'CLOUD_JOB_MODEL_MISMATCH',error:'CLOUD_JOB_MODEL_MISMATCH'});
       await this.finish(jobId,leaseGeneration,{state:'needs_review',errorCode:'CLOUD_JOB_MODEL_MISMATCH'}); return;
     } else if(local.state==='queued'&&!local.model&&!local.threadId)
-      local=await this.runner.store.updateJob(jobId,{aiProvider:cloudJob.aiProvider,model:cloudJob.model});
+      local=await this.runner.store.updateJob(jobId,{aiProvider:cloudJob.aiProvider,model:cloudJob.model,aiRuntime:cloudJob.aiRuntime});
     if (missingResumeState) {
       await this.runner.store.transition(jobId,'needs_review',{errorCode:'RESUME_LOCAL_STATE_MISSING',error:'RESUME_LOCAL_STATE_MISSING'});
       await this.finish(jobId,leaseGeneration,this.runner.getJob(jobId));
@@ -581,7 +582,7 @@ export class PcAgent {
     // Persist accepted delivery *before* the WebSocket ACK. A browser going
     // offline never affects the Agent's local run or its result journal.
     const existing=this.runner.getJob(jobId);
-    try { validateJobModel(job.aiProvider,job.model); }
+    try { validateJobModel(job.aiProvider,job.model,job.aiRuntime); }
     catch (error) { await this.finish(jobId,job.leaseGeneration,{state:'failed',errorCode:error.message}); return true; }
     if(job.resumeRequested&&!existing){
       await this.finish(jobId,job.leaseGeneration,{state:'needs_review',errorCode:'RESUME_LOCAL_STATE_MISSING'}); return true;
@@ -589,7 +590,7 @@ export class PcAgent {
     if(!existing){
       await this.runner.createJob({jobId,prompt:job.prompt,workspace,
         continuationThreadId:job.continuationThreadId||null,
-        remoteToolsEnabled:job.remoteToolsEnabled===true,aiProvider:job.aiProvider,model:job.model});
+        remoteToolsEnabled:job.remoteToolsEnabled===true,aiProvider:job.aiProvider,model:job.model,aiRuntime:job.aiRuntime});
     }
     const delivery=await this.delivery(jobId);
     delivery.leaseGeneration=job.leaseGeneration;

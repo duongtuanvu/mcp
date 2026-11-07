@@ -82,6 +82,8 @@ const required = [
   'extensions/ai-runner-v4/runtime/library-manifest.json',
   'extensions/setup/install-common.ps1',
   'extensions/ai-runner-v4/lib/claude-provider.mjs',
+  'extensions/ai-runner-v4/lib/pi-provider.mjs',
+  'extensions/ai-runner-v4/node_modules/@earendil-works/pi-coding-agent/package.json',
   'extensions/ai-runner-v4/lib/provider-router.mjs',
   'extensions/ai-runner-v4/lib/mcp-direct.mjs',
   'extensions/ai-runner-v4/lib/codex-runtime.mjs',

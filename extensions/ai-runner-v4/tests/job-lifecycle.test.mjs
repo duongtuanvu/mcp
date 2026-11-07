@@ -52,14 +52,18 @@ async function main() {
     assert.equal(t2, false);
     await store.releaseRunLock(j2.jobId);
 
-    const j3 = await runner.createJob({ prompt: 'cancel me', workspace: ws, toolProfile: 'file' });
-    const p = runner.runJob(j3.jobId).catch(() => {});
+    // The default mock turn may finish before the timer on fast CI runners.
+    // Use a delayed fixture, not a race against the wall clock.
+    const cancelRunner = new LocalJobRunner({ dataDir, useMock:true, mockProvider:new MockCodexProvider({delayMs:250}) });
+    await cancelRunner.init();
+    const j3 = await cancelRunner.createJob({ prompt: 'cancel me', workspace: ws, toolProfile: 'file' });
+    const p = cancelRunner.runJob(j3.jobId).catch(() => {});
     await new Promise((r) => setTimeout(r, 5));
-    await runner.cancelJob(j3.jobId);
+    await cancelRunner.cancelJob(j3.jobId);
     await p;
-    const cancelled = runner.getJob(j3.jobId);
+    const cancelled = cancelRunner.getJob(j3.jobId);
     assert.equal(cancelled.state, 'cancelled');
-    assert.equal(runner.getEvents(j3.jobId).some(e => e.type === 'job.completed'), false);
+    assert.equal(cancelRunner.getEvents(j3.jobId).some(e => e.type === 'job.completed'), false);
 
     const provider = new MockCodexProvider({ failTurn: true });
     const resumeRunner = new LocalJobRunner({ dataDir, useMock: true, mockProvider: provider });

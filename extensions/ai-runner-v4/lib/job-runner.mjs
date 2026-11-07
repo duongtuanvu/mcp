@@ -8,7 +8,7 @@ import { MAX_CDP_RECOVERY_TURNS, newCdpRecoveryState, recordCdpToolResult, cdpRe
 import { appendCodexToolTrace, appendToolTrace } from './tool-trace.mjs';
 import { createBrowserRetryGuard } from './browser-retry-guard.mjs';
 import { CodexProvider } from './codex-provider.mjs';
-import { ProviderRouter } from './provider-router.mjs';
+import { ProviderRouter, defaultRuntimeForProvider } from './provider-router.mjs';
 import { describeClaudeError } from './claude-errors.mjs';
 import { buildExecutionPrompt } from './execution-prompt.mjs';
 import { redactSecrets } from './sanitize.mjs';
@@ -105,12 +105,14 @@ export class LocalJobRunner {
     let activeThreadId = null;
     let sessionBaseline = null;
     let resumedSession = false;
-    const isClaude = job.aiProvider === 'anthropic';
+    const aiRuntime = job.aiRuntime || defaultRuntimeForProvider(job.aiProvider || 'openai');
+    const isClaude = aiRuntime === 'claude';
+    const isPi = aiRuntime === 'pi';
     const describeError = error => {
       const code = String(error?.message || '');
       if (['PROVIDER_RUNTIME_UNSUPPORTED','UNSUPPORTED_JOB_MODEL','SESSION_PROVIDER_MODEL_MISMATCH'].includes(code))
         return { code, stage:'provider_router', httpStatus:null, relatedCode:null, safeMessage:code, detail:null, stateHint:'needs_review' };
-      return isClaude ? describeClaudeError(error) : describeRunnerError(error);
+      return isClaude ? describeClaudeError(error) : isPi ? { code:error?.code||error?.message||'PI_RUNTIME_FAILED', stage:'pi_runtime', safeMessage:String(error?.code||error?.message||'PI_RUNTIME_FAILED').slice(0,150), httpStatus:null, relatedCode:null, detail:null } : describeRunnerError(error);
     };
     const rememberUsage = async (raw) => {
       const next = accumulateUsage(usage, raw);
@@ -125,7 +127,7 @@ export class LocalJobRunner {
       await this.store.transition(jobId, 'starting', { startedAt: new Date().toISOString(), executionToken });
       await emit('job.started', {});
 
-      const provider = this.providerRouter.resolve(job.aiProvider || 'openai', job.model || null);
+      const provider = this.providerRouter.resolve(job.aiProvider || 'openai', job.model || null, aiRuntime);
       await fsp.mkdir(job.workspace, { recursive: true });
 
       let log;
@@ -137,6 +139,7 @@ export class LocalJobRunner {
         const owner = this.store.listJobs().find(item => item.threadId === resumeThreadId);
         if (owner && ((owner.aiProvider || 'openai') !== (job.aiProvider || 'openai')
           || (owner.model && job.model && owner.model !== job.model)
+          || (owner.aiRuntime || defaultRuntimeForProvider(owner.aiProvider || 'openai')) !== aiRuntime
           || path.resolve(owner.workspace) !== path.resolve(job.workspace)))
           throw Object.assign(new Error('SESSION_PROVIDER_MODEL_MISMATCH'), { code: 'CLAUDE_SESSION_MISMATCH' });
       }
@@ -146,7 +149,7 @@ export class LocalJobRunner {
         ? 'Continue the existing thread. Inspect prior actions and do not repeat completed side effects. Report any uncertain action for review.'
         : job.prompt;
 
-      if (this.useMock && !isClaude) {
+      if (this.useMock && !isClaude && !isPi) {
         await this.store.transition(jobId, 'running');
         const thread = resumeThreadId
           ? this.mockProvider.resumeThread(resumeThreadId, { workingDirectory: job.workspace })
@@ -170,7 +173,7 @@ export class LocalJobRunner {
         if (isClaude) provider.preflight?.();
         if (isClaude && this.useMock && !provider.options?.sdk)
           throw Object.assign(new Error('CLAUDE_MOCK_SDK_REQUIRED'), { code:'CLAUDE_MOCK_SDK_REQUIRED' });
-        if (!isClaude) {
+        if (!isClaude && !isPi) {
         const resolved = await loadOpenAiAuth({ installRoot: this.installRoot, env: process.env });
         applyResolvedAuth(resolved, process.env);
         const preflight = preflightOpenAiAuth(resolved, process.env);
@@ -191,10 +194,11 @@ export class LocalJobRunner {
           gatewayToken: token,
           remoteToolsEnabled,
           aiProvider:job.aiProvider||'openai',
+          aiRuntime,
           model:job.model||undefined,
         });
-        activeCodexHome = isClaude ? null : ctx.codexHome || null;
-        if(resumeThreadId && !isClaude){
+        activeCodexHome = (isClaude||isPi) ? null : ctx.codexHome || null;
+        if(resumeThreadId && !isClaude && !isPi){
           sessionBaseline = await readCodexSessionTotals(activeCodexHome,resumeThreadId).catch(()=>null);
         }
 
@@ -216,24 +220,29 @@ export class LocalJobRunner {
             : null;
           cdpRecovery = newCdpRecoveryState();
           const onCodexEvent = async (event) => {
-            if (isClaude && event.type === 'usage.reported') { await rememberUsage(event.usage); return; }
+            if ((isClaude||isPi) && event.type === 'usage.reported') { await rememberUsage(event.usage); return; }
+            if (isPi && event.type === 'usage.call') {
+              await emit('usage.call',{provider:event.provider,model:event.model,callId:event.callId,
+                usage:event.usage,costUsd:event.costUsd});
+              return;
+            }
             if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
             if (event.type === 'turn.completed') await rememberUsage(event.usage);
             if (event.type === 'thread.started' && event.thread_id) {
               activeThreadId = event.thread_id;
               await this.store.updateJob(jobId, { threadId: event.thread_id });
             }
-            if (isClaude && event.type === 'session.started') {
+            if ((isClaude||isPi) && event.type === 'session.started') {
               activeThreadId = event.sessionId;
               await this.store.updateJob(jobId, { threadId: event.sessionId });
             }
             // Both SDKs feed the same verified MCP result guards, not prose.
-            const toolItem = isClaude
+            const toolItem = (isClaude||isPi)
               ? (event.type === 'tool.completed' ? event.item : null)
               : (event.type === 'item.completed' ? event.item : null);
             if (toolItem) recordCdpToolResult(cdpRecovery, toolItem);
-            if (isClaude) {
-              if (event.item) await appendToolTrace(this.store,jobId,event.type,event.item,'anthropic');
+            if (isClaude||isPi) {
+              if (event.item) await appendToolTrace(this.store,jobId,event.type,event.item,isPi?'pi':'anthropic');
               await this._mapClaudeEvent(emit, event);
             } else {
               await appendCodexToolTrace(this.store,jobId,event);
@@ -435,7 +444,7 @@ export class LocalJobRunner {
       throw error;
     } finally {
       // Local telemetry only: never alter job state, credits or SDK execution.
-      if (!isClaude && activeCodexHome && activeThreadId) {
+      if (!isClaude && !isPi && activeCodexHome && activeThreadId) {
         try {
           await writeModelUsage({
             jobsDir: this.store.jobsDir, jobId, codexHome: activeCodexHome,

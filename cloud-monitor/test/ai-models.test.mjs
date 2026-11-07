@@ -23,7 +23,7 @@ test('AI model catalog: default/member/admin/user override/disabled/runtime',asy
  env.MONITOR_ADMIN_USERNAMES='modelmember';
  assert.equal((await req(env,'/api/admin/ai/models',{cookie:member.cookie})).status,403,'legacy env username cannot grant AI admin role');
  let result=await resolveJobModel(env,member.id);
- assert.deepEqual(result,{aiProvider:'openai',model:'gpt-5.6-terra'});
+ assert.deepEqual(result,{aiProvider:'openai',model:'gpt-5.6-terra',aiRuntime:'codex'});
  env.DB.sqlite.prepare('INSERT INTO ai_models(provider,model,display_name,updated_at) VALUES(?,?,?,?)')
    .run('openai','gpt-6-codex','GPT-6 Codex',Date.now());
  const update=(cookie,path,data,method='POST')=>req(env,path,{method,body:data,cookie});
@@ -46,7 +46,7 @@ test('AI model catalog: default/member/admin/user override/disabled/runtime',asy
  env.DB.sqlite.prepare('INSERT INTO ai_models(provider,model,display_name,updated_at) VALUES(?,?,?,?)')
    .run('anthropic','claude-test','Claude Test',Date.now());
  assert.equal((await update(member.cookie,'/api/ai/models/selection',{provider:'anthropic',model:'claude-test'},'PUT')).status,200);
- assert.deepEqual(await resolveJobModel(env,member.id),{aiProvider:'anthropic',model:'claude-test'});
+ assert.deepEqual(await resolveJobModel(env,member.id),{aiProvider:'anthropic',model:'claude-test',aiRuntime:'claude'});
  const missingKey=await update(admin.cookie,'/api/admin/ai/models/sync',{provider:'anthropic'});
  assert.equal(missingKey.status,503);
  assert.deepEqual(await missingKey.json(),{error:'provider_api_key_missing',provider:'anthropic',secretName:'ANTHROPIC_MODELS_API_KEY'});
@@ -182,4 +182,22 @@ test('Per-job Credit rounds UP, includes failed/cancelled usage and is idempoten
  await settleJobCredits(env,complete);
  assert.equal(amount(complete),compute(corrected).credits);
  assert.equal(balance(),start-charged());
+});
+
+test('Admin Pi runtime toggle is role protected and model-provider mapping remains unchanged',async()=>{
+ const env=makeEnv(),member=seedUser(env,'pi-member'),admin=seedUser(env,'pi-admin');
+ env.DB.sqlite.prepare("UPDATE users SET role='admin' WHERE id=?").run(admin.id);
+ const get=(cookie)=>req(env,'/api/admin/ai/runtime',{cookie});
+ const put=(cookie,piEnabled)=>req(env,'/api/admin/ai/runtime',{method:'PUT',cookie,body:{piEnabled}});
+ assert.equal((await get(member.cookie)).status,403);
+ assert.equal((await put(member.cookie,true)).status,403);
+ const before=await(await get(admin.cookie)).json();
+ assert.equal(before.piEnabled,false,'fresh installations default OFF');
+ const enabled=await put(admin.cookie,true);
+ assert.equal(enabled.status,200);
+ assert.equal((await enabled.json()).piEnabled,true);
+ assert.deepEqual(await resolveJobModel(env,member.id),{aiProvider:'openai',model:'gpt-5.6-terra',aiRuntime:'pi'});
+ assert.equal((await put(admin.cookie,false)).status,200);
+ assert.equal((await resolveJobModel(env,member.id)).aiRuntime,'codex');
+ assert.equal((await req(env,'/api/admin/ai/runtime',{method:'PUT',cookie:admin.cookie,body:{piEnabled:'true'}})).status,400);
 });
