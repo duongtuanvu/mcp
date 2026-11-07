@@ -709,6 +709,17 @@ function UpdateNotice({m}){
   PATCH_BASE_VERSION_MISMATCH:'Gói cập nhật không khớp phiên bản đang cài.',
   ARTIFACT_HASH_MISMATCH:'Gói cập nhật không khớp mã kiểm tra SHA-256.',
   RELEASE_NO_LONGER_APPROVED:'Bản cập nhật không còn được Cloud chấp thuận.',  POST_UPDATE_DOCTOR_FAILED:'Kiểm tra sức khỏe sau cập nhật không đạt. PC đã hoàn tác về phiên bản cũ.',  UPDATE_APPROVAL_EXPIRED:'Cloud chưa nhận kết quả đúng hạn. Hãy kiểm tra trạng thái Core trước khi thử lại.',
+  DOWNLOAD_TOTAL_TIMEOUT:'Đã hết giới hạn tải 30 phút. Lần cập nhật tiếp theo sẽ tải tiếp phần còn thiếu.',
+  DOWNLOAD_CONNECT_TIMEOUT:'Kết nối đến máy chủ tải bản cập nhật quá thời gian chờ.',
+  DOWNLOAD_IDLE_TIMEOUT:'Không nhận được dữ liệu trong 60 giây. Phần đã tải được giữ lại trên PC.',
+  DOWNLOAD_NETWORK_INTERRUPTED:'Kết nối tải bản vá bị gián đoạn sau các lần thử lại.',
+  DOWNLOAD_INCOMPLETE:'Bản vá chưa đủ dung lượng; phần đã tải được giữ lại để tiếp tục.',
+  DOWNLOAD_RANGE_INVALID:'Máy chủ trả về dải byte không khớp bản vá, đã dừng để bảo vệ dữ liệu.',
+  DOWNLOAD_RANGE_UNSUPPORTED:'Máy chủ không hỗ trợ tải tiếp bản vá này.',
+  DOWNLOAD_HTTP_503:'Máy chủ phát hành tạm thời không khả dụng.',
+  ARTIFACT_SIZE_MISMATCH:'Dung lượng bản vá không chính xác; bản cập nhật chưa được cài.',
+  DOWNLOAD_FILE_UNSAFE:'File tải xuống không an toàn; bản cập nhật đã được chặn.',
+
  };
  const failingStep=errorCode==='POST_UPDATE_DOCTOR_FAILED'&&!errorStage?'health_check':errorStage==='checking'||errorStage==='available'?'waiting_pc':errorStage;
  const failingIndex=steps.findIndex(step=>step.id===failingStep);
