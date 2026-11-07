@@ -28,6 +28,7 @@ jobs:
           node --check cloud-monitor/src/ai-jobs-api.mjs
           node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
       - name: Validate installed Pi SDK public API
+        working-directory: extensions/ai-runner-v4
         run: |
           node --input-type=module -e "import('@earendil-works/pi-coding-agent').then(m => { const names=['createAgentSession','ModelRuntime','SessionManager','SettingsManager','DefaultResourceLoader','createMcpExtension']; for (const n of names) if (!m[n]) throw Error('PI_SDK_EXPORT_MISSING:'+n); console.log('Pi SDK exports verified') })"
       - name: Run Pi and legacy regression
