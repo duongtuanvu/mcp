@@ -53,6 +53,9 @@ test('Windows binary validation fails closed for missing or corrupted native exe
     const file=path.join(runner,'node_modules',relative);await fs.mkdir(path.dirname(file),{recursive:true});
     const bytes=Buffer.alloc(2048);bytes.write('MZ');await fs.writeFile(file,bytes);
   }
+  const piEntry=path.join(runner,'node_modules','@earendil-works','pi-coding-agent','dist','index.js');
+  await fs.mkdir(path.dirname(piEntry),{recursive:true});
+  await fs.writeFile(piEntry,'// Test-only Pi SDK entry fixture, never loaded or executed.\n'+'// mocked entry\n'.repeat(8));
   assert.equal((await validateAiRuntimeBundle(dir)).windowsX64Binaries,true);
   const file=path.join(runner,'node_modules',aiRuntimeManifest.binaries[1]);
   await fs.writeFile(file,Buffer.alloc(2048));
