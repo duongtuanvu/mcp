@@ -37,8 +37,10 @@ jobs:
           node --test cloud-monitor/test/release-asset.test.mjs
       - name: Install runtime dependencies for updater integration test
         run: npm ci --prefix extensions/ai-runner-v4 --include=optional --ignore-scripts --no-audit --no-fund
-      - name: Test signed update lifecycle, Cloud approval, protected Core and rollback
-        run: |
-          node --test extensions/ai-runner-v4/tests/phase7-hardening.test.mjs
-          node --test extensions/ai-runner-v4/tests/protected-windows-update.test.mjs
-          node --test cloud-monitor/test/release-update-e2e.test.mjs
+      - name: Test signed update lifecycle and rollback
+        run: node --test extensions/ai-runner-v4/tests/phase7-hardening.test.mjs
+      - name: Test protected Windows Core updater
+        if: runner.os == 'Windows'
+        run: node --test extensions/ai-runner-v4/tests/protected-windows-update.test.mjs
+      - name: Test Cloud release approval and signed update end-to-end
+        run: node --test cloud-monitor/test/release-update-e2e.test.mjs
