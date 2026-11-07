@@ -39,6 +39,23 @@ jobs:
           node --test extensions/ai-runner-v4/tests/job-lifecycle.test.mjs
           node --test cloud-monitor/test/ai-models.test.mjs
           node --test cloud-monitor/test/ai-jobs-flow.test.mjs
+  frontend-and-cloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install frontend dependencies
+        run: npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
+      - name: Test and compile Admin Pi toggle
+        run: npm run test:frontend --prefix cloud-monitor
+      - name: Full job and history regression with runtime snapshot
+        run: |
+          node --test cloud-monitor/test/ai-full-e2e.test.mjs
+          node --test cloud-monitor/test/ai-logs.test.mjs
+          node --test cloud-monitor/test/dual-runtime-e2e.test.mjs
   windows-dependency-check:
     runs-on: windows-latest
     timeout-minutes: 20
