@@ -23,7 +23,7 @@ test('public updates route is scoped to release UUID only and never reads user o
  assert.equal((await routeReleaseAsset(new Request('https://ai.example.test/updates/../private.txt'),env,'/updates/../private.txt')).status,404);
  assert.equal((await routeReleaseAsset(new Request('https://ai.example.test/updates/x.zip'),env,'/updates/x.zip')).status,404);
  assert.equal((await routeReleaseAsset(new Request(url,{method:'POST'}),env,'/updates/'+id+'.zip')).status,405);
- assert.equal(reads.length,2,'invalid release paths never access the private bucket');
+ assert.equal(reads.length,1,'invalid release paths never read R2 objects; HEAD only requests metadata');
 });
 test('updates do not require D1 but fail closed without R2 object',async()=>{
  const path='/updates/'+id+'.zip';
