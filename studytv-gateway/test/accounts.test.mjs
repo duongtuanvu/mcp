@@ -130,11 +130,11 @@ test("TCL Android 11 foreground observer survives Activity STOPPED and has Usage
  const service=readFileSync(new URL("../../studytv-poc/app/src/main/java/io/linhsumi/studytv/QuizService.java",import.meta.url),"utf8");
  assert.match(tv,/ACTIVITY_RESUMED/);
  assert.match(tv,/ACTIVITY_PAUSED/);
- assert.doesNotMatch(tv,/type==UsageEvents\\.Event\\.ACTIVITY_STOPPED/);
- assert.match(tv,/queryUsageStats\\(/);
- assert.match(tv,/getLastTimeUsed\\(/);
- assert.match(tv,/PlaybackState\\.STATE_PLAYING/);
- assert.match(tv,/getActiveSessions\\(/);
+ assert.equal(tv.includes("type==UsageEvents.Event.ACTIVITY_STOPPED"),false);
+ assert.ok(tv.includes("queryUsageStats("));
+ assert.ok(tv.includes("getLastTimeUsed("));
+ assert.ok(tv.includes("PlaybackState.STATE_PLAYING"));
+ assert.ok(tv.includes("getActiveSessions("));
  assert.match(service,/WATCH_POLL_MS=5_000L/);
 });
 test("TV QR login screen shows pairing and only one signed-in action",async()=>{
