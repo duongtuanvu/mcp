@@ -95,7 +95,7 @@ export class PiProvider {
       compaction:{enabled:true},
     });
     const resourceLoader=new sdk.DefaultResourceLoader({
-      cwd:paths.workspace,agentDir,settingsManager,
+      cwd:paths.workspace,agentDir,settingsManager,noExtensions:true,
       extensionFactories,noContextFiles:true,noPromptTemplates:true,
       systemPromptOverride:()=>[
         'You are the LinSuMi Windows PC agent. Verify tool results before reporting success.',
@@ -114,6 +114,7 @@ export class PiProvider {
   async runTurn({context,prompt,thread=null,signal,onEvent=async()=>{}}){
     const ctx=context,resumeId=thread?.id||null;
     let binding=null,session=null,unsubscribe=null,abort=null;
+    const pending=[];
     let sessionManager;
     if(resumeId){
       binding=await readBinding(ctx.home,resumeId);
@@ -145,10 +146,14 @@ export class PiProvider {
       let finalResponse='',failed=null,settled=false,pendingTools=0;
       const toolCalls=new Map(),mcpCalls=[];
       const seenMessages=new Set();
-      const pending=[];
       // Pi event listeners are synchronous. Queue async persistence and flush
       // after prompt resolution; do not silently discard callback errors.
-      const queue=event=>pending.push(Promise.resolve().then(()=>onEvent(event)));
+      let queueError=null;
+      let eventDelivery=Promise.resolve();
+      const queue=event=>{
+        eventDelivery=eventDelivery.then(()=>onEvent(event)).catch(error=>{queueError??=error;});
+        pending.push(eventDelivery);
+      };
       unsubscribe=session.subscribe(event=>{
         if(event.type==='message_update'&&event.assistantMessageEvent?.type==='text_delta')
           queue({type:'assistant.delta',text:safeText(event.assistantMessageEvent.delta)});
@@ -192,7 +197,8 @@ export class PiProvider {
       signal?.addEventListener('abort',abort,{once:true});
       await session.prompt(prompt);
       await session.waitForIdle();
-      await Promise.all(pending);
+      await eventDelivery;
+      if(queueError)throw queueError;
       if(signal?.aborted)throw safe('JOB_CANCELLED');
       const complete=settled&&!failed&&pendingTools===0;
       await writeBinding(ctx.home,sessionId,{...next,unsafe:!complete});
@@ -201,6 +207,7 @@ export class PiProvider {
         mcpToolCalls:mcpCalls,
       }};
     }catch(error){
+      await Promise.allSettled(pending);
       // A partial tool call must never be silently replayed on a new session.
       throw signal?.aborted?safe('JOB_CANCELLED'):error;
     }finally{
