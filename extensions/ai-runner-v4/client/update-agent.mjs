@@ -7,6 +7,7 @@ import { verifyUpdateManifest, stageUpdate, activateUpdate, snapshotExternal, co
 import { checkedRoot, noLinks, writeJson, readJson, atomicWrite, acquireMaintenanceLock } from '../lib/safe-files.mjs';
 import { resolveInstallationPaths, skillInstallManifestPath } from '../runtime/paths.mjs';
 import { provisionLinSuMiSkills } from '../runtime/skill-installer.mjs';
+import { downloadRelease } from '../lib/resumable-release-download.mjs';
 
 // Persist only diagnostic identifiers, never Doctor command output, paths,
 // gateway credentials, environment variables or sensitive skill details.
@@ -60,43 +61,43 @@ export class UpdateAgent {
   }
 
   async downloadArtifact(manifest, state) {
-    // Authenticate metadata BEFORE using its URL or release ID.
+    // Signed metadata is authenticated before any network or disk operation.
     await verifyUpdateManifest(manifest, this.installRoot, this.channel);
     await noLinks(this.downloadDir);
     await fs.mkdir(this.downloadDir, { recursive: true });
-    const dest = path.join(this.downloadDir, `${manifest.releaseId}.zip`);
-    if (state.downloadPath === dest) {
-      try { await this.verifyDownload(dest, manifest); return dest; } catch (e) { if (e.code !== 'ENOENT') throw e; }
-    }
-    state.status = 'downloading';
-    state.downloadBytes = 0;
-    await this.saveState(state);
-    const res = await this.fetch(manifest.artifactUrl, { signal: AbortSignal.timeout(120_000), redirect: 'error' });
-    if (!res.ok) throw Error(`DOWNLOAD_HTTP_${res.status}`);
-    if (!res.body) throw Error('DOWNLOAD_BODY_MISSING');
-    const reader = res.body.getReader(), chunks = [];
-    let size = 0;
-    let lastProgressAt = Date.now();
-    try {
-      while (true) {
-        const { done, value } = await reader.read();
-        if (done) break;
-        size += value.length;
-        if (size > manifest.artifactSize) throw Error('ARTIFACT_SIZE_MISMATCH');
-        chunks.push(value);
-        // Persist measured bytes at most once per second, and only while
-        // receiving real data. Older clients lack this streaming telemetry.
-        if (Date.now() - lastProgressAt >= 1000) {
-          state.downloadBytes = size;
-          await this.saveState(state);
-          lastProgressAt = Date.now();
-        }
+    const dest=path.join(this.downloadDir,manifest.releaseId+'.zip');
+    const part=dest+'.part';
+    const existing=await fs.lstat(dest).catch(e=>{if(e.code==='ENOENT')return null;throw e;});
+    if(existing){
+      if(!existing.isFile()||existing.isSymbolicLink())throw Error('DOWNLOAD_FILE_UNSAFE');
+      try{
+        await this.verifyDownload(dest,manifest);
+        state.downloadPath=dest;
+        state.status='verified';
+        state.downloadBytes=manifest.artifactSize;
+        await this.saveState(state);
+        return dest;
+      }catch(error){
+        // Never trust a corrupt cached full ZIP, even when the release ID matches.
+        if(!['ARTIFACT_SIZE_MISMATCH','ARTIFACT_HASH_MISMATCH'].includes(error.message))
+          throw error;
+        await fs.rm(dest);
       }
-    } finally { await reader.cancel().catch(() => {}); }
-    if (size !== manifest.artifactSize) throw Error('ARTIFACT_SIZE_MISMATCH');
-    await atomicWrite(dest, Buffer.concat(chunks, size));
-    await this.verifyDownload(dest, manifest);
-    Object.assign(state, { downloadPath: dest, status: 'verified', downloadBytes: size });
+    }
+    state.status='downloading';
+    state.downloadBytes=0;
+    await this.saveState(state);
+    await downloadRelease({
+      fetchFn:this.fetch,url:manifest.artifactUrl,
+      part,dest,expectedSize:manifest.artifactSize,
+      expectedSha256:manifest.sha256,
+      onProgress:async bytes=>{
+        state.downloadBytes=bytes;
+        await this.saveState(state);
+      },
+    });
+    await this.verifyDownload(dest,manifest);
+    Object.assign(state,{downloadPath:dest,status:'verified',downloadBytes:manifest.artifactSize});
     await this.saveState(state);
     return dest;
   }
