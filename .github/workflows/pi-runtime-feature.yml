@@ -51,6 +51,8 @@ jobs:
         run: npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
       - name: Test and compile Admin Pi toggle
         run: npm run test:frontend --prefix cloud-monitor
+      - name: Install PC Agent SDK dependencies for mixed Cloud/PC integration fixtures
+        run: npm ci --prefix extensions/ai-runner-v4 --include=optional --ignore-scripts --no-audit --no-fund
       - name: Full job and history regression with runtime snapshot
         run: |
           node --test cloud-monitor/test/ai-full-e2e.test.mjs
