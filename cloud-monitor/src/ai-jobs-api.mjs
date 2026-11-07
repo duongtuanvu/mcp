@@ -169,13 +169,14 @@ export async function routeAiJobsRequest(ctx) {
         .bind(requested,user.id).first();
       if(!conversation||conversation.device_id!==device.id)return json({error:'conversation_not_found'},404);
       const latest=await env.DB.prepare(
-        'SELECT j.status,j.ai_provider,j.ai_model,j.thread_id FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id '
+        'SELECT j.status,j.ai_provider,j.ai_model,j.ai_runtime,j.thread_id FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id '
         + 'WHERE cj.conversation_id=? ORDER BY cj.created_at DESC,j.rowid DESC LIMIT 1'
       ).bind(requested).first();
       if(latest&&latest.status!=='completed')return json({error:'conversation_busy_or_needs_review'},409);
       // Reuse only the session owned by the same immutable provider/model snapshot.
       // Changing selection starts a fresh SDK session; Chat history stays in D1.
       if(latest?.ai_provider===selectedModel.aiProvider&&latest?.ai_model===selectedModel.model
+        &&((latest.ai_runtime||({openai:'codex',anthropic:'claude'}[latest.ai_provider]))===selectedModel.aiRuntime)
         &&latest.thread_id===conversation.thread_id)continuationThreadId=conversation.thread_id||null;
     }
     const attachments=[];
@@ -193,8 +194,8 @@ export async function routeAiJobsRequest(ctx) {
     await env.DB.batch([
       ...(!conversation?[env.DB.prepare('INSERT INTO ai_conversations(id,owner_user_id,device_id,title,created_at,updated_at) VALUES(?,?,?,?,?,?)')
         .bind(conversationId,user.id,device.id,(prompt||'Tệp đính kèm').slice(0,72),t,t)]:[]),
-      env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,idempotency_key,created_at,tool_profile,ai_provider,ai_model,workflow_snapshot) VALUES(?,?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt||'Xác nhận các file đính kèm và hỏi người dùng cần xử lý gì.',idempotencyKey,t,remotePolicy,selectedModel.aiProvider,selectedModel.model,workflowSnapshot),
+      env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,idempotency_key,created_at,tool_profile,ai_provider,ai_model,ai_runtime,workflow_snapshot) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt||'Xác nhận các file đính kèm và hỏi người dùng cần xử lý gì.',idempotencyKey,t,remotePolicy,selectedModel.aiProvider,selectedModel.model,selectedModel.aiRuntime,workflowSnapshot),
       env.DB.prepare('INSERT INTO ai_conversation_jobs(job_id,conversation_id,continuation_thread_id,created_at) VALUES(?,?,?,?)')
         .bind(jobId,conversationId,continuationThreadId,t),
       env.DB.prepare('INSERT INTO ai_job_credit_rates(job_id,owner_user_id,rate,input_usd_per_million,output_usd_per_million,cache_read_usd_per_million,created_at) VALUES(?,?,?,?,?,?,?)')
@@ -587,12 +588,15 @@ export async function routeAiJobsRequest(ctx) {
 
     const specificJob=UUID.test(body.jobId||'')?body.jobId:null;
     const job = await env.DB.prepare(
-      'SELECT id,prompt,status,cancel_requested_at,lease_generation,resume_requested,tool_profile,ai_provider,ai_model,workflow_snapshot FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND cancel_requested_at IS NULL '
+      'SELECT id,prompt,status,cancel_requested_at,lease_generation,resume_requested,tool_profile,ai_provider,ai_model,ai_runtime,workflow_snapshot FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND cancel_requested_at IS NULL '
       + (specificJob?'AND id=? ':'')
       + 'ORDER BY created_at ASC LIMIT 1',
     ).bind(...(specificJob?[verified.device.id,verified.device.provision_device_id,specificJob]:[verified.device.id,verified.device.provision_device_id])).first();
     if (!job) return json({ job: null });
     if(body.modelPolicyV1!==true)return json({error:'agent_upgrade_required'},409);
+    // Legacy PC agents must not silently run a Pi job through Codex.
+    if(job.ai_runtime==='pi'&&body.piRuntimeV1!==true)
+      return json({error:'pi_agent_upgrade_required'},409);
     // Legacy agents do not understand per-job MCP restrictions. Fail closed:
     // without this protocol acknowledgement neither OFF nor ON can dispatch.
     if(['remote_disabled_v1','remote_enabled_v1'].includes(job.tool_profile)
@@ -621,6 +625,7 @@ export async function routeAiJobsRequest(ctx) {
         prompt: composeWorkflowJobPrompt(job.prompt,job.workflow_snapshot),
         aiProvider:job.ai_provider,
         model:job.ai_model,
+        aiRuntime:job.ai_runtime||({openai:'codex',anthropic:'claude'}[job.ai_provider]),
         remoteToolsEnabled:job.tool_profile==='remote_enabled_v1',
         attachments,
         leaseGeneration: gen,

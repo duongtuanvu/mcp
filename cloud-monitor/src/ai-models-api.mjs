@@ -17,16 +17,31 @@ const modelApiKey=(env,p)=>p==='openai'
 const requiredSecret=p=>({openai:'OPENAI_MODELS_API_KEY',anthropic:'ANTHROPIC_MODELS_API_KEY',google:'GEMINI_MODELS_API_KEY'})[p];
 
 const readList=async(q,...args)=>(await q.bind(...args).all()).results||[];
+// Determine the harness only on the server when the job is created.
+export function runtimeForProvider(provider, piEnabled=false) {
+  if(!['openai','anthropic','google'].includes(provider))throw Error('provider_runtime_unavailable');
+  if(piEnabled)return 'pi';
+  if(provider==='openai')return 'codex';
+  if(provider==='anthropic')return 'claude';
+  throw Error('provider_runtime_unavailable');
+}
+export async function currentRuntimePolicy(env){
+  const row=await env.DB.prepare('SELECT pi_enabled,updated_at FROM ai_runtime_settings WHERE singleton=1').first();
+  return {piEnabled:row?.pi_enabled===1,updatedAt:row?.updated_at??null};
+}
 
 export async function resolveJobModel(env,userId){
   const choice=await env.DB.prepare('SELECT COALESCE(uam.provider,d.provider) provider,COALESCE(uam.model,d.model) model FROM users u CROSS JOIN ai_global_default d LEFT JOIN user_ai_model uam ON uam.user_id=u.id WHERE u.id=? AND d.singleton=1').bind(userId).first();
   if(!choice?.provider||!choice?.model)return {error:'ai_default_not_configured'};
   const active=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(choice.provider,choice.model).first();
   if(!active?.pe||!active?.me)return {error:'selected_ai_model_disabled'};
-  if(!['openai','anthropic'].includes(choice.provider))return {error:'provider_runtime_unavailable'};
+  const policy=await currentRuntimePolicy(env);
+  let aiRuntime;try{aiRuntime=runtimeForProvider(choice.provider,policy.piEnabled);}
+  catch{return {error:'provider_runtime_unavailable'};}
   if(choice.provider==='anthropic'&&!claudeCompatibleModel(choice.model))return {error:'model_not_claude_compatible'};
   if(choice.provider==='openai'&&!codexCompatibleModel(choice.model))return {error:'model_not_codex_compatible'};
-  return {aiProvider:choice.provider,model:choice.model};
+  if(choice.provider==='google'&&!/^gemini-/i.test(choice.model))return {error:'model_not_gemini_compatible'};
+  return {aiProvider:choice.provider,model:choice.model,aiRuntime};
 }
 async function catalog(env,user,admin){
   const providers=await readList(env.DB.prepare("SELECT id,label,enabled,last_sync_at FROM ai_providers ORDER BY CASE id WHEN 'openai' THEN 0 WHEN 'anthropic' THEN 1 ELSE 2 END"));
@@ -37,7 +52,8 @@ async function catalog(env,user,admin){
   ));
   const defaultModel=await env.DB.prepare('SELECT provider,model FROM ai_global_default WHERE singleton=1').bind().first();
   const selection=await env.DB.prepare('SELECT provider,model FROM user_ai_model WHERE user_id=?').bind(user.id).first();
-  return {providers:admin?providers:providers.filter(p=>p.enabled),models:admin?models:models.filter(m=>m.enabled&&providers.some(p=>p.enabled&&p.id===m.provider)),defaultModel,selection,effective:selection||defaultModel,runtime:'codex-openai-and-claude-anthropic',
+  const policy=await currentRuntimePolicy(env);
+  return {providers:admin?providers:providers.filter(p=>p.enabled),models:admin?models:models.filter(m=>m.enabled&&providers.some(p=>p.enabled&&p.id===m.provider)),defaultModel,selection,effective:selection||defaultModel,runtime:policy.piEnabled?'pi':'provider-default',piEnabled:policy.piEnabled,
     ...(admin?{apiKeysConfigured:Object.fromEntries(Object.keys(providerLabels).map(id=>[id,Boolean(modelApiKey(env,id))]))}:{})};
 }
 async function officialModels(env,provider){
@@ -77,16 +93,25 @@ export async function routeAiModelRequest({request,env,path,getSession,json}){
   if(path.startsWith('/api/admin/ai/')&&!admin)return json({error:'forbidden'},403);
   if(path==='/api/ai/models'&&request.method==='GET')return json(await catalog(env,user,false));
   if(path==='/api/admin/ai/models'&&request.method==='GET')return json(await catalog(env,user,true));
+  if(path==='/api/admin/ai/runtime'&&request.method==='GET')return json(await currentRuntimePolicy(env));
   if(path==='/api/admin/ai/users'&&request.method==='GET')return json({users:await readList(env.DB.prepare('SELECT id,username,role FROM users ORDER BY username LIMIT 500'))});
   if(!['POST','PUT'].includes(request.method))return json({error:'method_not_allowed'},405);
   let b;try{const raw=await request.text();if(raw.length>4096)throw Error();b=JSON.parse(raw);}catch{return json({error:'invalid_json'},400);}
   const {provider,model}=b||{};
+  if(path==='/api/admin/ai/runtime'&&request.method==='PUT'){
+    if(!b||Object.keys(b).sort().join(',')!=='piEnabled'||typeof b.piEnabled!=='boolean')
+      return json({error:'invalid_runtime_settings'},400);
+    await env.DB.prepare('UPDATE ai_runtime_settings SET pi_enabled=?,updated_at=? WHERE singleton=1')
+      .bind(Number(b.piEnabled),now()).run();
+    return json(await currentRuntimePolicy(env));
+  }
   if(path==='/api/ai/models/selection'&&request.method==='PUT'){
     if(provider===null&&model===null)await env.DB.prepare('DELETE FROM user_ai_model WHERE user_id=?').bind(user.id).run();
     else{
       if(!validProvider(provider)||!validModel(model))return json({error:'invalid_model'},400);
       if(provider==='openai'&&!codexCompatibleModel(model))return json({error:'model_not_codex_compatible'},409);
       if(provider==='anthropic'&&!claudeCompatibleModel(model))return json({error:'model_not_claude_compatible'},409);
+      if(provider==='google'&&!/^gemini-/i.test(model))return json({error:'model_not_gemini_compatible'},409);
       const row=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(provider,model).first();
       if(!row?.pe||!row?.me)return json({error:'selected_ai_model_disabled'},409);
       await env.DB.prepare('INSERT INTO user_ai_model(user_id,provider,model,updated_at) VALUES(?,?,?,?) ON CONFLICT(user_id) DO UPDATE SET provider=excluded.provider,model=excluded.model,updated_at=excluded.updated_at').bind(user.id,provider,model,now()).run();
@@ -112,6 +137,7 @@ export async function routeAiModelRequest({request,env,path,getSession,json}){
       if(!validProvider(provider)||!validModel(model))return json({error:'invalid_model'},400);
       if(provider==='openai'&&!codexCompatibleModel(model))return json({error:'model_not_codex_compatible'},409);
       if(provider==='anthropic'&&!claudeCompatibleModel(model))return json({error:'model_not_claude_compatible'},409);
+      if(provider==='google'&&!/^gemini-/i.test(model))return json({error:'model_not_gemini_compatible'},409);
       const row=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(provider,model).first();
       if(!row?.pe||!row?.me)return json({error:'selected_ai_model_disabled'},409);
       await env.DB.prepare('UPDATE ai_global_default SET provider=?,model=?,updated_at=? WHERE singleton=1').bind(provider,model,now()).run();
