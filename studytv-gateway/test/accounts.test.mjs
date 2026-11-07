@@ -124,6 +124,19 @@ test("Password hash uses Cloudflare PBKDF2 maximum of 100000 iterations",async()
   assert.equal(r.status,200);
 });
 
+test("TCL Android 11 foreground observer survives Activity STOPPED and has UsageStats fallback",async()=>{
+ const {readFileSync}=await import("node:fs");
+ const tv=readFileSync(new URL("../../studytv-poc/app/src/main/java/io/linhsumi/studytv/PlaybackObserver.java",import.meta.url),"utf8");
+ const service=readFileSync(new URL("../../studytv-poc/app/src/main/java/io/linhsumi/studytv/QuizService.java",import.meta.url),"utf8");
+ assert.match(tv,/ACTIVITY_RESUMED/);
+ assert.match(tv,/ACTIVITY_PAUSED/);
+ assert.doesNotMatch(tv,/type==UsageEvents\\.Event\\.ACTIVITY_STOPPED/);
+ assert.match(tv,/queryUsageStats\\(/);
+ assert.match(tv,/getLastTimeUsed\\(/);
+ assert.match(tv,/PlaybackState\\.STATE_PLAYING/);
+ assert.match(tv,/getActiveSessions\\(/);
+ assert.match(service,/WATCH_POLL_MS=5_000L/);
+});
 test("TV QR login screen shows pairing and only one signed-in action",async()=>{
  const {readFileSync}=await import("node:fs");
  const tv=readFileSync(new URL("../../studytv-poc/app/src/main/java/io/linhsumi/studytv/MainActivity.java",import.meta.url),"utf8");
