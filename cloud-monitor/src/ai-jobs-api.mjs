@@ -595,8 +595,17 @@ export async function routeAiJobsRequest(ctx) {
     if (!job) return json({ job: null });
     if(body.modelPolicyV1!==true)return json({error:'agent_upgrade_required'},409);
     // Legacy PC agents must not silently run a Pi job through Codex.
-    if(job.ai_runtime==='pi'&&body.piRuntimeV1!==true)
+    if(job.ai_runtime==='pi'&&body.piRuntimeV1!==true){
+      // Fail the job visibly; otherwise an old PC silently keeps the UI queued.
+      const updated=await env.DB.prepare(
+        "UPDATE ai_jobs SET status='failed',error_code='pi_agent_upgrade_required',finished_at=? WHERE id=? AND status='queued'"
+      ).bind(t,job.id).run();
+      if(changed(updated)){
+        await appendEvent(env,job.id,'job.failed',{code:'pi_agent_upgrade_required',stage:'runtime_preflight'},t);
+        await hubNotify(env,job.device_id,{type:'job.failed',jobId:job.id}).catch(()=>{});
+      }
       return json({error:'pi_agent_upgrade_required'},409);
+    }
     // Legacy agents do not understand per-job MCP restrictions. Fail closed:
     // without this protocol acknowledgement neither OFF nor ON can dispatch.
     if(['remote_disabled_v1','remote_enabled_v1'].includes(job.tool_profile)
