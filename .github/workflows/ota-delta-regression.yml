@@ -33,6 +33,7 @@ on:
       - 'extensions/ai-runner-v4/client/update-agent.mjs'
       - 'extensions/ai-runner-v4/runtime/capability-doctor.mjs'
       - 'extensions/ai-runner-v4/tests/doctor-diagnostics.test.mjs'
+      - 'extensions/ai-runner-v4/tests/protected-windows-update.test.mjs'
   workflow_dispatch:
 
 permissions:
@@ -70,7 +71,7 @@ jobs:
       - name: Resumable R2 publisher regression (no live credentials)
         run: python -m unittest discover -s packaging -p 'test_publish_installer_r2.py' -v
       - name: Release delta, full-backward-compatibility and cloud selection regression
-        run: node --test packaging/release-hygiene.test.mjs packaging/test-delta-release.test.mjs packaging/test-make-update-artifact.test.mjs cloud-monitor/test/release-update-e2e.test.mjs extensions/ai-runner-v4/tests/doctor-diagnostics.test.mjs
+        run: node --test packaging/release-hygiene.test.mjs packaging/test-delta-release.test.mjs packaging/test-make-update-artifact.test.mjs cloud-monitor/test/release-update-e2e.test.mjs extensions/ai-runner-v4/tests/doctor-diagnostics.test.mjs extensions/ai-runner-v4/tests/protected-windows-update.test.mjs
       - name: Install React dependencies
         if: runner.os == 'ubuntu'
         run: npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund

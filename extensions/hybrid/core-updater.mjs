@@ -40,7 +40,7 @@ export async function createCoreUpdater(installRoot,{
         await transport.reportHealth(report);
       },
     });
-  let inFlight=false;
+  let inFlight=false, reportedCompletion=null;
   return {
     stateFile,
     async check(){
@@ -50,6 +50,19 @@ export async function createCoreUpdater(installRoot,{
         // Recover a partially applied, signed update before considering a new one.
         await updater.recover();
         const current=await readInstallVersion(installRoot);
+        const previous=await updater.loadState();
+        // The restarted Core can confirm successful installation. The Core
+        // that committed the files must not prematurely release the Cloud gate.
+        if(previous.status==='completed'&&previous.targetReleaseId&&
+          previous.targetReleaseId===current.releaseId&&
+          previous.targetVersion===current.version&&
+          reportedCompletion!==previous.targetReleaseId&&transport.updateOutcome){
+          reportedCompletion=previous.targetReleaseId;
+          await transport.updateOutcome({
+            releaseId:previous.targetReleaseId,status:'completed',
+            currentVersion:current.version,lastErrorCode:null,
+          }).catch(()=>{}); // Authenticated update-check also reconciles as fallback.
+        }
         const manifest=await readJson(path.join(installRoot,
           'extensions','ai-runner-v4','skill-packs','manifest.json'));
         const result=await transport.updateCheck({

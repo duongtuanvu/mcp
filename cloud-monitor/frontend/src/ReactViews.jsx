@@ -679,12 +679,15 @@ function UpdateNotice({m}){
  if(!m.logged||!info)return null;
  const phase=info.progress?.stage||'idle';
  const active=['approved','installing'].includes(info.manualStatus);
- const complete=info.manualStatus==='completed'&&!info.updateAvailable;
  const failed=info.manualStatus==='failed';
+ const complete=info.manualStatus==='completed'&&!info.updateAvailable;
  if(!active&&!complete&&!failed&&!info.updateAvailable)return null;
- if(!active&&m.updateDismissed===(info.releaseId||'none'))return null;
+ const noticeId=failed?(info.requestReleaseId||'none')+':'+(info.latestReleaseId||'none')
+   :active?(info.requestReleaseId||'none'):(info.latestReleaseId||info.requestReleaseId||'none');
+ if(!active&&m.updateDismissed===noticeId)return null;
  const blocked=active||m.updateBusy||!info.online||info.activeJobs>0||!info.updateAvailable;
- const label=active?'Đang cập nhật LinSuMi':complete?'Cập nhật thành công':failed?'Cập nhật thất bại':'Có bản cập nhật LinSuMi';
+ const label=active?'Đang cập nhật LinSuMi':failed?'Cập nhật thất bại':complete?'Cập nhật thành công':'Có bản cập nhật LinSuMi';
+ const showAttempt=active||failed||complete;
  const steps=[
   {id:'waiting_pc',title:info.manualStatus==='installing'?'PC đã nhận yêu cầu':'Chờ PC nhận yêu cầu'},
   {id:'downloading',title:'Tải bản vá'},
@@ -714,8 +717,12 @@ function UpdateNotice({m}){
   <div className="linsumi-update-notice-icon" aria-hidden="true">↑</div>
   <div className="linsumi-update-notice-body">
    <strong>{label}</strong>
-   <span>{'Phiên bản '+(info.currentVersion||'hiện tại')+' → '+(info.targetVersion||'mới nhất')}</span>
-   {(active||complete||failed)&&<div className="linsumi-ota-steps">
+   <div className="linsumi-ota-versions">
+    <span>Đang cài: <strong>{info.currentVersion||'Chưa xác định'}</strong></span>
+    <span>Mới nhất khả dụng: <strong>{info.latestVersion||'Không có bản phù hợp'}</strong></span>
+    <span>Yêu cầu cập nhật: <strong>{showAttempt?(info.requestVersion||'Chưa xác định'):'Chưa có'}</strong></span>
+   </div>
+   {showAttempt&&<div className="linsumi-ota-steps">
      {steps.map((step,i)=>{
        const errored=isFailure&&failingIndex===i;
        const done=complete||isFailure&&failingIndex>=0&&i<failingIndex||
@@ -744,8 +751,8 @@ function UpdateNotice({m}){
    {!info.online&&!active&&<small>PC chưa online. Kết nối PC trước khi cập nhật.</small>}
   </div>
   <div className="linsumi-update-notice-actions">
-   {(info.updateAvailable||failed)&&!active&&<button type="button" onClick={m.requestUpdate} disabled={blocked}>
-    {m.updateBusy?'Đang gửi...':failed?'Thử lại':'Cập nhật'}
+   {info.updateAvailable&&!active&&<button type="button" onClick={m.requestUpdate} disabled={blocked}>
+    {m.updateBusy?'Đang gửi...':failed?'Cập nhật bản mới':'Cập nhật'}
    </button>}
    {!active&&<button type="button" className="linsumi-update-later"
     onClick={m.dismissUpdate}>{complete?'Đóng':'Để sau'}</button>}
