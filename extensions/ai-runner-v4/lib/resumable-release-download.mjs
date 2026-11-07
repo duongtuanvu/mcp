@@ -102,7 +102,7 @@ export async function downloadRelease({
   let reported=0,reportWanted=null,reporting=false,reportPromise=Promise.resolve();
   let reportedAt=Date.now();
   function queueProgress(bytes){
-    if(bytes<reported)return;
+    if(bytes===reported&&reportWanted===null)return;
     reportWanted=bytes;
     if(reporting)return;
     reporting=true;
@@ -193,7 +193,9 @@ export async function downloadRelease({
       }catch(error){
         if(totalExpired||Date.now()>=deadline||abortReason==='DOWNLOAD_TOTAL_TIMEOUT')
           throw failure('DOWNLOAD_TOTAL_TIMEOUT');
-        const code=abortReason||error?.code||'DOWNLOAD_NETWORK_INTERRUPTED';
+        const code=abortReason||
+          (typeof error?.code==='string'&&/^(?:DOWNLOAD_[A-Z0-9_]+|ARTIFACT_[A-Z0-9_]+)$/.test(error.code)
+            ?error.code:'DOWNLOAD_NETWORK_INTERRUPTED');
         const retriable=networkError({code})||
           error?.name==='AbortError'||error?.name==='TimeoutError'||
           error instanceof TypeError;
