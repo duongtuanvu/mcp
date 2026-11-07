@@ -98,3 +98,18 @@ test('Pi adapter with PC toggle OFF exposes no gateway extensions and does not r
    await ctx.close();
  } finally {await fs.rm(root,{recursive:true,force:true});}
 });
+
+test('Pinned Pi SDK constructs a real local Gemini model context without calling its API',async()=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-pi-sdk-'));
+ let ctx;
+ try{
+   const provider=new PiProvider({keys:{google:'offline-test-api-key'}});
+   ctx=await provider.createContext({workspace:root,installRoot:root,model:'gemini-2.5-flash',
+     aiProvider:'google',remoteToolsEnabled:false});
+   assert.equal(ctx.selected.provider,'google');
+   assert.equal(ctx.selected.id,'gemini-2.5-flash');
+ }finally{
+   await ctx?.close();
+   await fs.rm(root,{recursive:true,force:true});
+ }
+});
