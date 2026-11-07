@@ -2,6 +2,7 @@ package io.linhsumi.studytv;
 
 import android.app.AppOpsManager;
 import android.app.usage.UsageEvents;
+import android.app.usage.UsageStats;
 import android.app.usage.UsageStatsManager;
 import android.content.Context;
 import android.media.session.MediaController;
@@ -24,6 +25,7 @@ public final class PlaybackObserver {
   private final MediaSessionManager sessions;
   private final PowerManager power;
   private String foreground="";
+  private String resumedActivity="";
   private long lastQueryMs=0;
   private String reason="Chưa có dữ liệu";
   PlaybackObserver(Context context) {
@@ -43,28 +45,71 @@ public final class PlaybackObserver {
       ||name.equals("com.google.android.youtube")
       ||name.equals("com.google.android.apps.youtube.unplugged"));
   }
+  /**
+   * Activity lifecycle events are per Activity, not per app. In particular,
+   * ACTIVITY_STOPPED for an old YouTube activity may arrive after a new one
+   * has resumed; that must never clear the foreground package.
+   */
   private String detectForeground() {
-    if(usage==null) return "";
+    if(usage==null)return "";
     long end=System.currentTimeMillis();
-    // Scan the recent window once, then only newly reported events.
-    long begin=lastQueryMs==0?Math.max(0,end-8L*3600000):Math.max(0,lastQueryMs-500);
+    long begin=lastQueryMs==0||lastQueryMs>end
+      ?Math.max(0,end-8L*3600000)
+      :Math.max(0,lastQueryMs-500);
     lastQueryMs=end;
-    UsageEvents events=usage.queryEvents(begin,end);
-    if(events!=null){
-      UsageEvents.Event event=new UsageEvents.Event();
-      while(events.hasNextEvent()) {
-        events.getNextEvent(event);
-        if(event.getEventType()==UsageEvents.Event.ACTIVITY_RESUMED
-            && event.getPackageName()!=null) {
-          foreground=event.getPackageName();
-        } else if((event.getEventType()==UsageEvents.Event.ACTIVITY_PAUSED
-              ||event.getEventType()==UsageEvents.Event.ACTIVITY_STOPPED)
-            && event.getPackageName()!=null && event.getPackageName().equals(foreground)) {
-          foreground="";
+    try{
+      UsageEvents events=usage.queryEvents(begin,end);
+      if(events!=null){
+        UsageEvents.Event event=new UsageEvents.Event();
+        while(events.hasNextEvent()){
+          events.getNextEvent(event);
+          String pkg=event.getPackageName();
+          if(pkg==null)continue;
+          int type=event.getEventType();
+          if(type==UsageEvents.Event.ACTIVITY_RESUMED){
+            foreground=pkg;
+            resumedActivity=event.getClassName()==null?"":event.getClassName();
+          }else if(type==UsageEvents.Event.ACTIVITY_PAUSED
+              &&pkg.equals(foreground)){
+            // Do not let a previous activity of the same app erase a newer
+            // resumed activity, as seen during YouTube TV page transitions.
+            String paused=event.getClassName();
+            if(resumedActivity.isEmpty()||paused==null||resumedActivity.equals(paused)){
+              foreground="";
+              resumedActivity="";
+            }
+          }
+          // ACTIVITY_STOPPED belongs to one activity, not the current task.
         }
       }
+    }catch(SecurityException error){
+      Log.w(TAG,"UsageEvents rejected by TCL firmware",error);
+      return "";
     }
-    return foreground;
+    if(!foreground.isEmpty())return foreground;
+
+    // Some Android TV firmware does not report a complete ACTIVITY_RESUMED
+    // history to third-party apps. Fall back to the most recently USED app,
+    // never to shell dumpsys (which regular apps cannot reliably access).
+    // The MediaSession PLAYING check below is still mandatory before counting.
+    try{
+      List<UsageStats> stats=usage.queryUsageStats(
+        UsageStatsManager.INTERVAL_DAILY,Math.max(0,end-24L*3600000),end);
+      long newest=0;
+      String candidate="";
+      if(stats!=null)for(UsageStats stat:stats){
+        String pkg=stat.getPackageName();
+        long used=stat.getLastTimeUsed();
+        if(pkg!=null&&!pkg.isEmpty()&&used>newest&&used<=end){
+          newest=used;
+          candidate=pkg;
+        }
+      }
+      if(newest>=end-24L*3600000)return candidate;
+    }catch(SecurityException error){
+      Log.w(TAG,"UsageStats fallback rejected by TCL firmware",error);
+    }
+    return "";
   }
   public boolean isWatching() {
     if(power==null||!power.isInteractive()) { reason="TV đang ngủ/tắt màn hình"; return false; }
