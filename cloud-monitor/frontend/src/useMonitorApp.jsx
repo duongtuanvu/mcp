@@ -40,6 +40,8 @@ const errorLabels={
  insufficient_credits:'Credit không đủ. Cần tối thiểu 10 credit để gửi prompt.',
  pc_jobs_active:'PC đang có tác vụ AI. Hãy hoàn thành tất cả job trước khi cập nhật.',
  pc_update_in_progress:'PC đang cập nhật. Không thể gửi job mới.',
+ release_id_required:'Cần tải lại thông tin bản cập nhật trước khi xác nhận.',
+ update_release_changed:'Đã có phiên bản mới. Vui lòng xem lại rồi xác nhận cập nhật.',
  update_not_available:'Hiện không có bản cập nhật phù hợp cho PC này.',
  model_pricing_unavailable:'Model chưa có đầy đủ giá token. Vui lòng liên hệ Admin để cập nhật model.'
 };
@@ -242,11 +244,17 @@ export function useMonitorApp(){
   // The server arbitrates concurrent job submissions; this frontend check is advisory only.
   setUpdateBusy(true);
   try{
+   const releaseId=updateInfo?.latestReleaseId;
+   if(!releaseId){updateToast('Chưa có mã bản cập nhật. Vui lòng tải lại thông tin.',true);return;}
    const result=await api('/api/devices/'+encodeURIComponent(deviceId)+'/update',
-     {method:'POST',data:{},timeout:15000});
+     {method:'POST',data:{releaseId},timeout:15000});
    updateToast('Đã yêu cầu cập nhật '+result.targetVersion+'. PC sẽ cập nhật khi sẵn sàng.');
    setUpdateDismissed(null);
    await loadUpdateInfo(deviceId);
+  }catch(error){
+   updateToast(messageFor(error),true);
+   if(['update_release_changed','release_id_required','update_not_available'].includes(error.message))
+     await loadUpdateInfo(deviceId).catch(()=>{});
   }finally{setUpdateBusy(false);}
  };
  const openConversation=useCallback(async(id,{refresh=false}={})=>{
@@ -790,7 +798,11 @@ export function useMonitorApp(){
   finishedAt:job.finished_at,jobId:job.id,httpStatus:job.error_http_status,relatedCode:job.related_code}):'';
  return {logged,account,profile,challenge,authMessage,authResult,page,toast,theme,twoFactor,twoFactorSetup,backups,
   devices,activeDevice,presence,pcOptions,updateInfo,updateBusy,updateDismissed,
-  dismissUpdate:()=>setUpdateDismissed(updateInfo?.releaseId||'none'),
+  dismissUpdate:()=>setUpdateDismissed(updateInfo?.manualStatus==='failed'
+    ?(updateInfo.requestReleaseId||'none')+':'+(updateInfo.latestReleaseId||'none')
+    :['approved','installing'].includes(updateInfo?.manualStatus)
+      ?updateInfo?.requestReleaseId||'none'
+      :updateInfo?.latestReleaseId||updateInfo?.requestReleaseId||'none'),
   requestUpdate:()=>void safe(requestUpdate()),conversations,tabs,activeId,turns,logData,pageSize,logSearch,logDetail,
   job,jobEvents,approval,busy,screen,activity,stopButton,jobStatus,
   attachments,onFilesSelected,removeAttachment,remoteToolsEnabled,setTabRemoteTools,

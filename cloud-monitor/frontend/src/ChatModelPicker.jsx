@@ -84,7 +84,7 @@ export default function ChatModelPicker({m}){
        onPointerDown={keepFocus} onClick={()=>choose(item)}>
        <span className="chat-model-label">{item.display_name||item.model}
         {item.display_name&&item.display_name!==item.model&&<small>{item.model}</small>}
-        {provider==='google'&&<small>Chưa hỗ trợ runtime Gemini</small>}
+        {provider==='google'&&!catalog?.piEnabled&&<small>Cần bật Pi Runtime trong Admin</small>}
        </span>
        {selected&&<Icon name="check"/>}
       </button>;

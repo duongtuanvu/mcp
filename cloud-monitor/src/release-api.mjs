@@ -83,12 +83,13 @@ function rolloutEligible(manifest, rollout, deviceRow) {
 }
 
 // Use the same signed rollout policy for device notification and manual install.
-async function chooseUpdateRelease(env,device,currentVersion,currentPackVersion,channel='stable') {
+async function chooseUpdateRelease(env,device,currentVersion,currentPackVersion,channel='stable',releaseId=null) {
   const stateRow=await env.DB.prepare('SELECT pinned_hold FROM pc_update_state WHERE device_id=?').bind(device.id).first();
   const deviceRow={id:device.id,provision_device_id:device.provision_device_id,current_version:currentVersion,pinned_hold:stateRow?.pinned_hold||0};
   const candidates=await env.DB.prepare(
-    'SELECT r.*,ro.paused,ro.rollout_percent,ro.pilot_device_ids_json FROM linsumi_releases r JOIN linsumi_release_rollouts ro ON ro.release_id=r.id WHERE r.channel=? AND r.revoked_at IS NULL ORDER BY r.published_at DESC'
-  ).bind(channel).all();
+    'SELECT r.*,ro.paused,ro.rollout_percent,ro.pilot_device_ids_json FROM linsumi_releases r JOIN linsumi_release_rollouts ro ON ro.release_id=r.id WHERE r.channel=? AND r.revoked_at IS NULL'+
+    (releaseId?' AND r.id=?':'')+' ORDER BY r.published_at DESC'
+  ).bind(...(releaseId?[channel,releaseId]:[channel])).all();
   const parsed=(candidates.results||[]).flatMap(row=>{
     try{const manifest=JSON.parse(row.manifest_json);return validateManifestShape(manifest)?[]:[{row,manifest}];}
     catch{return [];}
@@ -128,11 +129,14 @@ async function deviceUpdateView(env,device,t){
     ? await hubOnline(env,device.id).catch(()=>false)
     : Boolean(health&&t-health.reported_at<300);
   const open=manual&&['approved','installing'].includes(manual.status)&&manual.expires_at>t;
+  const requestedRelease=manual
+    ? await env.DB.prepare('SELECT artifact_size FROM linsumi_releases WHERE id=?').bind(manual.release_id).first():null;
   let savedProgress={};
   try{savedProgress=JSON.parse(stored?.state_json||'{}')||{};}catch{}
   const bytes=Number(savedProgress.downloadBytes);
   const progressFresh=Boolean(manual&&stored?.updated_at>=manual.requested_at&&
-    stored?.target_version===manual.target_version);
+    stored?.target_version===manual.target_version&&
+    (!savedProgress.releaseId||savedProgress.releaseId===manual.release_id));
   const progressStatus=progressFresh?stored.update_status:null;
   // The manual request is already installing after authenticated Core acceptance.
   // Do not display "waiting for PC" while only progress telemetry is missing.
@@ -145,11 +149,12 @@ async function deviceUpdateView(env,device,t){
       manual?.status==='installing'&&manual.expires_at<=t?'failed':
       manual?.status==='installing'?(awaitingReport?'awaiting_report':progressStatus):'idle',
     downloadBytes:progressFresh&&Number.isFinite(bytes)&&bytes>=0?Math.floor(bytes):0,
-    downloadTotalBytes:latest?.manifest?.artifactSize||0,
+    downloadTotalBytes:manual?Number(requestedRelease?.artifact_size||0):0,
     completedFiles:progressFresh&&Number.isSafeInteger(savedProgress.completedFiles)?savedProgress.completedFiles:null,
     totalFiles:progressFresh&&Number.isSafeInteger(savedProgress.totalFiles)?savedProgress.totalFiles:null,
     updatedAt:progressFresh?stored.updated_at:manual?.updated_at||null,
-    errorCode:manual?.last_error_code||((manual?.status==='failed'&&progressFresh)?stored?.last_error_code:null),
+    errorCode:!open&&['approved','installing'].includes(manual?.status)?'UPDATE_APPROVAL_EXPIRED':
+      manual?.last_error_code||((manual?.status==='failed'&&progressFresh)?stored?.last_error_code:null),
     errorStage:progressFresh&&typeof savedProgress.errorStage==='string'?savedProgress.errorStage:null,
     doctorRequiredMissing:progressFresh&&Array.isArray(savedProgress.doctorRequiredMissing)
       ?savedProgress.doctorRequiredMissing.filter(x=>typeof x==='string'&&/^[a-zA-Z0-9_.-]{1,80}$/.test(x)).slice(0,20):[],
@@ -157,6 +162,11 @@ async function deviceUpdateView(env,device,t){
 
   return {
     currentVersion:currentVersion||null,
+    latestVersion:latest?.manifest.version||null,
+    latestReleaseId:latest?.manifest.releaseId||null,
+    requestVersion:manual?.target_version||null,
+    requestReleaseId:manual?.release_id||null,
+    // Legacy aliases for old clients only; new OTA UI uses the disjoint fields.
     targetVersion:manual?.target_version||latest?.manifest.version||null,
     releaseId:manual?.release_id||latest?.manifest.releaseId||null,
     updateAvailable:Boolean(latest),
@@ -310,11 +320,17 @@ export async function routeReleaseRequest(ctx) {
     const device=await ownedUpdateDevice(env,user,userUpdate[1]);
     if(!device)return json({error:'device_not_owned'},403);
     if(method==='GET')return json(await deviceUpdateView(env,device,t));
+    let body;
+    try{body=await readReleaseBody(request);}catch{return json({error:'invalid_json'},400);}
+    if(!UUID.test(body?.releaseId))return json({error:'release_id_required'},400);
     const current=await deviceUpdateView(env,device,t);
     if(!current.online)return json({error:'pc_offline'},409);
     if(!current.updateAvailable)return json({error:'update_not_available'},409);
     if(current.activeJobs)return json({error:'pc_jobs_active'},409);
-    const release=await env.DB.prepare('SELECT id FROM linsumi_releases WHERE id=? AND revoked_at IS NULL').bind(current.releaseId).first();
+    // Approval is bound to the exact release seen by the user. Publishing a
+    // newer one between page load and confirmation requires a new click.
+    if(body.releaseId!==current.latestReleaseId)return json({error:'update_release_changed'},409);
+    const release=await env.DB.prepare('SELECT id FROM linsumi_releases WHERE id=? AND revoked_at IS NULL').bind(current.latestReleaseId).first();
     if(!release)return json({error:'update_not_available'},409);
     const expires=t+15*60;
     try{
@@ -327,13 +343,13 @@ export async function routeReleaseRequest(ctx) {
          started_at=NULL,finished_at=NULL,last_error_code=NULL,updated_at=excluded.updated_at
          WHERE pc_manual_update_requests.status IN ('completed','failed','cancelled')
             OR pc_manual_update_requests.expires_at<=?`
-      ).bind(device.id,current.releaseId,current.currentVersion,current.targetVersion,user.id,t,expires,t,t).run();
+      ).bind(device.id,current.latestReleaseId,current.currentVersion,current.latestVersion,user.id,t,expires,t,t).run();
       if(!(saved.meta?.changes))return json({error:'pc_update_in_progress'},409);
     }catch(error){
       if(String(error).includes('PC_JOBS_ACTIVE'))return json({error:'pc_jobs_active'},409);
       throw error;
     }
-    return json({ok:true,status:'approved',targetVersion:current.targetVersion});
+    return json({ok:true,status:'approved',targetVersion:current.latestVersion,releaseId:current.latestReleaseId});
   }
 
   if (path === '/api/ai/agent/update/check' && method === 'POST') {
@@ -348,49 +364,27 @@ export async function routeReleaseRequest(ctx) {
     const currentVersion = typeof body.currentVersion === 'string' ? body.currentVersion : '0.0.0';
     const currentPackVersion = body.currentPackVersion || '0.0.0';
     if (!['stable', 'staging'].includes(channel) || !validSemver(currentVersion) || !validSemver(currentPackVersion)) return json({ error: 'invalid_update_request' }, 400);
-    const selected=await chooseUpdateRelease(env,verified.device,currentVersion,currentPackVersion,channel);
-    const release=selected?.row||null,manifest=selected?.manifest||null;
     const manual=await getManualState(env,verified.device.id);
-    const approved=Boolean(manual&&['approved','installing'].includes(manual.status)&&
-      manual.expires_at>t&&release&&manual.release_id===release.id&&
-      manual.current_version===currentVersion);
-    // Legacy 4.0.20 clients automatically install every manifest received.
-    // Return metadata ONLY after the PC owner explicitly pressed Update.
-    if(manual?.status==='installing'&&manual.expires_at>t&&currentVersion===manual.target_version){
+    // Signed Core state after restart is authoritative for installed version.
+    // A newer release must not supersede the manual approval in progress.
+    if(manual?.status==='installing'&&currentVersion===manual.target_version){
       await env.DB.prepare(
-        "UPDATE pc_manual_update_requests SET status='completed',finished_at=?,updated_at=? WHERE device_id=? AND status='installing'"
-      ).bind(t,t,verified.device.id).run();
+        "UPDATE pc_manual_update_requests SET status='completed',finished_at=?,last_error_code=NULL,updated_at=? WHERE device_id=? AND release_id=? AND status='installing'"
+      ).bind(t,t,verified.device.id,manual.release_id).run();
     }
-    if (!release) {
-      await env.DB.prepare(
-        'INSERT INTO pc_update_state(device_id,provision_device_id,update_status,current_version,last_check_at,updated_at) VALUES(?,?,?,?,?,?) ON CONFLICT(device_id) DO UPDATE SET last_check_at=excluded.last_check_at, current_version=excluded.current_version, updated_at=excluded.updated_at',
-      ).bind(verified.device.id, verified.device.provision_device_id, 'idle', currentVersion, t, t).run();
-      return json({ updateAvailable: false });
-    }
-
+    // A version check is not progress telemetry; preserve the last genuine
+    // updater stage, target release and state_json for the active attempt.
     await env.DB.prepare(
-      'INSERT INTO pc_update_state(device_id,provision_device_id,update_status,current_version,target_release_id,target_version,last_check_at,updated_at) VALUES(?,?,?,?,?,?,?,?) ON CONFLICT(device_id) DO UPDATE SET update_status=?, target_release_id=?, target_version=?, last_check_at=?, updated_at=?',
-    ).bind(
-      verified.device.id,
-      verified.device.provision_device_id,
-      'available',
-      currentVersion,
-      manifest.releaseId,
-      manifest.version,
-      t,
-      t,
-      'available',
-      manifest.releaseId,
-      manifest.version,
-      t,
-      t,
-    ).run();
-
-    if(!approved){
-      return json({updateAvailable:false});
-    }
-    // Installation approval is consumed atomically with an extended lease
-    // before the signed manifest becomes visible to the PC updater.
+      "INSERT INTO pc_update_state(device_id,provision_device_id,update_status,current_version,last_check_at,updated_at) VALUES(?,?,'idle',?,?,?) ON CONFLICT(device_id) DO UPDATE SET current_version=excluded.current_version,last_check_at=excluded.last_check_at"
+    ).bind(verified.device.id,verified.device.provision_device_id,currentVersion,t,t).run();
+    const active=manual&&['approved','installing'].includes(manual.status)&&manual.expires_at>t&&
+      manual.current_version===currentVersion;
+    if(!active)return json({updateAvailable:false});
+    // Resolve ONLY the pinned, signed release. A newer eligible release is
+    // never returned to the Core without a separate owner approval.
+    const selected=await chooseUpdateRelease(env,verified.device,currentVersion,currentPackVersion,channel,manual.release_id);
+    const release=selected?.row||null,manifest=selected?.manifest||null;
+    if(!release||manual.target_version!==manifest.version)return json({updateAvailable:false});
     const consumed=await env.DB.prepare(
       "UPDATE pc_manual_update_requests SET status='installing',started_at=COALESCE(started_at,?),expires_at=?,updated_at=? WHERE device_id=? AND release_id=? AND current_version=? AND status IN ('approved','installing') AND expires_at>?"
     ).bind(t,t+3600,t,verified.device.id,manifest.releaseId,currentVersion,t).run();
@@ -412,13 +406,22 @@ export async function routeReleaseRequest(ctx) {
         (typeof body.lastErrorCode!=='string'||body.lastErrorCode.length>120))
       return json({error:'invalid_update_outcome'},400);
     const manual=await getManualState(env,verified.device.id);
-    if(!manual||manual.release_id!==body.releaseId||manual.status!=='installing')
-      return json({error:'update_not_pending'},409);
+    if(!manual||manual.release_id!==body.releaseId)return json({error:'update_not_pending'},409);
     if(body.status==='completed'&&body.currentVersion!==manual.target_version)
       return json({error:'update_version_mismatch'},409);
+    // Retry-safe terminal reconciliation, fenced by exact release_id.
+    if(manual.status===body.status)return json({ok:true,alreadyReported:true});
+    if(manual.status!=='installing')return json({error:'update_not_pending'},409);
+    const completed=body.status==='completed';
     await env.DB.prepare(
       "UPDATE pc_manual_update_requests SET status=?,finished_at=?,last_error_code=?,updated_at=? WHERE device_id=? AND release_id=? AND status='installing'"
-    ).bind(body.status,t,body.status==='failed'?(body.lastErrorCode||'UPDATE_FAILED'):null,t,verified.device.id,body.releaseId).run();
+    ).bind(body.status,t,completed?null:(body.lastErrorCode||'UPDATE_FAILED'),t,verified.device.id,body.releaseId).run();
+    // Core is authenticated and reports the installed version after restart
+    // (or the retained version after rollback). Keep the UI and next approval
+    // aligned with that signed terminal outcome instead of stale health rows.
+    await env.DB.prepare(
+      "INSERT INTO pc_update_state(device_id,provision_device_id,update_status,current_version,updated_at) VALUES(?,?,?,?,?) ON CONFLICT(device_id) DO UPDATE SET current_version=excluded.current_version,update_status=excluded.update_status,updated_at=excluded.updated_at"
+    ).bind(verified.device.id,verified.device.provision_device_id,body.status,body.currentVersion,t).run();
     return json({ok:true});
   }
 

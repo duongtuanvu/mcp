@@ -31,6 +31,7 @@ export default function AiModelSettings({account,logged,notify}){
  const [syncNotice,setSyncNotice]=React.useState('');
  const [credits,setCredits]=React.useState(null),[creditSettings,setCreditSettings]=React.useState(null);
  const [creditBusy,setCreditBusy]=React.useState(false);
+ const [piRuntime,setPiRuntime]=React.useState(null);
  const isAdmin=Boolean(account?.isAdmin);
  const refresh=React.useCallback(async()=>{
   const [models,credit]=await Promise.all([api('/api/ai/models'),api('/api/ai/credits')]);
@@ -38,7 +39,8 @@ export default function AiModelSettings({account,logged,notify}){
   if(isAdmin){
    const [catalog,people]=await Promise.all([api('/api/admin/ai/models'),api('/api/admin/ai/users')]);
    setAdmin(catalog);setUsers(people.users||[]);
-   setCreditSettings(await api('/api/admin/ai/credits'));
+   const [creditConfig,runtimeConfig]=await Promise.all([api('/api/admin/ai/credits'),api('/api/admin/ai/runtime')]);
+   setCreditSettings(creditConfig);setPiRuntime(runtimeConfig);
   }
  },[isAdmin]);
  React.useEffect(()=>{if(!logged)return;refresh().catch(e=>setError(e.message));},[logged,refresh]);
@@ -98,13 +100,22 @@ export default function AiModelSettings({account,logged,notify}){
     {!available&&<option value="invalid">Model đã chọn hiện không khả dụng</option>}
     {(mine.providers||[]).map(p=><optgroup key={p.id} label={p.label}>
      {(mine.models||[]).filter(x=>x.provider===p.id).map(x=><option key={x.model} value={p.id+':'+x.model}>
-      {x.display_name||x.model}{p.id==='openai'?'':' · Chưa hỗ trợ runtime'}
+      {x.display_name||x.model}{p.id==='google'&&!mine.piEnabled?' · Cần bật Pi Runtime':''}
      </option>)}
     </optgroup>)}
    </select>
   </label>}
-  {mine&&<small>Default: {mine.defaultModel?.model||'Chưa cấu hình'} · Runtime: Codex SDK (OpenAI).</small>}
+  {mine&&<small>Default: {mine.defaultModel?.model||'Chưa cấu hình'} · Runtime: {mine.piEnabled?'Pi SDK (model theo provider)':'Codex SDK / Claude SDK theo provider'}.</small>}
   {isAdmin&&<section className="ai-admin-settings">
+   <h3>Admin Dashboard · AI Runtime</h3>
+   <label className="ai-settings-field">
+    <span><strong>Pi Agent Runtime</strong> — Áp dụng toàn hệ thống</span>
+    <span><input type="checkbox" role="switch" aria-label="Bật Pi Agent Runtime"
+      checked={Boolean(piRuntime?.piEnabled)} disabled={busy||!piRuntime}
+      onChange={e=>void update('/api/admin/ai/runtime','PUT',{piEnabled:e.target.checked})}/>
+     {piRuntime?.piEnabled?' ON — OpenAI, Claude, Gemini qua Pi':' OFF — OpenAI qua Codex, Claude qua Claude SDK'}</span>
+   </label>
+   <small>Chỉ tác động đến job mới; job đang chạy giữ runtime snapshot. Gemini cần Pi ON.</small>
    <h3>Admin Dashboard · Credit</h3>
    {creditSettings&&<form className="ai-credit-admin-form" onSubmit={saveCredits}>
     <label>Rate <input type="number" min="0.000001" step="any" required disabled={creditBusy}

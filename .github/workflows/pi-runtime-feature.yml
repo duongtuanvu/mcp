@@ -1,0 +1,72 @@
+name: Pi Runtime Feature Verification
+on:
+  push:
+    branches: [feature/pi-sdk-runtime]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: pi-runtime-feature
+  cancel-in-progress: false
+jobs:
+  linux-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned production dependencies
+        run: npm ci --prefix extensions/ai-runner-v4 --include=optional --ignore-scripts --no-audit --no-fund
+      - name: Validate changed JavaScript modules
+        run: |
+          node --check extensions/ai-runner-v4/lib/pi-provider.mjs
+          node --check extensions/ai-runner-v4/lib/provider-router.mjs
+          node --check extensions/ai-runner-v4/lib/job-runner.mjs
+          node --check cloud-monitor/src/ai-models-api.mjs
+          node --check cloud-monitor/src/ai-jobs-api.mjs
+          node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
+      - name: Validate installed Pi SDK public API
+        working-directory: extensions/ai-runner-v4
+        run: |
+          node --input-type=module -e "import('@earendil-works/pi-coding-agent').then(m => { const names=['createAgentSession','ModelRuntime','SessionManager','SettingsManager','DefaultResourceLoader','createMcpExtension']; for (const n of names) if (!m[n]) throw Error('PI_SDK_EXPORT_MISSING:'+n); console.log('Pi SDK exports verified') })"
+      - name: Run Pi and legacy regression
+        run: |
+          node --test extensions/ai-runner-v4/tests/pi-runtime.test.mjs
+          node --test extensions/ai-runner-v4/tests/pi-adapter.test.mjs
+          node --test extensions/ai-runner-v4/tests/claude-provider.test.mjs
+          node --test extensions/ai-runner-v4/tests/job-lifecycle.test.mjs
+          node --test cloud-monitor/test/ai-models.test.mjs
+          node --test cloud-monitor/test/ai-jobs-flow.test.mjs
+  frontend-and-cloud:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install frontend dependencies
+        run: npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
+      - name: Test and compile Admin Pi toggle
+        run: npm run test:frontend --prefix cloud-monitor
+      - name: Install PC Agent SDK dependencies for mixed Cloud/PC integration fixtures
+        run: npm ci --prefix extensions/ai-runner-v4 --include=optional --ignore-scripts --no-audit --no-fund
+      - name: Full job and history regression with runtime snapshot
+        run: |
+          node --test cloud-monitor/test/ai-full-e2e.test.mjs
+          node --test cloud-monitor/test/ai-logs.test.mjs
+          node --test cloud-monitor/test/dual-runtime-e2e.test.mjs
+  windows-dependency-check:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install Windows runtime closure
+        run: npm ci --prefix extensions/ai-runner-v4 --include=optional --ignore-scripts --no-audit --no-fund
+      - name: Validate runtime package and binary integrity
+        run: node packaging/validate-ai-runtimes.mjs .

@@ -2,10 +2,10 @@
   "name": "@linsumi/ai-runner-v4",
   "version": "0.2.0",
   "private": true,
-  "description": "LinSuMi V4 Local AI Runner (Codex SDK and Claude Agent SDK)",
+  "description": "LinSuMi V4 Local AI Runner (Codex, Claude and Pi SDK)",
   "type": "module",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.19.0"
   },
   "scripts": {
     "test": "node --test tests/pc-agent-recovery.test.mjs && node tests/mcp-tool-filter-proxy.test.mjs && node tests/api-budget.test.mjs && node tests/assertions.test.mjs && node tests/job-lifecycle.test.mjs && node tests/skill-manifest.test.mjs && node tests/skill-manifest-extended.test.mjs && node tests/skill-update-rollback.test.mjs && node tests/skill-install-safety.test.mjs && node tests/doctor-evaluate.test.mjs && node --test tests/phase7-hardening.test.mjs && node --test tests/openai-auth.test.mjs",
@@ -28,6 +28,7 @@
   },
   "dependencies": {
     "@anthropic-ai/claude-agent-sdk": "0.3.316",
-    "@openai/codex-sdk": "0.164.0"
+    "@openai/codex-sdk": "0.164.0",
+    "@earendil-works/pi-coding-agent": "0.99.1"
   }
 }

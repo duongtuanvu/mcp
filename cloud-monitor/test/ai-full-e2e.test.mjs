@@ -20,7 +20,7 @@ const pass = 'Initial-password-strong-2026!';
 class LocalD1 {
   constructor() {
     this.sqlite = new DatabaseSync(':memory:');
-    for (const f of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-ai-model-management.sql', 'migration-ai-model-pricing.sql', 'migration-ai-credits.sql', 'migration-workflows.sql', 'migration-chat-history.sql', 'migration-release-health.sql']) {
+    for (const f of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-ai-model-management.sql', 'migration-ai-model-pricing.sql', 'migration-ai-runtime.sql', 'migration-ai-credits.sql', 'migration-workflows.sql', 'migration-chat-history.sql', 'migration-release-health.sql']) {
       this.sqlite.exec(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'));
     }
     this.sqlite.exec('CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY, public_key TEXT, key_hash TEXT, phase TEXT)');
@@ -56,7 +56,15 @@ async function setupUser(env, username) {
   assert.equal(login.status, 200);
   const cookie = login.headers.get('set-cookie')?.split(';')[0];
   assert.ok(cookie);
-  return cookie;
+  // The existing mandatory first-login password policy restricts all job APIs
+  // until the password is changed; this integration fixture must complete it.
+  const changedPassword='Changed-strong-password-2026!';
+  const changed=await request(env,'POST','/api/password',
+    {oldPassword:pass,newPassword:changedPassword},cookie);
+  assert.equal(changed.status,200,'first-login password change');
+  const relogin=await request(env,'POST','/api/login',{username,password:changedPassword});
+  assert.equal(relogin.status,200);
+  return relogin.headers.get('set-cookie')?.split(';')[0];
 }
 
 async function setupDevice(env, username, name) {

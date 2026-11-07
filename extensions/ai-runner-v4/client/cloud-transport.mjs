@@ -1,3 +1,13 @@
+// An actual import probe is required: merely having a manifest is not Pi readiness.
+let piRuntimeProbe;
+async function canLoadPiRuntime(){
+  const [major,minor]=process.versions.node.split('.').map(Number);
+  if(major<22||(major===22&&minor<19))return false;
+  piRuntimeProbe??=import('@earendil-works/pi-coding-agent')
+    .then(m=>typeof m.createAgentSession==='function'&&typeof m.ModelRuntime?.create==='function')
+    .catch(()=>false);
+  return piRuntimeProbe;
+}
 import { signAgentRequest } from './agent-sign.mjs';
 
 export class CloudJobTransport {
@@ -167,7 +177,8 @@ export class CloudJobTransport {
     return this.withSession(async () => {
       const signed = signAgentRequest(this.identity.privateKeyPem, 'claim', this.identity.deviceId, jobId || '');
       return this.post('/api/ai/agent/claim', {
-        ...signed, sessionToken: this.sessionToken, attachmentsV1:true, remoteToolsPolicyV1:true, modelPolicyV1:true
+        ...signed, sessionToken: this.sessionToken, attachmentsV1:true, remoteToolsPolicyV1:true, modelPolicyV1:true,
+        piRuntimeV1: await canLoadPiRuntime()
       });
     });
   }

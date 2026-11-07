@@ -14,7 +14,7 @@ const pass = 'Initial-password-strong-2026!';
 class LocalD1 {
   constructor() {
     this.sqlite = new DatabaseSync(':memory:');
-    for (const f of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-ai-model-management.sql', 'migration-ai-model-pricing.sql', 'migration-ai-credits.sql', 'migration-workflows.sql', 'migration-chat-history.sql']) {
+    for (const f of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-ai-model-management.sql', 'migration-ai-model-pricing.sql', 'migration-ai-runtime.sql', 'migration-ai-credits.sql', 'migration-workflows.sql', 'migration-chat-history.sql']) {
       this.sqlite.exec(fs.readFileSync(new URL('../' + f, import.meta.url), 'utf8'));
     }
     this.sqlite.exec('CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY, public_key TEXT, key_hash TEXT, phase TEXT)');
@@ -74,7 +74,13 @@ async function setupUser(env, username) {
   assert.ok(boot.status === 201 || boot.status === 409, `bootstrap ${boot.status}`);
   const login = await req(env, 'POST', '/api/login', { username, password: pass });
   assert.equal(login.status, 200);
-  return login.headers.get('set-cookie').split(';')[0];
+  const initialCookie=login.headers.get('set-cookie').split(';')[0];
+  const nextPassword='Changed-strong-password-2026!';
+  const changed=await req(env,'POST','/api/password',{oldPassword:pass,newPassword:nextPassword},initialCookie);
+  assert.equal(changed.status,200,'mandatory first-login password change');
+  const relogin=await req(env,'POST','/api/login',{username,password:nextPassword});
+  assert.equal(relogin.status,200);
+  return relogin.headers.get('set-cookie').split(';')[0];
 }
 
 test('AI logs are owner-scoped, paginated, and keep usage after failure', async () => {

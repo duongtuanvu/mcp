@@ -60,9 +60,8 @@ test('Core service checks release and delegates application only after config ex
   }}),
   agentFactory:({stateDir})=>{
    assert.ok(stateDir.includes('Updater'));
-   return {recover:async()=>{recovers++;},maybeApplyFromCheck:async()=>{
-    applies++;return {status:'completed'};
-   }};
+   return {recover:async()=>{recovers++;},loadState:async()=>({status:'idle'}),
+    maybeApplyFromCheck:async()=>{applies++;return {status:'completed'};}};
   },
  });
  assert.ok(service);
@@ -134,4 +133,36 @@ test('Core publishes rolled_back outcome after updater throws',async t=>{
     releaseId,status:'failed',currentVersion:'4.0.20',
     lastErrorCode:'POST_UPDATE_DOCTOR_FAILED'
   }]);
+});
+
+
+test('restarted Core reports the installed signed release once, never the newer advertised release',async t=>{
+ const base=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-success-outcome-'));
+ t.after(()=>fs.rm(base,{recursive:true,force:true}));
+ const root=path.join(base,'LinSuMi'),releaseId='b1b052f5-a77a-44bd-a3d0-6f585fb1842f';
+ await fs.mkdir(path.join(root,'runtime','v4-agent'),{recursive:true});
+ await fs.mkdir(path.join(root,'extensions','ai-runner-v4','skill-packs'),{recursive:true});
+ await fs.writeFile(path.join(root,'runtime','v4-agent','config.json'),JSON.stringify({
+  enabled:true,monitorUrl:'https://ai.example.test',updateChannel:'stable'
+ }));
+ await fs.writeFile(path.join(root,'runtime','linsumi-version.json'),JSON.stringify({
+  version:'4.0.29',releaseId,packVersion:'1.0.0'
+ }));
+ await fs.writeFile(path.join(root,'extensions','ai-runner-v4','skill-packs','manifest.json'),
+  JSON.stringify({packVersion:'1.0.0'}));
+ const outcomes=[];
+ const core=await createCoreUpdater(root,{
+  platform:'win32',env:{ProgramFiles:base,ProgramData:path.join(base,'machine')},
+  transportFactory:async()=>({
+   updateCheck:async()=>({updateAvailable:false}),
+   updateOutcome:async x=>{outcomes.push(x);return {ok:true};}
+  }),
+  agentFactory:()=>({
+   recover:async()=>{},
+   loadState:async()=>({status:'completed',targetReleaseId:releaseId,targetVersion:'4.0.29'})
+  })
+ });
+ assert.equal(await core.check(),false);
+ assert.equal(await core.check(),false);
+ assert.deepEqual(outcomes,[{releaseId,status:'completed',currentVersion:'4.0.29',lastErrorCode:null}]);
 });
