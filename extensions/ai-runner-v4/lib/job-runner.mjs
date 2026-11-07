@@ -221,6 +221,11 @@ export class LocalJobRunner {
           cdpRecovery = newCdpRecoveryState();
           const onCodexEvent = async (event) => {
             if ((isClaude||isPi) && event.type === 'usage.reported') { await rememberUsage(event.usage); return; }
+            if (isPi && event.type === 'usage.call') {
+              await emit('usage.call',{provider:event.provider,model:event.model,callId:event.callId,
+                usage:event.usage,costUsd:event.costUsd});
+              return;
+            }
             if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
             if (event.type === 'turn.completed') await rememberUsage(event.usage);
             if (event.type === 'thread.started' && event.thread_id) {
