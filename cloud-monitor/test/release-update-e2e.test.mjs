@@ -464,3 +464,82 @@ test('legacy signed rollback health marks the matching request failed',async()=>
  assert.deepEqual(after.progress.doctorRequiredMissing,['library.functional_smoke']);
  assert.equal(db.sqlite.prepare('SELECT status FROM pc_manual_update_requests WHERE device_id=?').get(deviceId).status,'failed');
 });
+
+
+// A failed update is terminal. After rollback the next request must select
+// the newest cumulative patch from the *installed* base, never chain through
+// the failed target (4.0.29).
+test('OTA rollback 4.0.29 permits one approved update directly from 4.0.20 to 4.0.30',async()=>{
+ const db=new LocalD1(),t=Math.floor(Date.now()/1000);
+ const keys=generateKeyPairSync('ed25519');
+ const privateKey=keys.privateKey.export({format:'pem',type:'pkcs8'});
+ const publicJwk=keys.publicKey.export({format:'jwk'});
+ const env={DB:db,PROVISION_DB:db,MONITOR_RELEASE_ADMIN_KEY:adminKey,
+  RELEASE_TRUSTED_PUBLIC_JWKS:JSON.stringify({keys:[{id:'linsumi-prod-fixture',channels:['stable'],publicJwk}]})};
+ const userId=randomUUID(),deviceId=randomUUID(),pc=deviceIdentity(env);
+ db.sqlite.prepare('INSERT INTO users(id,username,password_salt,password_hash,password_iterations,must_change_password,created_at,updated_at) VALUES(?,?,?,?,?,0,?,?)')
+  .run(userId,'rollback-next-owner','aa','bb',210000,1,1);
+ db.sqlite.prepare('INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)')
+  .run(deviceId,userId,'Rollback PC',pc.deviceId,JSON.stringify(pc.publicKey),await sha(pc.publicKey.x+'.'+pc.publicKey.y),1,1);
+ db.sqlite.prepare('INSERT INTO pc_health_reports(id,device_id,owner_user_id,schema_version,reported_at,payload_json,current_version,update_status,doctor_ok,online) VALUES(?,?,?,?,?,?,?,?,?,?)')
+  .run(randomUUID(),deviceId,userId,1,t,'{}','4.0.20','idle',null,1);
+ const release=(version)=>signReleaseManifest({
+  releaseId:randomUUID(),version,channel:'stable',platform:'win32',architecture:'x64',
+  publishedAt:t,minimumSupportedVersion:'4.0.0',
+  artifactUrl:'https://ai.linhsumi.io.vn/updates/'+randomUUID()+'.zip',
+  artifactSize:1024,sha256:'b'.repeat(64),signingKeyId:'linsumi-prod-fixture',
+  rolloutPolicy:{percent:100,paused:false,pilotDeviceIds:[],baseVersion:'4.0.20'},
+  updateType:'patch',packVersion:'1.0.0',healthChecks:['doctor'],rollbackPolicy:{automatic:true},
+ },privateKey);
+ const oldRelease=release('4.0.29'),newRelease=release('4.0.30');
+ const publish=async(manifest)=>{
+  const res=await monitorFetch(env,origin+'/api/admin/releases/publish',{
+   method:'POST',headers:{'content-type':'application/json','x-monitor-release-admin-key':adminKey},
+   body:JSON.stringify({manifest})
+  });
+  assert.equal(res.status,201,await res.text());
+ };
+ await publish(oldRelease);
+ const owner={id:userId,role:'member'};
+ const route=async(method,body)=>{
+  const response=await routeReleaseRequest({
+   request:new Request(origin+'/api/devices/'+deviceId+'/update',{
+    method,...(method==='POST'?{headers:{'content-type':'application/json'},body:JSON.stringify(body||{})}:{})
+   }),
+   env,path:'/api/devices/'+deviceId+'/update',getSession:async()=>owner,
+   json:(x,status=200)=>new Response(JSON.stringify(x),{status}),now:()=>t
+  });
+  return {status:response.status,body:await response.json()};
+ };
+ const transport=new CloudJobTransport({
+  monitorBaseUrl:origin,identity:{deviceId:pc.deviceId,privateKeyPem:pc.privateKeyPem},
+  fetchFn:(url,init)=>monitorFetch(env,url,init),
+ });
+ assert.equal((await route('POST',{releaseId:oldRelease.releaseId})).status,200);
+ const first=await transport.updateCheck({channel:'stable',currentVersion:'4.0.20',currentPackVersion:'1.0.0'});
+ assert.equal(first.manifest.releaseId,oldRelease.releaseId);
+ const rolledBack=await transport.reportHealth({
+  schemaVersion:1,currentVersion:'4.0.20',updateStatus:'rolled_back',
+  targetVersion:'4.0.29',lastErrorCode:'POST_UPDATE_DOCTOR_FAILED',
+  doctorOk:false,healthStatus:'failed',supervisorHealthy:null,
+  updateState:{phase:'rolled_back',releaseId:oldRelease.releaseId}
+ });
+ assert.equal(rolledBack.ok,true);
+ assert.equal((await route('GET')).body.manualStatus,'failed');
+ await publish(newRelease);
+ const next=await route('GET');
+ assert.equal(next.body.currentVersion,'4.0.20');
+ assert.equal(next.body.latestVersion,'4.0.30');
+ assert.equal(next.body.requestVersion,'4.0.29','Old attempt remains historical only');
+ assert.equal(next.body.updateAvailable,true);
+ assert.equal((await route('POST',{releaseId:newRelease.releaseId})).status,200);
+ const nextApproved=(await route('GET')).body;
+ assert.equal(nextApproved.manualStatus,'approved');
+ assert.equal(nextApproved.requestVersion,'4.0.30');
+ assert.equal(nextApproved.currentVersion,'4.0.20');
+ const direct=await transport.updateCheck({channel:'stable',currentVersion:'4.0.20',currentPackVersion:'1.0.0'});
+ assert.equal(direct.updateAvailable,true);
+ assert.equal(direct.manifest.releaseId,newRelease.releaseId);
+ assert.equal(direct.manifest.version,'4.0.30');
+ assert.equal(direct.manifest.rolloutPolicy.baseVersion,'4.0.20');
+});
