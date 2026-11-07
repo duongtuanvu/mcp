@@ -1,6 +1,6 @@
 // Public read-only distribution of immutable signed release ZIPs from private R2.
 // A client may resume with a single open-ended Range request. No user objects.
-const RELEASE_PATH=/^\/updates\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.zip$/i;
+const RELEASE_PATH=/^\/updates\/([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\.zip$/i;
 export async function routeReleaseAsset(request,env,path){
   if(!path.startsWith('/updates/'))return null;
   if(request.method!=='GET'&&request.method!=='HEAD')
