@@ -26,7 +26,9 @@ export function runtimeForProvider(provider, piEnabled=false) {
   throw Error('provider_runtime_unavailable');
 }
 export async function currentRuntimePolicy(env){
-  const row=await env.DB.prepare('SELECT pi_enabled,updated_at FROM ai_runtime_settings WHERE singleton=1').first();
+  let row;
+  try{row=await env.DB.prepare('SELECT pi_enabled,updated_at FROM ai_runtime_settings WHERE singleton=1').first();}
+  catch{return {piEnabled:false,updatedAt:null};} // Legacy installs stay on default runtime.
   return {piEnabled:row?.pi_enabled===1,updatedAt:row?.updated_at??null};
 }
 

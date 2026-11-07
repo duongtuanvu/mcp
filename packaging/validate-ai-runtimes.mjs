@@ -48,7 +48,11 @@ export async function validateAiRuntimeBundle(root) {
       await dependencyPackage(dir, name);
     }
   }
-  return { codexSdk: '0.164.0', claudeAgentSdk: '0.3.316', windowsX64Binaries: true, liveTested: false };
+  const piEntry=path.join(modules,'@earendil-works','pi-coding-agent','dist','index.js');
+  const piStat=await fs.stat(piEntry);
+  if(!piStat.isFile()||piStat.size<100)throw Error('PI_RUNTIME_ENTRY_MISSING');
+  return { codexSdk:'0.164.0', claudeAgentSdk:'0.3.316', piSdk:'0.99.1',
+    windowsX64Binaries:true, liveTested:false };
 }
 
 export async function stageAiRuntimes(sourceRoot, stageRoot, { modulesRoot = path.join(runnerPath(sourceRoot), 'node_modules') } = {}) {
