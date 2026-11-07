@@ -16,9 +16,9 @@ from urllib.request import Request, urlopen
 BUCKET = "linsumi-downloads"
 PREFIX = "studytv/"
 RELEASE_BRANCH = "studytv-poc-native"
-VERSION = "v1.0.7"
-VERSION_CODE = 17
-FILENAME = "StudyTV-PoC-v1.0.7.apk"
+VERSION = "v1.0.8"
+VERSION_CODE = 18
+FILENAME = "StudyTV-PoC-v1.0.8.apk"
 PUBLIC_BASE = "https://download.linhsumi.io.vn/"
 
 
