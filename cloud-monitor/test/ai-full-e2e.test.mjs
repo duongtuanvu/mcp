@@ -56,7 +56,15 @@ async function setupUser(env, username) {
   assert.equal(login.status, 200);
   const cookie = login.headers.get('set-cookie')?.split(';')[0];
   assert.ok(cookie);
-  return cookie;
+  // The existing mandatory first-login password policy restricts all job APIs
+  // until the password is changed; this integration fixture must complete it.
+  const changedPassword='Changed-strong-password-2026!';
+  const changed=await request(env,'POST','/api/password',
+    {oldPassword:pass,newPassword:changedPassword},cookie);
+  assert.equal(changed.status,200,'first-login password change');
+  const relogin=await request(env,'POST','/api/login',{username,password:changedPassword});
+  assert.equal(relogin.status,200);
+  return relogin.headers.get('set-cookie')?.split(';')[0];
 }
 
 async function setupDevice(env, username, name) {
