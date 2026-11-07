@@ -9,11 +9,19 @@ const NOUNS=["dòng sông","cây bàng","mái trường","quyển sách","bông 
 const VERBS=["reads","writes","sings","runs","draws","jumps","eats","plays"];
 const PLURALS=[["cat","cats"],["dog","dogs"],["book","books"],["pen","pens"],["box","boxes"],["bus","buses"],["baby","babies"],["city","cities"],["child","children"],["mouse","mice"],["leaf","leaves"],["fox","foxes"]];
 const ANTONYMS=[["big","small"],["hot","cold"],["happy","sad"],["fast","slow"],["old","young"],["long","short"],["clean","dirty"],["light","heavy"]];
-export function generateGradeBank(grade) {
+export function generateGradeBank(grade,level="medium") {
   grade=Number(grade);
   if(!Number.isInteger(grade)||grade<1||grade>5) throw new Error("Only grades 1..5 are implemented");
+  if(!["medium","hard","very-hard"].includes(level))throw Error("Invalid level");
+  const difficulty=["medium","hard","very-hard"].indexOf(level);
   const out=[];
+  let contextK=0;
   const add=(subject,text,choices,correct,explanation,category)=>{
+    const j=Math.floor(contextK/5), day=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][j%7];
+    const place=["classroom","library","garden","school hall","club room","playground","reading corner","music room","science room"][Math.floor(j/7)%9];
+    if(subject===1)text="During a "+day+" lesson in the "+place+", "+text;
+    if(subject===3)text="Trong buổi học ở "+["lớp học","thư viện","sân trường","phòng đọc","câu lạc bộ","vườn trường","nhà văn hóa","góc học tập","phòng sinh hoạt"][Math.floor(j/7)%9]+" vào "+["thứ Hai","thứ Ba","thứ Tư","thứ Năm","thứ Sáu","thứ Bảy","Chủ nhật"][j%7]+", "+text;
+    if(grade===1&&category==="geometry"&&(subject===0||subject===2))text=(subject===0?"Bài hình học của ":"Geometry task for ")+["An","Bình","Chi","Dung","Hà","Lan","Mai","Minh","Nam","Phúc","Quân","Trang","Tuấn","Vy","Yến"][j%15]+": "+text;
     if(!Number.isInteger(subject)||subject<0||subject>3||choices.length!==4||new Set(choices).size!==4||correct<0||correct>3)
       throw Error("Invalid choices: "+text);
     // Rotate options; correct is NOT always A.
@@ -22,10 +30,21 @@ export function generateGradeBank(grade) {
       correct:(correct-shift+4)%4,explanation,category});
   };
   const numeric=(subject,text,result,explanation,category)=>{
+    if(difficulty>0){
+      const extra=2+(out.length%7), extra2=difficulty===2?1+(out.length%3):0;
+      let delta=extra-extra2;
+      if(grade===1&&result+delta>100)delta=-extra;
+      text+=subject===0?" Sau khi có kết quả, "+(delta>=0?"cộng thêm ":"bớt đi ")+Math.abs(delta)+" thì được bao nhiêu?":
+        " From that result, "+(delta>=0?"add ":"subtract ")+Math.abs(delta)+". What is the final number?";
+      explanation+=" "+result+(delta>=0?" + ":" − ")+Math.abs(delta)+" = "+(result+delta)+".";
+      result+=delta;
+    }
+
     if(!Number.isInteger(result)||result<0)throw Error("Invalid numeric answer");
     add(subject,text,[result,result+2,result+5,result+9].map(String),0,explanation,category);
   };
-  for(let k=0;k<250;k++){
+  for(let k=0;k<500;k++){
+    contextK=k;
     const type=k%5, j=Math.floor(k/5);
     const who=NAMES[(j+grade+type)%NAMES.length], enWho=EN_NAMES[(j+grade+type)%EN_NAMES.length];
     const thing=THINGS[(j+type)%THINGS.length], enThing=EN_THINGS[(j+type)%EN_THINGS.length];
@@ -52,7 +71,7 @@ export function generateGradeBank(grade) {
         e=ee=`${a} × ${b} = ${val}.`;
       }
     }else if(type===2){
-      const start=grade===1?j+1:j*(grade+1)+5,step=grade===1?2+j%3:2+j%(grade*3);
+      const start=grade===1?1+j%65:j*(grade+1)+5,step=grade===1?2+j%3:2+j%(grade*3);
       val=start+3*step;category="reasoning";
       q=`Điền số tiếp theo: ${start}, ${start+step}, ${start+2*step}, ...`;
       eq=`What comes next: ${start}, ${start+step}, ${start+2*step}, ...?`;
@@ -61,7 +80,7 @@ export function generateGradeBank(grade) {
     }else if(type===3){
       category="geometry";
       if(grade===1){
-        const count=1+Math.floor(j/5),sides=[3,4,5,6,8][j%5];
+        const count=1+Math.floor(j/5)%10,sides=[3,4,5,6,8][j%5];
         val=count*sides;
         q=`Có ${count} hình riêng biệt, mỗi hình có ${sides} cạnh. Tổng cộng có bao nhiêu cạnh?`;
         eq=`There are ${count} separate shapes, each with ${sides} sides. How many sides altogether?`;
@@ -82,7 +101,7 @@ export function generateGradeBank(grade) {
       }
     }else{
       category="reasoning";
-      const a=grade===1?9+j:25+(grade+2)*j;
+      const a=grade===1?9+j%70:25+(grade+2)*j;
       const b=grade===1?1+Math.floor(j/10):1+j%Math.max(2,Math.floor(a/4));
       const c=grade===1?1+j%3:1+Math.floor(j/3)%Math.max(2,Math.floor(a/5));
       val=a-b+c;
@@ -143,7 +162,7 @@ export function generateGradeBank(grade) {
     }
   }
   const counts=[0,0,0,0],unique=new Set();
-  if(out.length!==1000)throw Error("Bank must contain exactly 1000 questions");
+  if(out.length!==2000)throw Error("Bank must contain exactly 2000 questions");
   for(const q of out){
     counts[q.subject]++;
     if(new Set(q.options).size!==4)throw Error("Duplicate choices: "+q.text);
@@ -152,6 +171,6 @@ export function generateGradeBank(grade) {
     unique.add(key);
     if(q.correct<0||q.correct>3)throw Error("Invalid correct index");
   }
-  if(counts.some(n=>n!==250))throw Error("Each subject must have 250 questions");
-  return {grade,version:1,source:"validated-templates",subjects:SUBJECTS,counts,questions:out};
+  if(counts.some(n=>n!==500))throw Error("Each subject must have 500 questions");
+  return {grade,level,version:2,source:"offline-templates",subjects:SUBJECTS,counts,questions:out};
 }
