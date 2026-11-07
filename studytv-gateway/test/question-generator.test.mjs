@@ -59,3 +59,16 @@ test("Gateway offline selection is persisted for the TV's next connection",async
   result=await call("/api/start",{minutes:5,questions:5});
   assert.equal(result.status,409);
 });
+
+test("No repeated question text across the three levels for each grade",()=>{
+ for(let grade=1;grade<=5;grade++){
+  const seen=new Set();
+  for(const level of ["medium","hard","very-hard"])
+   for(const q of generateGradeBank(grade,level).questions){
+     const key=q.subject+"|"+q.text;
+     assert.ok(!seen.has(key),"Cross-level duplicate: "+grade+" "+key);
+     seen.add(key);
+   }
+  assert.equal(seen.size,6000);
+ }
+});

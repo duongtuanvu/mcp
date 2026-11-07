@@ -31,13 +31,21 @@ export function generateGradeBank(grade,level="medium") {
   };
   const numeric=(subject,text,result,explanation,category)=>{
     if(difficulty>0){
-      const extra=2+(out.length%7), extra2=difficulty===2?1+(out.length%3):0;
-      let delta=extra-extra2;
-      if(grade===1&&result+delta>100)delta=-extra;
-      text+=subject===0?" Sau khi có kết quả, "+(delta>=0?"cộng thêm ":"bớt đi ")+Math.abs(delta)+" thì được bao nhiêu?":
-        " From that result, "+(delta>=0?"add ":"subtract ")+Math.abs(delta)+". What is the final number?";
-      explanation+=" "+result+(delta>=0?" + ":" − ")+Math.abs(delta)+" = "+(result+delta)+".";
-      result+=delta;
+      const extra=2+(out.length%7), extra2=1+(out.length%3);
+      const subtractFirst=grade===1&&result+extra>100;
+      const first=subtractFirst?-extra:extra;
+      const second=difficulty===2?(subtractFirst?extra2:-extra2):0;
+      if(difficulty===1){
+        text+=subject===0?" Sau khi có kết quả, "+(first>=0?"cộng ":"bớt ")+Math.abs(first)+" thì được bao nhiêu?":
+          " From that result, "+(first>=0?"add ":"subtract ")+Math.abs(first)+". What is the final number?";
+        explanation+=" "+result+(first>=0?" + ":" − ")+Math.abs(first)+" = "+(result+first)+".";
+      }else{
+        text+=subject===0?" Sau đó "+(first>=0?"cộng ":"bớt ")+Math.abs(first)+", rồi "+(second>=0?"cộng ":"bớt ")+Math.abs(second)+". Kết quả cuối cùng là bao nhiêu?":
+          " Then "+(first>=0?"add ":"subtract ")+Math.abs(first)+", and "+(second>=0?"add ":"subtract ")+Math.abs(second)+". What is the final answer?";
+        explanation+=" "+result+(first>=0?" + ":" − ")+Math.abs(first)+" = "+(result+first)+
+          "; "+(result+first)+(second>=0?" + ":" − ")+Math.abs(second)+" = "+(result+first+second)+".";
+      }
+      result+=first+second;
     }
 
     if(!Number.isInteger(result)||result<0)throw Error("Invalid numeric answer");
@@ -80,7 +88,7 @@ export function generateGradeBank(grade,level="medium") {
     }else if(type===3){
       category="geometry";
       if(grade===1){
-        const count=1+Math.floor(j/5)%10,sides=[3,4,5,6,8][j%5];
+        const count=1+Math.floor(j/5)%10,sides=[3,4][j%2];
         val=count*sides;
         q=`Có ${count} hình riêng biệt, mỗi hình có ${sides} cạnh. Tổng cộng có bao nhiêu cạnh?`;
         eq=`There are ${count} separate shapes, each with ${sides} sides. How many sides altogether?`;
@@ -113,6 +121,7 @@ export function generateGradeBank(grade,level="medium") {
     numeric(2,eq,val,ee,category);
 
     const person=EN_NAMES[(j+type+grade)%EN_NAMES.length];
+    if(difficulty===0){
     if(type===0){
       const [word,plural]=PLURALS[j%PLURALS.length];
       add(1,`${person} is learning English. What is the plural of '${word}'?`,
@@ -138,10 +147,74 @@ export function generateGradeBank(grade,level="medium") {
         "Use has with a singular subject and plural books.","grammar");
     }
 
+    }else{
+      const partner=EN_NAMES[(j+type+grade+4)%EN_NAMES.length];
+      const word=PLURALS[j%PLURALS.length];
+      const age=6+j%12;
+      const day=["Monday","Tuesday","Wednesday","Thursday","Friday"][j%5];
+      if(difficulty===1){
+        if(type===0){
+          add(1,`${person} has one ${word[0]} and ${partner} has two. Which plural word fits the second sentence?`,
+            [word[1],word[0],word[0]+"'s",word[0].toUpperCase()],0,
+            "The plural of "+word[0]+" is "+word[1]+".","contextual-vocabulary");
+        }else if(type===1){
+          const verb=VERBS[j%VERBS.length].slice(0,-1);
+          add(1,`Choose the verb for '${person} and ${partner} ___ ${j+2} books on ${day}.' (Read)`,
+            ["read","reads","reading","is reading"],0,
+            "A plural subject uses read without -s.","subject-verb-agreement");
+        }else if(type===2){
+          add(1,`Read: ${person} has a red bag, but ${partner} has a blue bag. Whose bag is blue?`,
+            [partner,person,"Both people","Neither person"],0,
+            partner+" has the blue bag.","reading-inference");
+        }else if(type===3){
+          const first=["reads","draws","plays","sings","writes"][j%5];
+          const second=["jumps","walks","cleans","runs","eats"][j%5];
+          add(1,`On ${day}, ${person} ${first} first and ${second} afterwards. Which action happens first?`,
+            [first,second,"sleeps","swims"],0,
+            first+" is stated before "+second+".","event-order");
+        }else{
+          add(1,`${person} studies in the library on ${day}. Which question asks about the place?`,
+            ["Where does "+person+" study?","How old is "+person+"?","When does "+person+" study?","Who is "+person+"?"],0,
+            "Where asks about a place.","questions");
+        }
+      }else{
+        const another=EN_NAMES[(j+type+grade+7)%EN_NAMES.length];
+        if(type===0){
+          const a=2+j,b=a+3,c=a+1;
+          add(1,`${person} has ${a} books, ${partner} has ${b}, and ${another} has ${c}. Who has the most?`,
+            [partner,person,another,"All have the same number"],0,
+            partner+" has "+b+" books, the greatest number.","reading-reasoning");
+        }else if(type===1){
+          const first=["reads","draws","sings","writes","plays"][j%5];
+          const last=["walks","jumps","cleans","cooks","runs"][j%5];
+          add(1,`On ${day}, ${person} ${first} before lunch, eats at lunch and ${last} in the evening. Which action is last?`,
+            [last,first,"eats","sleeps"],0,
+            last+" happens in the evening after lunch.","timeline-inference");
+        }else if(type===2){
+          const item=["books","pencils","cards","apples","marbles"][j%5];
+          add(1,`Which sentence correctly describes ${person} and ${partner} having ${j+2} ${item} together?`,
+            [person+" and "+partner+" have "+(j+2)+" "+item+".",
+             person+" and "+partner+" has "+(j+2)+" "+item+".",
+             person+" and "+partner+" having "+(j+2)+" "+item+".",
+             person+" and "+partner+" is "+(j+2)+" "+item+"."],0,
+            "A plural subject takes have.","grammar-in-context");
+        }else if(type===3){
+          const place=["library","park","garden","school","playground"][j%5];
+          add(1,`${person} goes to the ${place} on ${day} and stays at home on Sunday. Where is ${person} on ${day}?`,
+            ["the "+place,"home","the hospital","the cinema"],0,
+            person+" goes to the "+place+" on "+day+".","multi-sentence-reading");
+        }else{
+          add(1,`It rains on ${day}, so ${person} takes an umbrella to school. Why does ${person} take it?`,
+            ["Because it rains","Because it is sunny","Because "+person+" is hungry","Because it is too hot"],0,
+            "The umbrella is needed because of the rain.","cause-effect-reading");
+        }
+      }
+    }
     const vn=NAMES[j%NAMES.length],
       act=ACTIVITIES[Math.floor(j/15)%ACTIVITIES.length],
       adj=ADJECTIVES[Math.floor(j/15)%ADJECTIVES.length],
       noun=NOUNS[Math.floor(j/15)%NOUNS.length];
+    if(difficulty===0){
     if(type===0) {
       add(3,`Trong câu '${vn} đang ${act}.', cụm từ nào chỉ hoạt động?`,
         [act,vn,noun,adj],0,`'${act}' là hoạt động.`,"grammar");
@@ -159,6 +232,59 @@ export function generateGradeBank(grade,level="medium") {
       add(3,`Chọn câu có dấu câu đúng về ${vn} và ${noun}.`,
         [`${vn} nhìn thấy ${noun}.`,`${vn} nhìn thấy ${noun}?`,`${vn} nhìn thấy ${noun},`,`${vn} nhìn thấy ${noun}:`],0,
         "Câu kể kết thúc bằng dấu chấm.","punctuation");
+    }
+    }else{
+      const friend=NAMES[(j+grade+type+5)%NAMES.length];
+      const place=["thư viện","sân trường","góc học tập","lớp học","công viên"][j%5];
+      const first=ACTIVITIES[j%ACTIVITIES.length];
+      const second=ACTIVITIES[(j+5)%ACTIVITIES.length];
+      if(difficulty===1){
+        if(type===0){
+          add(3,`Vì ${vn} chăm chỉ ${first} ở ${place} nên bạn ấy tiến bộ. Nguyên nhân của sự tiến bộ là gì?`,
+            [vn+" chăm chỉ "+first,vn+" tiến bộ",vn+" bỏ học",vn+" nghỉ chơi"],0,
+            "Chăm chỉ luyện tập là nguyên nhân dẫn đến tiến bộ.","nguyên-nhân-kết-quả");
+        }else if(type===1){
+          add(3,`${vn} ${first} trước khi ${second} ở ${place}. Việc nào xảy ra trước?`,
+            [first,second,"ngủ trưa","đi ngủ"],0,
+            "Cụm từ trước khi xác định việc "+first+" diễn ra trước.","trình-tự");
+        }else if(type===2){
+          add(3,`Trong bài viết của ${vn} ở ${place}, từ nào đồng nghĩa với 'siêng năng'?`,
+            ["chăm chỉ","lười biếng","ồn ào","chậm chạp"],0,
+            "Siêng năng và chăm chỉ có nghĩa gần nhau.","đồng-nghĩa");
+        }else if(type===3){
+          const count=5+j;
+          add(3,`Ở ${place}, ${vn} có ${count} tấm thẻ và ${friend} có ${count+2} tấm. Ai có nhiều thẻ hơn?`,
+            [friend,vn,"Hai bạn bằng nhau","Không có bạn nào"],0,
+            friend+" có nhiều hơn hai tấm thẻ.","đọc-hiểu-so-sánh");
+        }else{
+          add(3,`Nếu trời mưa khi ${vn} đến ${place} thì bạn ấy sẽ mang áo mưa. Khi trời mưa, ${vn} sẽ làm gì?`,
+            ["mang áo mưa","đi bơi","cất áo mưa","phơi quần áo"],0,
+            "Điều kiện trời mưa dẫn đến việc mang áo mưa.","điều-kiện-kết-quả");
+        }
+      }else{
+        if(type===0){
+          add(3,`Điền từ nối phù hợp: '___ ${vn} mệt sau khi ${first} ở ${place} ___ bạn ấy vẫn cố gắng.'`,
+            ["Tuy – nhưng","Vì – nên","Nếu – thì","Và – hoặc"],0,
+            "Tuy ... nhưng ... thể hiện sự tương phản.","quan-hệ-tương-phản");
+        }else if(type===1){
+          const third=ACTIVITIES[(j+8)%ACTIVITIES.length];
+          add(3,`${vn} ${first} trước, ${second} tiếp theo và cuối cùng ${third} ở ${place}. Việc nào diễn ra sau cùng?`,
+            [third,first,second,"ngủ trưa"],0,
+            "Cụm từ cuối cùng chỉ việc "+third+".","sắp-xếp-sự-việc");
+        }else if(type===2){
+          add(3,`Bạn của ${vn} là ${friend}. ${friend} ${first} tại ${place}, còn ${vn} ${second}. Ai ${first}?`,
+            [friend,vn,"Cả hai bạn","Không bạn nào"],0,
+            friend+" là người thực hiện "+first+".","đọc-hiểu-thông-tin");
+        }else if(type===3){
+          add(3,`Vì ${vn} ${first} đều đặn ở ${place} nên bạn ấy học tiến bộ. Từ nào nêu phẩm chất dẫn đến tiến bộ?`,
+            ["chăm chỉ","lười biếng","thờ ơ","nóng vội"],0,
+            "Luyện tập đều đặn thể hiện sự chăm chỉ.","suy-luận-phẩm-chất");
+        }else{
+          add(3,`${vn} hỏi ${friend}: 'Hôm nay chúng ta có ${first} ở ${place} không' Cần điền dấu câu nào vào cuối lời hỏi?`,
+            ["?",".",",",":"],0,
+            "Đây là lời hỏi, nên đặt dấu hỏi ở cuối.","dấu-câu-trong-hội-thoại");
+        }
+      }
     }
   }
   const counts=[0,0,0,0],unique=new Set();
