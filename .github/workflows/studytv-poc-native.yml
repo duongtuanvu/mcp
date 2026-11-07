@@ -36,10 +36,26 @@ jobs:
       - name: Validate generated question banks (grades 1–5)
         working-directory: studytv-gateway
         run: node --test
-      - name: Bundle grade-3 bank for offline installation
+      - name: Bundle 30,000 grade/level offline questions
         run: |
-          mkdir -p app/src/main/assets
-          node --input-type=module -e "import { generateGradeBank } from '../studytv-gateway/src/question-generator.mjs'; import { writeFileSync } from 'node:fs'; writeFileSync('app/src/main/assets/default-grade-3.json', JSON.stringify(generateGradeBank(3)));"
+          mkdir -p app/src/main/assets/banks
+          node --input-type=module -e '
+            import {generateGradeBank} from "../studytv-gateway/src/question-generator.mjs";
+            import {writeFileSync} from "node:fs";
+            let count=0;
+            for(let grade=1;grade<=5;grade++)for(const level of ["medium","hard","very-hard"]){
+              const bank=generateGradeBank(grade,level);
+              if(bank.questions.length!==2000||bank.counts.some(n=>n!==500))
+                throw Error("Invalid offline question bank "+grade+"/"+level);
+              for(let subject=0;subject<4;subject++){
+                const questions=bank.questions.filter(q=>q.subject===subject);
+                writeFileSync("app/src/main/assets/banks/grade-"+grade+"-"+level+"-subject-"+subject+".json",JSON.stringify(questions));
+                count+=questions.length;
+              }
+            }
+            if(count!==30000)throw Error("Bundled count mismatch");
+            console.log("Validated and bundled "+count+" questions");
+          '
       - name: Compile and sign APK with permanent key
         env:
           STUDYTV_SIGNING_KEY_B64: ${{ secrets.STUDYTV_SIGNING_KEY_B64 }}
@@ -67,9 +83,9 @@ jobs:
           find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -printf '%f\n'
           apk="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$apk" || { echo "::error::Gradle produced no release APK"; exit 1; }
-          cp "$apk" StudyTV-PoC-v1.0.8.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose StudyTV-PoC-v1.0.8.apk
-          actual="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs StudyTV-PoC-v1.0.8.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]')"
+          cp "$apk" StudyTV-PoC-v1.0.9.apk
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose StudyTV-PoC-v1.0.9.apk
+          actual="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs StudyTV-PoC-v1.0.9.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]')"
           test "$actual" = "cb6d2378d6057b66ebcb1f1d6afb265404ff36d2d96c67ba337f4fecf421ad1e" || { echo "::error::Unexpected APK signer"; exit 1; }
           echo "Stable release signing certificate verified"
       # Upload directly to Cloudflare R2 in this job. No GitHub Actions Artifact,
@@ -82,7 +98,7 @@ jobs:
           R2_ACCESS_KEY_ID: ${{ secrets.LINSUMI_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.LINSUMI_R2_SECRET_ACCESS_KEY }}
           R2_ACCOUNT_ID: cdadc931cb2764297764e70159c2710c
-          STUDYTV_APK_PATH: studytv-poc/StudyTV-PoC-v1.0.8.apk
+          STUDYTV_APK_PATH: studytv-poc/StudyTV-PoC-v1.0.9.apk
         working-directory: .
         run: |
           set -euo pipefail

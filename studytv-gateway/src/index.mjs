@@ -302,7 +302,8 @@ export class StudyTvRoom {
       this.ctx.acceptWebSocket(server);
       server.serializeAttachment({role:"tv"});
       const grade=await this.ctx.storage.get("selectedGrade")||3;
-      server.send(JSON.stringify({type:"connected",selectedGrade:grade}));
+      const level=await this.ctx.storage.get("selectedLevel")||"medium";
+      server.send(JSON.stringify({type:"connected",selectedGrade:grade,selectedLevel:level}));
       return new Response(null,{status:101,webSocket:client});
     }
     if(url.pathname!=="/internal/api")return respond({error:"Not found"},404);
@@ -315,62 +316,36 @@ export class StudyTvRoom {
     if(path==="/api/stats"&&method==="GET")return respond(this.subjectStats());
     if(path==="/api/status"&&method==="GET"){
       const grade=await this.ctx.storage.get("selectedGrade")||3;
-      return respond({online:connected,selectedGrade:grade,
+      const level=await this.ctx.storage.get("selectedLevel")||"medium";
+      return respond({online:connected,selectedGrade:grade,selectedLevel:level,
         lastTvStatus:await this.ctx.storage.get("lastTvStatus")||null,
         lastAck:await this.ctx.storage.get("lastAck")||null});
     }
     if(path==="/api/banks"&&method==="GET"){
-      const result=[];
-      for(let grade=1;grade<=5;grade++){
-        const meta=await this.ctx.storage.get("meta:"+grade);
-        if(meta)result.push(meta);
-      }
-      return respond({banks:result,selectedGrade:await this.ctx.storage.get("selectedGrade")||3});
+      const banks=[];
+      for(let grade=1;grade<=5;grade++)
+        for(const level of ["medium","hard","very-hard"])
+          banks.push({grade,level,total:2000,counts:[500,500,500,500],source:"bundled-apk"});
+      return respond({banks,selectedGrade:await this.ctx.storage.get("selectedGrade")||3,
+        selectedLevel:await this.ctx.storage.get("selectedLevel")||"medium"});
     }
     const bankMatch=path.match(/^\/api\/banks\/([1-5])$/);
-    if(bankMatch&&method==="GET"){
-      const grade=Number(bankMatch[1]);
-      const meta=await this.ctx.storage.get("meta:"+grade);
-      if(!meta)return respond({error:"Bank not generated"},404);
-      const questions=[];
-      for(let subject=0;subject<4;subject++){
-        const group=await this.ctx.storage.get("bank:"+grade+":"+subject);
-        if(!group)return respond({error:"Incomplete bank"},503);
-        questions.push(...group);
-      }
-      return respond({...meta,questions});
-    }
-    if(path==="/api/banks/generate"&&method==="POST"){
-      const grade=Number(body.grade);
-      if(!Number.isInteger(grade)||grade<1||grade>5)
-        return respond({error:"Supported grades: 1–5"},400);
-      const bank=generateGradeBank(grade);
-      // 4 chunks of 250 questions: stay below Durable Object storage's per-value limit.
-      const previous=await this.ctx.storage.get("meta:"+grade);
-      bank.version=(previous?.version||0)+1;
-      for(let subject=0;subject<4;subject++){
-        const group=bank.questions.filter(q=>q.subject===subject);
-        await this.ctx.storage.put("bank:"+grade+":"+subject,group);
-      }
-      const meta={grade,version:bank.version,total:1000,counts:bank.counts,subjects:bank.subjects};
-      await this.ctx.storage.put("meta:"+grade,meta);
-      if((await this.ctx.storage.get("selectedGrade")||3)===grade && connected){
-        await this.sendBank(this.currentSocket(),grade,bank.version);
-      }
-      return respond({generated:true,grade,total:bank.questions.length,
-        subjects:bank.subjects,counts:bank.counts,version:bank.version,
-        tvOnline:connected});
-    }
+    if(bankMatch&&method==="GET")
+      return respond({grade:Number(bankMatch[1]),levels:["medium","hard","very-hard"],
+        questionsPerLevel:2000,questionsPerSubject:500,source:"bundled-apk"});
+    if(path==="/api/banks/generate"&&method==="POST")
+      return respond({error:"Question banks are bundled with StudyTV APK; generation is disabled"},410);
     if(path==="/api/banks/select"&&method==="POST"){
-      const grade=Number(body.grade);
-      if(!Number.isInteger(grade)||grade<1||grade>5)
-        return respond({error:"Supported grades: 1–5"},400);
-      const meta=await this.ctx.storage.get("meta:"+grade);
-      if(!meta)return respond({error:"Generate bank for this grade first"},404);
+      const grade=Number(body.grade),level=String(body.level||"medium");
+      if(!Number.isInteger(grade)||grade<1||grade>5||
+          !["medium","hard","very-hard"].includes(level))
+        return respond({error:"Select grade 1..5 and level medium/hard/very-hard"},400);
       await this.ctx.storage.put("selectedGrade",grade);
-      if(connected)await this.sendBank(this.currentSocket(),grade,meta.version);
-      return respond({selected:true,grade,version:meta.version,tvOnline:connected,
-        appliedToTv:connected?"transferred-awaiting-ack":"on-next-connection"},202);
+      await this.ctx.storage.put("selectedLevel",level);
+      if(connected)await this.sendBankSelection(this.currentSocket(),grade,level);
+      return respond({selected:true,grade,level,total:2000,tvOnline:connected,
+        appliedToTv:connected?"awaiting-tv-ack":"on-next-connection",
+        ackId:"bank-"+grade+"-"+level},202);
     }
     if(["/api/start","/api/stop","/api/quiz"].includes(path)&&method==="POST"){
       if(!connected)return respond({error:"TV offline; command not queued"},409);
@@ -390,14 +365,9 @@ export class StudyTvRoom {
     }
     return respond({error:"Unknown endpoint"},404);
   }
-  async sendBank(ws,grade,version) {
+  async sendBankSelection(ws,grade,level){
     if(!ws)return;
-    for(let subject=0;subject<4;subject++){
-      const questions=await this.ctx.storage.get("bank:"+grade+":"+subject);
-      if(!questions||questions.length!==250)throw Error("Incomplete grade bank "+grade);
-      ws.send(JSON.stringify({type:"bank-chunk",grade,version,subject,questions}));
-    }
-    ws.send(JSON.stringify({type:"bank-complete",grade,version}));
+    ws.send(JSON.stringify({type:"bank-selection",grade,level,version:2}));
   }
   async webSocketMessage(ws,message) {
     if(typeof message!=="string"||message.length>8192) {
@@ -408,20 +378,14 @@ export class StudyTvRoom {
     try{data=JSON.parse(message);}catch{return;}
     if(data.type==="hello") {
       const grade=await this.ctx.storage.get("selectedGrade")||3;
-      const meta=await this.ctx.storage.get("meta:"+grade);
-      if(meta) {
-        const revision=data.grade===grade?(Number(data.version)||0):0;
-        if(revision!==meta.version)await this.sendBank(ws,grade,meta.version);
-        else ws.send(JSON.stringify({type:"grade",grade,version:meta.version}));
-      }else {
-        ws.send(JSON.stringify({type:"grade",grade,version:0,
-          note:"Create a bank for this grade via POST /api/banks/generate"}));
-      }
+      const level=await this.ctx.storage.get("selectedLevel")||"medium";
+      await this.sendBankSelection(ws,grade,level);
     } else if(data.type==="status"){
       const minimal={phase:String(data.phase||"").slice(0,64),
         watching:!!data.watching,
         watchReason:String(data.watchReason||"").slice(0,160),
         selectedGrade:Number(data.grade)||3,
+        selectedLevel:["medium","hard","very-hard"].includes(data.level)?data.level:"medium",
         remainingSeconds:Number(data.remainingSeconds)||0,
         enabled:!!data.enabled,at:Date.now()};
       await this.ctx.storage.put("lastTvStatus",minimal);

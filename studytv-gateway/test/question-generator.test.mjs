@@ -3,12 +3,13 @@ import assert from "node:assert/strict";
 import { generateGradeBank } from "../src/question-generator.mjs";
 import { StudyTvRoom } from "../src/index.mjs";
 
-for (let grade=1;grade<=5;grade++){
-  test("Grade "+grade+": exactly 250 questions per subject, with valid answers",()=>{
-    const bank=generateGradeBank(grade);
+for (let grade=1;grade<=5;grade++)for(const level of ["medium","hard","very-hard"]){
+  test("Grade "+grade+" / "+level+": 500 questions per subject and valid answers",()=>{
+    const bank=generateGradeBank(grade,level);
+    assert.equal(bank.level,level);
     assert.equal(bank.grade,grade);
-    assert.equal(bank.questions.length,1000);
-    assert.deepEqual(bank.counts,[250,250,250,250]);
+    assert.equal(bank.questions.length,2000);
+    assert.deepEqual(bank.counts,[500,500,500,500]);
     const keys=new Set();
     for(const q of bank.questions){
       assert.ok(q.subject>=0&&q.subject<=3);
@@ -21,17 +22,18 @@ for (let grade=1;grade<=5;grade++){
       assert.ok(q.text.length>8);
       assert.ok(q.explanation.length>0);
       if(q.subject===0||q.subject===2){
-        const expected=q.explanation.match(/= (\d+)/) ||
-          q.explanation.match(/(?:Đáp án là|answer is) (\d+)/);
+        const computed=[...q.explanation.matchAll(/= (\d+)/g)];
+        const expected=computed.length?computed[computed.length-1][1]:
+          q.explanation.match(/(?:Đáp án là|answer is) (\d+)/)?.[1];
         assert.ok(expected,"Missing computed explanation: "+q.explanation);
-        assert.equal(q.options[q.correct],expected[1]);
+        assert.equal(q.options[q.correct],expected);
       }
     }
   });
 }
-test("Gateway generate/select/status APIs work in offline Durable Object mock",async()=>{
+test("Gateway offline selection is persisted for the TV's next connection",async()=>{
   const map=new Map();
-  const storage={get:async k=>map.get(k),put:async(k,v)=>{map.set(k,v);}};
+  const storage={get:async key=>map.get(key),put:async(key,value)=>{map.set(key,value);}};
   const ctx={storage,getWebSockets:()=>[]};
   const room=new StudyTvRoom(ctx,{});
   const call=async(path,body={},method="POST")=>{
@@ -41,20 +43,19 @@ test("Gateway generate/select/status APIs work in offline Durable Object mock",a
     const response=await room.fetch(req);
     return {status:response.status,data:await response.json()};
   };
-  let r=await call("/api/banks/generate",{grade:3});
-  assert.equal(r.status,200);
-  assert.equal(r.data.total,1000);
-  assert.deepEqual(r.data.counts,[250,250,250,250]);
-  for(let i=0;i<4;i++)assert.equal((await storage.get("bank:3:"+i)).length,250);
-  r=await call("/api/banks/select",{grade:3});
-  assert.equal(r.status,202);
-  assert.equal(r.data.appliedToTv,"on-next-connection");
-  r=await call("/api/status",{},"GET");
-  assert.equal(r.status,200);
-  assert.equal(r.data.selectedGrade,3);
-  assert.equal(r.data.online,false);
-  r=await call("/api/banks/3",{},"GET");
-  assert.equal(r.data.questions.length,1000);
-  r=await call("/api/start",{minutes:5,questions:5});
-  assert.equal(r.status,409);
+  let result=await call("/api/status",{},"GET");
+  assert.equal(result.data.selectedGrade,3);
+  assert.equal(result.data.selectedLevel,"medium");
+  result=await call("/api/banks",{},"GET");
+  assert.equal(result.data.banks.length,15);
+  result=await call("/api/banks/select",{grade:4,level:"very-hard"});
+  assert.equal(result.status,202);
+  assert.equal(result.data.appliedToTv,"on-next-connection");
+  result=await call("/api/status",{},"GET");
+  assert.equal(result.data.selectedGrade,4);
+  assert.equal(result.data.selectedLevel,"very-hard");
+  result=await call("/api/banks/select",{grade:6,level:"medium"});
+  assert.equal(result.status,400);
+  result=await call("/api/start",{minutes:5,questions:5});
+  assert.equal(result.status,409);
 });

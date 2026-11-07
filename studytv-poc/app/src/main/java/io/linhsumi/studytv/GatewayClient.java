@@ -107,7 +107,8 @@ public final class GatewayClient {
             socket=ws;online=true;backoffSeconds=5;
             try{
               ws.send(new JSONObject().put("type","hello")
-                .put("grade",store.selectedGrade()).put("version",store.version()).toString());
+                .put("grade",store.selectedGrade()).put("level",store.selectedLevel())
+                .put("version",store.version()).toString());
             }catch(Exception error){Log.e(TAG,"Cannot send hello",error);}
             sendStatus();
             sendQueuedAnswers();
@@ -137,14 +138,14 @@ public final class GatewayClient {
                 catch(Exception ignored){}
                 sendStatus();
               });
-            }else if("bank-chunk".equals(type)){
-              store.receiveChunk(data);
-            }else if("bank-complete".equals(type)){
-              int grade=data.getInt("grade"),version=data.getInt("version");
-              store.finish(grade,version);
-              main.post(()->listener.onBankActivated(grade,version));
-              ws.send(new JSONObject().put("type","ack").put("id","bank-"+grade+"-"+version)
-                 .put("success",true).toString());
+            }else if("bank-selection".equals(type)){
+              final int grade=data.getInt("grade");
+              final String level=data.getString("level");
+              final boolean accepted=store.select(grade,level);
+              if(accepted)main.post(()->listener.onBankActivated(grade,store.version()));
+              ws.send(new JSONObject().put("type","ack")
+                .put("id","bank-"+grade+"-"+level)
+                .put("success",accepted).toString());
               sendStatus();
             }else if("answer-ack".equals(type)){
               String ackId=data.optString("id","");
@@ -299,6 +300,7 @@ public final class GatewayClient {
         .put("watchReason",pref.getString("watchReason",""))
         .put("remainingSeconds",Math.max(0,(minutes*60000L-watched+999)/1000))
         .put("grade",store.selectedGrade())
+        .put("level",store.selectedLevel())
         .put("version",store.version());
       socket.send(result.toString());
     }catch(Exception error){Log.w(TAG,"Status send failed",error);}
