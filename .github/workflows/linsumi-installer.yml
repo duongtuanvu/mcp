@@ -1,4 +1,5 @@
 name: LinSuMi Windows Installer
+# Trigger one product installer build after Pi SDK regression fixture fix; workflow behavior unchanged.
 # Production release: only installed-PC code changes build/publish EXE and signed deltas.
 # Development branches never publish to the public installer bucket.
 # Build and publish on the same Windows runner; do not persist GitHub Actions artifacts.
