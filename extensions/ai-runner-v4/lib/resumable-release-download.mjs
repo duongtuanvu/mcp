@@ -100,6 +100,7 @@ export async function downloadRelease({
      !Number.isSafeInteger(p.maxRetries)||p.maxRetries<0||p.maxRetries>20)
     throw failure('DOWNLOAD_POLICY_INVALID');
   let reported=0,reportWanted=null,reporting=false,reportPromise=Promise.resolve();
+  let reportedAt=Date.now();
   function queueProgress(bytes){
     if(bytes<reported)return;
     reportWanted=bytes;
