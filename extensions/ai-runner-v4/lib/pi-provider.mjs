@@ -186,7 +186,13 @@ export class PiProvider {
             seenMessages.add(key);
             const text=completedText(message);
             if(text){finalResponse=text;queue({type:'assistant.message',text:safeText(text)});}
-            if(message.usage)queue({type:'usage.reported',usage:piUsage(message.usage)});
+            if(message.usage){
+              const usage=piUsage(message.usage);
+              // Exact per-model-call log, separate from cumulative job billing.
+              queue({type:'usage.call',callId:String(key).slice(0,100),provider:ctx.aiProvider,model:ctx.model,
+                usage,costUsd:Number.isFinite(message.usage.cost?.total)?message.usage.cost.total:null});
+              queue({type:'usage.reported',usage});
+            }
             if(message.stopReason==='error'||message.stopReason==='aborted')failed=failed||'PI_MODEL_TURN_FAILED';
           }
         }
