@@ -224,6 +224,7 @@ export async function routeAiJobsRequest(ctx) {
     if(!fixtureMode){
       let delivered=false;
       let deliveryError='pc_offline';
+      let deliveryTrace=null;
       try{
         const outcome=await hubCall(env,device.id,'/dispatch',{jobId});
         delivered=outcome.ok;
@@ -231,6 +232,15 @@ export async function routeAiJobsRequest(ctx) {
           const detail=await outcome.json().catch(()=>({}));
           if(detail.error==='pc_rejected')deliveryError='pc_agent_rejected';
           else if(detail.error==='delivery_unconfirmed')deliveryError='pc_delivery_unconfirmed';
+          const d=detail.deliveryTrace;
+          if(d&&typeof d==='object')deliveryTrace={
+            connectionId:/^[0-9a-f-]{36}$/i.test(d.connectionId||'')?d.connectionId:null,
+            socketCount:Number.isSafeInteger(d.socketCount)&&d.socketCount>=0?d.socketCount:null,
+            frameReceived:d.frameReceived===true,
+            frameReceivedAfterMs:Number.isSafeInteger(d.frameReceivedAfterMs)?d.frameReceivedAfterMs:null,
+            elapsedMs:Number.isSafeInteger(d.elapsedMs)?d.elapsedMs:null,
+            result:['nack','timeout','disconnect'].includes(d.result)?d.result:null,
+          };
         }
       }catch{ /* A lost ACK is reconciled against the claimed state below. */ }
       if(!delivered){
@@ -238,7 +248,11 @@ export async function routeAiJobsRequest(ctx) {
         await env.DB.prepare("UPDATE ai_jobs SET status='failed',error_code=?,finished_at=? WHERE id=? AND status='queued'")
           .bind(deliveryError,now(),jobId).run();
         const current=await env.DB.prepare('SELECT status FROM ai_jobs WHERE id=?').bind(jobId).first();
-        if(current?.status==='failed')return json({error:deliveryError},409);
+        if(current?.status==='failed'){
+          // Durable diagnostics for one failed dispatch without prompt, token or tool payload.
+          if(deliveryTrace)await appendEvent(env,jobId,'job.dispatch.diagnostic',deliveryTrace,now()).catch(()=>{});
+          return json({error:deliveryError},409);
+        }
       }
     }
     return json({jobId,conversationId,status:'queued'},201);
