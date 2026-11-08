@@ -40,3 +40,17 @@ jobs:
           node --test cloud-monitor/test/ai-jobs-flow.test.mjs
           node --test cloud-monitor/test/dual-runtime-e2e.test.mjs
           node --test extensions/ai-runner-v4/tests/pi-runtime.test.mjs
+  baseline-linux-claude:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: '1337e2b6fa36f3e30b1e72789396b59cab92fd97'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Install pinned baseline dependencies
+        run: npm ci --prefix extensions/ai-runner-v4 --include=optional --ignore-scripts --no-audit --no-fund
+      - name: Isolate pre-existing Linux Claude integration behavior before delivery diagnostics
+        run: node --test cloud-monitor/test/dual-runtime-e2e.test.mjs
