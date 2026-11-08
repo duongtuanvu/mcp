@@ -5,6 +5,9 @@ const response = (body,status=200)=>new Response(JSON.stringify(body),{status,he
 // Allow the signed PC Agent to claim and durably persist a job before ACK.
 // A 5s deadline can reject a healthy PC during temporary disk/HTTPS latency.
 const TIMEOUT_MS = 10000;
+function traceDelivery(phase,details={}) {
+  console.info(JSON.stringify({component:'ai_job_delivery',phase,at:new Date().toISOString(),...details}));
+}
 export class AiConnectionHub {
   constructor(state) { this.state=state; this.pending=new Map(); this.localSessions=new Map(); this.nowMs=()=>Date.now(); }
   agent() {return this.state.getWebSockets('agent').find(ws=>ws.readyState===1)||null;}
@@ -73,8 +76,11 @@ export class AiConnectionHub {
         if(previous){try{previous.close(4001,'new agent connection');}catch{}}
       }
       this.state.acceptWebSocket(server,[role]);
-      server.serializeAttachment({role,connectedAt:Date.now(),id:crypto.randomUUID()});
-      try{server.send(JSON.stringify({type:'connected',role,online:Boolean(this.agent())}));}catch{}
+      const connectionId=crypto.randomUUID();
+      server.serializeAttachment({role,connectedAt:Date.now(),id:connectionId});
+      if(role==='agent')traceDelivery('socket_connected',{connectionId});
+      try{server.send(JSON.stringify({type:'connected',role,online:Boolean(this.agent()),
+        ...(role==='agent'?{connectionId}:{})}));}catch{}
       if(role==='agent'){this.broadcast({type:'pc.presence',online:true});this.expireSessions();this.resyncScreen();}
       this.notifyViewerCount();
       return new Response(null,{status:101,webSocket:client});
@@ -88,16 +94,34 @@ export class AiConnectionHub {
       if(this.pending.has(b.jobId))return response({error:'dispatch_in_progress'},409);
       let resolveAck;
       const acknowledged=new Promise(resolve=>{resolveAck=resolve;});
-      this.pending.set(b.jobId,{resolve:resolveAck,ws:agent});
-      try{agent.send(JSON.stringify({type:'job.available',jobId:b.jobId}));}
-      catch{this.pending.delete(b.jobId);return response({error:'pc_offline'},409);}
-      // Short timeout applies only during an active dispatch; idle DO can hibernate.
+      const connectionId=this.load(agent).id||null;
+      const socketCount=this.state.getWebSockets('agent').filter(ws=>ws.readyState===1).length;
+      const startedAt=this.nowMs();
+      const pending={resolve:resolveAck,ws:agent,receivedAt:null};
+      this.pending.set(b.jobId,pending);
+      try{
+        agent.send(JSON.stringify({type:'job.available',jobId:b.jobId,connectionId}));
+        traceDelivery('dispatch_sent',{jobId:b.jobId,connectionId,socketCount});
+      }catch{
+        this.pending.delete(b.jobId);
+        traceDelivery('dispatch_send_failed',{jobId:b.jobId,connectionId,socketCount});
+        return response({error:'pc_offline'},409);
+      }
+      // Receipt is diagnostic only: it cannot accept a job or satisfy the ACK.
       const outcome=await Promise.race([
         acknowledged,
         new Promise(resolve=>setTimeout(()=>resolve('timeout'),TIMEOUT_MS)),
       ]);
       this.pending.delete(b.jobId);
-      return outcome==='ack'?response({acknowledged:true}):response({error:outcome==='nack'?'pc_rejected':'delivery_unconfirmed'},409);
+      const deliveryTrace={
+        connectionId,socketCount,
+        frameReceived:pending.receivedAt!==null,
+        frameReceivedAfterMs:pending.receivedAt===null?null:Math.max(0,pending.receivedAt-startedAt),
+        elapsedMs:Math.max(0,this.nowMs()-startedAt),result:outcome,
+      };
+      traceDelivery('dispatch_finished',{jobId:b.jobId,...deliveryTrace});
+      return outcome==='ack'?response({acknowledged:true}):
+        response({error:outcome==='nack'?'pc_rejected':'delivery_unconfirmed',deliveryTrace},409);
     }
     if(path==='/cancel'&&request.method==='POST'){
       let body;try{body=await request.json();}catch{return response({error:'invalid_json'},400);}
@@ -162,11 +186,23 @@ export class AiConnectionHub {
     if(role!=='agent')return;
     // Application-level keepalive: no extra HTTP polling and no job side effects.
     if(msg.type==='agent.ping'){this.send(ws,{type:'agent.pong'});return;}
+    if(msg.type==='job.received'&&/^[0-9a-f-]{36}$/i.test(msg.jobId||'')){
+      const pending=this.pending.get(msg.jobId);
+      if(pending&&pending.ws===ws){
+        pending.receivedAt??=this.nowMs();
+        traceDelivery('frame_received',{jobId:msg.jobId,connectionId:this.load(ws).id||null});
+      }
+      return;
+    }
     const screen=screenCommand(msg,'agent');
     if(screen?.kind==='ready'||screen?.kind==='error'){this.forwardScreenStatus(screen);return;}
     if((msg.type==='job.ack'||msg.type==='job.nack')&&typeof msg.jobId==='string'){
       const pending=this.pending.get(msg.jobId);
-      if(pending&&pending.ws===ws)pending.resolve(msg.type==='job.ack'?'ack':'nack');
+      if(pending&&pending.ws===ws){
+        traceDelivery('ack_received',{jobId:msg.jobId,connectionId:this.load(ws).id||null,
+          accepted:msg.type==='job.ack',frameReceived:pending.receivedAt!==null});
+        pending.resolve(msg.type==='job.ack'?'ack':'nack');
+      }
       return;
     }
     if(msg.type==='job.logs'&&/^[0-9a-f-]{36}$/i.test(msg.jobId||'')&&Array.isArray(msg.events)
