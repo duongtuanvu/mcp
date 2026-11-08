@@ -1,0 +1,43 @@
+name: AI Job Delivery Diagnostics
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'cloud-monitor/src/ai-connection-hub.mjs'
+      - 'cloud-monitor/src/ai-jobs-api.mjs'
+      - 'cloud-monitor/test/ai-websocket.test.mjs'
+      - 'extensions/ai-runner-v4/client/cloud-transport.mjs'
+      - 'extensions/ai-runner-v4/client/pc-agent-core.mjs'
+      - '.github/workflows/ai-job-delivery-diagnostics.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  delivery-regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate JavaScript syntax
+        run: |
+          node --check cloud-monitor/src/ai-connection-hub.mjs
+          node --check cloud-monitor/src/ai-jobs-api.mjs
+          node --check extensions/ai-runner-v4/client/cloud-transport.mjs
+          node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
+          node --check cloud-monitor/test/ai-websocket.test.mjs
+      - name: Install pinned runner dependencies
+        run: npm ci --prefix extensions/ai-runner-v4 --include=optional --ignore-scripts --no-audit --no-fund
+      - name: Verify WebSocket receipt, claim, ACK and job policy
+        run: |
+          node --test cloud-monitor/test/ai-websocket.test.mjs
+          node --test cloud-monitor/test/ai-jobs-flow.test.mjs
+          node --test extensions/ai-runner-v4/tests/pi-runtime.test.mjs
+      - name: Verify Cloud-to-PC end-to-end dispatch across Codex and Claude
+        run: node --test --test-name-pattern="Chat.*Worker snapshot" cloud-monitor/test/dual-runtime-e2e.test.mjs

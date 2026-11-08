@@ -575,6 +575,7 @@ export class PcAgent {
   }
 
   async acceptPushedJob(jobId){
+    console.info(JSON.stringify({component:'pc_job_delivery',phase:'accept_start',jobId,at:new Date().toISOString()}));
     const claimed=await this.transport.claimJob(jobId);
     if(!claimed?.job||claimed.job.jobId!==jobId)return false;
     const job=claimed.job;
@@ -596,6 +597,7 @@ export class PcAgent {
     delivery.leaseGeneration=job.leaseGeneration;
     delivery.finished=false;
     await this.saveDelivery(jobId,delivery);
+    console.info(JSON.stringify({component:'pc_job_delivery',phase:'local_job_persisted',jobId,at:new Date().toISOString()}));
     void this.runCloudJob(job).catch(error=>{
       console.error(JSON.stringify({jobError:error.code||error.message||'JOB_FAILED',jobId}));
     });

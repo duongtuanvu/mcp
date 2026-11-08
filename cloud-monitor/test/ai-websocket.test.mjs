@@ -84,7 +84,12 @@ test('CloudJobTransport uses signed WS ticket and never polls /claim while idle'
     }
     addEventListener(name,cb){this.handlers.set(name,cb);}
     emit(name,value){this.handlers.get(name)?.(value);}
-    send(text){seen.push(JSON.parse(text));queueMicrotask(()=>{this.readyState=3;this.emit('close',{code:1000});});}
+    send(text){
+      const frame=JSON.parse(text);
+      seen.push(frame);
+      if(frame.type==='job.ack'||frame.type==='job.nack')
+        queueMicrotask(()=>{this.readyState=3;this.emit('close',{code:1000});});
+    }
     close(){this.readyState=3;this.emit('close',{code:1000});}
   }
   globalThis.WebSocket=FakeSocket;
@@ -98,6 +103,45 @@ test('CloudJobTransport uses signed WS ticket and never polls /claim while idle'
   assert.equal(answer,undefined);
   assert.equal(called.length,1);
   assert.ok(seen.find(v=>typeof v==='string'&&v.startsWith('wss://staging.example.test/api/ai/ws/agent?ticket=')));
+  assert.ok(seen.find(v=>v?.type==='job.received'),'PC sends receipt before claim');
   assert.ok(seen.find(v=>v?.type==='job.ack'));
+  assert.ok(seen.findIndex(v=>v?.type==='job.received')<seen.findIndex(v=>v?.type==='job.ack'));
   assert.equal(seen.some(v=>typeof v==='string'&&v.includes('/claim')),false);
+});
+
+test('receipt identifies the socket but does not satisfy delivery ACK',async()=>{
+  const f=fakeHub(),jobId=randomUUID(),connectionId=randomUUID();
+  f.agent.deserializeAttachment=()=>({role:'agent',id:connectionId});
+  f.agent.send=raw=>{
+    const frame=JSON.parse(raw);
+    if(frame.type==='job.available')
+      queueMicrotask(async()=>{
+        await f.hub.webSocketMessage(f.agent,JSON.stringify({type:'job.received',jobId}));
+        f.sockets.agent.pop();
+        await f.hub.webSocketClose(f.agent);
+      });
+  };
+  f.sockets.agent.push(f.agent);
+  const result=await dispatch(f.hub,jobId);
+  assert.equal(result.status,409);
+  const data=await result.json();
+  assert.equal(data.error,'delivery_unconfirmed');
+  assert.equal(data.deliveryTrace.frameReceived,true);
+  assert.equal(data.deliveryTrace.connectionId,connectionId);
+  assert.equal(data.deliveryTrace.result,'disconnect');
+  assert.equal(f.hub.pending.size,0);
+});
+
+test('viewer cannot impersonate an Agent receipt',async()=>{
+  const f=fakeHub(),jobId=randomUUID();
+  f.agent.send=()=>{};
+  f.sockets.agent.push(f.agent);
+  const pending=dispatch(f.hub,jobId);
+  await new Promise(resolve=>setTimeout(resolve,0));
+  await f.hub.webSocketMessage(f.viewer,JSON.stringify({type:'job.received',jobId}));
+  assert.equal(f.hub.pending.get(jobId).receivedAt,null);
+  f.sockets.agent.pop();
+  await f.hub.webSocketClose(f.agent);
+  const data=await (await pending).json();
+  assert.equal(data.deliveryTrace.frameReceived,false);
 });
