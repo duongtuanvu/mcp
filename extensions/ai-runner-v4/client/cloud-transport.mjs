@@ -9,6 +9,13 @@ async function canLoadPiRuntime(){
   return piRuntimeProbe;
 }
 import { signAgentRequest } from './agent-sign.mjs';
+const traceDelivery=(phase,details={})=>{
+  console.info(JSON.stringify({component:'pc_job_delivery',phase,at:new Date().toISOString(),...details}));
+};
+const safeErrorCode=error=>{
+  const value=error?.code||error?.message;
+  return typeof value==='string'&&/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(value)?value:'UNCLASSIFIED';
+};
 
 export class CloudJobTransport {
   constructor({ monitorBaseUrl, identity, fetchFn = fetch, maxRequestsPerMinute = 0 }) {
@@ -123,6 +130,7 @@ export class CloudJobTransport {
       ws.addEventListener('open',()=>{
         opened=true;clearTimeout(timeout);this.liveSocket=ws;this.liveViewerCount=0;
         this.wsLastEvent=null;
+        traceDelivery('socket_open');
         // Keep the long-lived socket active through proxies/NAT; no HTTP polling.
         keepalive=setInterval(()=>{
           if(ws.readyState===WebSocket.OPEN){try{ws.send(JSON.stringify({type:'agent.ping'}));}catch{ws.close();}}
@@ -132,7 +140,10 @@ export class CloudJobTransport {
       });
       ws.addEventListener('message',event=>{
         let message;try{message=JSON.parse(String(event.data));}catch{return;}
-        if(message.type==='connected'){onSignal(message);return;}
+        if(message.type==='connected'){
+          traceDelivery('socket_registered',{connectionId:message.connectionId||null});
+          onSignal(message);return;
+        }
         if(message.type==='agent.pong')return;
         if(message.type==='viewer.presence'){
           this.liveViewerCount=Math.max(0,Number(message.count)||0);
@@ -149,12 +160,29 @@ export class CloudJobTransport {
           return;
         }
         if(message.type!=='job.available'||typeof message.jobId!=='string')return;
-        void Promise.resolve().then(()=>onJob(message.jobId)).then(accepted=>{
-          if(ws.readyState===WebSocket.OPEN){
-            ws.send(JSON.stringify({type:accepted?'job.ack':'job.nack',jobId:message.jobId}));
+        const jobId=message.jobId,connectionId=message.connectionId||null,startedAt=Date.now();
+        traceDelivery('frame_received',{jobId,connectionId});
+        if(ws.readyState===WebSocket.OPEN){
+          try{
+            ws.send(JSON.stringify({type:'job.received',jobId}));
+            traceDelivery('receipt_sent',{jobId,connectionId});
+          }catch{
+            traceDelivery('receipt_send_failed',{jobId,connectionId});
           }
-        }).catch(()=>{
-          if(ws.readyState===WebSocket.OPEN)ws.send(JSON.stringify({type:'job.nack',jobId:message.jobId}));
+        }
+        void Promise.resolve().then(()=>onJob(jobId)).then(accepted=>{
+          traceDelivery('local_accept_finished',{jobId,connectionId,accepted:Boolean(accepted),
+            elapsedMs:Date.now()-startedAt});
+          if(ws.readyState===WebSocket.OPEN){
+            ws.send(JSON.stringify({type:accepted?'job.ack':'job.nack',jobId}));
+            traceDelivery('ack_sent',{jobId,connectionId,accepted:Boolean(accepted)});
+          }else traceDelivery('ack_socket_closed',{jobId,connectionId});
+        }).catch(error=>{
+          traceDelivery('local_accept_failed',{jobId,connectionId,code:safeErrorCode(error),
+            elapsedMs:Date.now()-startedAt});
+          if(ws.readyState===WebSocket.OPEN){
+            try{ws.send(JSON.stringify({type:'job.nack',jobId}));}catch{}
+          }
         });
       });
       ws.addEventListener('error',()=>{
@@ -173,14 +201,31 @@ export class CloudJobTransport {
   }
 
   async claimJob(jobId = null) {
-    await this.ensureSession();
-    return this.withSession(async () => {
-      const signed = signAgentRequest(this.identity.privateKeyPem, 'claim', this.identity.deviceId, jobId || '');
-      return this.post('/api/ai/agent/claim', {
-        ...signed, sessionToken: this.sessionToken, attachmentsV1:true, remoteToolsPolicyV1:true, modelPolicyV1:true,
-        piRuntimeV1: await canLoadPiRuntime()
+    const startedAt=Date.now();
+    traceDelivery('claim_enter',{jobId});
+    try{
+      await this.ensureSession();
+      traceDelivery('claim_session_ready',{jobId,elapsedMs:Date.now()-startedAt});
+      return await this.withSession(async () => {
+        const signed=signAgentRequest(this.identity.privateKeyPem,'claim',this.identity.deviceId,jobId||'');
+        const probeStartedAt=Date.now();
+        const piRuntimeV1=await canLoadPiRuntime();
+        traceDelivery('claim_pi_probe_finished',{jobId,piRuntimeV1,
+          probeMs:Date.now()-probeStartedAt,elapsedMs:Date.now()-startedAt});
+        traceDelivery('claim_http_start',{jobId,elapsedMs:Date.now()-startedAt});
+        const result=await this.post('/api/ai/agent/claim',{
+          ...signed,sessionToken:this.sessionToken,attachmentsV1:true,
+          remoteToolsPolicyV1:true,modelPolicyV1:true,piRuntimeV1,
+        });
+        traceDelivery('claim_http_finished',{jobId,hasJob:Boolean(result?.job),
+          elapsedMs:Date.now()-startedAt});
+        return result;
       });
-    });
+    }catch(error){
+      traceDelivery('claim_failed',{jobId,code:safeErrorCode(error),
+        elapsedMs:Date.now()-startedAt});
+      throw error;
+    }
   }
 
   // Signed, authenticated, private attachment fetch. Never open a public R2 URL.
