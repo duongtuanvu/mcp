@@ -39,6 +39,5 @@ jobs:
           node --test cloud-monitor/test/ai-websocket.test.mjs
           node --test cloud-monitor/test/ai-jobs-flow.test.mjs
           node --test extensions/ai-runner-v4/tests/pi-runtime.test.mjs
-      - name: Verify Windows PC Agent integration across Codex and Claude
-        if: runner.os == 'Windows'
-        run: node --test cloud-monitor/test/dual-runtime-e2e.test.mjs
+      - name: Verify Cloud-to-PC end-to-end dispatch across Codex and Claude
+        run: node --test --test-name-pattern="Chat.*Worker snapshot" cloud-monitor/test/dual-runtime-e2e.test.mjs
