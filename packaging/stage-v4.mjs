@@ -99,6 +99,7 @@ const required = [
   'extensions/hybrid/update-helper.mjs',
   'extensions/hybrid/core-updater.mjs',
   'extensions/hybrid/install-update-permissions.ps1',
+  'extensions/hybrid/updater-state-acl.ps1',
   'extensions/hybrid/gui-agent.mjs',
   'extensions/ai-runner-v4/runtime/trusted-release-keys.json',
   'mcp-aggregator/server.mjs',

@@ -53,7 +53,7 @@ jobs:
       - name: Installer and dependency regression
         shell: pwsh
         run: |
-          node --test packaging/release-hygiene.test.mjs packaging/dual-runtime.test.mjs packaging/test-make-update-artifact.test.mjs packaging/test-delta-release.test.mjs extensions/ai-runner-v4/tests/protected-windows-update.test.mjs cloud-monitor/test/release-asset.test.mjs cloud-monitor/test/release-update-e2e.test.mjs
+          node --test packaging/release-hygiene.test.mjs packaging/dual-runtime.test.mjs packaging/test-make-update-artifact.test.mjs packaging/test-delta-release.test.mjs extensions/ai-runner-v4/tests/protected-windows-update.test.mjs extensions/hybrid/tests/updater-state-acl.test.mjs cloud-monitor/test/release-asset.test.mjs cloud-monitor/test/release-update-e2e.test.mjs
           if ($LASTEXITCODE -ne 0) { throw 'regression failed' }
           node --test extensions/ai-runner-v4/tests/doctor-gateway-contract.test.mjs extensions/ai-runner-v4/tests/doctor-evaluate.test.mjs
           if ($LASTEXITCODE -ne 0) { throw 'Capability Doctor regression failed' }
