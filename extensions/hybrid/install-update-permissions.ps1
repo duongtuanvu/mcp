@@ -23,12 +23,23 @@ $hash=[Security.Cryptography.SHA256]::Create()
 try{$id=([BitConverter]::ToString($hash.ComputeHash([Text.Encoding]::UTF8.GetBytes($normalized))).Replace('-','').ToLowerInvariant()).Substring(0,16)}
 finally{$hash.Dispose()}
 $programData=[Environment]::GetFolderPath('CommonApplicationData')
-. (Join-Path $PSScriptRoot 'updater-state-acl.ps1')
 foreach($name in @('MaintenanceLocks','Updater')){
   $dir=Join-Path $programData ('LinSuMi\'+$name+'\'+$id)
+  New-Item -ItemType Directory -Path $dir -Force | Out-Null
+  # Reclaim ownership of existing items (repairs state files left with an empty DACL by older installers).
+  $items=@(Get-Item -LiteralPath $dir -Force)+@(Get-ChildItem -LiteralPath $dir -Recurse -Force)
+  foreach($item in $items){
+    & takeown.exe /F $item.FullName /A | Out-Null
+    if($LASTEXITCODE -ne 0){throw ('UPDATER_STATE_TAKEOWN_FAILED_'+$name)}
+  }
   $grants=@('*S-1-5-18:(OI)(CI)F','*S-1-5-32-544:(OI)(CI)F','*S-1-5-19:(OI)(CI)M',('*'+$sid+':(OI)(CI)M'))
-  # Also repairs state files left with an empty DACL by earlier installers.
-  Set-LinSuMiStateDirectoryAcl -Path $dir -Grants $grants -Name $name
+  # Apply explicit container inheritance on the directory only (never combine /inheritance:r + (OI)(CI) + /T).
+  & icacls.exe $dir /inheritance:r /grant:r @grants /Q | Out-Null
+  if($LASTEXITCODE -ne 0){throw ('UPDATER_STATE_ACL_FAILED_'+$name)}
+  if(@(Get-ChildItem -LiteralPath $dir -Force).Count){
+    & icacls.exe (Join-Path $dir '*') /reset /T /Q | Out-Null
+    if($LASTEXITCODE -ne 0){throw ('UPDATER_STATE_ACL_RESET_FAILED_'+$name)}
+  }
 }
 # The preinstalled low-privilege LocalService Core can replace ONLY this
 # installation's signed files. The interactive user cannot write program code.
