@@ -142,6 +142,10 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   assert.equal((await cancel.json()).cancelRequested,true);
   assert.equal(DB.sqlite.prepare('SELECT status FROM ai_jobs WHERE id=?').get(jobId).status,'running',
     'must not claim cancelled before the PC confirms its abort');
+  const pendingTurn=await req(env,'POST','/api/ai/jobs',
+    {deviceId,conversationId,prompt:'before cancel acknowledgment',idempotencyKey:randomUUID()},cookie);
+  assert.equal(pendingTurn.status,409,'active job remains blocked while cancelling');
+  assert.equal((await pendingTurn.json()).error,'conversation_busy_or_needs_review');
   const heartbeat=await req(env,'POST',`/api/ai/agent/jobs/${jobId}/heartbeat`,{
     ...signAgent(kp.privateKey,'heartbeat',provisionDeviceId,jobId),sessionToken,
     leaseGeneration:claimed.job.leaseGeneration,
@@ -154,6 +158,14 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   assert.equal((await failed.json()).status,'cancelled');
   const retry=await req(env,'POST',`/api/ai/jobs/${jobId}/cancel`,{},cookie);
   assert.equal((await retry.json()).status,'cancelled');
+  const afterCancel=await req(env,'POST','/api/ai/jobs',
+    {deviceId,conversationId,prompt:'next turn',idempotencyKey:randomUUID()},cookie);
+  assert.equal(afterCancel.status,201,'cancelled conversation can accept another turn');
+  const nextTurn=await afterCancel.json();
+  assert.equal(nextTurn.conversationId,conversationId);
+  assert.equal(DB.sqlite.prepare('SELECT continuation_thread_id FROM ai_conversation_jobs WHERE job_id=?').get(nextTurn.jobId).continuation_thread_id,null);
+  const closeNextTurn=await req(env,'POST',`/api/ai/jobs/${nextTurn.jobId}/cancel`,{},cookie);
+  assert.equal((await closeNextTurn.json()).status,'cancelled','fixture cleanup must not affect subsequent claims');
 
   const invalidPolicy=await req(env,'POST','/api/ai/jobs',
     {deviceId,prompt:'Invalid flag',desktopBrowserEnabled:'true',idempotencyKey:'invalid-policy'},cookie);

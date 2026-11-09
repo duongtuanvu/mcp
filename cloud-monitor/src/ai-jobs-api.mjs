@@ -172,10 +172,13 @@ export async function routeAiJobsRequest(ctx) {
         'SELECT j.status,j.ai_provider,j.ai_model,j.ai_runtime,j.thread_id FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id '
         + 'WHERE cj.conversation_id=? ORDER BY cj.created_at DESC,j.rowid DESC LIMIT 1'
       ).bind(requested).first();
-      if(latest&&latest.status!=='completed')return json({error:'conversation_busy_or_needs_review'},409);
+      // A confirmed cancellation ends the job and permits another turn in this chat.
+      // Until the Agent acknowledges cancellation, keep the conversation locked.
+      if(latest&&!['completed','cancelled'].includes(latest.status))
+        return json({error:'conversation_busy_or_needs_review'},409);
       // Reuse only the session owned by the same immutable provider/model snapshot.
       // Changing selection starts a fresh SDK session; Chat history stays in D1.
-      if(latest?.ai_provider===selectedModel.aiProvider&&latest?.ai_model===selectedModel.model
+      if(latest?.status==='completed'&&latest.ai_provider===selectedModel.aiProvider&&latest.ai_model===selectedModel.model
         &&((latest.ai_runtime||({openai:'codex',anthropic:'claude'}[latest.ai_provider]))===selectedModel.aiRuntime)
         &&latest.thread_id===conversation.thread_id)continuationThreadId=conversation.thread_id||null;
     }
