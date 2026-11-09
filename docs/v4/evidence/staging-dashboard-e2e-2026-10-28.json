@@ -1,0 +1,49 @@
+{
+  "base": "https://linsumi-cloud-monitor-staging.duongvu291088.workers.dev",
+  "source": "Signed status fixtures on secondary logical device; Admin view uses first physical PC reports",
+  "startedAt": "2026-10-28T04:59:56.847Z",
+  "checks": [
+    {
+      "name": "Real HTTPS invalid-session refresh and safe retry",
+      "status": "PASS"
+    },
+    {
+      "name": "Queued job rejects other PC proof and can only be claimed by its owner PC",
+      "status": "PASS"
+    },
+    {
+      "name": "Dashboard unknown",
+      "status": "PASS"
+    },
+    {
+      "name": "Dashboard updating",
+      "status": "PASS"
+    },
+    {
+      "name": "Dashboard error",
+      "status": "PASS"
+    },
+    {
+      "name": "Dashboard degraded",
+      "status": "PASS"
+    },
+    {
+      "name": "Dashboard ready",
+      "status": "PASS"
+    },
+    {
+      "name": "Dashboard offline",
+      "status": "PASS"
+    },
+    {
+      "name": "User has simple status and only its own PC",
+      "status": "PASS"
+    },
+    {
+      "name": "Admin renders real PC version, Doctor, integrity and update/health history without secrets",
+      "status": "PASS"
+    }
+  ],
+  "result": "PASS",
+  "finishedAt": "2026-10-28T05:00:30.526Z"
+}

@@ -1,0 +1,18 @@
+{
+  "title": "LinSuMi Skill & Library Readiness",
+  "updated": "2026-10-28",
+  "doctorCommand": "cd extensions/ai-runner-v4 && npm run capabilities:doctor",
+  "skills": [
+    "excel",
+    "word",
+    "pdf",
+    "powerpoint",
+    "image",
+    "data-analysis",
+    "coding",
+    "database",
+    "desktop",
+    "browser"
+  ],
+  "notes": "Readiness is evaluated on the PC. Cloud Dashboard shows the catalog; run Capability Doctor locally for READY/MISSING states."
+}

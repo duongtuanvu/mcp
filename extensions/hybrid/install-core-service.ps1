@@ -8,10 +8,21 @@ if ([IO.Path]::GetFullPath($Root).TrimEnd('\') -ieq 'D:\mcp-all-in-one-v2') {
 if (-not (Test-Path (Join-Path $Root 'mcp-gateway\gateway-port.json'))) {
   throw 'Select the V2 Gateway port before installing the service'
 }
-$serviceName='MCPAllInOneV2Core'
+$isLinSuMi=$env:MCP_V2_SERVICE_NAME -in @('LinSuMiCore','MCPAllInOneV4Core')
+$serviceName=if($isLinSuMi){'LinSuMiCore'}else{'MCPAllInOneV2Core'}
+$binaryName=if($isLinSuMi){'LinSuMiCore'}else{'MCPV2Core'}
+# Defense in depth: V4 must never create a service whose entry point is below
+# an interactive user's private profile. Setup relocates such installs first.
+if($isLinSuMi -and $env:USERPROFILE){
+  $profileRoot=[IO.Path]::GetFullPath($env:USERPROFILE).TrimEnd('\')
+  $serviceRoot=[IO.Path]::GetFullPath($Root).TrimEnd('\')
+  if($serviceRoot.StartsWith(($profileRoot+'\'),[StringComparison]::OrdinalIgnoreCase)){
+    throw 'V4_PRIVATE_SERVICE_PATH: Run packaging\setup-v4.ps1 to relocate before provisioning.'
+  }
+}
 $serviceDir=Join-Path $Root 'runtime\hybrid'
-$exe=Join-Path $serviceDir 'MCPV2Core.exe'
-$xml=Join-Path $serviceDir 'MCPV2Core.xml'
+$exe=Join-Path $serviceDir ($binaryName+'.exe')
+$xml=Join-Path $serviceDir ($binaryName+'.xml')
 $node=Join-Path $Root 'runtime\node\node.exe'
 if (-not (Test-Path $node)) {
   $node=(Get-Command node.exe -ErrorAction Stop).Source
@@ -45,6 +56,20 @@ if (-not $admin) {
   $elevated=Start-Process powershell.exe -Verb RunAs -ArgumentList $arguments -Wait -PassThru
   if ($elevated.ExitCode -ne 0) {throw 'V2 service installation failed or elevation declined'}
   exit 0
+}
+# Legacy upgrades may have an old service. Retire it only if it belongs
+# to this exact installation; never touch another service installation.
+if($isLinSuMi){
+  $legacy=Get-Service -Name 'MCPAllInOneV4Core' -ErrorAction SilentlyContinue
+  if($legacy){
+    $oldExe=Join-Path $serviceDir 'MCPV2Core.exe'
+    $oldImage=(Get-ItemProperty -LiteralPath 'HKLM:\SYSTEM\CurrentControlSet\Services\MCPAllInOneV4Core').ImagePath
+    if($oldImage -ine ('"'+$oldExe+'"') -and $oldImage -ine $oldExe){throw 'LEGACY_SERVICE_OWNERSHIP_MISMATCH'}
+    if($legacy.Status -ne 'Stopped'){Stop-Service -Name 'MCPAllInOneV4Core' -ErrorAction Stop}
+    & sc.exe delete 'MCPAllInOneV4Core' | Out-Null
+    if($LASTEXITCODE -ne 0){throw 'LEGACY_SERVICE_MIGRATION_FAILED'}
+    Write-Host '[MIGRATE] Owned legacy service removed.'
+  }
 }
 New-Item -ItemType Directory -Force -Path $serviceDir | Out-Null
 # Service runs as low-privilege LocalService, NOT LocalSystem/Administrator.
@@ -89,9 +114,9 @@ if ($existing) {
   $config=@"
 <service>
   <id>$serviceName</id>
-  <name>MCP All-in-One V2 Core</name>
+  <name>$(if($isLinSuMi){'LinSuMi Core'}else{$serviceName})</name>
   <serviceaccount><domain>NT AUTHORITY</domain><user>LocalService</user></serviceaccount>
-  <description>V2 Core tools and Cloudflare tunnel at Windows boot; no interactive desktop access</description>
+  <description>$(if($isLinSuMi){'LinSuMi Gateway and Cloudflare connection'}else{'V2 Core tools and Cloudflare tunnel at Windows boot; no interactive desktop access'})</description>
   <executable>$escNode</executable>
   <arguments>"$escHost"</arguments>
   <workingdirectory>$escRoot</workingdirectory>
@@ -114,6 +139,6 @@ if($actualAccount -ine 'NT AUTHORITY\LocalService'){
 if ($service.Status -ne 'Running') {
   Start-Service -Name $serviceName -ErrorAction Stop
 }
-Write-Host '[SERVICE] MCPAllInOneV2Core installed and running (automatic boot)'
+Write-Host ('[SERVICE] '+$serviceName+' installed and running (automatic boot)')
 Write-Host '[NOTE] Desktop Agent starts separately after interactive user logon'
 

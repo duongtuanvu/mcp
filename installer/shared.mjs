@@ -106,9 +106,18 @@ export async function atomicWrite(file,data,mode=0o600) {
   if(process.platform!=='win32') await fsp.chmod(file,mode);
 }
 export function runProcess(command,args,options={}) {
+  if(process.platform==='win32' && /^npm(?:\.cmd)?$/i.test(command)){
+    const onPath=spawnSync('where.exe',['npm.cmd'],{encoding:'utf8',windowsHide:true});
+    const npmDirs=(onPath.stdout||'').trim().split(/\r?\n/).filter(Boolean).map(file=>path.dirname(file));
+    const candidates=[process.env.npm_execpath,...[path.dirname(process.execPath),...npmDirs].map(dir=>path.join(dir,'node_modules','npm','bin','npm-cli.js'))];
+    const cli=candidates.find(file=>file&&path.basename(file)==='npm-cli.js'&&fs.existsSync(file));
+    if(!cli)throw Error('NPM_CLI_NOT_FOUND');
+    args=[cli,...args];command=process.execPath;
+  }
   const result=spawnSync(command,args,{stdio:'inherit',shell:false,windowsHide:true,...options});
   if(result.error) throw result.error;
   if(result.status!==0) throw new Error(`${path.basename(command)} exited with code ${result.status}`);
+  return result;
 }
 export async function protectKeyWindows(keyFile=KEYFILE) {
   if(process.platform!=='win32') return;

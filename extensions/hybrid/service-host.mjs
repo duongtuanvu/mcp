@@ -5,12 +5,17 @@ import path from 'node:path';
 import {spawn} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {gatewayPort} from '../../mcp-gateway/port-config.mjs';
+import {createCoreUpdater} from './core-updater.mjs';
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
 if(process.platform!=='win32'&&process.env.MCP_V2_HYBRID_TEST_MODE!=='1')throw Error('Windows service host requires Windows');
 if(process.env.MCP_V2_HYBRID_CORE!=='1')throw Error('Refusing to run service-host without MCP_V2_HYBRID_CORE=1');
 const node=process.execPath,service=path.join(ROOT,'installer','service.mjs');
 const pause=ms=>new Promise(r=>setTimeout(r,ms));
 let stopping=false,child=null;
+let coreUpdater=null,lastUpdateCheck=0;
+// Manual approvals must be picked up promptly; periodic checks never install
+// without explicit Cloud authorization. One check per minute, no WebSocket in Session 0.
+const UPDATE_CHECK_MS=60*1000;
 const log=s=>console.log('[V2-SERVICE] '+s);
 async function runningGateway(){
   try{const response=await fetch('http://127.0.0.1:'+gatewayPort()+'/health',{signal:AbortSignal.timeout(2500)});
@@ -46,11 +51,27 @@ async function stopComponents(){
 }
 const shutdown=()=>{stopping=true;};
 process.on('SIGINT',shutdown);process.on('SIGTERM',shutdown);
+// The update controller runs under LocalService, never inside the user AI Agent.
+// A successful signed update restarts this WinSW-managed service without UAC.
 while(!stopping){
   try{
     if(!await runningGateway()||!await tunnelRunning()){
       log('Core/Tunnel needs startup or recovery');
       await startComponents();
+    }
+    if(Date.now()-lastUpdateCheck>=UPDATE_CHECK_MS){
+      try{
+        if(!coreUpdater)coreUpdater=await createCoreUpdater(ROOT);
+        if(coreUpdater){
+        lastUpdateCheck=Date.now();
+        if(await coreUpdater.check()){
+          log('Signed update committed: restarting Core service');
+          await stopComponents();
+          // WinSW already has onfailure=restart. An intentional nonzero exit
+          // reloads service-host from the newly installed source.
+          process.exit(78);
+        }}
+      }catch(error){log('Updater check failed: '+String(error?.code||error?.name||'ERROR').slice(0,55));}
     }
   }catch(error){log('Recoverable start error: '+error.message);}
   for(let i=0;i<30&&!stopping;i++)await pause(1000);

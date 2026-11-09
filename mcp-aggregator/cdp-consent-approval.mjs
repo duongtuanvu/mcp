@@ -124,10 +124,16 @@ export async function dismissChromeAutomationInfobarNative({
 // Chrome pane and invokes only its exact Allow button. Never invokes generic
 // prompts, never uses fixed coordinates, and only runs on user browser__Open.
 export async function approveChromeConsentNative({
-  executable,script,channel='chrome',timeoutMs=16000
+  executable,script,channel='chrome',mode='probe',expected=null,timeoutMs=16000
 }){
   if(channel!=='chrome')return {status:'unsupported_browser'};
   if(!executable||!script)return {status:'native_helper_unavailable'};
+  if(!['probe','approve'].includes(mode))return {status:'invalid_native_mode'};
+  if(mode==='approve'&&(!expected||!Number.isSafeInteger(expected.pid)||
+     !Number.isSafeInteger(expected.hwnd)||!Array.isArray(expected.loc)||
+     expected.loc.length!==2||!expected.loc.every(Number.isSafeInteger))){
+    return {status:'invalid_expected_chrome_identity'};
+  }
   return new Promise(resolve=>{
     let child,stdout='',done=false,timer;
     const finish=result=>{
@@ -136,7 +142,10 @@ export async function approveChromeConsentNative({
       resolve(result);
     };
     try{
-      child=spawn(executable,[script,'--approve'],{
+      const argv=mode==='probe'?[script,'--probe']:[
+        script,'--approve',String(expected.pid),String(expected.hwnd),
+        String(expected.loc[0]),String(expected.loc[1])];
+      child=spawn(executable,argv,{
         windowsHide:true,stdio:['ignore','pipe','pipe'],shell:false
       });
     }catch(error){
@@ -157,7 +166,17 @@ export async function approveChromeConsentNative({
       try{
         const parsed=JSON.parse(stdout.trim());
         const status=parsed?.status;
-        finish({status:typeof status==='string'?status:'native_helper_invalid_result'});
+        if(typeof status!=='string'){finish({status:'native_helper_invalid_result'});return;}
+        const safe={status};
+        if((status==='verified'||status==='consent_clicked')&&
+           Number.isSafeInteger(parsed.pid)&&Number.isSafeInteger(parsed.hwnd)&&
+           parsed.pid>0&&parsed.hwnd>0){
+          safe.pid=parsed.pid;
+          safe.hwnd=parsed.hwnd;
+          if(status==='verified'&&Array.isArray(parsed.loc)&&parsed.loc.length===2&&
+             parsed.loc.every(Number.isSafeInteger))safe.loc=parsed.loc;
+        }
+        finish(safe);
       }catch{finish({status:'native_helper_invalid_result'});}
     });
   });

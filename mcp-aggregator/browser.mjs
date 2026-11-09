@@ -1,7 +1,7 @@
 // MCP browser: consented personal Chrome via CDP, or explicitly isolated Playwright profile.
 import path from 'node:path';
 import fs from 'node:fs';
-import http from 'node:http';
+
 import {spawn} from 'node:child_process';
 import {randomUUID} from 'node:crypto';
 
@@ -36,7 +36,7 @@ async function showActionMarker(page,locator){
 }
 
 export class RemoteBrowser {
-  constructor({root,channel='chrome',loadChromium,mode='personal',personalUserDataDir,personalProfile,openPersonalChrome}={}){
+  constructor({root,channel='chrome',loadChromium,mode='personal',personalUserDataDir,personalProfile,openPersonalChrome,focusPersonalWindow=null}={}){
     if(!['personal','isolated'].includes(mode))throw Error('Browser mode must be personal or isolated');
     if(!['chrome','msedge'].includes(channel))throw Error('Browser channel must be chrome or msedge');
     this.profileDir=path.join(root,'mcp-aggregator','browser-profile');
@@ -47,6 +47,11 @@ export class RemoteBrowser {
       path.join(localAppData,...(channel==='msedge'?['Microsoft','Edge','User Data']:['Google','Chrome','User Data']));
     this.personalProfile=personalProfile||process.env.MCP_BROWSER_PERSONAL_PROFILE||null;
     this.openPersonalChrome=openPersonalChrome??(url=>this.startPersonalChrome(url));
+    this.focusPersonalWindow=focusPersonalWindow;
+    this.preparedPersonalUrl=null;
+    // A Windows foreground denial is recoverable via observed desktop Click.
+    // Never silently switch profile or create another browser window.
+    this.foregroundRecovery=null;
     this.loadChromium=loadChromium??(async()=>(await import('playwright-core')).chromium);
     this.context=null;
     this.personalConnection=null;
@@ -87,7 +92,7 @@ export class RemoteBrowser {
     return 'ws://127.0.0.1:'+port+webSocketPath;
   }
 
-  startPersonalChrome(targetUrl){
+  async startPersonalChrome(targetUrl){
     if(process.platform!=='win32')throw Error('Automatic personal browser launch requires Windows');
     const isEdge=this.channel==='msedge';
     const filename=isEdge?'msedge.exe':'chrome.exe';
@@ -108,11 +113,10 @@ export class RemoteBrowser {
     if(profile&&!/^(Default|Profile [1-9]\d{0,2})$/.test(profile))throw Error('Invalid MCP_BROWSER_PERSONAL_PROFILE');
     const args=profile?['--profile-directory='+profile]:[];
     if(targetUrl){
-      const valid=/^http:\/\/127\.0\.0\.1:[1-9][0-9]{0,4}\/linsumi-[a-f0-9]{32}$/;
-      const port=Number(new URL(targetUrl).port);
-      if(!valid.test(targetUrl)||port>65535){
-        throw Error('Unsupported local personal browser verification URL');
-      }
+      let target;
+      try{target=new URL(targetUrl);}catch{throw Error('Invalid personal browser target URL');}
+      if((!['http:','https:'].includes(target.protocol)||target.username||target.password)&&targetUrl!=='about:blank')
+        throw Error('Personal browser target must be an HTTP(S) URL without credentials or a blank tab');
       args.push('--new-tab',targetUrl);
     }else{
       args.push((isEdge?'edge':'chrome')+'://inspect/#remote-debugging');
@@ -120,64 +124,94 @@ export class RemoteBrowser {
     const child=spawn(executable,args,{detached:true,stdio:'ignore',windowsHide:false});
     child.on('error',()=>{});
     child.unref();
+    // User-visible navigation should foreground the existing personal Chrome.
+    // The native CDP UIA scanner works independently of foreground, so focus
+    // denial must never prevent CDP attach or the verified Allow action.
+    this.foregroundRecovery=null;
+    if(targetUrl&&this.focusPersonalWindow){
+      try{
+        const status=await this.focusPersonalWindow({channel:this.channel,targetUrl,executable});
+        if(status!=='focused')this.foregroundRecovery={status:String(status)};
+      }catch(error){
+        this.foregroundRecovery={status:String(error?.message||error).slice(0,200)};
+      }
+    }
   }
 
-  async openVerifiedPersonalTab(context){
+  async preparePersonalTab(url='about:blank'){
+    if(this.preparedPersonalUrl){
+      if(this.preparedPersonalUrl!==url)throw Error('PERSONAL_BROWSER_OPEN_PENDING: finish the previous browser request first');
+      return;
+    }
+    // Launch the actual requested URL (or a blank tab), not a localhost
+    // verification page. Chrome itself handles reuse of the personal profile.
+    await this.openPersonalChrome(url);
+    this.preparedPersonalUrl=url;
+  }
+
+  async openVerifiedPersonalTab(context,targetUrl){
     if(!this.personalProfile)throw Error('Personal profile was not selected');
-    const marker='linsumi-'+randomUUID().replaceAll('-','');
-    // Passing chrome://version on a command line can open only a blank New Tab.
-    // Launch a unique, short-lived HTTP page bound to loopback instead.
-    const probeServer=http.createServer((req,res)=>{
-      if(req.url!=='/'+marker){res.writeHead(404).end();return;}
-      res.writeHead(200,{'Content-Type':'text/html; charset=utf-8','Cache-Control':'no-store'});
-      res.end('<!doctype html><html><title>LinSumi profile check</title><body>Local profile verification</body></html>');
-    });
-    await new Promise((resolve,reject)=>{
-      probeServer.once('error',reject);
-      probeServer.listen(0,'127.0.0.1',resolve);
-    });
     const allContexts=()=>this.personalConnection?.contexts()||[context];
     let page=null,verifiedContext=null;
     try{
-      const port=probeServer.address().port;
-      const probeUrl='http://127.0.0.1:'+port+'/'+marker;
-      const existing=new Set(allContexts().flatMap(item=>item.pages()));
-      this.openPersonalChrome(probeUrl);
-      for(let attempt=0;attempt<100;attempt++){
-        const matches=allContexts().flatMap(item=>item.pages()
-          .filter(candidate=>!existing.has(candidate)&&!candidate.isClosed()&&candidate.url()===probeUrl)
-          .map(candidate=>({candidate,item})));
-        if(matches.length>1)throw Error('Ambiguous profile-verification tabs; refusing browser action');
-        if(matches.length===1){page=matches[0].candidate;verifiedContext=matches[0].item;break;}
+      const prepared=this.preparedPersonalUrl;
+      if(prepared&&prepared!==targetUrl)
+        throw Error('PERSONAL_BROWSER_OPEN_PENDING: pending URL does not match the requested URL');
+      const originalPages=new Set(allContexts().flatMap(item=>item.pages()));
+      if(!prepared)await this.openPersonalChrome(targetUrl);
+      // The target URL was opened by Chrome in its selected personal profile.
+      // Never create a localhost probe or adopt a tab from an unrelated context.
+      const matchesFor=()=>allContexts().flatMap(item=>item.pages()
+        .filter(candidate=>{
+          if(candidate.isClosed()||(!prepared&&originalPages.has(candidate)))return false;
+          const current=candidate.url();
+          if(current===targetUrl)return true;
+          if(targetUrl==='about:blank')return ['about:blank','chrome://newtab/','edge://newtab/'].includes(current);
+          try{
+            const wanted=new URL(targetUrl),actual=new URL(current);
+            return actual.origin===wanted.origin&&actual.pathname===wanted.pathname;
+          }catch{return false;}
+        }).map(candidate=>({candidate,item})));
+      let matches=[];
+      for(let attempt=0;attempt<80;attempt++){
+        matches=matchesFor();
+        if(matches.length>1)throw Error('PERSONAL_BROWSER_TAB_AMBIGUOUS: multiple matching tabs');
+        if(matches.length===1)break;
         await new Promise(resolve=>setTimeout(resolve,200));
       }
-      if(!page)throw Error('Chrome opened the verification tab but it is not exposed in this CDP session. The selected personal profile may differ from Chrome debug-approved profile; refusing to control another profile.');
+      if(matches.length!==1)
+        throw Error('PERSONAL_BROWSER_TARGET_NOT_VISIBLE: requested website tab is not available in the approved CDP connection');
+      page=matches[0].candidate;verifiedContext=matches[0].item;
+      // Verify the Chrome profile with its own profile path before any AI
+      // action. This uses the SAME requested tab, never a temporary tab.
       await page.goto((this.channel==='msedge'?'edge':'chrome')+'://version/',{waitUntil:'domcontentloaded',timeout:15000});
       const actual=await page.locator('#profile_path').innerText({timeout:5000});
       const expected=path.join(this.personalUserDataDir,this.personalProfile);
       const canonical=value=>path.win32.normalize(value.trim()).replace(/[\\/]+$/,'').toLowerCase();
-      if(canonical(actual)!==canonical(expected))throw Error('Browser profile mismatch: expected '+expected+' but got '+actual);
-      // Promote only the context that passed Chrome's own profile-path proof.
+      if(canonical(actual)!==canonical(expected))
+        throw Error('Browser profile mismatch: expected '+expected+' but got '+actual);
+      this.preparedPersonalUrl=null;
       this.context=verifiedContext;
       return page;
     }catch(error){
       if(page)await page.close().catch(()=>{});
+      this.preparedPersonalUrl=null;
       throw error;
-    }finally{
-      probeServer.close();
     }
   }
 
   async connectPersonal(chromium){
+    // browser__Open prepares and focuses its personal tab before calling
+    // this method. Read-only browser__Tabs retains its original connect flow.
     let endpoint=this.personalEndpoint();
     if(!endpoint){
-      if(Date.now()-this.lastPersonalLaunchAt>8000){
+      if(!this.preparedPersonalUrl&&Date.now()-this.lastPersonalLaunchAt>8000){
         this.lastPersonalLaunchAt=Date.now();
-        this.openPersonalChrome();
+        await this.openPersonalChrome();
       }
       // Give Chrome a chance to start after being closed. Do not auto-enable
       // debugging or silently open a different profile.
-      for(let i=0;i<12&&!endpoint;i++){
+      for(let i=0;i<30&&!endpoint;i++){
         await new Promise(resolve=>setTimeout(resolve,250));
         endpoint=this.personalEndpoint();
       }
@@ -287,10 +321,10 @@ export class RemoteBrowser {
     return tabs;
   }
 
-  async open(url,tabId){
+  async open(url='about:blank',tabId){
     let parsed;
-    try{parsed=new URL(url);}catch{throw new Error('url must be an absolute HTTP or HTTPS URL');}
-    if(!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password){
+    try{parsed=new URL(url||'about:blank');}catch{throw new Error('url must be an absolute HTTP or HTTPS URL');}
+    if((!['http:','https:'].includes(parsed.protocol)||parsed.username||parsed.password)&&parsed.href!=='about:blank'){
       throw new Error('url must be an HTTP or HTTPS URL without embedded credentials');
     }
     const context=await this.ensureContext();
@@ -298,7 +332,7 @@ export class RemoteBrowser {
     if(tabId){({id,page}=await this.pageFor(tabId));}
     else{
       if(this.mode==='personal'){
-        page=await this.openVerifiedPersonalTab(context);
+        page=await this.openVerifiedPersonalTab(context,parsed.href);
         id=this.register(page);
       }else{
         const blank=[...this.tabs].find(([,candidate])=>candidate.url()==='about:blank'&&!candidate.isClosed());
@@ -343,8 +377,9 @@ export class RemoteBrowser {
     if(!observed)throw new Error('Browser observation is missing or already used; observe again');
     if(Date.now()-observed.createdAt>OBSERVATION_MAX_AGE_MS)throw new Error('Browser observation expired; observe again');
     if(!['click','fill','press','close'].includes(action))throw new Error('action must be click, fill, press or close');
-    if(action!=='close'&&(typeof role!=='string'||!role.trim()||typeof name!=='string'||!name.trim())){
-      throw new Error('role and name are required for a browser action');
+    if(action!=='close'&&(typeof role!=='string'||!role.trim()||
+       (name!==undefined&&(typeof name!=='string'||!name.trim())))){
+      throw new Error('role is required; name, if supplied, must be nonempty');
     }
     if(['fill','press'].includes(action)&&(typeof value!=='string'))throw new Error('value is required for fill or press');
     const {page}=await this.pageFor(observed.tabId);
@@ -354,13 +389,15 @@ export class RemoteBrowser {
     if(action==='close')return {action,actionCompleted:true,...await this.close(observed.tabId)};
     await page.bringToFront();
     this.activeTabId=observed.tabId;
-    const locator=page.getByRole(role,{name,exact:true});
+    // An unnamed accessible element can still be targeted when its role
+    // uniquely identifies it. Never pick first()/nth() or guess a name.
+    const locator=name===undefined?page.getByRole(role):page.getByRole(role,{name,exact:true});
     await locator.waitFor({state:'visible',timeout:8000});
     if(page.url()!==observed.url||this.navigationVersions.get(page)!==observed.navigationVersion){
       throw new Error('Browser tab navigated while waiting for target; observe again');
     }
     const count=await locator.count();
-    if(count!==1)throw new Error(`Browser target is ambiguous: ${count} matches for ${role} ${JSON.stringify(name)}`);
+    if(count!==1)throw new Error(`Browser target is ambiguous: ${count} matches for ${role} ${name===undefined?'(unnamed selector)':JSON.stringify(name)}`);
     const cursorMarkerShown=await showActionMarker(page,locator);
     if(action==='click')await locator.click({timeout:8000});
     else if(action==='fill')await locator.fill(value,{timeout:8000});
@@ -388,8 +425,13 @@ export class RemoteBrowser {
     // A CDP attachment is not ownership of the user's personal browser.
     // Never close its tabs or browser window on shutdown.
     this.context=null;this.personalConnection=null;
+    this.preparedPersonalUrl=null;
+    this.foregroundRecovery=null;
   }
 }
+
+
+
 
 
 

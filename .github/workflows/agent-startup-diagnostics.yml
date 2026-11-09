@@ -1,0 +1,86 @@
+name: LinSuMi Agent Startup Diagnostics
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - '.github/workflows/agent-startup-diagnostics.yml'
+      - 'extensions/hybrid/agent-diagnostics.mjs'
+      - 'extensions/hybrid/v4-pc-agent.mjs'
+      - 'extensions/hybrid/user-startup.mjs'
+      - 'extensions/hybrid/tests/agent-diagnostics.test.mjs'
+      - 'extensions/ai-runner-v4/client/pc-agent.mjs'
+      - 'packaging/stage-v4.mjs'
+      - 'packaging/USER-GUIDE.md'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  regression:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 12
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Syntax checks
+        run: |
+          node --check extensions/hybrid/agent-diagnostics.mjs
+          node --check extensions/hybrid/v4-pc-agent.mjs
+          node --check extensions/hybrid/user-startup.mjs
+          node --check extensions/ai-runner-v4/client/pc-agent.mjs
+          node --check extensions/hybrid/tests/agent-diagnostics.test.mjs
+      - name: Regression tests and bounded log redaction
+        run: node --test extensions/hybrid/tests/agent-diagnostics.test.mjs packaging/release-hygiene.test.mjs
+
+  installer-preview:
+    name: Build private development EXE (not published)
+    needs: regression
+    runs-on: windows-latest
+    timeout-minutes: 70
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install release dependencies
+        shell: pwsh
+        run: |
+          npm ci --prefix mcp-local --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'mcp-local install failed' }
+          npm ci --prefix mcp-aggregator --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'mcp-aggregator install failed' }
+          npm ci --prefix extensions/ai-runner-v4 --include=optional --omit=dev --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'AI runner install failed' }
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup missing' }
+          }
+      - name: Build development installer without publishing to R2
+        shell: pwsh
+        run: |
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File packaging/build-v4.ps1 -BuildExe
+          if ($LASTEXITCODE -ne 0) { throw 'EXE build failed' }
+          foreach ($p in @('packaging/dist/LinSuMi-Setup.exe','packaging/dist/LinSuMi-Standalone-Windows-x64.zip')) {
+            if (!(Test-Path $p)) { throw "Missing artifact: $p" }
+            Get-FileHash -Algorithm SHA256 $p | Format-List
+          }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: LinSuMi-Agent-Diagnostics-Preview
+          path: |
+            packaging/dist/LinSuMi-Setup.exe
+            packaging/dist/LinSuMi-Standalone-Windows-x64.zip
+            packaging/dist/LinSuMi-Standalone-Windows-x64.zip.sha256
+          retention-days: 1
+          if-no-files-found: error

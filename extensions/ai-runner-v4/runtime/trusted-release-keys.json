@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "keys": [
+    {
+      "id": "linsumi-staging-test-ed25519",
+      "channels": [
+        "staging"
+      ],
+      "publicJwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "XYje2aZt7rznabwMjwHvKh1N0DYo0pbMkn8ZIE4X1NQ"
+      }
+    },
+    {
+      "id": "linsumi-prod-2026",
+      "channels": [
+        "stable"
+      ],
+      "publicJwk": {
+        "kty": "OKP",
+        "crv": "Ed25519",
+        "x": "mg1uwrQaN68jnvWr8tOqL2I0woPDQF7cMYShNscy09w"
+      }
+    }
+  ]
+}

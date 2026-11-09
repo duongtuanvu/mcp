@@ -8,11 +8,10 @@ import { spawn } from 'node:child_process';
 import { createInterface } from 'node:readline';
 import { performance } from 'node:perf_hooks';
 import { randomUUID } from 'node:crypto';
-import { localNodeLaunch } from './local-launch.mjs';
+import { isMcpToolAllowed } from './tool-policy.mjs';
 import { RemoteBrowser } from './browser.mjs';
-import { checkPersonalCdpReady } from './cdp-consent-flow.mjs';
-import { approveChromeConsentIfVisible, approveChromeConsentNative,
-  dismissChromeAutomationInfobarNative } from './cdp-consent-approval.mjs';
+import { checkNativeBrowserConsent } from './cdp-ui-gate.mjs';
+import { dismissChromeAutomationInfobarNative, parseChromeConsentSnapshot, approveChromeConsentNative } from './cdp-consent-approval.mjs';
 import { discoverPersonalBrowser } from './browser-preferences.mjs';
 import { RemoteOverlay } from './overlay.mjs';
 
@@ -24,26 +23,67 @@ const HYBRID_GUI=process.env.MCP_V2_HYBRID_GUI==='1';
 if(HYBRID_CORE&&HYBRID_GUI)throw Error('Core and GUI runtime modes are mutually exclusive');
 const browserEnabled=!HYBRID_CORE&&process.platform==='win32'&&
   (process.env.MCP_AGGREGATOR_TEST_MODE!=='1'||process.env.MCP_AGGREGATOR_TEST_BROWSER==='1');
-const browserModeDefault=process.env.MCP_BROWSER_MODE==='isolated'?'isolated':'personal';
 const browsers=browserEnabled?{
   personal:new RemoteBrowser({root:ROOT,channel:'chrome',mode:'personal'}),
-  isolated:new RemoteBrowser({root:ROOT,channel:process.env.MCP_BROWSER_CHANNEL||'chrome',mode:'isolated'}),
 }:null;
-let browserMode=browserModeDefault;
-let browser=browsers?.[browserMode]||null;
+let browser=browsers?.personal||null;
+// Native Windows focus selects the foreground Chrome window, not a website
+// tab. CDP separately verifies the selected personal profile after consent.
+async function focusPersonalWindowNative({channel,targetUrl,executable}){
+  const python=children?.desktop?.overlayPython||children?.desktop?.command;
+  const helper=path.join(ROOT,'desktop-mcp','personal_browser_focus.py');
+  if(!python||!fs.existsSync(python)||!fs.existsSync(helper)){
+    throw Error('PERSONAL_BROWSER_FOCUS_UNAVAILABLE: Desktop Python helper is not configured');
+  }
+  return new Promise((resolve,reject)=>{
+    let stdout='',done=false,child;
+    const finish=(error,status)=>{
+      if(done)return;
+      done=true;clearTimeout(timer);
+      if(error)reject(error);else resolve(status);
+    };
+    try{
+      child=spawn(python,[helper,channel,targetUrl,executable],{
+        cwd:ROOT,windowsHide:true,stdio:['ignore','pipe','ignore'],shell:false
+      });
+    }catch(error){
+      reject(Error('PERSONAL_BROWSER_FOCUS_LAUNCH_FAILED: '+error.message));return;
+    }
+    const timer=setTimeout(()=>{
+      try{child.kill('SIGKILL');}catch{}
+      finish(Error('PERSONAL_BROWSER_FOREGROUND_FAILED: focus helper timeout'));
+    },12000);
+    timer.unref?.();
+    child.stdout.on('data',buffer=>{if(stdout.length<2048)stdout+=buffer.toString('utf8').slice(0,2048-stdout.length);});
+    child.on('error',error=>finish(Error('PERSONAL_BROWSER_FOCUS_LAUNCH_FAILED: '+error.message)));
+    child.on('close',code=>{
+      let answer;
+      try{answer=JSON.parse(stdout.trim());}catch{}
+      if(code!==0||answer?.status!=='focused'){
+        finish(Error('PERSONAL_BROWSER_FOREGROUND_FAILED: '+(answer?.status||'helper_exit_'+code)));
+        return;
+      }
+      finish(null,'focused');
+    });
+  });
+}
 const personalCache=new Map();
 let personalTaskActive=false;
 let personalTaskLastAt=0;
+// A pending personal Chrome consent blocks completion until Codex observes,
+// clicks the verified native Allow button and retries its original URL.
+let pendingPersonalConsent=null;
 function syncPersonalBrowser(){
   const choice=discoverPersonalBrowser();
   const key=JSON.stringify([choice.channel,choice.personalUserDataDir,choice.personalProfile]);
   let selected=personalCache.get(key);
   if(!selected){
-    selected=new RemoteBrowser({root:ROOT,mode:'personal',...choice});
+    selected=new RemoteBrowser({root:ROOT,mode:'personal',...choice,
+      focusPersonalWindow:focusPersonalWindowNative});
     personalCache.set(key,selected);
   }
   browsers.personal=selected;
-  if(browserMode==='personal')browser=selected;
+  browser=selected;
   return choice;
 }
 const overlayEnabled=!HYBRID_CORE&&process.platform==='win32'&&
@@ -243,11 +283,9 @@ function childConfigs(){
     const make=(name,entry)=>entry?new ChildMcp(name,entry.command,entry.args||[],entry.cwd||ROOT,entry.environment||{}):null;
     return {local:make('local',spec.local),desktop:make('desktop',spec.desktop)};
   }
-  // Launch the local MCP with the same Node runtime and MCP Local working directory.
-  // On Windows, spawning `cmd.exe /c` for a quoted run-mcp.cmd path breaks because
-  // argument escaping inserts literal backslash-quotes. Direct Node avoids that bug.
-  const localLaunch=localNodeLaunch(ROOT);
-  const local=HYBRID_GUI?null:new ChildMcp('local',localLaunch.command,localLaunch.args,localLaunch.cwd);
+  // V4: no local filesystem/DB/Git/terminal MCP process in production.
+  // Codex built-in tools perform these tasks under its own runtime permissions.
+  const local=null;
   const data=fs.existsSync(CONFIG)?JSON.parse(fs.readFileSync(CONFIG,'utf8')):{enabled:false};
   if(data.traceTimings===true)desktopTimingFile=path.join(ROOT,'logs','desktop-timing.jsonl');
   let desktop=null;
@@ -284,6 +322,9 @@ function finishRemoteSession(){
 }
 function settleRemoteActivity(){
   if(remoteActiveCalls>0)return;
+  // Keep the Stop control visible while Chrome is awaiting explicit consent.
+  // User Stop still cancels this pending state through stopRemote().
+  if(pendingPersonalConsent){clearOverlayIdle();return;}
   if(remoteFinishRequested){finishRemoteSession();return;}
   clearOverlayIdle();
   if(overlay?.active){
@@ -295,6 +336,9 @@ function settleRemoteActivity(){
   }
 }
 function stopRemote(reason='Current CursorTouch control cancelled'){
+  // A user Stop abandons only the pending browser-open request, not Chrome.
+  if(pendingPersonalConsent?.browser)pendingPersonalConsent.browser.preparedPersonalUrl=null;
+  pendingPersonalConsent=null;
   controlEpoch++;
   observations.clear();
   finishRemoteSession();
@@ -389,6 +433,41 @@ function foregroundFromSnapshot(result){
   if(!pid||!hwnd)throw new Error('Desktop observation did not identify a foreground PID/HWND');
   return {pid:Number(pid[1]),hwnd:Number(hwnd[1])};
 }
+function foregroundIsBrowser(snapshot,channel='chrome'){
+  const focused=snapshotText(snapshot).match(/Focused Window:\s*\n([\s\S]*?)(?:\n\s*Opened Windows:|$)/i)?.[1]||'';
+  const processName=focused.match(/\bProcess:\s*([^\r\n]+)/i)?.[1]?.trim().toLowerCase();
+  return processName===(channel==='msedge'?'msedge.exe':'chrome.exe');
+}
+function storeNativeAllowAction(native,requestedUrl){
+  const observationId=randomUUID(),createdAt=Date.now();
+  const expected={pid:native.pid,hwnd:native.hwnd,loc:native.loc};
+  observations.set(observationId,{nativeConsent:expected,createdAt});
+  while(observations.size>16)observations.delete(observations.keys().next().value);
+  const expectedAction={observationId,tool:'Click',
+    arguments:{loc:native.loc,button:'left',clicks:1}};
+  pendingPersonalConsent={browser,requestedUrl,approval:{
+    observationId,...expected,native:true
+  }};
+  return {status:'CDP_ALLOW_REQUIRED',code:'CDP_CONSENT_REQUIRED',
+    cdpConsentStatus:'verified',observationSource:'native_chrome_uia',
+    requiredNextTool:'desktop__Act',expectedAction,
+    notice:'Native Chrome remote-debugging Allow dialog was verified by UIA. Call desktop__Act EXACTLY with expectedAction (no desktop__Observe), then retry the original browser tool once.'};
+}
+async function resolveNativeConsent(requestedUrl){
+  const result=await checkNativeBrowserConsent({
+    browser,probe:()=>approveChromeConsentNative({
+      executable:children.desktop?.overlayPython||children.desktop?.command,
+      script:path.join(ROOT,'desktop-mcp','cdp_native_consent.py'),
+      channel:browser.channel,mode:'probe'
+    }),
+  });
+  log('[Chrome CDP UIA]',result.kind,result.native?.status||result.uiaStatus||'connected');
+  if(result.kind==='ready')return null;
+  if(result.kind==='allow')return browserPendingResult(storeNativeAllowAction(result.native,requestedUrl));
+  pendingPersonalConsent=null;
+  return browserPendingResult({...result,requiredNextTool:null,
+    notice:'CDP not connected and UIA did not verify a unique real Chrome Allow dialog. Report blocker and UIA status. Do not loop, do not click other prompts, do not change profiles.'});
+}
 function saveObservation(snapshot){
   const foreground=foregroundFromSnapshot(snapshot);
   const id=randomUUID(),createdAt=Date.now();
@@ -427,7 +506,8 @@ async function toolsList(){
   const map=new Map(),out=[],desktopActionDocs=[];
   const desktopActionNames=new Set(['App','Click','Type','Shortcut','Move','Scroll']);
   for(const [type,child] of [['local',children.local],['desktop',children.desktop]]){
-    if(!child)continue;
+    // Never publish file, image, terminal, Git or DB tools from mcp-local.
+    if(type==='local'||!child)continue;
     for(const tool of await child.tools()){
       if(typeof tool.name!=='string'||!tool.name)throw new Error(`${type} returned invalid tool name`);
       if(type==='desktop'&&tool.name==='Click'){
@@ -452,19 +532,19 @@ async function toolsList(){
   if(children.desktop){
     out.push({name:'desktop__Health',description:'Read-only desktop worker status and recent MCP queue/worker round-trip timings. No screenshots or action arguments are recorded.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
     out.push({name:'desktop__Observe',description:'Capture a desktop screenshot and UI state, and issue a one-use observation ID bound to the current foreground PID/HWND and desktop worker. Use before desktop__Act; the ID expires after 60 seconds. Set use_vision=false for text-only observations.',inputSchema:{type:'object',properties:{use_vision:{type:'boolean'},use_ui_tree:{type:'boolean'}},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
-    out.push({name:'desktop__Act',description:`Perform one App, Click, Type, Shortcut, Move or Scroll only if a fresh desktop observation still matches the foreground PID/HWND. Return pre-action and post-action evidence plus a new observation ID and screenshot by default. A dialog may legitimately change HWND after an action. Never retries an uncertain action. Pass the chosen action's arguments inside arguments.\n${desktopActionDocs.join('\n')}`,inputSchema:{type:'object',properties:{observationId:{type:'string'},tool:{type:'string',enum:['App','Click','Type','Shortcut','Move','Scroll']},arguments:{type:'object'},includeScreenshot:{type:'boolean'}},required:['observationId','tool','arguments'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:false}});
+    out.push({name:'desktop__Act',description:`Perform one App, Click, Type, Shortcut, Move or Scroll only if a fresh desktop observation still matches the foreground PID/HWND. Return pre-action and post-action evidence plus a new observation ID and screenshot by default. A dialog may legitimately change HWND after an action. Never retries an uncertain action. Pass the chosen action's arguments inside arguments. Exception for CDP_ALLOW_REQUIRED: desktop__Act accepts the EXACT native-UIA expectedAction from browser__Open/browser__Tabs without desktop__Observe and invokes Chrome Allow only after native UIA re-verification. The browser's Win32 foreground step remains unchanged.\n${desktopActionDocs.join('\n')}`,inputSchema:{type:'object',properties:{observationId:{type:'string'},tool:{type:'string',enum:['App','Click','Type','Shortcut','Move','Scroll']},arguments:{type:'object'},includeScreenshot:{type:'boolean'}},required:['observationId','tool','arguments'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:false}});
   }
   if(browser){
-    out.push({name:'browser__Profile',description:'Get or select the browser backend. Personal follows the Windows HTTPS default browser (Chrome/Edge) and its largest retained-data profile via consented CDP; isolated uses the original separate Playwright profile. Mode changes are explicit, never automatic. Call this when the user asks for isolated/private automation.',inputSchema:{type:'object',properties:{mode:{type:'string',enum:['personal','isolated']}},additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
-    out.push({name:'browser__Tabs',description:'Use Browser tools for websites (not Desktop screenshot control). List exact tabs in the selected browser; by default attach to the Windows HTTPS default personal browser (Chrome/Edge). If Chrome is closed, open it normally; requires Chrome 144+ Remote Debugging enabled and user consent. If CDP_ATTACH_PENDING is returned, inspect the desktop for Chrome consent as described in that response before retrying. Never silently fall back to isolated.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
-    out.push({name:'browser__Open',description:'Preferred tool for opening websites. Automatically selects the Windows HTTPS default (Chrome/Edge) and its largest retained-data personal profile with existing logins via consented CDP; if closed, starts that browser. Call browser__Profile with mode isolated only if the user requests separate browser. Return a tab ID, accessibility snapshot and one-use observation ID. Pass tabId to navigate an existing tab. Set includeScreenshot=true to include the viewport. CDP_ATTACH_PENDING means no target tab was opened: the GUI Agent first checks a genuine native Chrome debugging dialog, and if safe invokes its exact Allow button once; if consent remains pending, inspect via desktop__Observe and use desktop__Act only after verifying Chrome identity, then retry browser__Open.',inputSchema:{type:'object',properties:{url:{type:'string'},tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['url'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:true}});
-    out.push({name:'browser__Focus',description:'Focus an exact personal/isolated browser tab by tabId and return a fresh accessibility snapshot and observation ID. Set includeScreenshot=true to include the viewport.',inputSchema:{type:'object',properties:{tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['tabId'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
+    out.push({name:'browser__Profile',description:'Read-only view of the mandatory personal Chrome/Edge profile. Isolated browser mode is disabled, even when requested in the prompt; a personal connection failure must never create or switch to another profile.',inputSchema:{type:'object',properties:{mode:{type:'string',enum:['personal']}},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
+    out.push({name:'browser__Tabs',description:'List tabs ONLY in the personal Windows default Chrome/Edge profile. Never open an isolated profile. If CDP_ALLOW_REQUIRED, call desktop__Act exactly with expectedAction then retry once. If CDP_ATTACH_BLOCKED, report the blocker without loops.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
+    out.push({name:'browser__Open',description:'Open the requested HTTP(S) website immediately in the verified personal Chrome/Edge profile with existing user logins. If url is omitted, open a blank new tab. Never open a localhost verification tab. Never create, use, or switch to an isolated browser. If CDP_ALLOW_REQUIRED, call desktop__Act with exact expectedAction then retry once. No desktop__Observe. If CDP_ATTACH_BLOCKED report failure.',inputSchema:{type:'object',properties:{url:{type:'string'},tabId:{type:'string'},includeScreenshot:{type:'boolean'}},additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:false,openWorldHint:true}});
+    out.push({name:'browser__Focus',description:'Focus an exact personal browser tab by tabId and return a fresh accessibility snapshot and observation ID. Set includeScreenshot=true to include the viewport.',inputSchema:{type:'object',properties:{tabId:{type:'string'},includeScreenshot:{type:'boolean'}},required:['tabId'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
     out.push({name:'browser__Observe',description:'Preferred for reading websites: read the current browser tab URL, title and accessibility snapshot; return a one-use observation ID. Set includeScreenshot=true to include the visible viewport in this response. Omit tabId for the last focused tab.',inputSchema:{type:'object',properties:{tabId:{type:'string'},includeScreenshot:{type:'boolean'}},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
-    out.push({name:'browser__Act',description:'Preferred for website interactions: use a one-use observation ID to click, fill or press an exact role and accessible name, or close the observed tab. Reject changed tabs and navigation; Playwright checks visibility and actionability. Set includeScreenshot=true for post-action visual verification. Never retries uncertain actions.',inputSchema:{type:'object',properties:{observationId:{type:'string'},action:{type:'string',enum:['click','fill','press','close']},role:{type:'string'},name:{type:'string'},value:{type:'string'},includeScreenshot:{type:'boolean'}},required:['observationId','action'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:true}});
+    out.push({name:'browser__Act',description:'Preferred for website interactions: use a one-use observation ID and action. For click/fill/press, role is REQUIRED; name is optional ONLY if the observed role uniquely identifies exactly one element. When an accessible name is present in the snapshot, pass it exactly. Never guess names or choose the first of several matches. For fill/press, value is REQUIRED. Closing a tab needs only observationId and action. Reject changed tabs and navigation; Playwright checks visibility and actionability. Set includeScreenshot=true for post-action verification. Never retries uncertain actions.',inputSchema:{type:'object',properties:{observationId:{type:'string'},action:{type:'string',enum:['click','fill','press','close']},role:{type:'string'},name:{type:'string'},value:{type:'string'},includeScreenshot:{type:'boolean'}},required:['observationId','action'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:true}});
   }
   if(children.desktop||browser){
     out.push({name:'remote__Status',description:'Read whether CursorTouch currently has an active desktop or browser control overlay.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
-    out.push({name:'remote__Finish',description:'Call after the final CursorTouch desktop or browser action in a workflow. Hides the remote screen overlay and Stop button without stopping remote control; a later remote tool call shows them again. Also hides automatically after 60 seconds without remote activity.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
+    out.push({name:'remote__Finish',description:'Call only after all desktop/browser actions have finished and no CDP consent is pending. Pending Chrome consent requires UIA-verified desktop__Act Allow and successful retry of browser__Open. Hides the remote screen overlay and Stop button without stopping remote control; a later remote tool call shows them again. Also hides automatically after 60 seconds without remote activity.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
   }
   toolMap=map;publicTools=out;return out;
 }
@@ -478,7 +558,7 @@ async function processRequest(message){
       case 'initialize':
         await setup(message.params||{});
         clientProtocol=message.params?.protocolVersion||clientProtocol;
-        result={protocolVersion:clientProtocol,capabilities:{tools:{listChanged:true}},serverInfo:{name:'mcp-all-in-one',version:VERSION},instructions:'Combined local source/DB/Git/terminal tools plus Windows Desktop and Browser tools. For website browsing, reading, clicking and forms ALWAYS prefer browser__Tabs/browser__Open/browser__Observe/browser__Act over desktop tools. Personal uses the Windows HTTPS default (Chrome/Edge) and largest retained-data profile; detect it each new browser workflow and never switch mid-workflow. Consented remote debugging must be enabled; no auto fallback to another profile. Use browser__Profile to select isolated mode only on request. For desktop apps use desktop__ tools. When browser__Open or browser__Tabs returns CDP_ATTACH_PENDING, the GUI Agent is waiting for the CDP handshake. Call desktop__Observe to inspect the actual Chrome prompt; if the user authorized this browser action and the legitimate Chrome Allow remote debugging dialog is visibly confirmed, use desktop__Act with the fresh observation, then retry the original browser call. Do not approve unrelated prompts or assume a pending connection proves the popup exists. Call remote__Finish after the final remote action.'};
+        result={protocolVersion:clientProtocol,capabilities:{tools:{listChanged:true}},serverInfo:{name:'mcp-all-in-one',version:VERSION},instructions:'LinSuMi MCP exposes ONLY Desktop/Browser automation and its control lifecycle. Use Codex built-in tools for files, folders, images, terminal, Git and database. Desktop/browser screenshots remain available as observation evidence. For website browsing, reading, clicking and forms ALWAYS prefer browser__Tabs/browser__Open/browser__Observe/browser__Act over desktop tools. Personal uses the Windows HTTPS default (Chrome/Edge) and largest retained-data profile; detect it each new browser workflow and never switch mid-workflow. Consented remote debugging must be enabled; no auto fallback to another profile. Isolated profiles are forbidden even if the prompt requests one; always use the selected personal Chrome/Edge profile, and report a blocker if it is unavailable. For desktop apps use desktop__ tools. If browser__Open/browser__Tabs returns CDP_ALLOW_REQUIRED, UIA verified the real native Chrome debugging dialog. Call desktop__Act EXACTLY with expectedAction, then retry the original browser call ONCE. No desktop__Observe or foreground clicks required. If CDP already connected, skip UIA/Allow. If CDP_ATTACH_BLOCKED report the UIA status without loops or profile changes. Never click unrelated dialogs. Call remote__Finish after the final remote action.'};
         break;
       case 'ping':result={};break;
       case 'tools/list':
@@ -487,11 +567,19 @@ async function processRequest(message){
       case 'tools/call':{
         if(!ready)throw new Error('MCP is not initialized');
         const name=message.params?.name;
+        // Enforce on direct tools/call too: hiding a tool from tools/list
+        // must never leave a callable file/terminal/DB endpoint.
+        if(!isMcpToolAllowed(name)){rpcErr(message.id,-32602,'LinSuMi MCP tool disabled or unknown: '+String(name));return;}
         if(name==='remote__Status'){
           result=browserResult({active:!!overlay?.active,inFlight:remoteActiveCalls});
           break;
         }
         if(name==='remote__Finish'){
+            if(pendingPersonalConsent){
+              result=browserPendingResult({status:'CDP_CONSENT_UNRESOLVED',code:'CDP_CONSENT_REQUIRED',requiredNextTool:'desktop__Act',
+                notice:'Use native UIA-verified expectedAction from browser__Open/browser__Tabs. No desktop__Observe needed.'});
+              break;
+            }
           remoteFinishRequested=true;
            personalTaskActive=false;
           if(remoteActiveCalls===0)finishRemoteSession();
@@ -501,7 +589,7 @@ async function processRequest(message){
         if(browser&&name?.startsWith('browser__')){
           const args=message.params?.arguments||{};
           result=await timedDesktop(name,async()=>{
-             if(browserMode==='personal'&&(name==='browser__Tabs'||name==='browser__Open')){
+             if(name==='browser__Tabs'||name==='browser__Open'){
                if(!personalTaskActive||Date.now()-personalTaskLastAt>300000){
                  // Preserve an approved live CDP connection between workflows.
                  // Re-discover only after disconnection or an explicit selection.
@@ -514,54 +602,36 @@ async function processRequest(message){
              }
             switch(name){
                case 'browser__Profile':{
-                 if(args.mode!==undefined){
-                   if(!['personal','isolated'].includes(args.mode))throw Error('Invalid browser mode');
-                   browserMode=args.mode;personalTaskActive=false;
-                 }
-                 if(browserMode==='personal')syncPersonalBrowser();
-                 else browser=browsers.isolated;
-                 return browserResult({mode:browserMode,channel:browser.channel,
-                   personalUserDataDir:browserMode==='personal'?browser.personalUserDataDir:undefined,
-                   personalProfile:browserMode==='personal'?browser.personalProfile:undefined});
-               }
-               case 'browser__Tabs':{
-                  const pending=await checkPersonalCdpReady(browser);
-                  if(pending)return browserPendingResult(pending);
-                   return browserResult({mode:browserMode,tabs:await browser.tabsList()});
+                 if(args.mode!==undefined&&args.mode!=='personal')throw Error('PERSONAL_BROWSER_ONLY: isolated mode is disabled');
+                 syncPersonalBrowser();
+                 return browserResult({mode:'personal',channel:browser.channel,
+                   personalUserDataDir:browser.personalUserDataDir,personalProfile:browser.personalProfile});
                 }
+               case 'browser__Tabs':{
+                   const consent=await resolveNativeConsent(null);
+                   if(consent)return consent;
+                  const tabs=await browser.tabsList();
+                  if(pendingPersonalConsent?.browser===browser &&
+                     pendingPersonalConsent.requestedUrl===null)
+                    pendingPersonalConsent=null;
+                  return browserResult({mode:'personal',tabs});
+               }
               case 'browser__Open':{
                  if(args.tabId&&browser.mode==='personal'){
                    // Navigating an existing tab must never initiate a new CDP
                    // attachment if the old tab session has expired.
                    await browser.pageFor(args.tabId);
                  }else{
-                   // A pending CDP handshake must not occupy the Desktop queue:
-                   // the ChatGPT workflow can inspect Chrome's consent dialog.
-                   const pending=await checkPersonalCdpReady(browser);
-                   if(pending){
-                      // Explicit user-initiated navigation: never click a generic
-                      // prompt and never assume CDP pending implies consent.
-                      const native=await approveChromeConsentNative({
-                        executable:children.desktop?.command,
-                        script:path.join(ROOT,'desktop-mcp','cdp_native_consent.py'),
-                        channel:browser.channel
-                      });
-                      const consent=native.status==='consent_clicked'?
-                        native:await approveChromeConsentIfVisible({
-                          desktop:children.desktop,channel:browser.channel,
-                          clickWithGuards:desktopClickSupportsForegroundGuards,
-                          timeoutMs:desktopCallTimeout('Snapshot'),
-                          snapshotText,foregroundFromSnapshot
-                        });
-                      if(consent.status==='consent_clicked'){
-                        const after=await checkPersonalCdpReady(browser,12000);
-                        if(!after)return browserOpenWithInfobarCleanup(args.url,args.tabId,args.includeScreenshot);
-                        return browserPendingResult({...after,consent});
-                      }
-                      return browserPendingResult({...pending,consent,nativeConsentStatus:native.status});
-                    }
+                    // CDP may trigger Chrome's native popup only after attachment.
+                    // The UIA helper works regardless of desktop foreground.
+                    if(!browser.context&&browser.focusPersonalWindow&&!browser.preparedPersonalUrl)
+                      await browser.preparePersonalTab(new URL(args.url||'about:blank').href);
+                    const consent=await resolveNativeConsent(args.url||'about:blank');
+                    if(consent)return consent;
                  }
-                 return browserOpenWithInfobarCleanup(args.url,args.tabId,args.includeScreenshot);
+                 const opened=await browserOpenWithInfobarCleanup(args.url,args.tabId,args.includeScreenshot);
+                  pendingPersonalConsent=null;
+                  return opened;
                }
               case 'browser__Focus':return browserResultWithScreenshot(await browser.focus(args.tabId),args.includeScreenshot);
               case 'browser__Observe':return browserResultWithScreenshot(await browser.observe(args.tabId),args.includeScreenshot);
@@ -580,9 +650,13 @@ async function processRequest(message){
           const args=message.params?.arguments||{};
           result=await timedDesktop('Observe',async()=>{
             await children.desktop.ensureReady();
-            const state=requireToolSuccess(await children.desktop.request('tools/call',{name:'Snapshot',arguments:{use_vision:args.use_vision??true,use_ui_tree:args.use_ui_tree??true}},desktopCallTimeout('Snapshot')),'Snapshot');
-            const meta=saveObservation(state);
-            return {content:[{type:'text',text:JSON.stringify(meta)},...state.content],structuredContent:meta,isError:false};
+              const state=requireToolSuccess(await children.desktop.request('tools/call',{
+                name:'Snapshot',arguments:{use_vision:args.use_vision??true,
+                  use_ui_tree:args.use_ui_tree??true}
+              },desktopCallTimeout('Snapshot')),'Snapshot');
+              const meta=saveObservation(state);
+              return {content:[{type:'text',text:JSON.stringify(meta)},...(state.content||[])],
+                structuredContent:meta,isError:false};
           });
           break;
         }
@@ -609,8 +683,41 @@ async function processRequest(message){
             if(!observed)throw new Error('Observation ID is missing or already used; observe again');
             if(Date.now()-observed.createdAt>OBSERVATION_MAX_AGE_MS)throw new Error('Observation expired; observe again');
             if(!['App','Click','Type','Shortcut','Move','Scroll'].includes(args.tool)||!args.arguments||typeof args.arguments!=='object'||Array.isArray(args.arguments))throw new Error('Invalid desktop action');
-            await children.desktop.ensureReady();
-            if(children.desktop.generation!==observed.generation)throw new Error('Desktop worker restarted; observe again');
+            // Native UIA approval does not require Windows-MCP Snapshot.
+            if(!observed.nativeConsent){
+              await children.desktop.ensureReady();
+              if(children.desktop.generation!==observed.generation)
+                throw new Error('Desktop worker restarted; observe again');
+            }
+             if(observed.nativeConsent){
+               // Only CDP native Allow can bypass the generic foreground
+               // Snapshot. UIA independently verifies the SAME Chrome dialog
+               // twice before invoking its single Allow button.
+               const approved=pendingPersonalConsent?.approval;
+               const expected=observed.nativeConsent;
+               const click=args.arguments;
+               if(!approved?.native||approved.observationId!==args.observationId||
+                  approved.pid!==expected.pid||approved.hwnd!==expected.hwnd||
+                  args.tool!=='Click'||click.button!=='left'||click.clicks!==1||
+                  !Array.isArray(click.loc)||click.loc.join(',')!==expected.loc.join(',')){
+                 throw Error('CDP_CONSENT_ACTION_REQUIRED: use the exact verified Chrome Allow action');
+               }
+               const invoked=await approveChromeConsentNative({
+                 executable:children.desktop?.overlayPython||children.desktop?.command,
+                 script:path.join(ROOT,'desktop-mcp','cdp_native_consent.py'),
+                 channel:browser?.channel,mode:'approve',expected
+               });
+               if(invoked.status!=='consent_clicked'||
+                  invoked.pid!==expected.pid||invoked.hwnd!==expected.hwnd){
+                 pendingPersonalConsent.approval=null;
+                 throw Error('CDP_NATIVE_ALLOW_NOT_CONFIRMED: '+invoked.status);
+               }
+               pendingPersonalConsent.approval=null;
+               return browserResult({action:'Click',actionCompleted:true,
+                 observationSource:'native_chrome_uia',cdpConsentStatus:'consent_clicked',
+                 preActionForeground:{pid:expected.pid,hwnd:expected.hwnd}});
+             }
+             if(pendingPersonalConsent)throw Error('CDP_CONSENT_ACTION_REQUIRED: only the exact native UIA Allow expectedAction is permitted');
             const before=requireToolSuccess(await children.desktop.request('tools/call',{name:'Snapshot',arguments:{use_vision:false,use_ui_tree:false}},desktopCallTimeout('Snapshot')),'pre-action Snapshot');
             const foreground=foregroundFromSnapshot(before);
             if(foreground.pid!==observed.foreground.pid||foreground.hwnd!==observed.foreground.hwnd)throw new Error(`Foreground changed to PID ${foreground.pid}/HWND ${foreground.hwnd}; action not sent`);
@@ -620,15 +727,29 @@ async function processRequest(message){
               actionArgs.expected_hwnd=foreground.hwnd;
             }
             const action=requireToolSuccess(await children.desktop.request('tools/call',{name:args.tool,arguments:actionArgs},desktopCallTimeout(args.tool)),args.tool);
+             if(pendingPersonalConsent)pendingPersonalConsent.approval=null;
+             // Still pending until the original browser__Open succeeds.
             try{
               const after=requireToolSuccess(await children.desktop.request('tools/call',{name:'Snapshot',arguments:{use_vision:args.includeScreenshot??true,use_ui_tree:true}},desktopCallTimeout('Snapshot')),'post-action Snapshot');
               const observation=saveObservation(after);
               const meta={action:args.tool,actionCompleted:true,preActionForeground:foreground,
                 ...observation,foregroundChanged:foreground.pid!==observation.foreground.pid||foreground.hwnd!==observation.foreground.hwnd,
                 screenshotIncluded:after.content?.some(item=>item.type==='image')===true};
+              if(pendingPersonalConsent?.focusRequired){
+                meta.chromeForeground=foregroundIsBrowser(after,browser?.channel);
+                meta.requiredNextTool='desktop__Observe';
+                if(meta.chromeForeground){
+                  pendingPersonalConsent.focusRequired=false;
+                  browser.foregroundRecovery=null;
+                }
+              }
               return {content:[{type:'text',text:JSON.stringify(meta)},...action.content,...after.content],structuredContent:meta,isError:false};
             }catch(error){
               const meta={action:args.tool,actionCompleted:true,preActionForeground:foreground,observationError:error.message};
+              if(pendingPersonalConsent?.focusRequired){
+                meta.chromeForeground=false;
+                meta.requiredNextTool='desktop__Observe';
+              }
               return {content:[{type:'text',text:JSON.stringify(meta)},...action.content],structuredContent:meta,isError:false};
             }
           });
@@ -674,5 +795,9 @@ async function shutdown(){
 process.on('SIGINT',()=>void shutdown());process.on('SIGTERM',()=>void shutdown());
 process.stdin.on('end',()=>void shutdown());
 log('ready (stdio); waiting for initialization');
+
+
+
+
 
 

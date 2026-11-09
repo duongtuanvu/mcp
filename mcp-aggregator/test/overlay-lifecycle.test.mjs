@@ -47,9 +47,9 @@ test('overlay Stop cancels only the current control; a later Observe resumes',as
   try{
     await rpc('initialize',{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'overlay-test',version:'1'}});
     assert.equal((await status()).active,false);
-    await call('git_status');
+    assert.equal((await call('git_status')).error.code,-32602);
     await call('desktop__Health');
-    assert.equal((await status()).active,false,'local and health calls must not show overlay');
+    assert.equal((await status()).active,false,'rejected file call and health must not show overlay');
     const interrupted=await Promise.all([call('desktop__Observe'),call('desktop__Observe')]);
     assert.ok(interrupted.every(item=>/cancelled|stopped/i.test(item.error?.message||'')),'in-flight and queued calls are cancelled');
     await access(stopFile);

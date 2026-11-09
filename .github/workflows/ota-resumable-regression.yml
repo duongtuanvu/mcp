@@ -1,0 +1,46 @@
+name: LinSuMi Resumable OTA Regression
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'extensions/ai-runner-v4/lib/resumable-release-download.mjs'
+      - 'extensions/ai-runner-v4/client/update-agent.mjs'
+      - 'extensions/ai-runner-v4/tests/resumable-release-download.test.mjs'
+      - 'cloud-monitor/src/release-asset-api.mjs'
+      - 'cloud-monitor/test/release-asset.test.mjs'
+      - 'cloud-monitor/frontend/src/ReactViews.jsx'
+      - '.github/workflows/ota-resumable-regression.yml'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  resume-download:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: Validate JavaScript syntax
+        run: |
+          node --check extensions/ai-runner-v4/lib/resumable-release-download.mjs
+          node --check extensions/ai-runner-v4/client/update-agent.mjs
+          node --check cloud-monitor/src/release-asset-api.mjs
+      - name: Test actual downloader and R2 range responses
+        run: |
+          node --test extensions/ai-runner-v4/tests/resumable-release-download.test.mjs
+          node --test cloud-monitor/test/release-asset.test.mjs
+      - name: Install runtime dependencies for updater integration test
+        run: npm ci --prefix extensions/ai-runner-v4 --include=optional --ignore-scripts --no-audit --no-fund
+      - name: Test signed update lifecycle and rollback
+        run: node --test extensions/ai-runner-v4/tests/phase7-hardening.test.mjs
+      - name: Test protected Windows Core updater
+        if: runner.os == 'Windows'
+        run: node --test extensions/ai-runner-v4/tests/protected-windows-update.test.mjs
+      - name: Test Cloud release approval and signed update end-to-end
+        run: node --test cloud-monitor/test/release-update-e2e.test.mjs

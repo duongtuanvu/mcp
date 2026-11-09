@@ -39,7 +39,7 @@ test('Desktop Supervisor: guarded actions, timeout recovery and safe no-replay',
     const hello=await rpc('initialize',{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'supervisor-test',version:'1.0'}});
     assert.equal(hello.result.serverInfo.name,'mcp-all-in-one');
     const list=await rpc('tools/list');
-    assert.deepEqual(list.result.tools.map(t=>t.name),['git_status','desktop__WaitFor','desktop__Health','desktop__Observe','desktop__Act','remote__Status','remote__Finish']);
+    assert.deepEqual(list.result.tools.map(t=>t.name),['desktop__WaitFor','desktop__Health','desktop__Observe','desktop__Act','remote__Status','remote__Finish']);
     assert.equal((await call('desktop__Screenshot')).error.code,-32602);
     assert.equal((await call('desktop__Click')).error.code,-32602);
     const screenshot=await call('desktop__Observe');
@@ -53,7 +53,7 @@ test('Desktop Supervisor: guarded actions, timeout recovery and safe no-replay',
     assert.equal(clicked.result.structuredContent.actionCompleted,true);
     const hung=call('desktop__WaitFor',{timeout:0,hang:true});
     const local=await call('git_status');
-    assert.equal(local.result.content[0].text,'working tree clean','Local MCP must not be stalled by Desktop hang');
+    assert.equal(local.error.code,-32602,'disabled local MCP tool must be rejected even while Desktop is busy');
     const timeout=await hung;
     assert.equal(timeout.error.code,-32603);
     assert.match(timeout.error.message,/DESKTOP_WORKER_TIMEOUT/);
@@ -72,7 +72,7 @@ test('Desktop Supervisor: guarded actions, timeout recovery and safe no-replay',
     assert.match(stderr,/desktop worker recovered/);
     assert.equal((await call('remote__Stop')).error.code,-32602);
     assert.equal((await call('remote__Resume')).error.code,-32602);
-    assert.equal((await call('git_status')).result.content[0].text,'working tree clean');
+    assert.equal((await call('git_status')).error.code,-32602);
   }finally{
     proc.kill('SIGTERM');
     await rm(dir,{recursive:true,force:true});

@@ -1,0 +1,9 @@
+node_modules/
+C:/
+D:/
+.env
+.env.*
+!.env.example
+workspace/
+reports/
+*.log

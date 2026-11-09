@@ -1,0 +1,248 @@
+{
+  "schemaVersion": 1,
+  "packVersion": "1.0.0",
+  "managedBy": "linsumi-admin",
+  "generatedAt": "2026-10-28T02:18:15.345Z",
+  "manifestContentHash": "c1f6df1c0d7f2ed45b4fd8099ae68be3c36b6430ce07bbd55c8cc7ec01384cac",
+  "skills": [
+    {
+      "id": "excel",
+      "name": "Excel",
+      "version": "1.0.0",
+      "enabled": true,
+      "path": "excel",
+      "requiredCapabilities": [
+        "lib.openpyxl",
+        "lib.pandas",
+        "lib.xlsxwriter"
+      ],
+      "optionalCapabilities": [
+        "office.excel_com"
+      ],
+      "minCodexVersion": "0.164.0",
+      "platforms": [
+        "win32-x64"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "edd3457cf9bcc19ff66876abeaf36ef5a8c04f7a098a1a4d78996023ec128e32"
+        }
+      ],
+      "contentHash": "19b31ad9cafbe2ce37320175fccbd66720e4836ba223b3b5e6e84d7914d3d230"
+    },
+    {
+      "id": "word",
+      "name": "Word",
+      "version": "1.0.0",
+      "enabled": true,
+      "path": "word",
+      "requiredCapabilities": [
+        "lib.python-docx"
+      ],
+      "optionalCapabilities": [
+        "office.libreoffice"
+      ],
+      "minCodexVersion": "0.164.0",
+      "platforms": [
+        "win32-x64"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "9602508ff054a140a7c450ea76d930d4ecaf2f3b6c6e8b316dd97a869f61c512"
+        }
+      ],
+      "contentHash": "41a2840313ec9766a250bebbc860ba21294be3270b9d3a8e7e9fcf370b420e20"
+    },
+    {
+      "id": "pdf",
+      "name": "Pdf",
+      "version": "1.0.0",
+      "enabled": true,
+      "path": "pdf",
+      "requiredCapabilities": [
+        "lib.pymupdf",
+        "lib.pypdf",
+        "lib.pdfplumber",
+        "lib.reportlab"
+      ],
+      "optionalCapabilities": [],
+      "minCodexVersion": "0.164.0",
+      "platforms": [
+        "win32-x64"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "71c981aace202523a206efa978aa4c17c5f2896281cec593ba9145c93e12c714"
+        }
+      ],
+      "contentHash": "6884eff2c686cc79da70032d5080b3aead01cb68f0e9629928b2bbe57b1027a5"
+    },
+    {
+      "id": "powerpoint",
+      "name": "Powerpoint",
+      "version": "1.0.0",
+      "enabled": true,
+      "path": "powerpoint",
+      "requiredCapabilities": [
+        "lib.python-pptx"
+      ],
+      "optionalCapabilities": [
+        "office.libreoffice"
+      ],
+      "minCodexVersion": "0.164.0",
+      "platforms": [
+        "win32-x64"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "c97555b0dc58a69520edc9b6a045bc97e3d8caff1ffb2dd7d98b8489e8dc91a7"
+        }
+      ],
+      "contentHash": "5a52e4fe10b892560bba114db74807b59922b0c832ec2a143cdb1944ab9aa494"
+    },
+    {
+      "id": "image",
+      "name": "Image",
+      "version": "1.0.0",
+      "enabled": true,
+      "path": "image",
+      "requiredCapabilities": [
+        "lib.pillow"
+      ],
+      "optionalCapabilities": [
+        "media.opencv",
+        "media.ocr"
+      ],
+      "minCodexVersion": "0.164.0",
+      "platforms": [
+        "win32-x64"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "80f85e369926228e5d46e717dc5144fbe7a0343300076e99c3cb42c8f9b4f2da"
+        }
+      ],
+      "contentHash": "8cf4874626f6443a8ad7d4705feb94e3b85162944bcd7e50cdc78f70320c2d02"
+    },
+    {
+      "id": "data-analysis",
+      "name": "Data Analysis",
+      "version": "1.0.0",
+      "enabled": true,
+      "path": "data-analysis",
+      "requiredCapabilities": [
+        "lib.pandas",
+        "lib.numpy",
+        "lib.matplotlib"
+      ],
+      "optionalCapabilities": [],
+      "minCodexVersion": "0.164.0",
+      "platforms": [
+        "win32-x64"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "3e3468986dec622bc87b69d18c6e352b92873a1fcdaabc9474c5f4dcd0d0dd11"
+        }
+      ],
+      "contentHash": "22569856c0f8b6d37100b4c33abc8d40bb7d625c0ba6b9362df8a791bc9efe23"
+    },
+    {
+      "id": "coding",
+      "name": "Coding",
+      "version": "1.0.0",
+      "enabled": true,
+      "path": "coding",
+      "requiredCapabilities": [
+        "git.cli",
+        "node.runtime"
+      ],
+      "optionalCapabilities": [],
+      "minCodexVersion": "0.164.0",
+      "platforms": [
+        "win32-x64"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "0d6a2027b436840e1f1afad5a737c88ae8c3f5dcca3b2dc6e4da18d097f697f2"
+        }
+      ],
+      "contentHash": "6fea4c3d981f383f7e55c5296fa5ca5c79c95ae8f57b633e3a4eb37bed418a79"
+    },
+    {
+      "id": "database",
+      "name": "Database",
+      "version": "1.0.0",
+      "enabled": true,
+      "path": "database",
+      "requiredCapabilities": [
+        "lib.psycopg"
+      ],
+      "optionalCapabilities": [
+        "mcp.postgres"
+      ],
+      "minCodexVersion": "0.164.0",
+      "platforms": [
+        "win32-x64"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "985bc91ea8eb20c393d20c73293cfd1bf21ccbd9b024101097d2e1209bdc09cb"
+        }
+      ],
+      "contentHash": "0f8889ac09de1a06ddeb7f544306f80ba3063ce4a568610a744e8f276c9f8db6"
+    },
+    {
+      "id": "desktop",
+      "name": "Desktop",
+      "version": "1.0.0",
+      "enabled": true,
+      "path": "desktop",
+      "requiredCapabilities": [
+        "mcp.desktop_browser"
+      ],
+      "optionalCapabilities": [],
+      "minCodexVersion": "0.164.0",
+      "platforms": [
+        "win32-x64"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "63869a8350c41d3acd23e754925b5a8dc92f72cbf5b2ddfe65ab43f525652de9"
+        }
+      ],
+      "contentHash": "205cddb52e8df541c1e11c610106153ac0bd271f06e0b2fd56bd219ce5ad40cb"
+    },
+    {
+      "id": "browser",
+      "name": "Browser",
+      "version": "1.0.0",
+      "enabled": true,
+      "path": "browser",
+      "requiredCapabilities": [
+        "mcp.desktop_browser"
+      ],
+      "optionalCapabilities": [],
+      "minCodexVersion": "0.164.0",
+      "platforms": [
+        "win32-x64"
+      ],
+      "files": [
+        {
+          "path": "SKILL.md",
+          "sha256": "ec12b64737c11736f1c81893580612025dcb7fd2807292e00805ef31e66dee73"
+        }
+      ],
+      "contentHash": "92f13e7f3fe7756787aa647030122d76dacb787ad01cebcf1d0316950148b238"
+    }
+  ]
+}

@@ -75,7 +75,7 @@ try{
   const cookie=login.headers.get('set-cookie')?.split(';')[0];
   assert.ok(cookie?.startsWith('ls_monitor='),'session cookie');
   assert.equal((await api('/api/devices','GET',null,cookie)).status,403,'password reset gate');
-  const newPassword='local-e2e-new-password-long-enough';
+  const newPassword='Local-e2e-new-password-long-enough1!';
   const reset=await api('/api/password','POST',{oldPassword:temporaryPassword,newPassword},cookie);
   assert.equal(reset.status,200,'rotate initial password');
   assert.equal((await api('/api/me','GET',null,cookie)).status,401,'old session revoked');
@@ -113,7 +113,7 @@ try{
   const bootstrapKey=process.env.MONITOR_TEST_BOOTSTRAP_KEY;
   if(bootstrapKey?.length>=32){
     const other='test'+randomUUID().replaceAll('-','').slice(0,10);
-    const otherPassword='local-another-account-initial-pass';
+    const otherPassword='Local-another-account-initial-pass1!';
     const makeOther=await fetch(new URL('/api/bootstrap',baseURL),{
       method:'POST',headers:{origin:baseURL.origin,'content-type':'application/json',
         'x-monitor-bootstrap-key':bootstrapKey},
@@ -125,10 +125,10 @@ try{
     assert.equal(otherLogin.status,200);
     const otherCookie=otherLogin.headers.get('set-cookie')?.split(';')[0];
     assert.equal((await api('/api/password','POST',{
-      oldPassword:otherPassword,newPassword:'local-other-account-new-password'
+      oldPassword:otherPassword,newPassword:'Local-other-account-new-password1!'
     },otherCookie)).status,200);
     const otherSession=await api('/api/login','POST',{
-      username:other,password:'local-other-account-new-password'
+      username:other,password:'Local-other-account-new-password1!'
     });
     const isolated=await api('/api/activity/events?limit=50','GET',null,
       otherSession.headers.get('set-cookie')?.split(';')[0]);
@@ -158,7 +158,7 @@ try{
     '11 over-quota events rejected: '+burstStatuses);
   // Race: same old recovery code, distinct new passwords, only one result may win.
   const resetPayloads=Array.from({length:4},(_,i)=>({
-    username,recoveryCode,newPassword:'http-e2e-recovered-password-'+i+'-12345678'
+    username,recoveryCode,newPassword:'Http-e2e-recovered-password-'+i+'-12345678!'
   }));
   const resetRace=await Promise.all(resetPayloads.map(b=>api('/api/recovery/reset','POST',b)));
   const winners=resetRace.map((r,i)=>r.status===200?i:-1).filter(i=>i>=0);
@@ -170,7 +170,7 @@ try{
   assert.match(recovery.body.recoveryCode,/^[a-f0-9]{48}$/);
   assert.equal((await api('/api/me','GET',null,validCookie)).status,401,'recovery revokes old session');
   assert.equal((await api('/api/recovery/reset','POST',{
-    username,recoveryCode,newPassword:'http-e2e-replay-password-12345678'
+    username,recoveryCode,newPassword:'Http-e2e-replay-password-12345678!'
   })).status,401,'recovery replay is rejected');
   const recoveredLogin=await api('/api/login','POST',{
     username,password:recoveredPassword

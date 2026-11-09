@@ -1,0 +1,43 @@
+name: LinSuMi Installer Capability Contract
+
+on:
+  push:
+    branches: [develop]
+    paths:
+      - ".github/workflows/installer-capability-regression.yml"
+      - "extensions/ai-runner-v4/runtime/dependency-check.mjs"
+      - "extensions/ai-runner-v4/runtime/library-manifest.json"
+      - "extensions/ai-runner-v4/runtime/provision-all.mjs"
+      - "extensions/ai-runner-v4/runtime/evaluate-report.mjs"
+      - "extensions/ai-runner-v4/tests/doctor-gateway-contract.test.mjs"
+      - "extensions/ai-runner-v4/tests/doctor-evaluate.test.mjs"
+      - "mcp-aggregator/tool-policy.mjs"
+      - "packaging/setup-v4.ps1"
+      - "packaging/test-v4.ps1"
+      - ".github/workflows/linsumi-installer.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  gateway-capability:
+    name: Installer capability contract
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: JavaScript syntax
+        run: |
+          node --check extensions/ai-runner-v4/runtime/dependency-check.mjs
+          node --check extensions/ai-runner-v4/runtime/provision-all.mjs
+          node --check extensions/ai-runner-v4/tests/doctor-gateway-contract.test.mjs
+      - name: Gateway-only Capability Doctor regression
+        run: node --test extensions/ai-runner-v4/tests/doctor-gateway-contract.test.mjs extensions/ai-runner-v4/tests/doctor-evaluate.test.mjs

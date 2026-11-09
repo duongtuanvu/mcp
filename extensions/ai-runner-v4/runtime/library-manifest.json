@@ -1,0 +1,233 @@
+{
+  "manifestVersion": 1,
+  "updated": "2026-10-28",
+  "platforms": ["win32-x64"],
+  "groups": {
+    "core": ["python", "node", "git"],
+    "office_data": [
+      "openpyxl",
+      "pandas",
+      "numpy",
+      "xlsxwriter",
+      "python-docx",
+      "python-pptx",
+      "pymupdf",
+      "pypdf",
+      "pdfplumber",
+      "reportlab",
+      "pillow",
+      "matplotlib"
+    ],
+    "database": ["postgres_mcp", "psycopg"],
+    "optional_media": ["opencv", "ocr_tesseract"],
+    "optional_office": ["excel_com", "libreoffice"]
+  },
+  "capabilities": [
+    {
+      "id": "python.bundled",
+      "version": "3.12.7-embed",
+      "required": true,
+      "platforms": ["win32-x64"],
+      "installLocation": "{installRoot}/runtime/bundled/python-win64",
+      "healthCheck": "bundled_embed_python",
+      "license": "PSF"
+    },
+    {
+      "id": "library.functional_smoke",
+      "required": true,
+      "dependencies": ["python.runtime"],
+      "healthCheck": "smoke_runner.py",
+      "license": "N/A"
+    },
+    {
+      "id": "python.runtime",
+      "version": "3.11+",
+      "required": true,
+      "platforms": ["win32-x64"],
+      "installLocation": "{dataRoot}/python-venv",
+      "healthCheck": "python_import",
+      "license": "PSF"
+    },
+    {
+      "id": "node.runtime",
+      "version": "20+",
+      "required": true,
+      "platforms": ["win32-x64"],
+      "installLocation": "{installRoot}/runtime/node or PATH",
+      "healthCheck": "node_version",
+      "license": "MIT"
+    },
+    {
+      "id": "git.cli",
+      "required": true,
+      "platforms": ["win32-x64"],
+      "healthCheck": "git_version",
+      "license": "GPL-2.0"
+    },
+    {
+      "id": "skill.packs.linsumi",
+      "version": "1.0.0",
+      "required": true,
+      "installLocation": "{workspace}/.agents/skills",
+      "healthCheck": "skills_installed",
+      "license": "Proprietary-LinSuMi"
+    },
+    {
+      "id": "skill.master_manifest",
+      "version": "1.0.0",
+      "required": true,
+      "installLocation": "{packRoot}/manifest.json",
+      "healthCheck": "master_skill_manifest",
+      "license": "Proprietary-LinSuMi"
+    },
+    {
+      "id": "lib.openpyxl",
+      "version": "3.1.5",
+      "required": true,
+      "dependencies": ["python.runtime"],
+      "healthCheck": "import:openpyxl",
+      "license": "MIT"
+    },
+    {
+      "id": "lib.pandas",
+      "version": "2.2.3",
+      "required": true,
+      "dependencies": ["python.runtime"],
+      "healthCheck": "import:pandas",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "id": "lib.numpy",
+      "version": "2.1.3",
+      "required": true,
+      "dependencies": ["python.runtime"],
+      "healthCheck": "import:numpy",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "id": "lib.xlsxwriter",
+      "version": "3.2.0",
+      "required": true,
+      "healthCheck": "import:xlsxwriter",
+      "license": "BSD-2-Clause"
+    },
+    {
+      "id": "lib.python-docx",
+      "version": "1.1.2",
+      "required": true,
+      "healthCheck": "import:docx",
+      "license": "MIT"
+    },
+    {
+      "id": "lib.python-pptx",
+      "version": "1.0.2",
+      "required": true,
+      "healthCheck": "import:pptx",
+      "license": "MIT"
+    },
+    {
+      "id": "lib.pymupdf",
+      "version": "1.24.14",
+      "required": true,
+      "healthCheck": "import:fitz",
+      "license": "AGPL-3.0"
+    },
+    {
+      "id": "lib.pillow",
+      "version": "11.0.0",
+      "required": true,
+      "healthCheck": "import:PIL",
+      "license": "HPND"
+    },
+    {
+      "id": "lib.pypdf",
+      "version": "5.1.0",
+      "required": true,
+      "healthCheck": "import:pypdf",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "id": "lib.pdfplumber",
+      "version": "0.11.4",
+      "required": true,
+      "healthCheck": "import:pdfplumber",
+      "license": "MIT"
+    },
+    {
+      "id": "lib.reportlab",
+      "version": "4.2.5",
+      "required": true,
+      "healthCheck": "import:reportlab",
+      "license": "BSD-3-Clause"
+    },
+    {
+      "id": "lib.matplotlib",
+      "version": "3.9.2",
+      "required": true,
+      "healthCheck": "import:matplotlib",
+      "license": "PSF"
+    },
+    {
+      "id": "lib.psycopg",
+      "version": "3.2.3",
+      "required": true,
+      "healthCheck": "import:psycopg",
+      "license": "LGPL-3.0"
+    },
+    {
+      "id": "mcp.gateway",
+      "required": true,
+      "healthCheck": "gateway_health",
+      "license": "Proprietary-LinSuMi"
+    },
+    {
+      "id": "mcp.gateway_control",
+      "required": true,
+      "healthCheck": "mcp_tools_gateway_lifecycle",
+      "license": "Proprietary-LinSuMi"
+    },
+    {
+      "id": "mcp.desktop_browser",
+      "required": false,
+      "healthCheck": "mcp_tools_gui",
+      "license": "Proprietary-LinSuMi"
+    },
+    {
+      "id": "mcp.postgres",
+      "required": false,
+      "healthCheck": "postgres_configured",
+      "license": "Proprietary-LinSuMi"
+    },
+    {
+      "id": "office.excel_com",
+      "required": false,
+      "healthCheck": "excel_com_probe",
+      "license": "Microsoft-EULA"
+    },
+    {
+      "id": "office.libreoffice",
+      "required": false,
+      "healthCheck": "libreoffice_path",
+      "license": "MPL-2.0"
+    },
+    {
+      "id": "media.opencv",
+      "required": false,
+      "healthCheck": "import:cv2",
+      "license": "Apache-2.0"
+    },
+    {
+      "id": "media.ocr",
+      "required": false,
+      "healthCheck": "ocr_engine",
+      "license": "varies"
+    },
+    {
+      "id": "codex.skill_discovery",
+      "required": true,
+      "healthCheck": "codex_skill_paths",
+      "license": "N/A",
+      "notes": "MODEL_SKILL_SELECTION_NOT_TESTED without paid Codex turn"
+    }
+  ]
+}

@@ -1,0 +1,166 @@
+name: LinSuMi Windows Installer
+# Trigger one product installer build after Pi SDK regression fixture fix; workflow behavior unchanged.
+# Production release: only installed-PC code changes build/publish EXE and signed deltas.
+# Development branches never publish to the public installer bucket.
+# Build and publish on the same Windows runner; do not persist GitHub Actions artifacts.
+on:
+  push:
+    branches: [product]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  classify:
+    runs-on: ubuntu-latest
+    outputs:
+      pc_changed: ${{ steps.check.outputs.pc_changed }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Classify installed-PC changes
+        id: check
+        env:
+          GITHUB_EVENT_BEFORE: ${{ github.event.before }}
+        run: node packaging/classify-release-changes.mjs
+  installer:
+    needs: classify
+    if: needs.classify.outputs.pc_changed == 'true'
+    runs-on: windows-latest
+    concurrency:
+      group: linsumi-installer-publish-${{ github.ref }}
+      cancel-in-progress: false
+    timeout-minutes: 70
+    env:
+      # PC releases share the build version; FE-only pushes do not build an EXE. No public artifact is signed with a test key.
+      LINSUMI_RELEASE_VERSION: 4.0.${{ github.run_number }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install build dependencies
+        shell: pwsh
+        run: |
+          npm ci --prefix mcp-local --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'mcp-local dependency failure' }
+          npm ci --prefix mcp-aggregator --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'mcp-aggregator dependency failure' }
+          npm ci --prefix extensions/ai-runner-v4 --include=optional --omit=dev --ignore-scripts --no-audit --no-fund
+          if ($LASTEXITCODE -ne 0) { throw 'runner dependency failure' }
+      - name: Installer and dependency regression
+        shell: pwsh
+        run: |
+          node --test packaging/release-hygiene.test.mjs packaging/dual-runtime.test.mjs packaging/test-make-update-artifact.test.mjs packaging/test-delta-release.test.mjs extensions/ai-runner-v4/tests/protected-windows-update.test.mjs cloud-monitor/test/release-asset.test.mjs cloud-monitor/test/release-update-e2e.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'regression failed' }
+          node --test extensions/ai-runner-v4/tests/doctor-gateway-contract.test.mjs extensions/ai-runner-v4/tests/doctor-evaluate.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Capability Doctor regression failed' }
+          node --test cloud-monitor/test/installer-download.test.mjs cloud-monitor/test/react-frontend.test.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Download routing regression failed' }
+          python -m unittest discover -s packaging -p 'test_publish_installer_r2.py' -v
+          if ($LASTEXITCODE -ne 0) { throw 'R2 publisher regression failed' }
+      - name: Install Inno Setup
+        shell: pwsh
+        run: |
+          if (!(Test-Path 'C:\Program Files (x86)\Inno Setup 6\ISCC.exe')) {
+            choco install innosetup -y --no-progress
+            if ($LASTEXITCODE -ne 0) { throw 'Inno Setup missing' }
+          }
+      - name: Build LinSuMi Windows executable
+        shell: pwsh
+        run: |
+          & powershell.exe -NoProfile -ExecutionPolicy Bypass -File packaging/build-v4.ps1 -BuildExe
+          if ($LASTEXITCODE -ne 0) { throw 'Build failed' }
+      - name: Install R2 S3 client
+        if: ${{ github.ref == 'refs/heads/product' }}
+        shell: pwsh
+        run: |
+          python -m pip install 'boto3==1.40.60'
+          if ($LASTEXITCODE -ne 0) { throw 'R2 S3 client install failed' }
+      - name: Prepare version-specific delta baselines
+        if: ${{ github.ref == 'refs/heads/product' && vars.LINSUMI_SIGNED_UPDATE_ENABLED == 'true' }}
+        shell: pwsh
+        env:
+          MONITOR_URL: https://ai.linhsumi.io.vn
+          MONITOR_RELEASE_ADMIN_KEY: ${{ secrets.MONITOR_RELEASE_ADMIN_KEY }}
+          R2_ACCESS_KEY_ID: ${{ secrets.LINSUMI_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.LINSUMI_R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: cdadc931cb2764297764e70159c2710c
+          UPDATE_DIST: packaging/dist
+        run: |
+          python packaging/prepare-delta-baselines.py
+          if ($LASTEXITCODE -ne 0) { throw 'Delta baseline preparation failed' }
+      - name: Build version-specific signed-update patches
+        id: deltas
+        if: ${{ github.ref == 'refs/heads/product' && vars.LINSUMI_SIGNED_UPDATE_ENABLED == 'true' }}
+        shell: pwsh
+        env:
+          LINSUMI_STABLE_SIGNING_KEY_ID: ${{ vars.LINSUMI_STABLE_SIGNING_KEY_ID }}
+          UPDATE_DIST: packaging/dist
+        run: |
+          node packaging/make-delta-updates.mjs
+          if ($LASTEXITCODE -ne 0) { throw 'Delta ZIP generation failed' }
+      - name: Assert installer artifacts
+        shell: pwsh
+        run: |
+          foreach ($p in @('packaging/dist/LinSuMi-Setup.exe','packaging/dist/LinSuMi-Standalone-Windows-x64.zip')) {
+            if (!(Test-Path $p)) { throw "Missing artifact: $p" }
+            Get-FileHash -Algorithm SHA256 $p | Format-List
+          }
+      # The EXE, portable ZIP and optional signed-update ZIP are already on this runner.
+      # Upload them directly to R2 to avoid GitHub Actions artifact storage/quota.
+      - name: Require R2 publishing for production releases
+        if: ${{ github.ref == 'refs/heads/product' }}
+        shell: pwsh
+        env:
+          R2_PUBLISH_ENABLED: ${{ vars.LINSUMI_R2_PUBLISH_ENABLED }}
+        run: |
+          if ($env:R2_PUBLISH_ENABLED -ne 'true') { throw 'Set repository variable LINSUMI_R2_PUBLISH_ENABLED=true to publish a production build' }
+      - name: Publish EXE and portable ZIP directly to R2
+        if: ${{ github.ref == 'refs/heads/product' }}
+        shell: pwsh
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          R2_ACCESS_KEY_ID: ${{ secrets.LINSUMI_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.LINSUMI_R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: cdadc931cb2764297764e70159c2710c
+          INSTALLER_PATH: packaging/dist/LinSuMi-Setup.exe
+        run: |
+          if (-not $env:R2_ACCESS_KEY_ID -or -not $env:R2_SECRET_ACCESS_KEY) { throw 'R2 credentials are missing' }
+          python packaging/publish-installer-r2.py
+          if ($LASTEXITCODE -ne 0) { throw 'R2 installer publication failed' }
+      - name: Upload signed update ZIP directly to private R2
+        if: ${{ github.ref == 'refs/heads/product' && vars.LINSUMI_SIGNED_UPDATE_ENABLED == 'true' }}
+        shell: pwsh
+        env:
+          R2_ACCESS_KEY_ID: ${{ secrets.LINSUMI_R2_ACCESS_KEY_ID }}
+          R2_SECRET_ACCESS_KEY: ${{ secrets.LINSUMI_R2_SECRET_ACCESS_KEY }}
+          R2_ACCOUNT_ID: cdadc931cb2764297764e70159c2710c
+          UPDATE_DIST: packaging/dist
+        run: |
+          python packaging/publish-signed-update-r2.py
+          if ($LASTEXITCODE -ne 0) { throw 'R2 signed-update publication failed' }
+      - name: Sign and publish stable rollout metadata
+        if: ${{ github.ref == 'refs/heads/product' && vars.LINSUMI_SIGNED_UPDATE_ENABLED == 'true' }}
+        shell: pwsh
+        env:
+          MONITOR_URL: https://ai.linhsumi.io.vn
+          MONITOR_RELEASE_ADMIN_KEY: ${{ secrets.MONITOR_RELEASE_ADMIN_KEY }}
+          LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM: ${{ secrets.LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM }}
+        run: |
+          if (-not $env:MONITOR_RELEASE_ADMIN_KEY -or -not $env:LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM) { throw 'Release signing configuration is missing' }
+          $keyPath = [IO.Path]::GetTempFileName()
+          try {
+            [IO.File]::WriteAllText($keyPath, $env:LINSUMI_STABLE_RELEASE_SIGNING_PRIVATE_PEM, [Text.UTF8Encoding]::new($false))
+            $env:RELEASE_SIGNING_PRIVATE_KEY_PEM = $keyPath
+            $patches = Get-Content -LiteralPath 'packaging/dist/LinSuMi-Patches.json' -Raw | ConvertFrom-Json
+            foreach ($patch in $patches) {
+              node cloud-monitor/scripts/publish-release.mjs (Join-Path 'packaging/dist' $patch.manifest)
+              if ($LASTEXITCODE -ne 0) { throw ('Delta release publication failed for '+$patch.baseVersion) }
+            }
+          } finally {
+            Remove-Item -LiteralPath $keyPath -Force -ErrorAction SilentlyContinue
+            Remove-Item Env:\RELEASE_SIGNING_PRIVATE_KEY_PEM -ErrorAction SilentlyContinue
+          }

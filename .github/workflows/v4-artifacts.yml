@@ -1,0 +1,48 @@
+name: V4 AI Output Artifacts 72h
+
+on:
+  push:
+    branches: [v4]
+    paths:
+      - 'cloud-monitor/src/ai-artifacts-api.mjs'
+      - 'cloud-monitor/migration-ai-artifacts.sql'
+      - 'cloud-monitor/src/chat-history-api.mjs'
+      - 'cloud-monitor/src/worker.mjs'
+      - 'cloud-monitor/wrangler.toml'
+      - 'cloud-monitor/wrangler.release.toml'
+      - 'cloud-monitor/test/ai-artifacts.test.mjs'
+      - 'extensions/ai-runner-v4/lib/output-artifacts.mjs'
+      - 'extensions/ai-runner-v4/client/cloud-transport.mjs'
+      - 'extensions/ai-runner-v4/client/pc-agent-core.mjs'
+      - 'extensions/ai-runner-v4/tests/output-artifacts.test.mjs'
+      - 'cloud-monitor/frontend/src/**'
+      - '.github/workflows/v4-artifacts.yml'
+  workflow_dispatch:
+
+jobs:
+  artifacts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install pinned AI runner dependencies without lifecycle scripts
+        run: npm ci --prefix extensions/ai-runner-v4 --ignore-scripts --no-audit --no-fund
+      - name: Syntax and private R2 output contract
+        run: |
+          node --check cloud-monitor/src/ai-artifacts-api.mjs
+          node --check cloud-monitor/src/worker.mjs
+          node --check cloud-monitor/src/chat-history-api.mjs
+          node --check extensions/ai-runner-v4/lib/output-artifacts.mjs
+          node --check extensions/ai-runner-v4/client/cloud-transport.mjs
+          node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
+          node --test cloud-monitor/test/ai-artifacts.test.mjs
+          node --test extensions/ai-runner-v4/tests/output-artifacts.test.mjs
+      - name: Install React dependencies
+        run: npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
+      - name: Verify React build and artifact cards
+        run: npm run test:frontend --prefix cloud-monitor

@@ -1,0 +1,11 @@
+/* Attached AI deliverables appear inside the assistant message, not in a new Files menu. */
+.job-artifacts{display:grid;gap:9px;margin-top:12px;max-width:100%;min-width:0}
+.job-artifact-card{min-width:0;display:flex;align-items:center;gap:10px;padding:11px 12px;border:1px solid var(--line,#dfe7f4);border-radius:13px;text-decoration:none!important;background:var(--panel,#fff);color:var(--text,#21334f);transition:background .15s}
+.job-artifact-card:hover{background:var(--hover,#edf4ff)}
+.job-artifact-icon{display:grid;place-items:center;flex:none;width:35px;height:35px;background:rgba(49,113,230,.09);border-radius:10px;color:#3878e5}
+.job-artifact-info{min-width:0;display:flex;flex:1;flex-direction:column;gap:2px;overflow:hidden}
+.job-artifact-info strong{font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.job-artifact-info small{font-size:10px;opacity:.7}
+.job-artifact-download{flex:none;display:grid;place-items:center;width:28px;height:28px;border-radius:8px;color:#3678e4}
+.job-artifact-card:focus-visible{outline:3px solid #2b73ed;outline-offset:2px}
+@media(max-width:375px){.job-artifact-card{padding:9px;gap:7px}.job-artifact-info strong{font-size:11px}}

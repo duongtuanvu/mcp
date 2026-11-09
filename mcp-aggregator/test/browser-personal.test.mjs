@@ -106,7 +106,7 @@ test('personal open uses Chrome profile-aware launcher, verifies actual profile 
     const before=await browser.tabsList();
     assert.equal(before.length,0,'unverified tabs from other Chrome profiles must not be listed');
     const opened=await browser.open('https://example.org/');
-    assert.match(launchedUrl,/^http:\/\/127\.0\.0\.1:[0-9]+\/linsumi-[a-f0-9]{32}$/);
+    assert.equal(launchedUrl,'https://example.org/','open the requested URL directly, never a localhost probe');
     assert.equal(opened.verifiedProfile,'Default');
     assert.equal(opened.url,'https://example.org/');
     assert.equal(gotoCount,2);

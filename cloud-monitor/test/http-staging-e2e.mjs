@@ -88,7 +88,7 @@ async function setupAccount(f,{race}) {
   assert.ok(firstCookie?.startsWith('ls_monitor='));
   const gated=await http('/api/devices','GET',undefined,firstCookie);
   assert.equal(gated.status,403,'password change gate');
-  const nextPassword=randomBytes(32).toString('hex');
+  const nextPassword='Aa1@'+randomBytes(32).toString('hex');
   const rotation=await http('/api/password','POST',{
     oldPassword:created.temporaryPassword,newPassword:nextPassword
   },firstCookie);
@@ -172,7 +172,7 @@ async function verifyRecovery() {
   const f=fixtures[0];
   const attempts=Array.from({length:4},()=>({
     username:f.username,recoveryCode:f.recoveryCode,
-    newPassword:randomBytes(32).toString('hex')
+    newPassword:'Aa1@'+randomBytes(32).toString('hex')
   }));
   const responses=await Promise.all(attempts.map(b=>
     http('/api/recovery/reset','POST',b)));

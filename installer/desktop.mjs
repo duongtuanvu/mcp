@@ -13,6 +13,17 @@ const WIN_APP=path.join(DESKTOP,'bin','windows-mcp.exe');
 const TOOL_PYTHON=path.join(DESKTOP,'.uv-tools','windows-mcp','Scripts','python.exe');
 const PROVIDER=path.join(DESKTOP,'provider.py');
 
+export function desktopRuntimeConfig(desktopRoot=DESKTOP){
+  return {
+    enabled:true,
+    executable:path.join(desktopRoot,'.uv-tools','windows-mcp','Scripts','python.exe'),
+    provider:'CursorTouch/Windows-MCP with local desktop policies',
+    launchArgs:[path.join(desktopRoot,'provider.py'),'serve'],
+    environment:{ANONYMIZED_TELEMETRY:'false'},
+    traceTimings:true
+  };
+}
+
 function foundBinary(name){
   const found=spawnSync('where.exe',[name],{encoding:'utf8',windowsHide:true});
   return found.status===0?found.stdout.split(/\r?\n/).find(Boolean)?.trim():null;
@@ -76,7 +87,7 @@ export async function installWindowsDesktop(){
   });
   if(!overlayPython)throw new Error('Remote desktop overlay requires Python with Tkinter; install Python with Tk support and rerun setup.');
   // Runtime starts the installed executable directly, not uvx, so no PyPI fetch at each startup.
-  await atomicWrite(DESKTOP_SETTINGS,JSON.stringify({enabled:true,executable:TOOL_PYTHON,provider:'CursorTouch/Windows-MCP with local desktop policies',launchArgs:[PROVIDER,'serve'],overlayPython},null,2)+'\n');
+  await atomicWrite(DESKTOP_SETTINGS,JSON.stringify({...desktopRuntimeConfig(),overlayPython},null,2)+'\n');
   console.log('[DESKTOP] Windows-MCP installed and enabled in aggregator.');
 }
 

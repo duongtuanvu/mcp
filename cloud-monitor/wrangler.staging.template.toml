@@ -15,10 +15,29 @@ binding = "PROVISION_DB"
 database_name = "linsumi-monitor-staging-device-registry"
 database_id = "REPLACE_WITH_NEW_REGISTRY_STAGING_D1_ID"
 
+# Build the React UI before Wrangler uploads static assets.
+# Run Wrangler from the cloud-monitor project directory.
+[build]
+command = "npm ci --ignore-scripts --no-audit --no-fund && npm run build:frontend"
+watch_dir = "./frontend"
+
 [assets]
 directory = "./public"
 binding = "ASSETS"
-run_worker_first = ["/api/*"]
+run_worker_first = ["/api/*", "/download", "/updates/*"]
 
 [triggers]
 crons = ["0 3 * * *"]
+
+[[durable_objects.bindings]]
+name = "AI_CONNECTION_HUB"
+class_name = "AiConnectionHub"
+
+[[migrations]]
+tag = "ai-ws-v1"
+new_sqlite_classes = ["AiConnectionHub"]
+
+# Private R2 bucket must be provisioned before deployment.
+[[r2_buckets]]
+binding = "AI_UPLOADS"
+bucket_name = "linsumi-ai-uploads-staging"

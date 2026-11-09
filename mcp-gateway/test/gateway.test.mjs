@@ -40,7 +40,7 @@ test('Multiple authenticated client sessions share one aggregator; desktop lease
     const b=await call(null,'initialize',{protocolVersion:'2025-03-26',clientInfo:{name:'claude'},capabilities:{}});
     assert.equal(a.status,200);assert.notEqual(a.sid,b.sid);
     const [la,lb]=await Promise.all([call(a.sid,'tools/list'),call(b.sid,'tools/list')]);
-    for(const l of [la,lb]) assert.deepEqual(l.body.result.tools.map(t=>t.name),['git_status','desktop__WaitFor','desktop__Health','desktop__Observe','desktop__Act','remote__Status','remote__Finish','gateway_status','gateway_desktop_acquire','gateway_desktop_release']);
+    for(const l of [la,lb]) assert.deepEqual(l.body.result.tools.map(t=>t.name),['desktop__WaitFor','desktop__Health','desktop__Observe','desktop__Act','remote__Status','remote__Finish','gateway_status','gateway_desktop_acquire','gateway_desktop_release']);
     const acquired=await call(a.sid,'tools/call',{name:'gateway_desktop_acquire',arguments:{}});
     assert.equal(acquired.body.result.content[0].type,'text');
     const reconnect=await call(null,'initialize',{protocolVersion:'2025-03-26',clientInfo:{name:'chatgpt'},capabilities:{}});
@@ -62,7 +62,8 @@ test('Multiple authenticated client sessions share one aggregator; desktop lease
     const nowAllowed=await call(b.sid,'tools/call',{name:'desktop__Observe',arguments:{}});
     assert.equal(nowAllowed.body.result.content.at(-1).type,'image');
     const git=await Promise.all([call(reconnect.sid,'tools/call',{name:'git_status',arguments:{}}),call(b.sid,'tools/call',{name:'git_status',arguments:{}})]);
-    assert.equal(git[0].body.result.content[0].text,'working tree clean');
+    assert.equal(git[0].body.error.code,-32602);
+    assert.equal(git[1].body.error.code,-32602);
     const sessionEnding=await fetch(url+'/mcp',{method:'DELETE',headers:{authorization:'Bearer '+secret,'Mcp-Session-Id':b.sid}});
     assert.equal(sessionEnding.status,200);
     assert.equal((await call(b.sid,'tools/list')).status,404);

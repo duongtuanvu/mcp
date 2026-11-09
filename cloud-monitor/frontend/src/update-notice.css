@@ -1,0 +1,46 @@
+/* Nonmodal OTA notice: compatible with mobile 375 px and floating quick menu. */
+.linsumi-update-notice{
+ position:fixed;right:18px;top:54px;z-index:95;max-width:min(520px,calc(100vw - 24px));
+ box-sizing:border-box;display:flex;gap:12px;align-items:flex-start;padding:14px;
+ background:var(--card-bg,var(--surface,#fff));color:var(--text,#1f2937);
+ border:1px solid var(--border-color,#cbd5e1);border-radius:16px;
+ box-shadow:0 8px 28px rgba(0,0,0,.16);font-size:13px;line-height:1.45;
+}
+.linsumi-update-notice-icon{flex:0 0 26px;width:26px;height:26px;border-radius:50%;
+ display:grid;place-items:center;background:rgba(40,110,220,.12);color:#2775d6;font-weight:bold}
+.linsumi-update-notice-body{min-width:0;flex:1;display:flex;flex-direction:column;gap:3px;overflow-wrap:anywhere}
+.linsumi-update-notice-body>strong{font-size:14px}
+.linsumi-ota-versions{display:flex;flex-direction:column;gap:2px;margin-top:5px}
+.linsumi-ota-versions span{font-size:12px;color:var(--muted-text,#64748b)}
+.linsumi-ota-versions strong{font-size:12px;color:var(--text,#1f2937);font-weight:600}
+.linsumi-update-notice-body small{color:var(--muted-text,#64748b)}
+.linsumi-update-notice-actions{display:flex;gap:6px;flex-shrink:0;align-items:center}
+.linsumi-update-notice button{border-radius:9px;border:1px solid #4c77cd;background:#356bd3;
+ color:#fff;padding:9px 11px;min-height:36px;font-size:13px;cursor:pointer}
+.linsumi-update-notice button:disabled{opacity:.45;cursor:not-allowed}
+.linsumi-update-notice button.linsumi-update-later{background:transparent;color:inherit;border-color:var(--border-color,#cbd5e1)}
+@media(max-width:560px){
+ .linsumi-update-notice{left:12px;right:12px;top:12px;max-width:none;gap:9px;padding:11px;
+  flex-wrap:wrap;font-size:12px}
+ .linsumi-update-notice-body{flex-basis:calc(100% - 45px)}
+ .linsumi-update-notice-actions{margin-left:auto;flex-basis:100%;justify-content:flex-end}
+ .linsumi-update-notice button{min-height:36px}
+}
+
+.linsumi-ota-steps{display:flex;flex-direction:column;gap:6px;margin-top:10px}
+.linsumi-ota-step{display:flex;align-items:flex-start;gap:8px;color:var(--muted-text,#64748b);font-size:12px}
+.linsumi-ota-step-marker{flex:0 0 18px;min-width:18px;height:18px;border-radius:50%;display:grid;place-items:center;background:#e2e8f0;color:#64748b;font-size:10px}
+.linsumi-ota-step.is-done .linsumi-ota-step-marker{background:#dcfce7;color:#15803d}
+.linsumi-ota-step.is-running .linsumi-ota-step-marker{background:#dbeafe;color:#2563eb}
+.linsumi-ota-step.is-running{color:inherit;font-weight:600}
+.linsumi-ota-step.is-error{color:#b91c1c;font-weight:600}
+.linsumi-ota-step.is-error .linsumi-ota-step-marker{background:#fee2e2;color:#b91c1c}
+.linsumi-ota-step-content{flex:1;min-width:0;display:flex;flex-direction:column;gap:4px}
+.linsumi-ota-step-content small{font-weight:400;line-height:1.4;color:var(--muted-text,#64748b)}
+.linsumi-ota-progress{height:6px;border-radius:999px;overflow:hidden;background:#e2e8f0;width:100%}
+.linsumi-ota-progress-fill{height:100%;border-radius:inherit;background:#2563eb;transition:width .3s ease}
+.linsumi-ota-progress.is-indeterminate .linsumi-ota-progress-fill{width:35%;animation:linsumi-ota-indeterminate 1.6s ease-in-out infinite}
+@keyframes linsumi-ota-indeterminate{0%{transform:translateX(-100%)}100%{transform:translateX(300%)}}
+@media(prefers-reduced-motion:reduce){.linsumi-ota-progress.is-indeterminate .linsumi-ota-progress-fill{animation:none;width:100%;opacity:.4}}
+.linsumi-ota-error{color:#b91c1c;font-weight:500;overflow-wrap:anywhere}
+@media(max-width:560px){.linsumi-ota-steps{gap:8px}.linsumi-update-notice{max-height:min(70dvh,520px);overflow-y:auto}}

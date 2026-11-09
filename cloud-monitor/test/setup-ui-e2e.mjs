@@ -26,6 +26,10 @@ const server=createServer(async(req,res)=>{try{
  if(req.method==='GET'&&/^\/api\/screen\/[a-f0-9-]+\/(?:status|frame)$/.test(url.pathname))reads++;
  const chunks=[];for await(const c of req)chunks.push(c);const body=Buffer.concat(chunks);
  const response=await worker.fetch(new Request(url,{method:req.method,headers:req.headers,...(body.length?{body}:{})}),env),headers=Object.fromEntries(response.headers);
+ if(req.method==='POST'&&response.ok){
+  const action=/^\/api\/screen\/[0-9a-f-]+\/(play|stop)$/.exec(url.pathname);
+  if(action){let payload={};try{payload=JSON.parse(body.toString()||'{}')}catch{}if(typeof payload.viewerId==='string'&&agent)await agent.handleControl({type:action[1]==='play'?'screen.start':'screen.stop',sessionId:payload.viewerId,viewerId:payload.viewerId})}
+ }
  // Loopback test transport only. The production cookie remains Secure.
  if(headers['set-cookie'])headers['set-cookie']=headers['set-cookie'].replace('; Secure','');
  res.writeHead(response.status,headers);res.end(Buffer.from(await response.arrayBuffer()));
@@ -55,7 +59,7 @@ try{
  const context=await browser.newContext({viewport:{width:1365,height:1050}}),page=await context.newPage();page.on('pageerror',e=>errors.push(e.message));
  await page.goto(opened);await page.locator('#setup-credentials-panel').waitFor({state:'visible'});assert.equal(new URL(page.url()).hash,'','one-use ticket removed from address bar');
  assert.ok((await page.locator('#setup-connections').textContent()).includes(mcpUrl));assert.ok(!(await page.content()).includes(state.mcpToken));assert.equal(await page.locator('#setup-connections button:disabled').count(),2);
- await page.locator('#setup-username').fill('browser-owner');await page.locator('#setup-password').fill('browser-owner-password-1234');await page.locator('#setup-password-confirm').fill('browser-owner-password-1234');await page.locator('#setup-credentials-form button').click();
+ await page.locator('#setup-username').fill('browser-owner');await page.locator('#setup-password').fill('Browser-owner-password-1234!');await page.locator('#setup-password-confirm').fill('Browser-owner-password-1234!');await page.locator('#setup-credentials-form button').click();
  await page.locator('#dashboard').waitFor({state:'visible'});assert.ok((await page.locator('#account-label').textContent()).includes('browser-owner'));
  await page.locator('[data-view=settings]').click();assert.equal(await page.locator('.connections-panel').isVisible(),true);await page.getByRole('button',{name:'Hiện token',exact:true}).click();await until(async()=>await page.locator('.mcp-token').textContent()===state.mcpToken,'token reveal');await page.getByRole('button',{name:'Ẩn token',exact:true}).click();assert.ok(!(await page.content()).includes(state.mcpToken));
  assert.equal(await page.locator('.connection-guide').isVisible(),true);

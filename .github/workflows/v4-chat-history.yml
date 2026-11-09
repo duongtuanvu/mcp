@@ -1,0 +1,73 @@
+name: V4 Chat History Regression
+
+on:
+  push:
+    branches: [v4]
+    paths:
+      - ".github/workflows/v4-chat-history.yml"
+      - "cloud-monitor/src/**"
+      - "cloud-monitor/test/**"
+      - "cloud-monitor/migration-chat-history.sql"
+      - "cloud-monitor/public/**"
+      - "cloud-monitor/frontend/**"
+      - "cloud-monitor/package.json"
+      - "cloud-monitor/package-lock.json"
+      - "cloud-monitor/vite.config.js"
+      - "extensions/ai-runner-v4/client/**"
+      - "extensions/ai-runner-v4/lib/**"
+  workflow_dispatch:
+
+jobs:
+  chat-history:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: extensions/ai-runner-v4/package-lock.json
+      - name: Install pinned runner dependencies
+        run: npm ci --prefix extensions/ai-runner-v4 --ignore-scripts --no-audit --no-fund
+      - name: Install and verify React frontend
+        run: |
+          npm ci --prefix cloud-monitor --ignore-scripts --no-audit --no-fund
+          npm run test:frontend --prefix cloud-monitor
+      - name: Syntax checks
+        run: |
+          node --check cloud-monitor/src/ai-jobs-api.mjs
+          node --check cloud-monitor/src/chat-history-api.mjs
+          node --check cloud-monitor/src/worker.mjs
+          node --check cloud-monitor/src/ai-connection-hub.mjs
+          node --check cloud-monitor/src/screen-api.mjs
+          node --check cloud-monitor/src/screen-signal.mjs
+          node --check cloud-monitor/client/screen-agent.mjs
+          node --check cloud-monitor/client/screen-control.mjs
+          node --check extensions/ai-runner-v4/client/cloud-transport.mjs
+          node --check extensions/ai-runner-v4/client/screen-bridge.mjs
+          node --check cloud-monitor/public/ui-v4-speech.mjs
+          node --check cloud-monitor/public/ui-v4-live.mjs
+          node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
+          node --check extensions/ai-runner-v4/lib/job-store.mjs
+          node --check extensions/ai-runner-v4/lib/job-runner.mjs
+      - name: Liquid Glass live integration regression
+        run: node --test cloud-monitor/test/ui-v4-integration.test.mjs
+      - name: Verify AI provider catalog and D1 model resolution
+        run: node --test cloud-monitor/test/ai-models.test.mjs
+      - name: Verify authenticated QR enrollment requires one-time TOTP
+        run: node --test cloud-monitor/test/2fa-enrollment-modal.test.mjs
+      - name: Verify full TOTP login, backup and disable lifecycle
+        run: node --test cloud-monitor/test/authenticator-2fa.test.mjs
+      - name: Verify private attachments and safe PC workspace staging
+        run: |
+          node --test cloud-monitor/test/ai-upload.test.mjs
+          node --test extensions/ai-runner-v4/tests/attachment-delivery.test.mjs
+      - name: Chat history and signed-agent end-to-end regression
+        run: node --test cloud-monitor/test/ai-jobs-flow.test.mjs cloud-monitor/test/ai-logs.test.mjs cloud-monitor/test/ai-full-e2e.test.mjs cloud-monitor/test/ai-websocket.test.mjs
+      - name: Complete Cloud Monitor regression
+        run: npm test --prefix cloud-monitor
+      - name: Local Codex runner regression
+        run: npm test --prefix extensions/ai-runner-v4

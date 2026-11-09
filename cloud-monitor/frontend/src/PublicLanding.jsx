@@ -1,0 +1,178 @@
+import React from 'react';
+import {QRCodeSVG} from 'qrcode.react';
+import './public-landing.css';
+
+const features=[
+ {icon:'✦',title:'AI Agent trên PC',body:'Nhập yêu cầu bằng ngôn ngữ tự nhiên để LinSuMi hỗ trợ công việc trên máy tính của bạn.'},
+ {icon:'▣',title:'Browser & Desktop',body:'Cho phép LinSuMi làm việc trên trình duyệt và máy tính khi bạn bật quyền PC trong Chat.'},
+ {icon:'↗',title:'Workflow cá nhân',body:'Tạo quy trình bằng mô tả tự nhiên trong Settings và gọi trực tiếp qua @workflow.'},
+ {icon:'◫',title:'Tài liệu & tệp đính kèm',body:'Đính kèm tài liệu để AI hỗ trợ đọc, phân tích, tổng hợp hoặc chỉnh sửa nội dung.'},
+ {icon:'≋',title:'Nhật ký & Token',body:'Xem tiến độ, kết quả công việc, lịch sử trò chuyện và mức sử dụng AI.'},
+ {icon:'◎',title:'Kết nối có kiểm soát',body:'Thiết bị được kết nối với tài khoản của bạn. Bạn chủ động bật quyền thao tác trên PC khi cần.'}
+];
+const guide=[
+ {title:'Cài đặt và tạo tài khoản',body:'Chạy bộ cài LinSuMi một lần trên PC Windows. Trang web tự mở; lần đầu bạn cần đặt tên đăng nhập và mật khẩu mới, xác nhận lại mật khẩu rồi chọn Hoàn tất thiết lập.'},
+ {title:'Đăng nhập và kiểm tra PC',body:'Sau khi thiết lập tài khoản, bạn được đăng nhập trên trình duyệt vừa mở. Khi sử dụng thiết bị khác, chọn Login và nhập thông tin vừa tạo. PC cần kết nối Internet và đang bật.'},
+ {title:'Chọn model AI',body:'Trong Chat, chạm biểu tượng Model và chọn model có sẵn trên tài khoản của bạn.'},
+ {title:'Bật quyền PC khi cần',body:'Chạm icon PC trong ô Chat và bật Desktop + Browser nếu nhiệm vụ cần tương tác máy tính. Không bật khi chỉ hỏi đáp.'},
+ {title:'Gửi yêu cầu và theo dõi',body:'Nhập yêu cầu, có thể thêm tệp bằng dấu +, rồi nhấn Gửi. Mở Logs để xem trạng thái và mức sử dụng.'},
+ {title:'Chạy Workflow',body:'Vào Settings → Workflow để tạo hướng dẫn nhiều bước. Trong Chat gõ @ để tìm Workflow và chọn lệnh gọi.'}
+];
+const zaloGroupUrl='https://zalo.me/g/qf82kiwmexu91zc3s8tr';
+const zaloQrUrl='https://zaloapp.com/qr/g/qf82kiwmexu91zc3s8tr?src=qr';
+// Stable latest-version URL; new releases need no Vite environment changes.
+const installerHref='/download';
+const Arrow=()=> <span aria-hidden="true">↗</span>;
+const cards=(items)=><div className="public-feature-grid">{items.map(item=>
+ <article className="public-feature-card" key={item.title}>
+  <div className="public-feature-heading">
+   <span className="public-feature-icon" aria-hidden="true">{item.icon}</span>
+   <h3>{item.title}</h3>
+  </div>
+  <p>{item.body}</p>
+ </article>)}</div>;
+
+export default function PublicLanding({view='home',onNavigate}){
+ const select=next=>{onNavigate(next);};
+ return <div id="public-landing" className="public-landing">
+  <div className="public-page-shell">
+   <header className="public-topbar">
+    <button type="button" className="public-brand" aria-label="LinSuMi — Trang chủ" onClick={()=>select('home')}>
+     <span className="public-brand-mark">L</span>
+     <span>Lin<span className="public-brand-accent">SuMi</span></span>
+    </button>
+    <nav className="public-navigation" aria-label="Điều hướng công khai">
+     <button type="button" className={view==='home'?'is-current':''}
+      aria-current={view==='home'?'page':undefined} onClick={()=>select('home')}>Trang chủ</button>
+     <button type="button" className={view==='install'?'is-current':''}
+      aria-current={view==='install'?'page':undefined} onClick={()=>select('install')} aria-label="Hướng dẫn cài đặt">
+      <span className="public-nav-long">Hướng dẫn cài đặt</span><span className="public-nav-short">Cài đặt</span></button>
+     <button type="button" className={view==='guide'?'is-current':''}
+      aria-current={view==='guide'?'page':undefined} onClick={()=>select('guide')} aria-label="Hướng dẫn sử dụng">
+      <span className="public-nav-long">Hướng dẫn sử dụng</span><span className="public-nav-short">Sử dụng</span></button>
+     <button type="button" className={view==='about'?'is-current':''}
+      aria-current={view==='about'?'page':undefined} onClick={()=>select('about')}>About</button>
+    </nav>
+    <button type="button" className="public-login" onClick={()=>select('login')}>Login <Arrow/></button>
+   </header>
+   <main id="public-main">
+   {view==='home'&&<>
+    <section className="public-hero" aria-labelledby="public-title">
+     <div className="public-hero-copy">
+      <span className="public-eyebrow"><span className="public-pulse"/> LinSuMi · AI DESKTOP WORKSPACE</span>
+      <h1 id="public-title">Trợ lý AI làm việc cùng <span>máy tính của bạn.</span></h1>
+      <p>Không chỉ trò chuyện. LinSuMi kết nối AI với công cụ trên PC để hỗ trợ xử lý tài liệu, làm việc trên Browser và tự động hóa các nhiệm vụ theo yêu cầu.</p>
+      <div className="public-hero-actions">
+       <a className="public-primary" href={installerHref}>↓ Tải LinSuMi cho Windows</a>
+       <button type="button" className="public-secondary" onClick={()=>select('login')}>Đăng nhập <Arrow/></button>
+       <button type="button" className="public-secondary" onClick={()=>select('guide')}>Khám phá cách sử dụng</button>
+      </div>
+      <div className="public-hero-meta"><span>AI Chat</span><span>Thao tác trên PC</span><span>Workflow</span></div>
+     </div>
+     <div className="public-demo" aria-label="Minh họa luồng làm việc LinSuMi">
+      <div className="public-demo-top"><span className="public-demo-dots" aria-hidden="true"><i/><i/><i/></span><strong>LinSuMi Chat</strong><span className="public-demo-label">DEMO</span></div>
+      <div className="public-demo-body">
+       <div className="public-demo-message">Mở trình duyệt và tổng hợp dữ liệu từ các tài liệu hôm nay.</div>
+       <div className="public-demo-agent">
+        <div className="public-demo-agent-title"><span className="public-agent-mark">✦</span><strong>AI Agent</strong><span className="public-demo-tag">Minh họa</span></div>
+        <div className="public-demo-step"><span className="public-step-check">✓</span> Tiếp nhận yêu cầu</div>
+        <div className="public-demo-step"><span className="public-step-check">✓</span> Chọn công cụ phù hợp</div>
+        <div className="public-demo-step"><span className="public-step-ring"/> Thực hiện và trả kết quả</div>
+       </div>
+       <div className="public-demo-input"><span>Nhập yêu cầu của bạn…</span><span className="public-demo-send">↑</span></div>
+      </div>
+     </div>
+    </section>
+    <section className="public-section" aria-labelledby="public-features">
+     <div className="public-section-intro"><span className="public-kicker">KHẢ NĂNG</span><h2 id="public-features">Một không gian. Nhiều cách làm việc.</h2>
+      <p>Khám phá cách LinSuMi hỗ trợ công việc hằng ngày của bạn.</p></div>
+     {cards(features)}
+    </section>
+    <section className="public-bottom-cta">
+     <div><span className="public-kicker">BẮT ĐẦU</span><h2>Kết nối PC của bạn với LinSuMi</h2>
+      <p>Cài đặt một lần trên Windows, tự động kết nối, sau đó tạo tài khoản để bắt đầu sử dụng.</p></div>
+     <button type="button" className="public-primary" onClick={()=>select('install')}>Hướng dẫn cài đặt <Arrow/></button>
+    </section>
+   </>}
+   {view==='about'&&<section className="public-about" aria-labelledby="public-about-title">
+    <div className="public-about-intro">
+     <span className="public-eyebrow"><span className="public-pulse"/> LinSuMi · ABOUT</span>
+     <h1 id="public-about-title">Kết nối với <span>LinSuMi.</span></h1>
+     <p>Thông tin liên hệ và cộng đồng Zalo dành cho người dùng LinSuMi. Rất vui được đồng hành cùng bạn!</p>
+    </div>
+    <div className="public-about-layout">
+     <article className="public-about-card public-about-person">
+      <div className="public-about-card-top"><span className="public-about-kicker">NGƯỜI LIÊN HỆ</span><span className="public-about-sparkle" aria-hidden="true">✦</span></div>
+      <div className="public-about-heading public-about-heading-person">
+       <div className="public-about-avatar" aria-hidden="true">DV</div>
+       <h2>Dương Tuấn Vũ</h2>
+      </div>
+      <p className="public-about-role">Liên hệ và hỗ trợ LinSuMi</p>
+      <div className="public-about-contact-box">
+       <span className="public-about-contact-icon" aria-hidden="true">☎</span>
+       <div><span className="public-about-field">Số điện thoại</span>
+        <a href="tel:0936831312">0936831312</a></div>
+       <span className="public-about-end-icon" aria-hidden="true">↗</span>
+      </div>
+      <p className="public-about-footnote">Có câu hỏi hoặc cần hỗ trợ? Bạn có thể liên hệ trực tiếp qua số điện thoại trên.</p>
+     </article>
+     <article className="public-about-card public-about-zalo">
+      <div className="public-about-card-top"><span className="public-about-kicker">CỘNG ĐỒNG LinSuMi</span><span className="public-about-community-badge">Zalo Group</span></div>
+      <div className="public-about-heading public-about-heading-zalo">
+       <span className="public-about-zalo-icon" aria-hidden="true">Z</span>
+       <h2>Tham gia nhóm Zalo</h2>
+      </div>
+      <p>Kết nối, trao đổi kinh nghiệm và nhận hỗ trợ cùng cộng đồng LinSuMi.</p>
+      <div className="public-about-qr-panel">
+       <div className="public-about-qr" aria-label="Mã QR tham gia nhóm Zalo LinSuMi">
+        <QRCodeSVG value={zaloQrUrl} size={252} level="H" marginSize={1}
+         title="Quét mã QR để tham gia nhóm Zalo LinSuMi"/>
+        <span className="public-about-zalo-mark" aria-hidden="true">Zalo</span>
+       </div>
+       <span>Quét mã bằng ứng dụng Zalo</span>
+      </div>
+      <a className="public-primary public-about-join" href={zaloGroupUrl} target="_blank" rel="noopener noreferrer">
+       Tham gia nhóm Zalo <Arrow/>
+      </a>
+      <a className="public-about-group-link" href={zaloGroupUrl} target="_blank" rel="noopener noreferrer">{zaloGroupUrl}</a>
+     </article>
+    </div>
+   </section>}
+   {view==='install'&&<div className="public-document">
+    <span className="public-kicker">BẮT ĐẦU TRÊN WINDOWS</span>
+    <h1>Hướng dẫn cài đặt LinSuMi</h1>
+    <p className="public-lead">Chỉ cần cài đặt một lần trên PC Windows 10/11 (64-bit) có Internet. LinSuMi sẽ tự thiết lập các thành phần cần thiết, kết nối thiết bị và mở trang để bạn tạo tài khoản.</p>
+    <div className="public-guide-grid">
+     <article className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">01</span><h2>Tải bộ cài LinSuMi</h2></div>
+      <p>Tải bộ cài LinSuMi dành cho Windows từ nguồn phát hành chính thức. Nếu nhận được tệp nén, hãy giải nén trước khi chạy bộ cài.</p>
+      <div className="public-download-action">
+       <a className="public-primary" href={installerHref}>↓ Tải LinSuMi cho Windows</a>
+      </div></article>
+     <article className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">02</span><h2>Nhấp đúp để cài đặt</h2></div>
+      <p>Mở file cài đặt LinSuMi. Khi Windows hiện hộp thoại hỏi cấp quyền thay đổi thiết bị (UAC), chọn <strong>Yes</strong> để tiếp tục.</p>
+      <p>Không cần nhập địa chỉ máy chủ hay cấu hình kết nối thủ công. LinSuMi tự cài các thành phần và kết nối máy tính của bạn.</p></article>
+     <article className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">03</span><h2>Chờ trang LinSuMi tự mở</h2></div>
+      <p>Khi quá trình cài đặt hoàn tất, trình duyệt sẽ tự mở trang LinSuMi và chuyển bạn đến bước thiết lập tài khoản lần đầu.</p></article>
+     <article className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">04</span><h2>Đổi tên đăng nhập và mật khẩu</h2></div>
+      <p>Tại màn hình <strong>Hoàn tất tài khoản sau khi setup PC</strong>, nhập <strong>Tên đăng nhập mới</strong>, <strong>Mật khẩu mới</strong> và <strong>Xác nhận mật khẩu</strong>, rồi chọn <strong>Hoàn tất thiết lập</strong>.</p>
+      <p>Tên đăng nhập từ 5–40 ký tự, bắt đầu bằng chữ cái thường; mật khẩu từ 8 ký tự, có chữ hoa, chữ thường, chữ số và ký tự đặc biệt. Đây là thông tin bạn sẽ dùng để đăng nhập về sau.</p></article>
+     <article className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">05</span><h2>Bắt đầu sử dụng</h2></div>
+      <p>Sau khi lưu thông tin tài khoản thành công, LinSuMi giữ bạn đăng nhập. Vào Chat để gửi yêu cầu đầu tiên và kiểm tra PC của bạn đã kết nối.</p>
+     </article>
+    </div>
+    <div className="public-document-note"><strong>Lưu ý:</strong> Chỉ cần chạy bộ cài một lần để thiết lập. Những lần sau, bạn dùng tên đăng nhập và mật khẩu mới ở nút <strong>Login</strong>. Để AI thực hiện công việc trên máy tính, PC cần bật, kết nối Internet và Agent đang hoạt động.</div>
+    <div className="public-guide-actions"><button type="button" className="public-primary" onClick={()=>select('login')}>Đã cài đặt? Login <Arrow/></button><button type="button" className="public-secondary" onClick={()=>select('guide')}>Xem hướng dẫn sử dụng</button></div>
+   </div>}
+   {view==='guide'&&<div className="public-document">
+    <span className="public-kicker">SỬ DỤNG LinSuMi</span>
+    <h1>Hướng dẫn sử dụng</h1>
+    <p className="public-lead">Từ đăng nhập đến gửi yêu cầu cho AI Agent, theo dõi kết quả và gọi Workflow chỉ với vài thao tác.</p>
+    <div className="public-guide-grid">{guide.map((item,i)=><article key={item.title} className="public-guide-card"><div className="public-guide-heading"><span className="public-guide-number">{String(i+1).padStart(2,'0')}</span><h2>{item.title}</h2></div><p>{item.body}</p></article>)}</div>
+    <div className="public-document-note"><strong>Lưu ý:</strong> Workflow chạy theo hướng dẫn AI và có thể dừng khi gặp lỗi hoặc không xác minh được kết quả. Các thao tác Browser/Desktop chỉ khả dụng khi PC và quyền công cụ cho phép.</div>
+    <div className="public-guide-actions"><button type="button" className="public-secondary" onClick={()=>select('install')}>Xem hướng dẫn cài đặt</button><button type="button" className="public-primary" onClick={()=>select('login')}>Mở Login <Arrow/></button></div>
+   </div>}
+   </main>
+   <footer className="public-footer"><span>© LinSuMi · Trợ lý AI trên máy tính</span><span>AI Chat · Workflow · Kết nối PC</span></footer>
+  </div>
+ </div>;
+}

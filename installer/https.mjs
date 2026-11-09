@@ -121,12 +121,12 @@ export async function runHttpsCli(command){
     const config=await readHttps();
     const providers={};
     for(const [provider,entry] of Object.entries(config.providers||{})){
-      const service=inspectWindowsTunnelService(provider);
+      const service=entry.mode==='managed'?null:inspectWindowsTunnelService(provider);
       let runtime;
-      try{runtime=selectHttpsRuntime(entry.mode,service);}catch{runtime='service (missing)';}
+      try{runtime=entry.mode==='managed'?'managed':selectHttpsRuntime(entry.mode,service);}catch{runtime='service (missing)';}
       providers[provider]={hostname:entry.hostname,url:`https://${entry.hostname}/mcp`,
         configuredMode:entry.mode||'managed',effectiveMode:runtime,
-        service:{name:service.name,installed:service.installed,state:service.state},
+        service:service?{name:service.name,installed:service.installed,state:service.state}:null,
         token:runtime==='service'?'managed by Windows Service':'stored separately if managed mode'};
     }
     console.log(JSON.stringify({active:config.active,providers},null,2));

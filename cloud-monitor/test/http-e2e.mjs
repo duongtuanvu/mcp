@@ -23,8 +23,8 @@ try {
   const h=await api('/api/health');
   assert.equal(h.status,200);assert.equal(h.data.ready,true);
   const username='test'+randomUUID().slice(0,10).replaceAll('-','');
-  const oldPassword='local-strong-initial-password-2026';
-  const freshPassword='local-new-strong-password-2026';
+  const oldPassword='Local-strong-initial-password-2026!';
+  const freshPassword='Local-new-strong-password-2026!';
   const created=await api('/api/bootstrap','POST',{username,password:oldPassword},
     {'x-monitor-bootstrap-key':key});
   assert.equal(created.status,201,'register');

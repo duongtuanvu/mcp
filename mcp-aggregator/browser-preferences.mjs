@@ -11,7 +11,7 @@ export function channelFromProgId(progId){
   const id=String(progId||'').trim();
   if(/^ChromeHTML(?:\.|$)/i.test(id))return 'chrome';
   if(/^MSEdgeHTM(?:\.|$)/i.test(id))return 'msedge';
-  throw Error('Windows HTTPS default browser is not supported by the personal CDP backend: '+(id||'<not found>')+'. Set Chrome or Microsoft Edge as the Windows default browser, or explicitly select isolated mode.');
+  throw Error('Windows HTTPS default browser is not supported by the personal CDP backend: '+(id||'<not found>')+'. Set Chrome or Microsoft Edge as the Windows default browser; isolated mode is disabled.');
 }
 
 export function progIdFromRegOutput(output){

@@ -24,14 +24,14 @@ test('one-click enrollment -> one-use auto login -> forced username/password -> 
   assert.equal((await post(env,'/api/connections/'+setup.account.deviceId+'/reveal',{},setup.cookie)).status,403);
   assert.equal((await req(env,'/api/activity/live',{cookie:setup.cookie})).status,403);
   assert.equal((await req(env,'/api/screen/'+setup.account.deviceId+'/status',{cookie:setup.cookie})).status,403);
-  assert.equal((await post(env,'/api/password',{oldPassword:'anything',newPassword:'a-strong-new-password-123'},setup.cookie)).status,403);
-  const changed=await post(env,'/api/setup/credentials',{username:'new-owner',password:'a-strong-owner-password-123'},setup.cookie);assert.equal(changed.status,200);
+  assert.equal((await post(env,'/api/password',{oldPassword:'anything',newPassword:'A-strong-new-password-123!'},setup.cookie)).status,403);
+  const changed=await post(env,'/api/setup/credentials',{username:'new-owner',password:'A-strong-owner-password-123!'},setup.cookie);assert.equal(changed.status,200);
   const cookie=changed.headers.get('set-cookie').split(';')[0];assert.notEqual(cookie,setup.cookie);
   assert.equal((await req(env,'/api/me',{cookie:setup.cookie})).status,401,'old session revoked');
   const after=await (await req(env,'/api/me',{cookie})).json();assert.equal(after.username,'new-owner');assert.equal(after.mustChangeUsername,false);assert.equal(after.mustChangePassword,false);
   const reveal=await post(env,'/api/connections/'+setup.account.deviceId+'/reveal',{},cookie);assert.equal(reveal.status,200);assert.equal((await reveal.json()).token,setup.body.mcpToken);
   const ciphertext=env.DB.sqlite.prepare('SELECT token_cipher FROM monitor_connections').get().token_cipher;assert.ok(!ciphertext.includes(setup.body.mcpToken));
-  const login=await post(env,'/api/login',{username:'new-owner',password:'a-strong-owner-password-123'});assert.equal(login.status,200);
+  const login=await post(env,'/api/login',{username:'new-owner',password:'A-strong-owner-password-123!'});assert.equal(login.status,200);
   const other=seedUser(env,'other-owner');assert.equal((await post(env,'/api/connections/'+setup.account.deviceId+'/reveal',{},other.cookie)).status,404);
   const again=await post(env,'/api/setup/enroll',{...setup.body,claimCode:await claim(env,pc)});assert.equal(again.status,201);
   assert.equal(env.DB.sqlite.prepare('SELECT COUNT(*) n FROM users').get().n,2,'rerun never duplicates owner');
@@ -45,8 +45,8 @@ test('concurrent bootstrap and credential submissions have one winner; username 
   const enrollments=await Promise.all(Array.from({length:4},()=>post(env,'/api/setup/enroll',body)));
   assert.equal(enrollments.filter(x=>x.status===201).length,1);assert.equal(enrollments.filter(x=>x.status===409).length,3);
   const account=await enrollments.find(x=>x.status===201).json(),login=await post(env,'/api/setup/session',{ticket:account.ticket}),cookie=login.headers.get('set-cookie').split(';')[0];
-  seedUser(env,'occupied');assert.equal((await post(env,'/api/setup/credentials',{username:'occupied',password:'owner-long-password-1234'},cookie)).status,409);
-  const changes=await Promise.all(Array.from({length:4},(_,i)=>post(env,'/api/setup/credentials',{username:'winner-'+i,password:'owner-long-password-1234'},cookie)));
+  seedUser(env,'occupied');assert.equal((await post(env,'/api/setup/credentials',{username:'occupied',password:'Owner-long-password-1234!'},cookie)).status,409);
+  const changes=await Promise.all(Array.from({length:4},(_,i)=>post(env,'/api/setup/credentials',{username:'winner-'+i,password:'Owner-long-password-1234!'},cookie)));
   assert.equal(changes.filter(x=>x.status===200).length,1);assert.ok(changes.every(x=>[200,401,409].includes(x.status)));
  }finally{env.DB.sqlite.close()}
 });

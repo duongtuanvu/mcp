@@ -12,7 +12,9 @@ import { createInterface } from 'node:readline';
 import { ROOT, DIR, HOST, PORT, identify, ensureToken } from './common.mjs';
 import { readHttps } from '../installer/https.mjs';
 import { createOAuth,verifyOAuthAccessToken } from './oauth.mjs';
+import {readBoundedBody,RequestBodyTooLarge,MAX_MCP_BODY_BYTES} from './request-body.mjs';
 import {GuiBridge,isGuiTool} from './gui-bridge.mjs';
+import { isMcpToolAllowed, filterAllowedMcpTools } from '../mcp-aggregator/tool-policy.mjs';
 import {actionContext,stripActionContext,withActionSchema} from '../cloud-monitor/public/action-context.mjs';
 import {createActivityTracker,classifyClientName} from '../cloud-monitor/client/activity-tracker.mjs';
 
@@ -51,7 +53,7 @@ class Aggregator {
       this.init=await this.rpc('initialize',{protocolVersion:'2025-03-26',capabilities:{},clientInfo:{name:'multi-client-gateway',version:'1.4.0'}},180000);
       proc.stdin.write(JSON.stringify({jsonrpc:'2.0',method:'notifications/initialized'})+'\n');
       const list=await this.rpc('tools/list',{},120000);
-      if(!Array.isArray(list.tools)||!list.tools.length)throw new Error('No tools returned by MCP aggregator');
+      if(!Array.isArray(list.tools))throw new Error('Invalid tools returned by MCP aggregator');
       this.ready=true;
       log(`connected to one shared aggregator (${list.tools.length} tools)`);
     }catch(error){this.fail(error,proc);throw error;}
@@ -143,16 +145,19 @@ async function forward(agg,method,params){
 }
 async function dispatch(agg,session,message){
   const {id,method,params={}}=message;
-  if(method==='initialize'){await agg.ensureReady();return resultPacket(id,{...agg.init,serverInfo:{name:'mcp-all-in-one-multi-client',version:'1.4.0'},instructions:'For user-facing activity logs, include the optional _monitor context on tool calls when known: application (for example excel), operation and Excel target cell/range (for example A2). Never include entered text, paths, secrets or conversation content. Observe remains a read step; only report verified results when a tool confirms them. This shared MCP exposes local filesystem, database and terminal access. Desktop tools are mutually exclusive; use gateway_desktop_acquire/release for multi-step workflows. Call remote__Finish after the last desktop or browser operation to hide the PC overlay. Handle destructive operations carefully. For browser__Open, CDP_ATTACH_PENDING is NOT success: no target tab was opened. The GUI Agent attempts the real Chrome consent only if it verifies the native dialog and foreground. If consent was not clicked, use desktop__Observe then desktop__Act ONLY after seeing the actual Chrome permission prompt; never claim tabs opened while CDP_ATTACH_PENDING persists, and never approve unrelated dialogs.'});}
+  if(method==='initialize'){await agg.ensureReady();return resultPacket(id,{...agg.init,serverInfo:{name:'mcp-all-in-one-multi-client',version:'1.4.0'},instructions:'For user-facing activity logs, include the optional _monitor context on tool calls when known: application (for example excel), operation and Excel target cell/range (for example A2). Never include entered text, paths, secrets or conversation content. Observe remains a read step; only report verified results when a tool confirms them. This LinSuMi MCP exposes ONLY Desktop/Browser tools and control lifecycle. Use Codex built-in tools for files, folders, images, terminal, Git and database. Desktop tools are mutually exclusive; use gateway_desktop_acquire/release for multi-step workflows. Call remote__Finish after the last desktop or browser operation to hide the PC overlay. Handle destructive operations carefully. Always use the verified personal Chrome/Edge profile for browser automation, even if the prompt requests another mode. Never use or launch an isolated browser, and never fall back to another profile. When browser__Open or browser__Tabs returns CDP_ALLOW_REQUIRED, native UIA has already identified the actual Chrome Allow remote debugging popup. Codex MUST call desktop__Act with the EXACT returned expectedAction (observationId, tool Click, arguments), then retry the original browser tool ONCE and verify success. No desktop__Observe or taskbar click is required for CDP consent. Chrome is still brought to foreground by the existing personal-browser launch flow; do not disable or bypass that focus behavior. If CDP is already connected, skip Allow. If CDP_ATTACH_BLOCKED or PERSONAL_BROWSER_UNAVAILABLE is returned, stop retrying the same operation and report the blocker, never change browser profiles or click unrelated dialogs.'});}
   if(method==='ping')return resultPacket(id,{});
   if(method==='tools/list'){
     const list=await forward(agg,'tools/list',params);
     const guiTools=guiBridge?await guiBridge.tools():[];
-    return resultPacket(id,{...list,tools:[...list.tools.map(withActionSchema),...guiTools.map(withActionSchema),...virtualTools]});
+    return resultPacket(id,{...list,tools:filterAllowedMcpTools([...list.tools,...guiTools,...virtualTools]).map(withActionSchema)});
   }
   if(method==='tools/call'){
     const startedAt=performance.now();
     const name=params.name;
+    // Defense in depth: direct clients cannot call disabled tools, even
+    // if they have cached an old tools/list catalog.
+    if(!isMcpToolAllowed(name))return errorPacket(id,-32602,'LinSuMi MCP tool disabled or unknown: '+String(name));
     const monitorCall=monitorTracker.begin({toolName:name,clientKind:session.monitorClientKind,sessionId:session.id,args:params.arguments});
     const cleanParams={...params,arguments:stripActionContext(params.arguments)};
     try{
@@ -284,7 +289,7 @@ async function main(){
     if(!/application\/json/i.test(req.headers['content-type']||''))return httpErr(res,415,'Expected application/json');
     if(!/application\/json|text\/event-stream/i.test(req.headers.accept||''))return httpErr(res,406,'Accept must include application/json or text/event-stream');
     try{
-      let raw='';for await(const chunk of req)raw+=chunk;
+      const raw=await readBoundedBody(req,MAX_MCP_BODY_BYTES);
       let message;try{message=JSON.parse(raw);}catch{return httpErr(res,400,'Invalid JSON');}
       if(!message||typeof message!=='object'||Array.isArray(message)||message.jsonrpc!=='2.0'||typeof message.method!=='string')return httpErr(res,400,'Invalid JSON-RPC request');
       const initializing=message.method==='initialize';
@@ -313,9 +318,17 @@ async function main(){
         session.activeRequests--;
         session.lastSeen=Date.now();
       }
-    }catch(error){log('HTTP request failed: '+error.message);if(!res.headersSent)httpErr(res,500,'MCP internal error');}
+    }catch(error){
+      if(error instanceof RequestBodyTooLarge){
+        if(!res.headersSent)httpErr(res,413,'Request body too large',{'Connection':'close'});
+        return;
+      }
+      log('HTTP request failed: '+error.message);
+      if(!res.headersSent)httpErr(res,500,'MCP internal error');
+    }
   });
   server.on('error',err=>{log(`HTTP listener failed: ${err.message}`);agg.close();process.exitCode=1;});
   server.listen(PORT,HOST,()=>log(`MCP Streamable HTTP listening on http://${HOST}:${server.address().port}/mcp (loopback only)`));
 }
 main().catch(error=>{log('Startup failed: '+error.message);agg.close();process.exitCode=1;});
+

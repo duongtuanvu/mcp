@@ -1,4 +1,4 @@
-import {PASSWORD_ITERATIONS} from './auth-policy.mjs';
+import {PASSWORD_ITERATIONS,passwordMeetsPolicy} from './auth-policy.mjs';
 import {UUID,randomHex,sha,changed,fixedEqual,encryptSecret,decryptSecret,attested} from './monitor-security.mjs';
 const usernameRE=/^[a-z][a-z0-9_-]{4,39}$/;
 const safeUrl=(url,id)=>url==='https://pc-'+id.replaceAll('-','').toLowerCase()+'.linhsumi.io.vn/mcp';
@@ -53,6 +53,8 @@ export async function routeSetupRequest({request,env,path,readBody,getSession,ha
   const b=await readBody(request);if(!b||Object.keys(b).join(',')!=='ticket'||!/^[a-f0-9]{64}$/.test(b.ticket))return json({error:'invalid_setup_ticket'},400);
   const ticketHash=await sha(b.ticket),ticket=await env.DB.prepare('SELECT owner_user_id FROM setup_login_tickets WHERE id_hash=? AND used_nonce IS NULL AND expires_at>=?').bind(ticketHash,t).first();
   if(!ticket)return json({error:'setup_ticket_expired_or_used'},401);
+   const secondFactor=await env.DB.prepare('SELECT enabled_at FROM account_totp WHERE user_id=? AND enabled_at IS NOT NULL').bind(ticket.owner_user_id).first();
+   if(secondFactor)return json({error:'two_factor_login_required'},403);
   const current=await getSession(env,request);if(current&&current.id!==ticket.owner_user_id)return json({error:'another_account_signed_in'},409);
   const nonce=crypto.randomUUID(),token=randomHex(32),hash=await sha(token);
   const results=await env.DB.batch([
@@ -66,7 +68,8 @@ export async function routeSetupRequest({request,env,path,readBody,getSession,ha
   const user=await getSession(env,request);if(!user)return json({error:'unauthorized'},401);
   if(!user.must_change_username)return json({error:'initial_setup_only'},403);
   const b=await readBody(request),name=typeof b?.username==='string'?b.username.trim().toLowerCase():'';
-  if(!usernameRE.test(name)||name===user.username||typeof b?.password!=='string'||b.password.length<18||b.password.length>128)return json({error:'invalid_new_credentials'},400);
+  if(!usernameRE.test(name)||name===user.username||!passwordMeetsPolicy(b?.password))return json({error:'invalid_new_credentials'},400);
+  if(String(env.MONITOR_ADMIN_USERNAMES||'').split(',').map(n=>n.trim().toLowerCase()).includes(name))return json({error:'reserved_username'},403);
   if(await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(name).first())return json({error:'username_exists'},409);
   const salt=randomHex(16),pwHash=await hashPassword(b.password,salt),nonce=crypto.randomUUID(),token=randomHex(32);
   let results;

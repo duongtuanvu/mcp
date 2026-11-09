@@ -5,9 +5,23 @@ import { routeRecoveryRequest } from './recovery-api.mjs';
 import {readonlyRegistry} from './readonly-registry.mjs';
 import {routeSetupRequest} from './setup-api.mjs';
 import {routeScreenRequest} from './screen-api.mjs';
+import {routeAiJobsRequest} from './ai-jobs-api.mjs';
+import {routeAiModelRequest} from './ai-models-api.mjs';
+import {routeAdminDashboard} from './admin-dashboard-api.mjs';
+import {routeAiCreditRequest} from './ai-credit-api.mjs';
+import {routeWorkflowRequest} from './workflow-api.mjs';
+import {routeUploads,pruneUploads} from './ai-upload-api.mjs';
+import {routeArtifacts,pruneArtifacts} from './ai-artifacts-api.mjs';
+import {routeChatHistoryRequest} from './chat-history-api.mjs';
+import {routeTwoFactorRequest,startTwoFactorLogin} from './two-factor-api.mjs';
+import {pruneExpiredAiJobBacklog} from './ai-job-retention.mjs';
+import {routeAiWebsocketRequest} from './ai-websocket-api.mjs';
+export {AiConnectionHub} from './ai-connection-hub.mjs';
+import {routeReleaseRequest,authorizeReleaseAdmin,isMonitorAdminUser} from './release-api.mjs';
+import {routeReleaseAsset} from './release-asset-api.mjs';
 export {ScreenHub} from './screen-hub.mjs';
 const encoder = new TextEncoder();
-import {PASSWORD_ITERATIONS as ITERATIONS} from './auth-policy.mjs';
+import {PASSWORD_ITERATIONS as ITERATIONS,passwordMeetsPolicy} from './auth-policy.mjs';
 const MAX_ATTEMPTS = 8;
 const SESSION_TTL = 7 * 24 * 60 * 60;
 const headers = { 'cache-control':'no-store', 'x-content-type-options':'nosniff', 'referrer-policy':'no-referrer', 'content-security-policy':"default-src 'none'; frame-ancestors 'none'", 'x-frame-options':'DENY' };
@@ -36,12 +50,12 @@ async function limit(env,request,username) {
 async function session(env,req) {
   const token=parseCookie(req);
   if(!token||!/^[a-f0-9]{64}$/.test(token))return null;
-  return env.DB.prepare('SELECT u.id,u.username,u.must_change_password,u.must_change_username,s.id_hash,s.scope FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=? AND s.expires_at>? AND s.revoked_at IS NULL').bind(await sha(token),now()).first();
+  return env.DB.prepare('SELECT u.id,u.username,u.role,u.must_change_password,u.must_change_username,s.id_hash,s.scope FROM sessions s JOIN users u ON u.id=s.user_id WHERE s.id_hash=? AND s.expires_at>? AND s.revoked_at IS NULL').bind(await sha(token),now()).first();
 }
 async function createSession(env,user) {
   const token=random(32);
   await env.DB.prepare('INSERT INTO sessions(id_hash,user_id,created_at,expires_at) VALUES (?,?,?,?)').bind(await sha(token),user.id,now(),now()+SESSION_TTL).run();
-  return json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username)},200,{'set-cookie':cookie(token,SESSION_TTL)});
+  return json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username),role:user.role||'member'},200,{'set-cookie':cookie(token,SESSION_TTL)});
 }
 async function authorizeBootstrap(env,req){
   const expected=env.MONITOR_BOOTSTRAP_KEY;
@@ -51,14 +65,36 @@ export default {async fetch(request,env){
   try {
     if(env.PROVISION_DB)env={...env,PROVISION_DB:readonlyRegistry(env.PROVISION_DB)};
     const path=new URL(request.url).pathname;
+    // Public stable download: redirect to the verified latest R2 object.
+    // No auth, DB dependency, or large-file buffering in this Worker.
+    if(path==='/download'){
+      if(request.method!=='GET'&&request.method!=='HEAD')return new Response(null,{status:405,headers:{allow:'GET, HEAD','cache-control':'no-store'}});
+      return new Response(null,{status:302,headers:{location:'https://download.linhsumi.io.vn/LinSuMi-Setup.exe','cache-control':'no-store','referrer-policy':'no-referrer','x-content-type-options':'nosniff'}});
+    }
+    const releaseAsset=await routeReleaseAsset(request,env,path);
+    if(releaseAsset)return releaseAsset;
     if(path==='/api/health'&&request.method==='GET')return json({service:'linsumi-monitor',ready:Boolean(env.DB)});
     if(!env.DB)return json({error:'database_unconfigured'},503);
-    if(request.method==='POST'&&!sameOrigin(request))return json({error:'invalid_origin'},403);
+    const adminReleasePost=request.method==='POST'&&path.startsWith('/api/admin/releases')&&authorizeReleaseAdmin(env,request);
+    if(['POST','PUT','PATCH','DELETE'].includes(request.method)&&!sameOrigin(request)&&!adminReleasePost)return json({error:'invalid_origin'},403);
     // Signed device clients have no browser cookie. Authenticated browser writes require an
     // exact Origin even when the caller comes from another subdomain of the same site.
-    if(request.method==='POST'&&parseCookie(request)&&request.headers.get('origin')!==corsOrigin(request))
+    if(['POST','PUT','PATCH','DELETE'].includes(request.method)&&parseCookie(request)&&request.headers.get('origin')!==corsOrigin(request))
       return json({error:'invalid_origin'},403);
-    if(parseCookie(request)){const current=await session(env,request);if(current?.must_change_username&&!['/api/me','/api/setup/credentials','/api/setup/session','/api/connections','/api/logout'].includes(path))return json({error:'credentials_change_required'},403);}
+    if(parseCookie(request)){
+      const current=await session(env,request);
+      // Keep the existing one-time setup path (username + password together).
+      if(current?.must_change_username
+        && !['/api/me','/api/setup/credentials','/api/setup/session','/api/connections','/api/logout'].includes(path))
+        return json({error:'credentials_change_required'},403);
+      // A password-reset-required account is never authorized for normal/privileged
+      // API routes, even when its D1 role is admin. Apply before every router.
+      // Bootstrap setup sessions with must_change_username keep their existing flow.
+      if(current?.must_change_password && !current.must_change_username
+        && !((request.method==='GET'&&path==='/api/me')
+          ||(request.method==='POST'&&(path==='/api/password'||path==='/api/logout'))))
+        return json({error:'password_change_required'},403);
+    }
     const setupResponse=await routeSetupRequest({request,env,path,readBody:body,getSession:session,hashPassword:passwordHash,json,now,cookie});
     if(setupResponse)return setupResponse;
     const screenResponse=await routeScreenRequest({request,env,path,readBody:body,getSession:session,json,now});
@@ -66,7 +102,7 @@ export default {async fetch(request,env){
     if(path==='/api/bootstrap'&&request.method==='POST'){
       if(!await authorizeBootstrap(env,request))return json({error:'unauthorized'},401);
       const b=await body(request);const username=String(b.username||'').toLowerCase(),password=b.password;
-      if(!userPattern.test(username)||typeof password!=='string'||password.length<18||password.length>128)return json({error:'invalid_credentials'},400);
+      if(!userPattern.test(username)||!passwordMeetsPolicy(password))return json({error:'invalid_credentials'},400);
       const existing=await env.DB.prepare('SELECT id FROM users WHERE username=?').bind(username).first();
       if(existing)return json({error:'username_exists'},409);
       const id=crypto.randomUUID(),salt=random(16),hash=await passwordHash(password,salt),timestamp=now();
@@ -81,15 +117,18 @@ export default {async fetch(request,env){
       if(user&&user.password_iterations>ITERATIONS)return json({error:'password_recovery_required'},401);
       const hash=await passwordHash(password,user?.password_salt||'a'.repeat(32),user?.password_iterations||ITERATIONS);
       if(!user||!equal(hash,user.password_hash))return json({error:'invalid_credentials'},401);
-      return createSession(env,user);
+      const secondFactor=await env.DB.prepare('SELECT enabled_at FROM account_totp WHERE user_id=? AND enabled_at IS NOT NULL').bind(user.id).first();
+      return secondFactor?startTwoFactorLogin(env,user,json,now):createSession(env,user);
     }
+    const twoFactorResponse=await routeTwoFactorRequest({request,env,path,readBody:body,getSession:session,hashPassword:passwordHash,json,now,rateLimit:limit,issueSession:createSession});
+    if(twoFactorResponse)return twoFactorResponse;
     if(path==='/api/me'&&request.method==='GET'){
-      const user=await session(env,request);return user?json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username)}):json({error:'unauthorized'},401);
+      const user=await session(env,request);return user?json({username:user.username,mustChangePassword:Boolean(user.must_change_password),mustChangeUsername:Boolean(user.must_change_username),role:user.role||'member',isAdmin:user.role==='admin'}):json({error:'unauthorized'},401);
     }
     if(path==='/api/password'&&request.method==='POST'){
       const user=await session(env,request);if(!user)return json({error:'unauthorized'},401);
       if(user.must_change_username)return json({error:'credentials_change_required'},403);
-      const b=await body(request);if(typeof b.newPassword!=='string'||b.newPassword.length<18||b.newPassword.length>128||b.newPassword===b.oldPassword)return json({error:'invalid_new_password'},400);
+      const b=await body(request);if(!passwordMeetsPolicy(b.newPassword)||b.newPassword===b.oldPassword)return json({error:'invalid_new_password'},400);
       const old=await env.DB.prepare('SELECT password_salt,password_hash,password_iterations FROM users WHERE id=?').bind(user.id).first();
       if(!old||typeof b.oldPassword!=='string'||!equal(await passwordHash(b.oldPassword,old.password_salt,old.password_iterations),old.password_hash))return json({error:'invalid_credentials'},401);
       const salt=random(16),hash=await passwordHash(b.newPassword,salt);
@@ -106,9 +145,39 @@ export default {async fetch(request,env){
     if (deviceResponse) return deviceResponse;
     const activityResponse = await routeActivityRequest({request,env,path,readBody:body,getSession:session,json,now});
     if (activityResponse) return activityResponse;
+    const websocketResponse = await routeAiWebsocketRequest({request,env,path,getSession:session,json,now});
+    if(websocketResponse)return websocketResponse;
+    const historyResponse = await routeChatHistoryRequest({request,env,path,readBody:body,getSession:session,json,now});
+    if(historyResponse)return historyResponse;
+    const uploadResponse=await routeUploads({request,env,path,getSession:session,now});
+    if(uploadResponse)return uploadResponse;
+    const artifactResponse=await routeArtifacts({request,env,path,getSession:session,now});
+    if(artifactResponse)return artifactResponse;
+    const creditResponse=await routeAiCreditRequest({request,env,path,getSession:session,json});
+    if(creditResponse)return creditResponse;
+    const dashboardResponse=await routeAdminDashboard({request,env,path,getSession:session,json,now});
+    if(dashboardResponse)return dashboardResponse;
+    const modelResponse=await routeAiModelRequest({request,env,path,getSession:session,json});
+    if(modelResponse)return modelResponse;
+    const workflowResponse=await routeWorkflowRequest({request,env,path,getSession:session,json,now});
+    if(workflowResponse)return workflowResponse;
+    const aiResponse = await routeAiJobsRequest({request,env,path,readBody:body,getSession:session,json,now});
+    if (aiResponse) return aiResponse;
+    const releaseResponse = await routeReleaseRequest({request,env,path,readBody:body,getSession:session,json,now});
+    if (releaseResponse) return releaseResponse;
     return json({error:'not_found'},404);
-  } catch(e){ if(e instanceof SyntaxError)return json({error:'invalid_json'},400);if(e.message==='too_large')return json({error:'too_large'},413);console.error('Cloud Monitor request failed',e?.name||'error');return json({error:'internal_error'},500); }
+  } catch(e){ if(e instanceof SyntaxError)return json({error:'invalid_json'},400);if(e.message==='too_large')return json({error:'too_large'},413);console.error('Cloud Monitor request failed',e?.name||'error');if(env.LINSUMI_TEST_TRACE_ERROR==='1')console.error(e?.stack||e);return json({error:'internal_error'},500); }
 },
-async scheduled(_event,env){try{await pruneExpiredActivity(env,now());}catch(e){console.error('Monitor retention cleanup failed',e?.name||'error');}}
+async scheduled(event,env){
+  // Hourly artifact deletion: bytes are immediately inaccessible at 72 hours
+  // and are removed from R2 on the next hourly run. Other cleanups stay daily.
+  if(event.cron==='0 * * * *'){
+   try{await pruneArtifacts(env,now())}catch(e){console.error('Artifact retention cleanup failed',e?.name||'error')}
+   try{await pruneExpiredAiJobBacklog(env,now())}catch(e){console.error('AI job content retention cleanup failed',e?.name||'error')}
+   return;
+  }
+  try{await pruneExpiredActivity(env,now());await pruneUploads(env,now());}catch(e){console.error('Monitor retention cleanup failed',e?.name||'error')}
+  try{await pruneExpiredAiJobBacklog(env,now())}catch(e){console.error('AI job content retention cleanup failed',e?.name||'error')}
+ },
 };
 export {passwordHash};

@@ -21,7 +21,7 @@ export async function completeMonitorSetup({root=ROOT,baseUrl,fetchFn=fetch,stat
  root=guardRoot(root);const store=stateStore||protectedState(root),dir=path.join(root,'runtime','monitor');await fs.mkdir(dir,{recursive:true});
  let config=baseUrl;if(!config){const c=JSON.parse(await fs.readFile(path.join(root,'cloud-monitor','client','monitor-config.json'),'utf8'));config=c.url}
  const url=validateMonitorEndpoint(config);if(!url)throw Error('Invalid configured Monitor endpoint');
- notice('LinSuMi Monitor: nhấn Play trên Home để xem màn hình; chạm vào ảnh rồi nhấn Pause để dừng.');
+ notice('LinSuMi Monitor: giao diện chat đang sử dụng để theo dõi công việc AI; Live Desktop tạm dừng.');
  const lockFile=path.join(dir,'setup.lock');let lock;
  try{lock=await fs.open(lockFile,'wx');await lock.writeFile(JSON.stringify({pid:process.pid}));}catch(e){
   if(e.code!=='EEXIST')throw e;
@@ -38,7 +38,7 @@ export async function completeMonitorSetup({root=ROOT,baseUrl,fetchFn=fetch,stat
  const consentFile=path.join(dir,'activity-consent.json');let consent=null;try{consent=JSON.parse(await fs.readFile(consentFile,'utf8'))}catch{}
  // Preserve a user's Pause on rerun and on background retries.
  await atomicJson(consentFile,{version:3,enabled:consent?.version===3?consent.enabled===true:true,screen:true,descriptive:true,url,source:'setup',noticeVersion:1,updatedAt:Math.floor(Date.now()/1000)});
- launchAgent(root);
+ if(process.env.LINSUMI_ENABLE_SCREEN_LIVE==='1')launchAgent(root);
  if(state.accountReady&&!open)return {ready:true,deviceId:state.deviceId};
   const identity=JSON.parse(await fs.readFile(path.join(root,'extensions','secrets','device.json'),'utf8'));
   const info=JSON.parse(await fs.readFile(path.join(root,'extensions','provision','device-info.json'),'utf8'));
@@ -54,5 +54,5 @@ export async function completeMonitorSetup({root=ROOT,baseUrl,fetchFn=fetch,stat
  finally{await lock?.close();await fs.unlink(lockFile).catch(()=>{})}
 }
 if(process.argv[1]&&path.resolve(process.argv[1])===fileURLToPath(import.meta.url)){
- completeMonitorSetup({notice:message=>console.log('[MONITOR] '+message)}).then(result=>console.log(result.ready?'[MONITOR] Account linked; dashboard opened.':'[MONITOR] Setup is completing in the background.')).catch(()=>{console.log('[MONITOR] Kết nối đang được hoàn tất tự động; MCP vẫn hoạt động.');startMonitorAgent(ROOT)});
+ completeMonitorSetup({notice:message=>console.log('[MONITOR] '+message)}).then(result=>console.log(result.ready?'[MONITOR] Account linked; dashboard opened.':'[MONITOR] Setup is completing in the background.')).catch(()=>{console.log('[MONITOR] Kết nối đang được hoàn tất tự động; MCP vẫn hoạt động.');if(process.env.LINSUMI_ENABLE_SCREEN_LIVE==='1')startMonitorAgent(ROOT)});
 }

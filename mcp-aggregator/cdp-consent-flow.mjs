@@ -21,8 +21,8 @@ export async function checkPersonalCdpReady(browser,graceMs=4500){
       mode:'personal',
       channel:browser.channel,
       personalProfile:browser.personalProfile,
-      consentConfirmed:false,
-      nextAction:'Call desktop__Observe with screenshot and UI tree. If the real Chrome "Allow remote debugging?" dialog is visible, verify Chrome window identity and use desktop__Act on its Allow button. Then retry this browser tool with the same arguments. If no dialog is visible, check Chrome state rather than clicking anything.',
+      consentConfirmed:false,requiredNextTool:'desktop__Observe',requiredNextArguments:{use_vision:true,use_ui_tree:true},
+      nextAction:'ACTION REQUIRED FOR CODEX: Do not skip the browser task or claim success. Immediately call desktop__Observe({use_vision:true,use_ui_tree:true}). Check the actual Chrome screenshot and UI tree for the native "Allow remote debugging?" dialog, Chrome process/PID and exactly one "Allow" button. ONLY if verified, call desktop__Act({observationId:<fresh desktop__Observe ID>,tool:"Click",arguments:{loc:[x,y],button:"left",clicks:1}}) using the Allow coordinates from that observation. Retry the ORIGINAL browser__Open/browser__Tabs with the SAME arguments ONCE. If no verified native Chrome prompt, no actionable Allow button, or CDP remains pending, report the browser task as blocked; never click other popups or assume a tab opened.',
       notice:'The original browser action has NOT opened or navigated a target tab. A single CDP attach is still pending in the GUI Agent.',
     };
   }finally{

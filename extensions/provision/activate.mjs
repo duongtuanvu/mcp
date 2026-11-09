@@ -8,7 +8,6 @@ import {generateKeyPairSync,randomUUID,sign as signData} from 'node:crypto';
 import {fileURLToPath} from 'node:url';
 import {saveHttps,ensureHttpsBinary} from '../../installer/https.mjs';
 import {atomicWrite,protectKeyWindows} from '../../installer/shared.mjs';
-import {inspectWindowsTunnelService} from '../../installer/windows-tunnel-service.mjs';
 import {oauthStatus,setupOauth} from '../../mcp-gateway/oauth.mjs';
 import {gatewayPort} from '../../mcp-gateway/port-config.mjs';
 
@@ -114,19 +113,8 @@ async function main(){
     if(!validPrivate(localIdentity))throw Error('Cannot auto-migrate an incomplete legacy activation');
     console.log('[RECOVER] Existing Tunnel from this PC; completing interrupted installation');
   }
-  // This PC1-only side-by-side test must never adopt the original Cloudflared Windows Service.
-  const originalDevTest=root.toLowerCase()==='d:\\mcp-all-in-one-v2'
-    &&process.env.MCP_V2_PC1_TUNNEL_TEST==='1'
-    &&process.env.MCP_GATEWAY_TEST_MODE==='1'
-    &&process.env.MCP_GATEWAY_PORT==='31877';
-  const isolatedZipTest=process.env.MCP_V2_PARALLEL_TEST==='1'
-    &&root.toLowerCase()!=='d:\\mcp'
-    &&root.toLowerCase()!=='d:\\mcp-all-in-one-v2';
-  const sideBySideTest=originalDevTest||isolatedZipTest;
-  if(process.platform==='win32'&&inspectWindowsTunnelService('cloudflare').installed){
-    if(!sideBySideTest)throw Error('Existing Cloudflared Windows service detected; refusing to change it');
-    console.log('[TEST] Existing production Cloudflared Windows Service is untouched');
-  }
+  // Each installation receives its own managed Cloudflare Tunnel from provisioning.
+  // Never inspect or adopt an unrelated machine-wide Cloudflared Windows Service.
   const config=JSON.parse(await fsp.readFile(configFile,'utf8'));
   const base=new URL(config.provisioningUrl);
   if(base.protocol!=='https:'||!base.hostname||base.username||base.password)

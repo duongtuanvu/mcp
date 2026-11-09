@@ -1,0 +1,112 @@
+{
+  "base": "https://linsumi-cloud-monitor-staging.duongvu291088.workers.dev",
+  "startedAt": "2026-10-28T04:36:12.782Z",
+  "scenarios": [
+    {
+      "name": "Dashboard prompt → Cloudflare → packaged PC → MockCodex → real MCP → logs/result",
+      "status": "PASS",
+      "ms": 15178,
+      "detail": {
+        "jobId": "75e209fa-3f0e-47a0-a927-9f1198326e01",
+        "fileTerminalLibrary": true
+      }
+    },
+    {
+      "name": "cross-user, Admin details, invalid release and proof/session isolation",
+      "status": "PASS",
+      "ms": 4123
+    },
+    {
+      "name": "Admin publish → HTTPS download/signature → patch → real Doctor → commit/restart/health",
+      "status": "PASS",
+      "ms": 27068
+    },
+    {
+      "name": "skills-only upgrade with independent pack version, repair and restart",
+      "status": "PASS",
+      "ms": 39387
+    },
+    {
+      "name": "runtime update uses offline wheels, real Doctor and durable rollback backups",
+      "status": "PASS",
+      "ms": 119774
+    },
+    {
+      "name": "failed post-update Doctor restores all changed/new files and version",
+      "status": "PASS",
+      "ms": 54748
+    },
+    {
+      "name": "killed PC Agent recovers incomplete activation before reconnecting",
+      "status": "PASS",
+      "ms": 166066
+    },
+    {
+      "name": "staging HTTPS Worker/D1 and Windows user setup",
+      "status": "PASS",
+      "ms": 13178,
+      "detail": {
+        "registration": "real signed enrollment against Admin-attested staging registry",
+        "duplicateDevices": false
+      }
+    },
+    {
+      "name": "real installed Gateway, local MCP, bundled SDK, Skills, Libraries and Doctor",
+      "status": "PASS",
+      "ms": 9370,
+      "detail": {
+        "doctor": "healthy",
+        "codexSdk": "0.164.0",
+        "testGatewayMode": false
+      }
+    },
+    {
+      "name": "cancel, heartbeat, fail/resume and reconnect use real Cloudflare events",
+      "status": "PASS",
+      "ms": 37526,
+      "detail": {
+        "cancelledJob": "39c67726-0815-4649-9e6e-e14d3bf7c1fc",
+        "resumedJob": "f582b40d-6b60-49e0-8b1d-bf9dae0b49f9"
+      }
+    },
+    {
+      "name": "rollout fallback, pause/revoke and active-job maintenance blocking/resume",
+      "status": "PASS",
+      "ms": 77127
+    },
+    {
+      "name": "invalid artifact is rejected, Dashboard error is real, valid full release recovers",
+      "status": "PASS",
+      "ms": 249624
+    },
+    {
+      "name": "user files/foreign Skill survive and Admin sees final health, integrity/history",
+      "status": "PASS",
+      "ms": 1119,
+      "detail": {
+        "currentVersion": "4.0.4",
+        "packVersion": "1.0.1",
+        "historyReports": 20
+      }
+    },
+    {
+      "name": "offline TTL and Dashboard status do not claim readiness after PC disconnect",
+      "status": "PASS",
+      "ms": 2076,
+      "detail": {
+        "offline": "real API with fixture TTL expiry",
+        "physicalReboot": "NOT_TESTED"
+      }
+    }
+  ],
+  "paidApiCalls": 0,
+  "worker": "real Cloudflare",
+  "mcp": "real installed MCP",
+  "model": "MockCodex",
+  "result": "PASS",
+  "resumedAt": [
+    "2026-10-28T04:51:23.900Z"
+  ],
+  "packageSha": "1e2c48f1b547e8accb235920816a8442b84e0c47be901e8cee4a06fe03b448c3",
+  "finishedAt": "2026-10-28T04:57:56.639Z"
+}

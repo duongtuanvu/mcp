@@ -1,0 +1,15 @@
+{
+  "version": 1,
+  "platform": "win32-x64",
+  "python": {
+    "version": "3.12.7",
+    "embedZipUrl": "https://www.python.org/ftp/python/3.12.7/python-3.12.7-embed-amd64.zip",
+    "embedZipSha256": "PLACEHOLDER_AFTER_FIRST_BUILD"
+  },
+  "requirementsFile": "../extensions/ai-runner-v4/runtime/python/requirements.txt",
+  "licenseNotes": {
+    "python": "PSF License",
+    "pymupdf": "AGPL-3.0 — review for commercial redistribution",
+    "others": "See wheels.lock.json per wheel METADATA"
+  }
+}

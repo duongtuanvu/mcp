@@ -1,5 +1,7 @@
 node_modules/
 runtime/
+!extensions/ai-runner-v4/runtime/
+!extensions/ai-runner-v4/runtime/**
 logs/
 secrets/
 .uv-tools/
@@ -12,12 +14,16 @@ __pycache__/
 .env
 .env.*
 !.env.example
+**/openai-auth.json
 **/databases.json
 **/settings.json
 **/gateway-token
 **/device.json
+packaging/artifacts/
 packaging/dist/
 packaging/stage/
+packaging/stage-v4/
+packaging/v4-acceptance/
 
 # Local development notes and generated deployment/test state
 /.ai/
@@ -58,3 +64,4 @@ packaging/stage-manifest.json
 **/oauth-clients.json
 **/oauth-refresh.json
 **/tunnel.pid.json
+extensions/ai-runner-v4/lib/api-pricing.json

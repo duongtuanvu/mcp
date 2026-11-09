@@ -1,4 +1,4 @@
-import {PASSWORD_ITERATIONS} from './auth-policy.mjs';
+import {PASSWORD_ITERATIONS,passwordMeetsPolicy} from './auth-policy.mjs';
 // Account recovery with one-time 192-bit codes; no email/password reset link required.
 // Store only a domain-separated SHA-256 digest, rotate after successful use.
 const encoder=new TextEncoder();
@@ -9,7 +9,7 @@ const userRe=/^[a-z][a-z0-9_-]{4,39}$/;
 const codeRe=/^[a-f0-9]{48}$/;
 const codeHash=code=>digest('linsumi-monitor-recovery-v1|'+code);
 const affected=r=>Number(r?.meta?.changes||0);
-const passwordOK=p=>typeof p==='string'&&p.length>=18&&p.length<=128;
+const passwordOK=passwordMeetsPolicy;
 
 export async function routeRecoveryRequest({request,env,path,readBody,getSession,hashPassword,json,now,rateLimit}){
   if(request.method!=='POST')return null;

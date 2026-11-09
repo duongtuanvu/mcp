@@ -7,8 +7,8 @@ import worker from '../src/worker.mjs';
 import { claimProofMessage } from '../src/device-api.mjs';
 
 const origin = 'https://monitor.linhsumi.io.vn';
-const initialPass = 'initial-password-strong-2026';
-const nextPass = 'replacement-password-strong-2026';
+const initialPass = 'Initial-password-strong-2026!';
+const nextPass = 'Replacement-password-strong-2026!';
 const devKey = 'a-local-dev-secret-of-more-than-thirty-two-characters';
 class LocalD1 {
   constructor() {
@@ -17,6 +17,7 @@ class LocalD1 {
     this.sqlite.exec(fs.readFileSync(new URL('../migration-device-ownership.sql', import.meta.url), 'utf8'));
     this.sqlite.exec(fs.readFileSync(new URL('../migration-device-proof.sql', import.meta.url), 'utf8'));
     this.sqlite.exec(fs.readFileSync(new URL('../migration-account-recovery.sql', import.meta.url), 'utf8'));
+    this.sqlite.exec(fs.readFileSync(new URL('../migration-authenticator-2fa.sql', import.meta.url), 'utf8'));
     for(const name of ['migration-activity-events.sql','migration-activity-live.sql','migration-oneclick.sql'])this.sqlite.exec(fs.readFileSync(new URL('../'+name,import.meta.url),'utf8'));
     // Local substitute for the separate provisioner D1, never production data.
     this.sqlite.exec('CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY, public_key TEXT, key_hash TEXT, phase TEXT)');
@@ -150,9 +151,9 @@ test('self-service first account from attested PC, single use and forced passwor
   const cookie=login.headers.get('set-cookie').split(';')[0];
   assert.equal((await req(env,'GET','/api/devices',null,cookie)).status,403);
   assert.equal((await req(env,'POST','/api/password',
-    {oldPassword:account.temporaryPassword,newPassword:'new-secret-password-strong-enough'},cookie)).status,200);
+    {oldPassword:account.temporaryPassword,newPassword:'New-secret-password-strong-enough1!'},cookie)).status,200);
   const again=await req(env,'POST','/api/login',
-    {username:account.username,password:'new-secret-password-strong-enough'});
+    {username:account.username,password:'New-secret-password-strong-enough1!'});
   assert.equal(again.status,200);
   const devices=await (await req(env,'GET','/api/devices',null,
     again.headers.get('set-cookie').split(';')[0])).json();
@@ -196,13 +197,13 @@ test('recovery code: one-time, rotated, owner-bound and old sessions revoked',as
   assert.equal(before.status,200);
   const oldSession=before.headers.get('set-cookie').split(';')[0];
   assert.equal((await req(env,'POST','/api/recovery/reset',{
-    username:'nobody1',recoveryCode:account.recoveryCode,newPassword:'super-new-account-password-001'
+    username:'nobody1',recoveryCode:account.recoveryCode,newPassword:'Super-new-account-password-001!'
   })).status,401);
   assert.equal((await req(env,'POST','/api/recovery/reset',{
-    username:account.username,recoveryCode:'0'.repeat(48),newPassword:'super-new-account-password-001'
+    username:account.username,recoveryCode:'0'.repeat(48),newPassword:'Super-new-account-password-001!'
   })).status,401);
   const reset=await req(env,'POST','/api/recovery/reset',{
-    username:account.username,recoveryCode:account.recoveryCode,newPassword:'super-new-account-password-001'
+    username:account.username,recoveryCode:account.recoveryCode,newPassword:'Super-new-account-password-001!'
   });
   assert.equal(reset.status,200);
   const rotated=await reset.json();
@@ -213,25 +214,25 @@ test('recovery code: one-time, rotated, owner-bound and old sessions revoked',as
     username:account.username,password:account.temporaryPassword
   })).status,401,'old password revoked');
   assert.equal((await req(env,'POST','/api/recovery/reset',{
-    username:account.username,recoveryCode:account.recoveryCode,newPassword:'attacker-password-12345678'
+    username:account.username,recoveryCode:account.recoveryCode,newPassword:'Attacker-password-12345678!'
   })).status,401,'used recovery code cannot be replayed');
   const login=await req(env,'POST','/api/login',{
-    username:account.username,password:'super-new-account-password-001'
+    username:account.username,password:'Super-new-account-password-001!'
   });
   assert.equal(login.status,200);
   const cookie=login.headers.get('set-cookie').split(';')[0];
   const rotate=await req(env,'POST','/api/recovery/rotate',{
-    password:'super-new-account-password-001'
+    password:'Super-new-account-password-001!'
   },cookie);
   assert.equal(rotate.status,200);
   const manually=await rotate.json();
   assert.match(manually.recoveryCode,/^[a-f0-9]{48}$/);
   assert.equal((await req(env,'GET','/api/me',null,cookie)).status,401,'rotation revokes session');
   assert.equal((await req(env,'POST','/api/recovery/reset',{
-    username:account.username,recoveryCode:rotated.recoveryCode,newPassword:'attacker-password-12345678'
+    username:account.username,recoveryCode:rotated.recoveryCode,newPassword:'Attacker-password-12345678!'
   })).status,401,'previous rotated code revoked');
   assert.equal((await req(env,'POST','/api/recovery/reset',{
-    username:account.username,recoveryCode:manually.recoveryCode,newPassword:'final-recovered-password-123456'
+    username:account.username,recoveryCode:manually.recoveryCode,newPassword:'Final-recovered-password-123456!'
   })).status,200);
   DB.sqlite.close();
 });

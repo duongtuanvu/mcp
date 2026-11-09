@@ -1,0 +1,98 @@
+name: V4 AI Model Routing Regression
+
+on:
+  push:
+    branches: [v4]
+    paths:
+      - '.github/workflows/v4-ai-models.yml'
+      - 'cloud-monitor/src/ai-models-api.mjs'
+      - 'cloud-monitor/src/workflow-api.mjs'
+      - 'cloud-monitor/migration-workflows.sql'
+      - 'cloud-monitor/test/workflows.test.mjs'
+      - 'cloud-monitor/src/ai-jobs-api.mjs'
+      - 'cloud-monitor/src/worker.mjs'
+      - 'cloud-monitor/migration-ai-model-management.sql'
+      - 'cloud-monitor/test/ai-models.test.mjs'
+      - 'cloud-monitor/test/ai-jobs-flow.test.mjs'
+      - 'cloud-monitor/test/ai-full-e2e.test.mjs'
+      - 'cloud-monitor/test/dual-runtime-e2e.test.mjs'
+      - 'extensions/ai-runner-v4/tests/**'
+      - 'extensions/ai-runner-v4/runtime/**'
+      - 'extensions/ai-runner-v4/package*.json'
+      - 'extensions/setup/**'
+      - 'packaging/validate-ai-runtimes.mjs'
+      - 'packaging/dual-runtime.test.mjs'
+      - 'packaging/ai-runtime-manifest.json'
+      - 'extensions/ai-runner-v4/client/**'
+      - 'extensions/ai-runner-v4/lib/**'
+      - 'extensions/ai-runner-v4/spikes/lib/**'
+      - 'packaging/stage-v4-source.mjs'
+      - 'packaging/stage-v4.mjs'
+      - 'packaging/MCP-Setup-V4.iss'
+      - 'packaging/release-hygiene.test.mjs'
+  workflow_dispatch:
+
+jobs:
+  ai-model-routing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: extensions/ai-runner-v4/package-lock.json
+      - name: Install both AI SDK dependencies
+        run: npm ci --prefix extensions/ai-runner-v4 --ignore-scripts --no-audit --no-fund
+      - name: Validate JavaScript modules
+        run: |
+          node --check cloud-monitor/src/ai-models-api.mjs
+          node --check cloud-monitor/src/workflow-api.mjs
+          node --check cloud-monitor/src/ai-jobs-api.mjs
+          node --check extensions/ai-runner-v4/lib/codex-provider.mjs
+          node --check packaging/stage-v4-source.mjs
+          node --check packaging/stage-v4.mjs
+          node --check extensions/ai-runner-v4/lib/codex-runtime.mjs
+          node --check extensions/ai-runner-v4/client/pc-agent-core.mjs
+      - name: Verify EXE release hygiene and preserved installer dependencies
+        run: node --test packaging/release-hygiene.test.mjs packaging/dual-runtime.test.mjs
+      - name: Verify workflow access, policy and job snapshots
+        run: node --test cloud-monitor/test/workflows.test.mjs
+      - name: Verify password policy
+        run: node --test cloud-monitor/test/password-policy.test.mjs
+      - name: Verify model catalog, default, per-user choice and roles
+        run: node --test cloud-monitor/test/ai-models.test.mjs
+      - name: Verify Cloudflare job claim and model snapshot
+        run: node --test cloud-monitor/test/ai-jobs-flow.test.mjs
+      - name: Verify PC Agent Codex job lifecycle and recovery
+        run: |
+          node --test extensions/ai-runner-v4/tests/job-lifecycle.test.mjs
+          node --test extensions/ai-runner-v4/tests/pc-agent-recovery.test.mjs
+      - name: Verify full Cloudflare-to-PC flow
+        run: node --test cloud-monitor/test/ai-full-e2e.test.mjs
+      - name: Verify Claude SDK adapter without API requests
+        run: node --test extensions/ai-runner-v4/tests/claude-provider.test.mjs
+      - name: Verify dual runtime mock WebSocket E2E
+        run: node --test --test-timeout=30000 cloud-monitor/test/dual-runtime-e2e.test.mjs
+
+  windows-runtime-static:
+    runs-on: windows-latest
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Resolve Windows x64 dependencies without lifecycle scripts
+        run: npm ci --prefix extensions/ai-runner-v4 --include=optional --ignore-scripts --no-audit --no-fund
+      - name: Validate pinned SDKs, dependency closure and native PE binaries without execution
+        run: node packaging/validate-ai-runtimes.mjs .
