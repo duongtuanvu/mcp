@@ -142,6 +142,10 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   assert.equal((await cancel.json()).cancelRequested,true);
   assert.equal(DB.sqlite.prepare('SELECT status FROM ai_jobs WHERE id=?').get(jobId).status,'running',
     'must not claim cancelled before the PC confirms its abort');
+  const pendingTurn=await req(env,'POST','/api/ai/jobs',
+    {deviceId,conversationId,prompt:'before cancel acknowledgment',idempotencyKey:randomUUID()},cookie);
+  assert.equal(pendingTurn.status,409,'active job remains blocked while cancelling');
+  assert.equal((await pendingTurn.json()).error,'conversation_busy_or_needs_review');
   const heartbeat=await req(env,'POST',`/api/ai/agent/jobs/${jobId}/heartbeat`,{
     ...signAgent(kp.privateKey,'heartbeat',provisionDeviceId,jobId),sessionToken,
     leaseGeneration:claimed.job.leaseGeneration,
