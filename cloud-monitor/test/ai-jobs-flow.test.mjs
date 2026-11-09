@@ -164,6 +164,8 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   const nextTurn=await afterCancel.json();
   assert.equal(nextTurn.conversationId,conversationId);
   assert.equal(DB.sqlite.prepare('SELECT continuation_thread_id FROM ai_conversation_jobs WHERE job_id=?').get(nextTurn.jobId).continuation_thread_id,null);
+  const closeNextTurn=await req(env,'POST',`/api/ai/jobs/${nextTurn.jobId}/cancel`,{},cookie);
+  assert.equal((await closeNextTurn.json()).status,'cancelled','fixture cleanup must not affect subsequent claims');
 
   const invalidPolicy=await req(env,'POST','/api/ai/jobs',
     {deviceId,prompt:'Invalid flag',desktopBrowserEnabled:'true',idempotencyKey:'invalid-policy'},cookie);
