@@ -154,6 +154,12 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   assert.equal((await failed.json()).status,'cancelled');
   const retry=await req(env,'POST',`/api/ai/jobs/${jobId}/cancel`,{},cookie);
   assert.equal((await retry.json()).status,'cancelled');
+  const afterCancel=await req(env,'POST','/api/ai/jobs',
+    {deviceId,conversationId,prompt:'next turn',idempotencyKey:randomUUID()},cookie);
+  assert.equal(afterCancel.status,201,'cancelled conversation can accept another turn');
+  const nextTurn=await afterCancel.json();
+  assert.equal(nextTurn.conversationId,conversationId);
+  assert.equal(DB.sqlite.prepare('SELECT continuation_thread_id FROM ai_conversation_jobs WHERE job_id=?').get(nextTurn.jobId).continuation_thread_id,null);
 
   const invalidPolicy=await req(env,'POST','/api/ai/jobs',
     {deviceId,prompt:'Invalid flag',desktopBrowserEnabled:'true',idempotencyKey:'invalid-policy'},cookie);
