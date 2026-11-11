@@ -6,7 +6,7 @@ import { CloudJobTransport } from '../../extensions/ai-runner-v4/client/cloud-tr
 
 function fakeHub(){
   const sockets={agent:[],viewer:[]};
-  const state={getWebSockets:tag=>sockets[tag],acceptWebSocket:()=>{}};
+  const state={getWebSockets:tag=>sockets[tag],acceptWebSocket:(ws,tags)=>sockets[tags[0]].push(ws)};
   const hub=new AiConnectionHub(state);
   const received=[];
   const viewer={
@@ -44,6 +44,37 @@ test('hibernating DO dispatches only to connected agent and requires its ACK',as
   // Closing just the viewer must not affect the remote Codex execution.
   f.sockets.viewer.pop();
   assert.deepEqual(await (await f.hub.fetch(new Request('https://hub.internal/status'))).json(),{online:true});
+});
+test('new Agent retires every old socket and dispatches to latest while close is pending',async()=>{
+  const f=fakeHub(),jobId=randomUUID(),closed=[],staleMessages=[];
+  const future=Date.now()+5000;
+  const stale=connectedAt=>({
+    readyState:1,
+    deserializeAttachment:()=>({role:'agent',connectedAt,id:randomUUID()}),
+    close:code=>closed.push(code), // Simulate asynchronous close: still OPEN.
+    send:raw=>staleMessages.push(JSON.parse(raw)),
+  });
+  f.sockets.agent.push(stale(future),stale(future+1));
+  let attachment;
+  const newest={
+    readyState:1,
+    serializeAttachment:value=>{attachment=value;},
+    deserializeAttachment:()=>attachment,
+    send:raw=>{
+      const message=JSON.parse(raw);
+      if(message.type==='job.available')
+        queueMicrotask(()=>f.hub.webSocketMessage(newest,JSON.stringify({type:'job.ack',jobId:message.jobId})));
+    },
+  };
+  const retired=f.hub.acceptAgent(newest,randomUUID());
+  assert.equal(retired,2);
+  assert.deepEqual(closed,[4001,4001]);
+  assert.ok(attachment.connectedAt>future+1);
+  assert.equal(f.hub.agent(),newest);
+  assert.equal(f.sockets.viewer.length,1,'Viewer sockets are untouched');
+  const response=await dispatch(f.hub,jobId);
+  assert.equal(response.status,200);
+  assert.deepEqual(staleMessages,[],'Job must never be delivered to a replaced socket');
 });
 test('cancel is delivered to the signed device Agent, not falsely confirmed to viewers',async()=>{
   const f=fakeHub(),jobId=randomUUID(),frames=[];
@@ -145,3 +176,5 @@ test('viewer cannot impersonate an Agent receipt',async()=>{
   const data=await (await pending).json();
   assert.equal(data.deliveryTrace.frameReceived,false);
 });
+
+
