@@ -4,13 +4,31 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { randomUUID } from 'node:crypto';
 import { resolveInstallationPaths } from '../runtime/paths.mjs';
+import { buildLinSuMiPythonEnv } from '../runtime/python-env.mjs';
 import { gatewayMcpUrl } from './gateway.mjs';
 import { loadOpenAiAuth, preflightOpenAiAuth } from './openai-auth.mjs';
+import { redactSecrets } from './sanitize.mjs';
 
 const ID=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
-const safe=(reason)=>Object.assign(new Error(reason),{code:reason});
+const safe=(reason,extra={})=>Object.assign(new Error(reason),{code:reason,...extra});
 const count=n=>Number.isSafeInteger(n)&&n>=0?n:0;
 const safeText=value=>typeof value==='string'?value.slice(0,1000):'';
+
+function toolErrorInfo(tool,result,redactFn=redactSecrets){
+  const sc=result?.structuredContent&&typeof result.structuredContent==='object'?result.structuredContent:null;
+  const text=Array.isArray(result?.content)
+    ?result.content.filter(b=>b?.type==='text'&&typeof b.text==='string').map(b=>b.text).join('\n')
+    :(typeof result==='string'?result:'');
+  const codeMatch=text.match(/Command exited with code (\d+)/i);
+  const exitCode=Number.isInteger(sc?.exit_code)?sc.exit_code:(codeMatch?Number(codeMatch[1]):null);
+  const timedOut=/Command timed out after \d+ seconds/i.test(text);
+  const aborted=/Command aborted/i.test(text);
+  const raw=typeof sc?.output==='string'&&sc.output.trim()
+    ?sc.output.trim()
+    :(sc?.output&&typeof sc.output==='object'?JSON.stringify(sc.output):text.trim());
+  const detail=redactFn(String(raw||'')).slice(0,500)||null;
+  return {code:'PI_TOOL_FAILED',message:'PI_TOOL_FAILED',tool:String(tool||''),exitCode,timedOut,aborted,detail};
+}
 
 export function piUsage(raw){
   if(!raw||typeof raw!=='object')return null;
@@ -94,19 +112,29 @@ export class PiProvider {
       retry:{enabled:false},
       compaction:{enabled:true},
     });
+    const pythonEnv=buildLinSuMiPythonEnv({...paths,codexHome:home,baseEnv:this.options.env||process.env});
+    const wsSkills=path.join(paths.workspace,'.agents','skills');
+    const hasWsSkills=await fs.stat(wsSkills).then(s=>s.isDirectory()).catch(()=>false);
+    const redact=value=>{
+      let out=redactSecrets(String(value??''));
+      for(const secret of [apiKey,gatewayToken].filter(Boolean))out=out.split(secret).join('[REDACTED]');
+      return out;
+    };
     const resourceLoader=new sdk.DefaultResourceLoader({
       cwd:paths.workspace,agentDir,settingsManager,noExtensions:true,
+      noSkills:true,additionalSkillPaths:hasWsSkills?[wsSkills]:[],
       extensionFactories,noContextFiles:true,noPromptTemplates:true,
       systemPromptOverride:()=>[
         'You are the LinSuMi Windows PC agent. Verify tool results before reporting success.',
         'Follow the user workflow in order; stop on failures or uncertain side effects.',
         'Use only the current job MCP permissions and the existing personal Chrome profile.',
         'Never bypass a gateway confirmation, tool approval, or user consent.',
+        'For Python/Excel tasks, use "$LINSUMI_PYTHON" when available. In openpyxl, never set worksheet ws.auto_filter.ref on a sheet where you also call ws.add_table(Table(...)) because Table already includes an autoFilter and combining both corrupts xl/tables/table*.xml in Microsoft Excel; on formula columns that may evaluate to "", use SUMPRODUCT(--(range<>"")) instead of COUNTIF(range,"<>").',
       ].join('\n'),
       appendSystemPromptOverride:()=>[],
     });
     await resourceLoader.reload();
-    return {sdk,modelRuntime,selected,settingsManager,resourceLoader,
+    return {sdk,modelRuntime,selected,settingsManager,resourceLoader,pythonEnv,redact,
       home,sessionsDir,workspace:paths.workspace,model,aiProvider,remoteToolsEnabled,
       sessions:new Set(),async close(){for(const s of this.sessions){try{s.dispose();}catch{}}this.sessions.clear();}};
   }
@@ -128,10 +156,15 @@ export class PiProvider {
       sessionManager=ctx.sdk.SessionManager.open(binding.sessionFile);
     }else sessionManager=ctx.sdk.SessionManager.create(ctx.workspace,ctx.sessionsDir);
     try{
+      const customTools=typeof ctx.sdk.createBashToolDefinition==='function'&&ctx.pythonEnv
+        ?[ctx.sdk.createBashToolDefinition(ctx.workspace,{spawnHook:s=>({...s,env:{...s.env,...ctx.pythonEnv,
+          PATH:[path.dirname(ctx.pythonEnv.LINSUMI_PYTHON||''),s.env?.PATH||ctx.pythonEnv.PATH].filter(Boolean).join(path.delimiter)}})})]
+        :undefined;
       const created=await ctx.sdk.createAgentSession({
         cwd:ctx.workspace,agentDir:path.join(ctx.home,'agent'),model:ctx.selected,
         modelRuntime:ctx.modelRuntime,sessionManager,
         settingsManager:ctx.settingsManager,resourceLoader:ctx.resourceLoader,
+        ...(customTools?{customTools}:{}),
       });
       session=created.session;ctx.sessions.add(session);
       if(!session||!ID.test(session.sessionId))throw safe('PI_SESSION_INVALID');
@@ -143,7 +176,9 @@ export class PiProvider {
       await writeBinding(ctx.home,sessionId,next); // unsafe before sending any side effects
       await onEvent({type:'session.started',sessionId});
       await session.bindExtensions({});
-      let finalResponse='',failed=null,settled=false,pendingTools=0;
+      let finalResponse='',modelFailed=null,settled=false,pendingTools=0;
+      let totalToolErrors=0,lastToolError=null,lastSeenToolError=null;
+      const unrecoveredTools=new Map();
       const toolCalls=new Map(),mcpCalls=[];
       const seenMessages=new Set();
       // Pi event listeners are synchronous. Queue async persistence and flush
@@ -171,12 +206,26 @@ export class PiProvider {
           pendingTools=Math.max(0,pendingTools-1);
           const old=toolCalls.get(event.toolCallId);
           if(old){
+            const errInfo=event.isError?toolErrorInfo(old.tool,event.result,ctx.redact||redactSecrets):null;
             const item={...old,status:event.isError?'failed':'completed',
-              error:event.isError?{message:'PI_TOOL_FAILED'}:null,
-              result:event.result||null};
+              error:errInfo,result:event.result||null};
             if(item.type==='mcp_tool_call')mcpCalls.push(item);
             queue({type:'tool.completed',item});
-            if(event.isError)failed=failed||'PI_TOOL_FAILED';
+            const bucket=item.type==='mcp_tool_call'?'mcp':(item.tool==='bash'?'bash':'native');
+            if(event.isError){
+              totalToolErrors++;
+              lastToolError=errInfo;
+              lastSeenToolError=errInfo;
+              if(errInfo?.aborted)modelFailed=modelFailed||safe('JOB_CANCELLED');
+              else unrecoveredTools.set(bucket,errInfo);
+            }else{
+              const unusable=bucket==='mcp'&&/Unknown tool|CDP_ATTACH_PENDING|CDP_CONSENT_UNRESOLVED|CDP_CONSENT_REQUIRED/i.test(JSON.stringify(event.result||''));
+              if(!unusable){
+                unrecoveredTools.delete(bucket);
+                if(bucket==='bash')unrecoveredTools.delete('native');
+                lastToolError=null;
+              }
+            }
           }
         }
         if(event.type==='message_end'&&event.message?.role==='assistant'){
@@ -193,10 +242,14 @@ export class PiProvider {
                 usage,costUsd:Number.isFinite(message.usage.cost?.total)?message.usage.cost.total:null});
               queue({type:'usage.reported',usage});
             }
-            if(message.stopReason==='error'||message.stopReason==='aborted')failed=failed||'PI_MODEL_TURN_FAILED';
+            if(message.stopReason==='aborted')modelFailed=modelFailed||safe('JOB_CANCELLED');
+            else if(message.stopReason==='error'){
+              const detail=(ctx.redact||redactSecrets)(String(message.errorMessage||'PI_MODEL_TURN_FAILED')).slice(0,500);
+              modelFailed=modelFailed||safe('PI_MODEL_TURN_FAILED',{detail});
+            }
           }
         }
-        if(event.type==='agent_settled'){settled=true;if(event.aborted)failed=failed||'JOB_CANCELLED';}
+        if(event.type==='agent_settled'){settled=true;if(event.aborted)modelFailed=modelFailed||safe('JOB_CANCELLED');}
       });
       abort=()=>{void session.abort();};
       if(signal?.aborted)throw safe('JOB_CANCELLED');
@@ -205,12 +258,17 @@ export class PiProvider {
       await session.waitForIdle();
       await eventDelivery;
       if(queueError)throw queueError;
-      if(signal?.aborted)throw safe('JOB_CANCELLED');
+      if(signal?.aborted||modelFailed?.code==='JOB_CANCELLED')throw safe('JOB_CANCELLED');
+      const unrecovered=lastToolError||[...unrecoveredTools.values()].pop()||null;
+      const toolFailure=unrecovered||(totalToolErrors>0&&!finalResponse.trim()?lastSeenToolError:null);
+      const failed=modelFailed||(toolFailure?safe('PI_TOOL_FAILED',toolFailure):null);
       const complete=settled&&!failed&&pendingTools===0;
+      const recoveredToolErrors=complete?totalToolErrors:0;
       await writeBinding(ctx.home,sessionId,{...next,unsafe:!complete});
       return {thread:{id:sessionId},threadId:sessionId,log:{
-        finalResponse,turnCompleted:complete,turnFailed:failed||(complete?null:'PI_TURN_INCOMPLETE'),
-        mcpToolCalls:mcpCalls,
+        finalResponse,turnCompleted:complete,
+        turnFailed:failed||(complete?null:safe('PI_TURN_INCOMPLETE')),
+        recoveredToolErrors,mcpToolCalls:mcpCalls,
       }};
     }catch(error){
       await Promise.allSettled(pending);

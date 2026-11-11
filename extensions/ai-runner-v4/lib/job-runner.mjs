@@ -112,7 +112,12 @@ export class LocalJobRunner {
       const code = String(error?.message || '');
       if (['PROVIDER_RUNTIME_UNSUPPORTED','UNSUPPORTED_JOB_MODEL','SESSION_PROVIDER_MODEL_MISMATCH'].includes(code))
         return { code, stage:'provider_router', httpStatus:null, relatedCode:null, safeMessage:code, detail:null, stateHint:'needs_review' };
-      return isClaude ? describeClaudeError(error) : isPi ? { code:error?.code||error?.message||'PI_RUNTIME_FAILED', stage:'pi_runtime', safeMessage:String(error?.code||error?.message||'PI_RUNTIME_FAILED').slice(0,150), httpStatus:null, relatedCode:null, detail:null } : describeRunnerError(error);
+      if (isPi) {
+        const piCode = String((typeof error === 'string' ? error : (error?.code || error?.message)) || 'PI_RUNTIME_FAILED');
+        const piDetail = typeof error?.detail === 'string' && error.detail ? redactSecrets(error.detail).slice(0, 500) : null;
+        return { code: piCode, stage: 'pi_runtime', safeMessage: piCode.slice(0, 150), httpStatus: null, relatedCode: error?.tool || null, detail: piDetail };
+      }
+      return isClaude ? describeClaudeError(error) : describeRunnerError(error);
     };
     const rememberUsage = async (raw) => {
       const next = accumulateUsage(usage, raw);
@@ -368,7 +373,8 @@ export class LocalJobRunner {
         await emit('job.failed', { errorCode: 'TOOL_RESULT_UNAVAILABLE', errorStage: 'tool_result' });
         return this.store.getJob(jobId);
       }
-      if (recovered) await emit('tool.recovered', { recoveredToolErrors: mcpCalls.filter(unavailable).length });
+      const recoveredCount = (recovered ? mcpCalls.filter(unavailable).length : 0) + (Number(log.recoveredToolErrors) || 0);
+      if (recoveredCount > 0) await emit('tool.recovered', { recoveredToolErrors: recoveredCount });
 
       await this.store.transition(jobId, 'verifying');
       await emit('job.verifying', {});
