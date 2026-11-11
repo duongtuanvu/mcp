@@ -3,7 +3,7 @@ import fsp from 'node:fs/promises';
 import path from 'node:path';
 import { JobStore, defaultDataDir } from './job-store.mjs';
 import { createEventEmitter } from './runner-events.mjs';
-import { describeToolActivity, classifyToolActivity } from './tool-activity.mjs';
+import { describeToolActivity, classifyToolActivity, buildUnifiedToolPayload } from './tool-activity.mjs';
 import { MAX_CDP_RECOVERY_TURNS, newCdpRecoveryState, recordCdpToolResult, cdpRecoveryPrompt } from './cdp-recovery.mjs';
 import { appendCodexToolTrace, appendToolTrace } from './tool-trace.mjs';
 import { createBrowserRetryGuard } from './browser-retry-guard.mjs';
@@ -248,7 +248,7 @@ export class LocalJobRunner {
             if (toolItem) recordCdpToolResult(cdpRecovery, toolItem);
             if (isClaude||isPi) {
               if (event.item) await appendToolTrace(this.store,jobId,event.type,event.item,isPi?'pi':'anthropic');
-              await this._mapClaudeEvent(emit, event);
+              await this._mapClaudeEvent(emit, event, isPi ? 'pi' : 'claude');
             } else {
               await appendCodexToolTrace(this.store,jobId,event);
               await this._mapCodexEvent(emit, event);
@@ -464,7 +464,47 @@ export class LocalJobRunner {
     }
   }
 
-  async _mapClaudeEvent(emit, event) {
+  _toolTracker(emit) {
+    if (!this._emitTrackers) this._emitTrackers = new WeakMap();
+    let tracker = this._emitTrackers.get(emit);
+    if (!tracker) {
+      tracker = { seq: 0, byId: new Map(), byTool: new Map() };
+      this._emitTrackers.set(emit, tracker);
+    }
+    return tracker;
+  }
+
+  _emitUnifiedTool(emit, type, item, runtime = 'codex') {
+    const tracker = this._toolTracker(emit);
+    const toolKey = item?.type === 'command_execution' ? 'terminal'
+      : item?.type === 'file_change' ? 'file_edit'
+      : (typeof item?.tool === 'string' && item.tool ? item.tool : 'unknown');
+    const explicitId = typeof item?.id === 'string' && item.id ? item.id : null;
+    if (type === 'tool.started') {
+      const toolCallId = explicitId || `${runtime}-${toolKey}-${++tracker.seq}`;
+      const startedAt = new Date().toISOString();
+      const entry = { toolCallId, startedAt };
+      if (explicitId) tracker.byId.set(explicitId, entry);
+      else {
+        if (!tracker.byTool.has(toolKey)) tracker.byTool.set(toolKey, []);
+        tracker.byTool.get(toolKey).push(entry);
+      }
+      return emit(type, buildUnifiedToolPayload(item, type, { runtime, toolCallId, startedAt }));
+    }
+    let entry = null;
+    if (explicitId && tracker.byId.has(explicitId)) {
+      entry = tracker.byId.get(explicitId);
+      tracker.byId.delete(explicitId);
+    } else if (!explicitId && tracker.byTool.get(toolKey)?.length) {
+      entry = tracker.byTool.get(toolKey).shift();
+    }
+    const toolCallId = explicitId || entry?.toolCallId || `${runtime}-${toolKey}-${++tracker.seq}`;
+    const startedAt = entry?.startedAt || null;
+    const endedAt = new Date().toISOString();
+    return emit(type, buildUnifiedToolPayload(item, type, { runtime, toolCallId, startedAt, endedAt }));
+  }
+
+  async _mapClaudeEvent(emit, event, runtime = 'claude') {
     if (event.type === 'session.started') return emit('thread.started', { threadId: event.sessionId });
     if (event.type === 'assistant.delta') return emit('agent.message', { preview: event.text.slice(0, 300) });
     if (event.type === 'assistant.message') return emit('agent.message', { preview: event.text.slice(0, 300) });
@@ -474,8 +514,7 @@ export class LocalJobRunner {
     const unusable = /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(item.error || item.result || ''));
     const type = event.type === 'tool.started' ? 'tool.started'
       : item.status === 'completed' && !unusable ? 'tool.completed' : 'tool.failed';
-    return emit(type, { tool: item.tool, server: item.server, status: item.status,
-      description: describeToolActivity(item, type), activity: classifyToolActivity(item) });
+    return this._emitUnifiedTool(emit, type, item, runtime);
   }
 
   async _mapCodexEvent(emit, event) {
@@ -484,12 +523,11 @@ export class LocalJobRunner {
         await emit('thread.started', { threadId: event.thread_id });
         break;
       case 'item.started':
-        if(event.item?.type==='mcp_tool_call'&&typeof event.item.tool==='string')
-          await emit('tool.started',{tool:event.item.tool,server:event.item.server,description:describeToolActivity(event.item,'tool.started'),activity:classifyToolActivity(event.item)});
-        else if(event.item?.type==='command_execution')
-          await emit('tool.started',{tool:'terminal',description:describeToolActivity(event.item,'tool.started'),activity:classifyToolActivity(event.item)});
-        else if(event.item?.type==='file_change')
-          await emit('tool.started',{tool:'file_edit',description:describeToolActivity(event.item,'tool.started'),activity:classifyToolActivity(event.item)});
+        if ((event.item?.type === 'mcp_tool_call' && typeof event.item.tool === 'string')
+          || event.item?.type === 'command_execution'
+          || event.item?.type === 'file_change') {
+          await this._emitUnifiedTool(emit, 'tool.started', event.item, 'codex');
+        }
         break;
       case 'item.completed':
         if (event.item?.type === 'agent_message') {
@@ -497,12 +535,10 @@ export class LocalJobRunner {
         } else if (event.item?.type === 'mcp_tool_call') {
           const unusable = /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(event.item.error || event.item.result || ''));
           const type = event.item.status === 'completed' && !unusable ? 'tool.completed' : 'tool.failed';
-          await emit(type, { tool: event.item.tool, server: event.item.server, status: event.item.status,
-            description:describeToolActivity(event.item,type),activity:classifyToolActivity(event.item) });
-        } else if(event.item?.type==='command_execution'||event.item?.type==='file_change'){
-          const type=event.item.status==='completed'?'tool.completed':'tool.failed';
-          await emit(type,{tool:event.item.type==='command_execution'?'terminal':'file_edit',
-            description:describeToolActivity(event.item,type),activity:classifyToolActivity(event.item)});
+          await this._emitUnifiedTool(emit, type, event.item, 'codex');
+        } else if (event.item?.type === 'command_execution' || event.item?.type === 'file_change') {
+          const type = event.item.status === 'completed' ? 'tool.completed' : 'tool.failed';
+          await this._emitUnifiedTool(emit, type, event.item, 'codex');
         }
         break;
       case 'turn.completed':

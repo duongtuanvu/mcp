@@ -1,6 +1,22 @@
 import { classifyClaudeError } from './claude-errors.mjs';
+import { redactSecrets } from './sanitize.mjs';
 
 const count = n => Number.isSafeInteger(n) && n >= 0;
+
+function extractClaudeToolError(content, structured) {
+  const parts = Array.isArray(content)
+    ? content.map(x => (typeof x?.text === 'string' ? x.text : '')).filter(Boolean).join('\n')
+    : typeof content === 'string' ? content : '';
+  const raw = redactSecrets(parts || (typeof structured === 'string' ? structured : JSON.stringify(structured || ''))).trim();
+  const exitMatch = raw.match(/exited with code (\d+)|exit code[:\s]+(\d+)/i);
+  const exitCode = exitMatch ? Number(exitMatch[1] ?? exitMatch[2]) : (Number.isInteger(structured?.exitCode) ? structured.exitCode : null);
+  return {
+    code: 'CLAUDE_TOOL_FAILED',
+    message: 'CLAUDE_TOOL_FAILED',
+    exitCode,
+    detail: raw ? raw.slice(0, 400) : null,
+  };
+}
 
 // Anthropic's input_tokens excludes cache reads/writes. LinSuMi's input_tokens
 // is total input; cached_input_tokens is its cache-read subset, as with Codex.
@@ -94,7 +110,7 @@ export class ClaudeEventAdapter {
         this.completedCalls.add(block.tool_use_id);
         const content = typeof block.content === 'string' ? [{ type: 'text', text: block.content }] : block.content;
         const item = { ...call, status: block.is_error ? 'failed' : 'completed',
-          error: block.is_error ? { message: 'CLAUDE_TOOL_FAILED' } : null,
+          error: block.is_error ? extractClaudeToolError(content, message.tool_use_result) : null,
           result: { content: content || [], structuredContent: message.tool_use_result ?? null } };
         if (call.type === 'mcp_tool_call') this.mcpToolCalls.push(item);
         events.push({ type: 'tool.completed', item });
