@@ -10,7 +10,22 @@ function traceDelivery(phase,details={}) {
 }
 export class AiConnectionHub {
   constructor(state) { this.state=state; this.pending=new Map(); this.localSessions=new Map(); this.nowMs=()=>Date.now(); }
-  agent() {return this.state.getWebSockets('agent').find(ws=>ws.readyState===1)||null;}
+  agentConnectedAt(ws) {const at=this.load(ws).connectedAt;return Number.isSafeInteger(at)&&at>0?at:0;}
+  agent() {
+    return this.state.getWebSockets('agent').filter(ws=>ws.readyState===1)
+      .reduce((newest,ws)=>!newest||this.agentConnectedAt(ws)>this.agentConnectedAt(newest)?ws:newest,null);
+  }
+  acceptAgent(ws,connectionId) {
+    // Register the replacement before closing stale sockets, so delayed closes cannot mark the PC offline.
+    const old=this.state.getWebSockets('agent').filter(agent=>agent.readyState===1);
+    const last=old.reduce((max,agent)=>Math.max(max,this.agentConnectedAt(agent)),0);
+    const connectedAt=Math.max(Date.now(),last+1);
+    this.state.acceptWebSocket(ws,['agent']);
+    ws.serializeAttachment({role:'agent',connectedAt,id:connectionId});
+    // close() is asynchronous: old sockets can still report OPEN. Dispatch elects the latest above.
+    for(const agent of old)try{agent.close(4001,'new agent connection');}catch{}
+    return old.length;
+  }
   viewers(){return this.state.getWebSockets('viewer').filter(ws=>ws.readyState===1);}
   broadcast(message){const payload=JSON.stringify(message);for(const ws of this.viewers()){try{ws.send(payload);}catch{}}}
   notifyViewerCount(){const agent=this.agent();if(agent)try{agent.send(JSON.stringify({type:'viewer.presence',count:this.viewers().length}));}catch{}}
@@ -71,14 +86,14 @@ export class AiConnectionHub {
       if(role==='viewer'&&this.viewers().length>=12)return response({error:'too_many_viewers'},429);
       const pair=new WebSocketPair();
       const [client,server]=Object.values(pair);
-      if(role==='agent') {
-        const previous=this.agent();
-        if(previous){try{previous.close(4001,'new agent connection');}catch{}}
-      }
-      this.state.acceptWebSocket(server,[role]);
       const connectionId=crypto.randomUUID();
-      server.serializeAttachment({role,connectedAt:Date.now(),id:connectionId});
-      if(role==='agent')traceDelivery('socket_connected',{connectionId});
+      if(role==='agent'){
+        const retired=this.acceptAgent(server,connectionId);
+        traceDelivery('socket_connected',{connectionId,retired});
+      }else{
+        this.state.acceptWebSocket(server,[role]);
+        server.serializeAttachment({role,connectedAt:Date.now(),id:connectionId});
+      }
       try{server.send(JSON.stringify({type:'connected',role,online:Boolean(this.agent()),
         ...(role==='agent'?{connectionId}:{})}));}catch{}
       if(role==='agent'){this.broadcast({type:'pc.presence',online:true});this.expireSessions();this.resyncScreen();}
@@ -245,3 +260,4 @@ export class AiConnectionHub {
   }
   async webSocketError(ws){await this.webSocketClose(ws);}
 }
+
