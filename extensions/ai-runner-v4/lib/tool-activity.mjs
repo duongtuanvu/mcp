@@ -1,5 +1,7 @@
-// User-facing descriptions of Codex tool events. Keep raw arguments in local
-// tool-trace only; Cloud events receive a short, allowlisted label.
+import { redactSecrets } from './sanitize.mjs';
+
+// User-facing descriptions of Codex, Claude and Pi tool events. Keep raw
+// arguments in local tool-trace only; Cloud events receive a short, allowlisted label.
 function argumentsObject(value) {
   if (typeof value === 'string') {
     if (value.length > 20000) return {};
@@ -12,6 +14,13 @@ function shortText(value, max = 90) {
   if (typeof value !== 'string') return '';
   const text = value.replace(/[\x00-\x1f\x7f]/g, ' ').replace(/\s+/g, ' ').trim();
   return text.length <= max ? text : text.slice(0, max - 1) + '…';
+}
+
+function redactActivitySecrets(value) {
+  if (typeof value !== 'string') return '';
+  return redactSecrets(value)
+    .replace(/\b(?:api[_-]?key|token|secret|password|cookie|authorization)\s*[:=]\s*\S+/gi, '[REDACTED]')
+    .replace(/\b(?:sk|rk|pk)-[A-Za-z0-9_-]{8,}\b/g, '[REDACTED]');
 }
 
 function field(source, keys) {
@@ -27,6 +36,7 @@ function fileName(value) {
   const text = value.replace(/[\x00-\x1f\x7f]/g, ' ').trim();
   if (!text || /^(?:https?:|data:|javascript:)/i.test(text)) return '';
   const name = text.replace(/[\\/]+$/, '').split(/[\\/]/).at(-1);
+  if (!name || /\b(?:password|token|secret|api[_-]?key)\b/i.test(name)) return '';
   return shortText(name, 90);
 }
 
@@ -40,6 +50,27 @@ function fileTarget(args) {
     if (name) return name;
   }
   return '';
+}
+
+function fileKind(target) {
+  if (!target) return 'file';
+  if (/\.(?:py|mjs|cjs|js|jsx|ts|tsx|ps1|sh|cmd|bat|css|html|sql)$/i.test(target)) return 'source';
+  if (/\.(?:xls|xlsx|xlsm|csv|ods)$/i.test(target)) return 'spreadsheet';
+  return 'file';
+}
+
+function inspectSafeCommand(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return 'execute';
+  const text = raw.slice(0, 4000);
+  if (/\b(?:pytest|vitest|jest|mocha|cargo\s+test|go\s+test|npm\s+(?:run\s+)?test|pnpm\s+(?:run\s+)?test|yarn\s+test|node\s+--test)\b/i.test(text))
+    return 'test';
+  if (/\b(?:recalc\.py|soffice(?:\.exe)?|libreoffice)\b/i.test(text))
+    return 'recalc';
+  if (/\b(?:testzip|verify_output|check_workbook)\b|(?:python|LINSUMI_PYTHON)[\s\S]*\b(?:load_workbook|assert\s+|zipfile\.ZipFile)\b/i.test(text))
+    return 'verify';
+  if (/(?:^|[;&|]\s*|\b(?:env|cmd|powershell)\b[^\n]*?\s)["']*(?:\$?\{?LINSUMI_PYTHON\}?|%LINSUMI_PYTHON%|(?:[^\s"']*[\\/])?python(?:3(?:\.\d+)?)?(?:\.exe)?|py(?:\.exe)?)["']*\s+/i.test(text))
+    return 'python';
+  return 'execute';
 }
 
 function sheetTarget(args) {
@@ -120,6 +151,40 @@ function activity(item) {
   if (lower === 'terminal' || /^(?:.*__)?terminal_(?:preview|execute)$/.test(lower)) {
     return lower.endsWith('preview') ? 'chuẩn bị lệnh trên máy tính' : 'chạy lệnh trên máy tính';
   }
+  if (lower === 'bash' || lower === 'powershell') {
+    const sub = inspectSafeCommand(args.command || args.cmd || item?.command || '');
+    if (sub === 'test') return 'chạy kiểm thử';
+    if (sub === 'recalc') return 'tính toán lại công thức bảng tính';
+    if (sub === 'verify') return 'kiểm tra file kết quả';
+    if (sub === 'python') return 'chạy script Python';
+    return 'chạy lệnh trên máy tính';
+  }
+  if (lower === 'read') {
+    const kind = fileKind(file);
+    if (kind === 'spreadsheet') return 'đọc bảng tính' + suffix + sheetSuffix;
+    return 'đọc file' + suffix;
+  }
+  if (lower === 'write') {
+    const kind = fileKind(file);
+    if (kind === 'spreadsheet') return 'tạo bảng tính' + suffix + sheetSuffix;
+    if (kind === 'source') return 'tạo script' + suffix;
+    return 'tạo file' + suffix;
+  }
+  if (lower === 'edit') {
+    const kind = fileKind(file);
+    if (kind === 'spreadsheet') return 'cập nhật bảng tính' + suffix + sheetSuffix;
+    if (kind === 'source') return 'cập nhật script' + suffix;
+    return 'chỉnh sửa file' + suffix;
+  }
+  if (lower === 'grep' || lower === 'glob' || lower === 'find') {
+    return 'tìm kiếm trong mã nguồn' + suffix;
+  }
+  if (lower === 'ls') {
+    return 'kiểm tra thư mục' + suffix;
+  }
+  if (lower === 'gateway_status') {
+    return 'kiểm tra kết nối công cụ máy tính';
+  }
   if (lower === 'file_edit') {
     const changes = Array.isArray(item?.changes) ? item.changes : [];
     const changeFile = fileName(changes.find(x => typeof x?.path === 'string')?.path || '');
@@ -172,10 +237,19 @@ export function classifyToolActivity(item) {
   const changes=Array.isArray(item?.changes)?item.changes:[];
   const target=fileTarget(args)||fileName(changes.find(x=>typeof x?.path==='string')?.path);
   const sheet=sheetTarget(args);
-  const kind=target&&/\.(?:py|mjs|cjs|js|jsx|ts|tsx|ps1|sh|cmd|bat|css|html|sql)$/i.test(target)?'source'
-    :target&&/\.(?:xls|xlsx|xlsm|csv|ods)$/i.test(target)?'spreadsheet':'file';
+  const kind=fileKind(target);
   const result=(category,action,subject='')=>({category,action,target:shortText(subject,90),sheet});
   if(lower==='terminal'||lower.includes('terminal_'))return result('technical','execute');
+  if(lower==='bash'||lower==='powershell'){
+    const sub=inspectSafeCommand(args.command||args.cmd||item?.command||'');
+    return result('technical',sub);
+  }
+  if(lower==='read')return result(target?kind:'file','read',target);
+  if(lower==='write')return result(target?kind:'file','create',target);
+  if(lower==='edit')return result(target?kind:'file','update',target);
+  if(lower==='grep'||lower==='glob'||lower==='find'||lower==='search_source')
+    return result('source','search',target);
+  if(lower==='ls'||lower==='gateway_status')return result('technical','inspect',target);
   if(lower==='file_edit') {
     const created=changes.some(x=>['add','added','create','created'].includes(String(x?.kind||x?.type||'').toLowerCase()));
     return result(kind,created?'create':'update',target);
@@ -207,4 +281,104 @@ export function classifyToolActivity(item) {
   }
   if(/(?:^|__)folder_/.test(lower))return result('technical','inspect');
   return result('technical','other');
+}
+
+export function summarizeToolError(item) {
+  const err = item?.error;
+  const rawBlob = redactActivitySecrets(
+    typeof err?.detail === 'string' && err.detail
+      ? err.detail
+      : typeof err?.message === 'string' && err.message && !/^(?:PI|CLAUDE)_TOOL_FAILED$/i.test(err.message)
+      ? err.message
+      : JSON.stringify(err || item?.result || '')
+  );
+  const exitMatch = rawBlob.match(/exited with code (\d+)|exit code[:\s]+(\d+)/i);
+  const exitCode = Number.isInteger(err?.exitCode)
+    ? err.exitCode
+    : Number.isInteger(item?.exit_code)
+    ? item.exit_code
+    : exitMatch
+    ? Number(exitMatch[1] ?? exitMatch[2])
+    : null;
+
+  if (/CDP_ATTACH_PENDING|CDP_CONSENT_REQUIRED|CDP_CONSENT_UNRESOLVED/i.test(rawBlob)) {
+    return { errorCode: 'CDP_ATTACH_PENDING', errorSummary: 'Đang chờ xác nhận quyền điều khiển trình duyệt (CDP)' };
+  }
+  if (/Unknown tool/i.test(rawBlob)) {
+    return { errorCode: 'UNKNOWN_TOOL', errorSummary: 'Công cụ không khả dụng trong phiên này' };
+  }
+  if (/\b(?:timed?\s*out|timeout|ETIMEDOUT)\b/i.test(rawBlob)) {
+    return { errorCode: 'TOOL_TIMEOUT', errorSummary: 'Thao tác vượt quá thời gian chờ (timeout)' };
+  }
+  if (/AF_UNIX/i.test(rawBlob)) {
+    return { errorCode: 'ENV_INCOMPATIBLE', errorSummary: 'Công cụ phụ trợ không tương thích môi trường Windows (AF_UNIX)' };
+  }
+  if (/AssertionError/i.test(rawBlob)) {
+    return { errorCode: 'ASSERTION_FAILED', errorSummary: 'Kiểm tra dữ liệu/công thức chưa khớp điều kiện (AssertionError)' };
+  }
+  if (/\b(?:SyntaxError|IndentationError)\b/i.test(rawBlob)) {
+    return { errorCode: 'SCRIPT_SYNTAX_ERROR', errorSummary: 'Lỗi cú pháp trong script thực thi' };
+  }
+  if (/\b(?:ModuleNotFoundError|ImportError)\b/i.test(rawBlob)) {
+    return { errorCode: 'MODULE_MISSING', errorSummary: 'Thiếu thư viện Python trong môi trường thực thi' };
+  }
+  if (/\b(?:FileNotFoundError|ENOENT)\b/i.test(rawBlob)) {
+    return { errorCode: 'FILE_NOT_FOUND', errorSummary: 'Không tìm thấy file hoặc đường dẫn yêu cầu' };
+  }
+  if (/\b(?:PermissionError|EACCES|EPERM)\b/i.test(rawBlob)) {
+    return { errorCode: 'PERMISSION_DENIED', errorSummary: 'Không đủ quyền truy cập file hoặc tài nguyên' };
+  }
+  if (exitCode === 127 || /command not found|not recognized as an internal or external command/i.test(rawBlob)) {
+    return { errorCode: 'EXIT_127', errorSummary: 'Không tìm thấy lệnh hoặc môi trường thực thi (mã lỗi 127)' };
+  }
+  if (exitCode !== null && exitCode !== 0) {
+    return { errorCode: `EXIT_${exitCode}`, errorSummary: `Lệnh trả về mã lỗi ${exitCode}` };
+  }
+  const fallbackCode = shortText(String(err?.code || err?.message || 'TOOL_FAILED'), 48) || 'TOOL_FAILED';
+  return { errorCode: fallbackCode, errorSummary: 'Thao tác công cụ thất bại' };
+}
+
+export function buildUnifiedToolPayload(item, eventType, options = {}) {
+  const tool = toolName(item) || 'unknown';
+  const classified = classifyToolActivity(item);
+  const description = describeToolActivity(item, eventType);
+  const runtime = typeof options.runtime === 'string' && options.runtime ? options.runtime : 'codex';
+  const toolCallId = typeof item?.id === 'string' && item.id
+    ? item.id
+    : typeof options.toolCallId === 'string' && options.toolCallId
+    ? options.toolCallId
+    : null;
+  const startedAt = options.startedAt || null;
+  const endedAt = eventType === 'tool.started' ? null : (options.endedAt || new Date().toISOString());
+  const startMs = startedAt ? (typeof startedAt === 'number' ? startedAt : Date.parse(startedAt)) : NaN;
+  const endMs = endedAt ? (typeof endedAt === 'number' ? endedAt : Date.parse(endedAt)) : NaN;
+  const durationMs = Number.isFinite(startMs) && Number.isFinite(endMs) && endMs >= startMs
+    ? Math.round(endMs - startMs)
+    : null;
+  const isFailed = eventType === 'tool.failed';
+  const errInfo = isFailed ? summarizeToolError(item) : { errorCode: null, errorSummary: null };
+  const status = eventType === 'tool.started'
+    ? 'in_progress'
+    : isFailed
+    ? 'failed'
+    : (item?.status || 'completed');
+
+  return {
+    toolCallId,
+    runtime,
+    tool,
+    server: item?.server ?? null,
+    status,
+    category: classified.category,
+    action: classified.action,
+    target: classified.target,
+    startedAt,
+    endedAt,
+    durationMs,
+    description,
+    activity: classified,
+    errorCode: errInfo.errorCode,
+    errorSummary: errInfo.errorSummary,
+    recoveryStatus: isFailed ? (options.recoveryStatus || 'pending') : null,
+  };
 }

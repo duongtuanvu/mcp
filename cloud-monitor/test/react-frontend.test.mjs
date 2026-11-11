@@ -399,3 +399,106 @@ test('Chat polling reconciles missed WS completion and terminal text never says 
   assert.match(view,/turn\.status==='needs_review'\?/);
   assert.match(view,/turn\.status==='completed'\?/);
 });
+
+test('Unified Activity Log covers all 12 correlation, recovery, deduplication, sanitization and mobile scenarios across Codex, Claude and Pi',async()=>{
+  const {correlateActivityEvents,filterDeveloperTrace}=await import('../frontend/src/activity-timeline.mjs');
+  const style=await read('public/ui-v4-live.css');
+
+  // 1 & 2 & 3. tool.started -> completed/failed + concurrent tools with same name matched by toolCallId out of order
+  const concurrentEvents=[
+    {seq:1,sourceSeq:1,at:100,type:'tool.started',payload:{toolCallId:'call-a',runtime:'pi',tool:'bash',description:'Đang chạy script Python',activity:{category:'technical',action:'python',target:'',sheet:''}}},
+    {seq:2,sourceSeq:2,at:101,type:'tool.started',payload:{toolCallId:'call-b',runtime:'pi',tool:'bash',description:'Đang kiểm tra file kết quả',activity:{category:'technical',action:'verify',target:'',sheet:''}}},
+    {seq:3,sourceSeq:3,at:103,type:'tool.completed',payload:{toolCallId:'call-b',runtime:'pi',tool:'bash',durationMs:2000,description:'Đã kiểm tra file kết quả',activity:{category:'technical',action:'verify',target:'',sheet:''}}},
+    {seq:4,sourceSeq:4,at:105,type:'tool.failed',payload:{toolCallId:'call-a',runtime:'pi',tool:'bash',durationMs:5000,description:'Không thể chạy script Python',errorCode:'EXIT_127',errorSummary:'Không tìm thấy lệnh hoặc môi trường thực thi (mã lỗi 127)',activity:{category:'technical',action:'python',target:'',sheet:''}}},
+  ];
+  const resConcurrent=correlateActivityEvents({events:concurrentEvents,active:true,cloudStatus:'running'});
+  assert.equal(resConcurrent.rawTools.length,2);
+  const callA=resConcurrent.rawTools.find(s=>s.toolCallId==='call-a');
+  const callB=resConcurrent.rawTools.find(s=>s.toolCallId==='call-b');
+  assert.equal(callA.phase,'failed');
+  assert.equal(callA.errorCode,'EXIT_127');
+  assert.equal(callA.durationMs,5000);
+  assert.equal(callB.phase,'done');
+  assert.equal(callB.durationMs,2000);
+
+  // 4 & 6. Tool failed -> recovered + Job completed after recovered tool errors
+  const recoveredEvents=[
+    ...concurrentEvents,
+    {seq:5,sourceSeq:5,at:108,type:'tool.started',payload:{toolCallId:'call-c',runtime:'pi',tool:'bash',description:'Đang chạy script Python',activity:{category:'technical',action:'python',target:'',sheet:''}}},
+    {seq:6,sourceSeq:6,at:112,type:'tool.completed',payload:{toolCallId:'call-c',runtime:'pi',tool:'bash',durationMs:4000,description:'Đã chạy script Python',activity:{category:'technical',action:'python',target:'',sheet:''}}},
+    {seq:7,sourceSeq:7,at:113,type:'tool.recovered',payload:{recoveredToolErrors:1}},
+    {seq:8,sourceSeq:8,at:114,type:'job.completed',payload:{resultPreview:'Done'}},
+  ];
+  const resRecovered=correlateActivityEvents({
+    events:recoveredEvents,
+    active:false,
+    cloudStatus:'completed',
+    artifacts:[{id:'a1',name:'linsumi_excel_benchmark.xlsx',size:84000}],
+  });
+  assert.equal(resRecovered.recoveredCount,1);
+  assert.equal(resRecovered.unrecoveredCount,0);
+  assert.equal(resRecovered.statusSummary.code,'recovered');
+  assert.match(resRecovered.statusSummary.label,/Hoàn thành · Đã khắc phục lỗi/);
+  assert.equal(filterDeveloperTrace(resRecovered.details,'recovered').length,1);
+  assert.equal(filterDeveloperTrace(resRecovered.details,'failed').length,0);
+
+  // 5 & 7. Tool failed -> unrecovered + Job failed with unrecovered tool error
+  const unrecoveredEvents=[
+    {seq:1,sourceSeq:1,at:200,type:'tool.started',payload:{toolCallId:'claude-1',runtime:'claude',tool:'Bash',description:'Đang chạy script Python',activity:{category:'technical',action:'python',target:'',sheet:''}}},
+    {seq:2,sourceSeq:2,at:205,type:'tool.failed',payload:{toolCallId:'claude-1',runtime:'claude',tool:'Bash',description:'Không thể chạy script Python',errorCode:'ASSERTION_FAILED',errorSummary:'Kiểm tra dữ liệu/công thức chưa khớp điều kiện (AssertionError)',activity:{category:'technical',action:'python',target:'',sheet:''}}},
+    {seq:3,sourceSeq:3,at:206,type:'job.failed',payload:{errorCode:'PI_TOOL_FAILED'}},
+  ];
+  const resUnrecovered=correlateActivityEvents({events:unrecoveredEvents,active:false,cloudStatus:'failed'});
+  assert.equal(resUnrecovered.recoveredCount,0);
+  assert.equal(resUnrecovered.unrecoveredCount,1);
+  assert.equal(resUnrecovered.lastUnrecovered.errorCode,'ASSERTION_FAILED');
+  assert.equal(resUnrecovered.statusSummary.code,'failed');
+  assert.equal(resUnrecovered.statusSummary.label,'Thất bại');
+  assert.equal(filterDeveloperTrace(resUnrecovered.details,'failed').length,1);
+
+  // 8. Job cancelled while running
+  const cancelledEvents=[
+    {seq:1,sourceSeq:1,at:300,type:'tool.started',payload:{toolCallId:'codex-1',runtime:'codex',tool:'excel_update',description:'Đang cập nhật bảng tính "Orders.xlsx"',activity:{category:'spreadsheet',action:'update',target:'Orders.xlsx',sheet:'Summary'}}},
+    {seq:2,sourceSeq:2,at:302,type:'job.cancel.requested',payload:{}},
+    {seq:3,sourceSeq:3,at:303,type:'job.cancelled',payload:{}},
+  ];
+  const resCancelled=correlateActivityEvents({events:cancelledEvents,active:false,cloudStatus:'cancelled'});
+  assert.equal(resCancelled.statusSummary.code,'cancelled');
+  assert.equal(resCancelled.statusSummary.label,'Đã hủy');
+
+  // 9. WebSocket reconnect & duplicate events (sourceSeq / seq deduplication)
+  const dupEvents=[
+    {seq:10,at:400,type:'tool.started',payload:{toolCallId:'dup-1',tool:'Read',description:'Đang đọc file "SKILL.md"',activity:{category:'file',action:'read',target:'SKILL.md',sheet:''}}},
+    {seq:1,sourceSeq:10,at:400,type:'tool.started',payload:{toolCallId:'dup-1',tool:'Read',description:'Đang đọc file "SKILL.md"',activity:{category:'file',action:'read',target:'SKILL.md',sheet:''}}},
+    {seq:2,sourceSeq:10,at:400,type:'tool.started',payload:{toolCallId:'dup-1',tool:'Read',description:'Đang đọc file "SKILL.md"',activity:{category:'file',action:'read',target:'SKILL.md',sheet:''}}},
+    {seq:3,sourceSeq:11,at:401,type:'tool.completed',payload:{toolCallId:'dup-1',tool:'Read',description:'Đã đọc file "SKILL.md"',activity:{category:'file',action:'read',target:'SKILL.md',sheet:''}}},
+    {seq:4,sourceSeq:11,at:401,type:'tool.completed',payload:{toolCallId:'dup-1',tool:'Read',description:'Đã đọc file "SKILL.md"',activity:{category:'file',action:'read',target:'SKILL.md',sheet:''}}},
+  ];
+  const resDup=correlateActivityEvents({events:dupEvents,active:false,cloudStatus:'completed'});
+  assert.equal(resDup.rawTools.length,1);
+  assert.equal(resDup.rawTools[0].phase,'done');
+
+  // 10. Historical events missing new metadata fields (backward compatibility)
+  const legacyEvents=[
+    {seq:1,at:500,type:'tool.started',payload:{tool:'excel_update',description:'Đang cập nhật bảng tính "Legacy.xlsx"',activity:{category:'spreadsheet',action:'update',target:'Legacy.xlsx',sheet:'Data'}}},
+    {seq:2,at:503,type:'tool.completed',payload:{tool:'excel_update',description:'Đã cập nhật bảng tính "Legacy.xlsx"',activity:{category:'spreadsheet',action:'update',target:'Legacy.xlsx',sheet:'Data'}}},
+  ];
+  const resLegacy=correlateActivityEvents({events:legacyEvents,active:false,cloudStatus:'completed'});
+  assert.equal(resLegacy.rawTools.length,1);
+  assert.equal(resLegacy.rawTools[0].phase,'done');
+  assert.equal(resLegacy.rawTools[0].durationMs,3000);
+  assert.equal(resLegacy.meaningful[0].label,'Cập nhật bảng tính "Legacy.xlsx" (sheet Data)');
+
+  // 11. Sanitization of sensitive data in UI correlation
+  const secretEvents=[
+    {seq:1,sourceSeq:1,at:600,type:'tool.failed',payload:{tool:'bash',description:'Không thể chạy Bearer secret_jwt_token_123',errorCode:'EXIT_1',errorSummary:'Lỗi với sk-abcdef1234567890abcdef và api_key=top_secret'}},
+  ];
+  const resSecret=correlateActivityEvents({events:secretEvents,active:false,cloudStatus:'failed'});
+  const dumped=JSON.stringify(resSecret);
+  assert.doesNotMatch(dumped,/secret_jwt_token_123|sk-abcdef1234567890abcdef|top_secret/);
+
+  // 12. Mobile 375px layout rules in CSS
+  assert.match(style,/\.chat-progress-overview\{display:flex;flex-wrap:wrap/);
+  assert.match(style,/\.chat-trace-filters\{display:flex;flex-wrap:wrap/);
+  assert.match(style,/overflow-wrap:anywhere/);
+});

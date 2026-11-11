@@ -12,6 +12,7 @@ import {createPortal} from 'react-dom';
 import shell from '../shell.html?raw';
 import {useMonitorApp,timeLabel,terminal} from './useMonitorApp.jsx';
 import {jobFailureText} from '../../public/job-errors.mjs';
+import {resolveToolRecovery,summarizeJobActivityStatus,filterDeveloperTrace,formatActivityDuration,redactUiText} from './activity-timeline.mjs';
 
 // Static visual skeleton is translated to React elements; all application data,
 // actions, auth and viewer state are owned by React instead of DOM controllers.
@@ -126,45 +127,87 @@ function Tabs({m}){
 function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
  // Raw events are retained for debug. The default view is an evidence-based
  // summary of user-relevant work, not a transcript of each tool invocation.
+ const [traceFilter,setTraceFilter]=React.useState('all');
  const source=Array.isArray(events)?events:[];
- const persistedSources=new Set(source.filter(e=>e.sourceSeq!=null).map(e=>String(e.sourceSeq)));
- const ordered=source.filter(e=>e.sourceSeq!=null||!persistedSources.has(String(e.seq)))
+ const persistedSources=new Set(source.filter(e=>e?.sourceSeq!=null).map(e=>String(e.sourceSeq)));
+ const seenKeys=new Set();
+ const deduped=source.filter(e=>{
+  if(!e||typeof e!=='object')return false;
+  if(e.sourceSeq==null&&e.seq!=null&&persistedSources.has(String(e.seq)))return false;
+  const k=e.sourceSeq!=null?'src:'+e.sourceSeq:e.seq!=null?'seq:'+e.seq:'';
+  if(k){if(seenKeys.has(k))return false;seenKeys.add(k)}
+  return true;
+ });
+ const time=value=>typeof value==='number'?value*1000:Date.parse(value)||0;
+ const ordered=deduped
   .map((event,index)=>({event,index}))
   .sort((a,b)=>{
-   const time=value=>typeof value==='number'?value*1000:Date.parse(value)||0;
-   return time(a.event.at)-time(b.event.at)||a.index-b.index;
+   const diff=time(a.event.at)-time(b.event.at);
+   if(diff!==0)return diff;
+   const seqA=Number(a.event.sourceSeq??a.event.seq??a.index);
+   const seqB=Number(b.event.sourceSeq??b.event.seq??b.index);
+   return seqA-seqB||a.index-b.index;
   });
- const details=[],pending=new Map(),stages=new Set();
+ const details=[],pending=new Map(),pendingById=new Map(),stages=new Set();
+ let hasRecoveredEvent=false,failureCode='',minAtMs=Infinity,maxAtMs=0;
  for(const {event,index} of ordered){
+  const evMs=time(event.at);
+  if(evMs>0){if(evMs<minAtMs)minAtMs=evMs;if(evMs>maxAtMs)maxAtMs=evMs}
   const type=String(event.type||event.event_type||'');
+  if(type==='tool.recovered'){hasRecoveredEvent=true;continue}
   if(['tool.started','tool.completed','tool.failed'].includes(type)){
    const description=typeof event.payload?.description==='string'
-    ?event.payload.description.trim().slice(0,220):'';
-   const tool=typeof event.payload?.tool==='string'?event.payload.tool:'unknown';
+    ?redactUiText(event.payload.description,220):'';
+   const tool=typeof event.payload?.tool==='string'&&event.payload.tool?event.payload.tool:'unknown';
+   const runtime=typeof event.payload?.runtime==='string'?event.payload.runtime:'';
+   const toolCallId=typeof event.payload?.toolCallId==='string'&&event.payload.toolCallId
+    ?event.payload.toolCallId:typeof event.payload?.id==='string'&&event.payload.id?event.payload.id:'';
    const meta=event.payload?.activity;
-   const activity=meta&&typeof meta==='object'&&
-    ['technical','file','source','spreadsheet','browser','application'].includes(meta.category)
-    ?{category:meta.category,action:String(meta.action||'').slice(0,35),
-      target:typeof meta.target==='string'?meta.target.slice(0,90):'',
-      sheet:typeof meta.sheet==='string'?meta.sheet.slice(0,65):''}:null;
+   const rawCat=meta?.category||(typeof event.payload?.category==='string'?event.payload.category:'');
+   const activity=['technical','file','source','spreadsheet','browser','application'].includes(rawCat)
+    ?{category:rawCat,action:String(meta?.action||event.payload?.action||'').slice(0,35),
+      target:redactUiText(typeof (meta?.target??event.payload?.target)==='string'?(meta?.target??event.payload?.target):'',90),
+      sheet:redactUiText(typeof meta?.sheet==='string'?meta.sheet:'',65)}:null;
+   const errorCode=typeof event.payload?.errorCode==='string'?redactUiText(event.payload.errorCode,48):'';
+   const errorSummary=typeof event.payload?.errorSummary==='string'?redactUiText(event.payload.errorSummary,160):'';
+   const durationMs=Number.isFinite(event.payload?.durationMs)?Number(event.payload.durationMs):null;
+   const explicitRecoveryStatus=typeof event.payload?.recoveryStatus==='string'?event.payload.recoveryStatus:'';
    if(type==='tool.started'){
-    const step={key:'tool-'+index,label:description||'Đang sử dụng công cụ',kind:'tool',
-     tool,activity,phase:'running'};
+    const step={key:'tool-'+(toolCallId||index),toolCallId,runtime,label:description||'Đang sử dụng công cụ',
+     kind:'tool',tool,activity,phase:'running',startedAtMs:time(event.payload?.startedAt)||evMs||0,
+     durationMs:null,errorCode:'',errorSummary:'',explicitRecoveryStatus:'',recoveryStatus:null};
     details.push(step);
+    if(toolCallId)pendingById.set(toolCallId,step);
     if(!pending.has(tool))pending.set(tool,[]);
     pending.get(tool).push(step);
    }else{
-    const started=pending.get(tool)?.shift();
+    let started=toolCallId?pendingById.get(toolCallId):null;
+    if(started){
+     pendingById.delete(toolCallId);
+     const q=pending.get(tool);if(q){const qi=q.indexOf(started);if(qi>=0)q.splice(qi,1)}
+    }else if(!toolCallId){
+     started=pending.get(tool)?.shift();
+     if(started?.toolCallId)pendingById.delete(started.toolCallId);
+    }
+    const computedDuration=durationMs!=null?durationMs
+     :(started?.startedAtMs&&evMs>=started.startedAtMs?evMs-started.startedAtMs:null);
     if(started){
      started.label=description||started.label;
      started.phase=type==='tool.failed'?'failed':'done';
      started.activity=activity||started.activity;
-    }else details.push({key:'tool-'+index,label:description||'Thao tác công cụ',
-     kind:'tool',tool,activity,phase:type==='tool.failed'?'failed':'done'});
+     started.runtime=runtime||started.runtime;
+     started.durationMs=computedDuration;
+     started.errorCode=errorCode||started.errorCode;
+     started.errorSummary=errorSummary||started.errorSummary;
+     started.explicitRecoveryStatus=explicitRecoveryStatus||started.explicitRecoveryStatus;
+    }else details.push({key:'tool-'+(toolCallId||index),toolCallId,runtime,label:description||'Thao tác công cụ',
+     kind:'tool',tool,activity,phase:type==='tool.failed'?'failed':'done',startedAtMs:evMs||0,
+     durationMs:computedDuration,errorCode,errorSummary,explicitRecoveryStatus,recoveryStatus:null});
    }
    continue;
   }
   const stage=type==='job.completed.recovered'?'job.completed':type;
+  if(stage==='job.failed'&&event.payload?.errorCode)failureCode=String(event.payload.errorCode);
   const entry=knownStages.find(([name])=>name===stage);
   if(!entry||stages.has(stage))continue;
   // Local completion is not authoritative until Cloud confirms.
@@ -178,17 +221,26 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
    phase:stage==='job.failed'?'failed':stage==='job.cancel.requested'?'running':'done'});
  }
  const rawTools=details.filter(s=>s.kind==='tool');
+ resolveToolRecovery(rawTools,{hasRecoveredEvent,active,cloudStatus});
  const failures=rawTools.filter(s=>s.phase==='failed').length;
+ const recoveredCount=rawTools.filter(s=>s.phase==='failed'&&s.recoveryStatus==='recovered').length;
+ const unrecoveredTools=rawTools.filter(s=>s.phase==='failed'&&s.recoveryStatus==='unrecovered');
+ const pendingErrorCount=rawTools.filter(s=>s.phase==='failed'&&s.recoveryStatus==='pending').length;
+ const unrecoveredCount=unrecoveredTools.length;
+ const lastUnrecovered=unrecoveredTools.at(-1)||null;
  // Only confirmed tool actions make completed activity claims. A script/terminal
  // call never proves file contents, row counts, formulas, or successful upload.
  const grouped=new Map();
  // Source scripts are intermediate implementation details for document/data tasks.
  // Only surface code changes when the user's task is explicitly about coding.
  const showSource=/(?:\bcode\b|\bscript\b|\bpython\b|\bjavascript\b|\btypescript\b|\brefactor\b|\bdebug\b|lập trình|mã nguồn|sửa code|viết code|chỉnh code|fix bug)/i.test(task);
+ const hasDomainTool=rawTools.some(s=>s.activity&&['spreadsheet','browser','application'].includes(s.activity.category));
  const labelFor=meta=>{
   const subject=meta.target?' "'+meta.target+'"':'';
   const sheet=meta.sheet?' (sheet '+meta.sheet+')':'';
-  if(meta.category==='source')return meta.action==='create'?'Tạo script'+subject:'Cập nhật script'+subject;
+  if(meta.category==='source')return meta.action==='create'?'Tạo script'+subject:
+   meta.action==='search'?'Tìm kiếm trong mã nguồn'+subject:
+   meta.action==='read'?'Đọc mã nguồn'+subject:'Cập nhật script'+subject;
   if(meta.category==='spreadsheet')return (meta.action==='read'?'Đọc bảng tính':meta.action==='create'?'Tạo bảng tính':
     meta.action==='update'?'Cập nhật bảng tính':'Xử lý bảng tính')+subject+sheet;
   if(meta.category==='file')return (meta.action==='read'?'Đọc file':meta.action==='create'?'Tạo file':
@@ -197,11 +249,19 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
    meta.action==='fill'?'Nhập dữ liệu trên trang web':
    meta.action==='click'?'Chọn mục trên trang web':'Thao tác trên trang web';
   if(meta.category==='application')return 'Mở '+(meta.target||'ứng dụng');
+  if(meta.category==='technical'){
+   if(meta.action==='python')return 'Chạy script Python';
+   if(meta.action==='recalc')return 'Tính toán lại công thức bảng tính';
+   if(meta.action==='verify')return 'Kiểm tra file kết quả';
+   if(meta.action==='test')return 'Chạy kiểm thử';
+  }
   return '';
  };
  for(const step of rawTools){
   const meta=step.activity;
-  if(!meta||meta.category==='technical'||(meta.category==='source'&&!showSource)||step.phase==='failed')continue;
+  if(!meta||step.phase==='failed')continue;
+  if(meta.category==='technical'&&!['python','recalc','verify','test'].includes(meta.action))continue;
+  if((meta.category==='source'&&!showSource)&&hasDomainTool)continue;
   const label=labelFor(meta);if(!label)continue;
   const key=[meta.category,meta.action,meta.target,meta.sheet].join('|');
   const existing=grouped.get(key);
@@ -211,25 +271,66 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
    else if(existing.phase!=='running')existing.phase='done';
   }else grouped.set(key,{key,label,phase:step.phase,count:1});
  }
- const meaningful=[...grouped.values()].slice(-4);
+ const meaningful=[...grouped.values()].slice(-5);
  const deliverables=Array.isArray(artifacts)?artifacts.filter(f=>typeof f?.name==='string'):[];
  if(!meaningful.length&&!rawTools.length&&!deliverables.length)return null;
+ const spanMs=maxAtMs>minAtMs&&Number.isFinite(minAtMs)?maxAtMs-minAtMs:0;
+ const sumDurMs=rawTools.reduce((a,s)=>a+(Number.isFinite(s.durationMs)?s.durationMs:0),0);
+ const durationText=formatActivityDuration(spanMs>0?spanMs:sumDurMs>0?sumDurMs:NaN);
+ const statusInfo=summarizeJobActivityStatus({cloudStatus,active,recoveredCount,unrecoveredCount,failureCode,deliverables});
+ const traceSlice=details.slice(-35);
+ const visibleTrace=filterDeveloperTrace(traceSlice,traceFilter);
  return <section className="chat-job-progress" aria-label="Tiến độ xử lý">
+  <div className="chat-progress-overview">
+   <span className={'chat-progress-badge is-'+statusInfo.tone}>{statusInfo.label}</span>
+   {rawTools.length>0&&<span className="chat-progress-stat">{rawTools.length} thao tác</span>}
+   {durationText&&<span className="chat-progress-stat">{durationText}</span>}
+   {recoveredCount>0&&<span className="chat-progress-stat is-recovered">{recoveredCount} lỗi đã khắc phục</span>}
+   {unrecoveredCount>0&&<span className="chat-progress-stat is-error">{unrecoveredCount} lỗi chưa khắc phục</span>}
+   {pendingErrorCount>0&&<span className="chat-progress-stat is-warning">{pendingErrorCount} lỗi đang xử lý</span>}
+  </div>
   {meaningful.length>0&&<ol className="chat-progress-list">
    {meaningful.map(step=><li key={step.key} className={'chat-progress-step'+
     (step.phase==='running'?' is-running':'')}>
     {step.label}{step.count>1?' ('+step.count+' lần)':''}
    </li>)}
   </ol>}
+  {recoveredCount>0&&unrecoveredCount===0&&<div className="chat-progress-recovery is-recovered">
+   Đã tự khắc phục {recoveredCount} lỗi công cụ trong quá trình xử lý
+  </div>}
+  {lastUnrecovered&&<div className="chat-progress-recovery is-error">
+   {lastUnrecovered.label}{lastUnrecovered.errorSummary?' — '+lastUnrecovered.errorSummary:''}
+  </div>}
   {deliverables.length>0&&<div className="chat-progress-delivered">
    Đã nhận {deliverables.length} file kết quả
   </div>}
-  {(rawTools.length>meaningful.length||failures>0)&&<details className="chat-progress-expand">
-   <summary>Chi tiết kỹ thuật · {rawTools.length} thao tác{failures?' · '+failures+' lỗi':''}</summary>
+  {(rawTools.length>0||failures>0)&&<details className="chat-progress-expand">
+   <summary>Chi tiết kỹ thuật · {rawTools.length} thao tác{failures?' · '+failures+' lỗi'+(recoveredCount?' ('+recoveredCount+' đã khắc phục)':''):''}</summary>
+   {failures>0&&<div className="chat-trace-filters" role="group" aria-label="Lọc thao tác kỹ thuật">
+    <button type="button" className={'chat-trace-filter'+(traceFilter==='all'?' is-active':'')}
+     onClick={()=>setTraceFilter('all')}>Tất cả ({traceSlice.length})</button>
+    <button type="button" className={'chat-trace-filter'+(traceFilter==='failed'?' is-active':'')}
+     onClick={()=>setTraceFilter('failed')}>Thất bại ({unrecoveredCount+pendingErrorCount})</button>
+    <button type="button" className={'chat-trace-filter'+(traceFilter==='recovered'?' is-active':'')}
+     onClick={()=>setTraceFilter('recovered')}>Đã khắc phục ({recoveredCount})</button>
+   </div>}
    <ol className="chat-progress-list">
-    {details.slice(-35).map(s=><li key={s.key} className={'chat-progress-step'
-     +(s.phase==='failed'?' is-error':s.phase==='running'?' is-running':'')}>
-     {s.label}</li>)}
+    {visibleTrace.map(s=><li key={s.key} className={'chat-progress-step'
+     +(s.phase==='failed'?(s.recoveryStatus==='recovered'?' is-recovered':' is-error'):s.phase==='running'?' is-running':'')}>
+     <div className="chat-trace-row">
+      <span className="chat-trace-label">{s.label}</span>
+      {s.kind==='tool'&&<span className={'chat-trace-status is-'+(s.phase==='failed'?(s.recoveryStatus==='recovered'?'recovered':'error'):s.phase)}>
+       {s.phase==='running'?'Đang chạy':s.phase==='done'?'Hoàn thành':s.recoveryStatus==='recovered'?'Đã khắc phục':'Thất bại'}
+      </span>}
+     </div>
+     {s.kind==='tool'&&(s.tool||s.durationMs!=null||s.errorSummary||s.errorCode)&&<div className="chat-trace-meta">
+      {s.tool&&<span className="chat-trace-tag">{s.runtime?s.runtime+' · '+s.tool:s.tool}</span>}
+      {s.durationMs!=null&&<span className="chat-trace-duration">{formatActivityDuration(s.durationMs)}</span>}
+      {(s.errorSummary||s.errorCode)&&<span className="chat-trace-error">
+       {s.errorCode?'['+s.errorCode+'] ':''}{s.errorSummary||'Thao tác thất bại'}
+      </span>}
+     </div>}
+    </li>)}
    </ol>
   </details>}
  </section>;
