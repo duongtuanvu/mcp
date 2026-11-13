@@ -14,6 +14,7 @@ import { checkNativeBrowserConsent } from './cdp-ui-gate.mjs';
 import { dismissChromeAutomationInfobarNative, parseChromeConsentSnapshot, approveChromeConsentNative } from './cdp-consent-approval.mjs';
 import { discoverPersonalBrowser } from './browser-preferences.mjs';
 import { RemoteOverlay } from './overlay.mjs';
+import { runDesktopPythonPlan } from './desktop-plan.mjs';
 
 const ROOT=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'..');
 const CONFIG=path.join(ROOT,'desktop-mcp','settings.json');
@@ -530,6 +531,7 @@ async function toolsList(){
     }
   }
   if(children.desktop){
+    out.push({name:'desktop__Plan',description:'Execute a bounded JSON plan of 1–20 Click/Type/Shortcut/Move/Scroll steps on ONE foreground PID/HWND using Python. First call desktop__Observe, then set plan.target to its observed foreground. Python never gets direct OS GUI privileges: every step re-observes and uses the same secured desktop__Act implementation. Stops immediately if foreground changes, consent is pending, or any action is uncertain. Never use for dialog transitions or unrelated apps. Requires the normal desktop lease.',inputSchema:{type:'object',properties:{plan:{type:'object'}},required:['plan'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:false}});
     out.push({name:'desktop__Health',description:'Read-only desktop worker status and recent MCP queue/worker round-trip timings. No screenshots or action arguments are recorded.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
     out.push({name:'desktop__Observe',description:'Capture a desktop screenshot and UI state, and issue a one-use observation ID bound to the current foreground PID/HWND and desktop worker. Use before desktop__Act; the ID expires after 60 seconds. Set use_vision=false for text-only observations.',inputSchema:{type:'object',properties:{use_vision:{type:'boolean'},use_ui_tree:{type:'boolean'}},additionalProperties:false},annotations:{readOnlyHint:true,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
     out.push({name:'desktop__Act',description:`Perform one App, Click, Type, Shortcut, Move or Scroll only if a fresh desktop observation still matches the foreground PID/HWND. Return pre-action and post-action evidence plus a new observation ID and screenshot by default. A dialog may legitimately change HWND after an action. Never retries an uncertain action. Pass the chosen action's arguments inside arguments. Exception for CDP_ALLOW_REQUIRED: desktop__Act accepts the EXACT native-UIA expectedAction from browser__Open/browser__Tabs without desktop__Observe and invokes Chrome Allow only after native UIA re-verification. The browser's Win32 foreground step remains unchanged.\n${desktopActionDocs.join('\n')}`,inputSchema:{type:'object',properties:{observationId:{type:'string'},tool:{type:'string',enum:['App','Click','Type','Shortcut','Move','Scroll']},arguments:{type:'object'},includeScreenshot:{type:'boolean'}},required:['observationId','tool','arguments'],additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:true,idempotentHint:false,openWorldHint:false}});
@@ -547,6 +549,83 @@ async function toolsList(){
     out.push({name:'remote__Finish',description:'Call only after all desktop/browser actions have finished and no CDP consent is pending. Pending Chrome consent requires UIA-verified desktop__Act Allow and successful retry of browser__Open. Hides the remote screen overlay and Stop button without stopping remote control; a later remote tool call shows them again. Also hides automatically after 60 seconds without remote activity.',inputSchema:{type:'object',properties:{},additionalProperties:false},annotations:{readOnlyHint:false,destructiveHint:false,idempotentHint:true,openWorldHint:false}});
   }
   toolMap=map;publicTools=out;return out;
+}
+async function performGuardedDesktopAction(args){
+            const observed=observations.get(args.observationId);
+            observations.delete(args.observationId);
+            if(!observed)throw new Error('Observation ID is missing or already used; observe again');
+            if(Date.now()-observed.createdAt>OBSERVATION_MAX_AGE_MS)throw new Error('Observation expired; observe again');
+            if(!['App','Click','Type','Shortcut','Move','Scroll'].includes(args.tool)||!args.arguments||typeof args.arguments!=='object'||Array.isArray(args.arguments))throw new Error('Invalid desktop action');
+            // Native UIA approval does not require Windows-MCP Snapshot.
+            if(!observed.nativeConsent){
+              await children.desktop.ensureReady();
+              if(children.desktop.generation!==observed.generation)
+                throw new Error('Desktop worker restarted; observe again');
+            }
+             if(observed.nativeConsent){
+               // Only CDP native Allow can bypass the generic foreground
+               // Snapshot. UIA independently verifies the SAME Chrome dialog
+               // twice before invoking its single Allow button.
+               const approved=pendingPersonalConsent?.approval;
+               const expected=observed.nativeConsent;
+               const click=args.arguments;
+               if(!approved?.native||approved.observationId!==args.observationId||
+                  approved.pid!==expected.pid||approved.hwnd!==expected.hwnd||
+                  args.tool!=='Click'||click.button!=='left'||click.clicks!==1||
+                  !Array.isArray(click.loc)||click.loc.join(',')!==expected.loc.join(',')){
+                 throw Error('CDP_CONSENT_ACTION_REQUIRED: use the exact verified Chrome Allow action');
+               }
+               const invoked=await approveChromeConsentNative({
+                 executable:children.desktop?.overlayPython||children.desktop?.command,
+                 script:path.join(ROOT,'desktop-mcp','cdp_native_consent.py'),
+                 channel:browser?.channel,mode:'approve',expected
+               });
+               if(invoked.status!=='consent_clicked'||
+                  invoked.pid!==expected.pid||invoked.hwnd!==expected.hwnd){
+                 pendingPersonalConsent.approval=null;
+                 throw Error('CDP_NATIVE_ALLOW_NOT_CONFIRMED: '+invoked.status);
+               }
+               pendingPersonalConsent.approval=null;
+               return browserResult({action:'Click',actionCompleted:true,
+                 observationSource:'native_chrome_uia',cdpConsentStatus:'consent_clicked',
+                 preActionForeground:{pid:expected.pid,hwnd:expected.hwnd}});
+             }
+             if(pendingPersonalConsent)throw Error('CDP_CONSENT_ACTION_REQUIRED: only the exact native UIA Allow expectedAction is permitted');
+            const before=requireToolSuccess(await children.desktop.request('tools/call',{name:'Snapshot',arguments:{use_vision:false,use_ui_tree:false}},desktopCallTimeout('Snapshot')),'pre-action Snapshot');
+            const foreground=foregroundFromSnapshot(before);
+            if(foreground.pid!==observed.foreground.pid||foreground.hwnd!==observed.foreground.hwnd)throw new Error(`Foreground changed to PID ${foreground.pid}/HWND ${foreground.hwnd}; action not sent`);
+            const actionArgs={...args.arguments};
+            if(args.tool==='Click'&&desktopClickSupportsForegroundGuards){
+              actionArgs.expected_pid=foreground.pid;
+              actionArgs.expected_hwnd=foreground.hwnd;
+            }
+            const action=requireToolSuccess(await children.desktop.request('tools/call',{name:args.tool,arguments:actionArgs},desktopCallTimeout(args.tool)),args.tool);
+             if(pendingPersonalConsent)pendingPersonalConsent.approval=null;
+             // Still pending until the original browser__Open succeeds.
+            try{
+              const after=requireToolSuccess(await children.desktop.request('tools/call',{name:'Snapshot',arguments:{use_vision:args.includeScreenshot??true,use_ui_tree:true}},desktopCallTimeout('Snapshot')),'post-action Snapshot');
+              const observation=saveObservation(after);
+              const meta={action:args.tool,actionCompleted:true,preActionForeground:foreground,
+                ...observation,foregroundChanged:foreground.pid!==observation.foreground.pid||foreground.hwnd!==observation.foreground.hwnd,
+                screenshotIncluded:after.content?.some(item=>item.type==='image')===true};
+              if(pendingPersonalConsent?.focusRequired){
+                meta.chromeForeground=foregroundIsBrowser(after,browser?.channel);
+                meta.requiredNextTool='desktop__Observe';
+                if(meta.chromeForeground){
+                  pendingPersonalConsent.focusRequired=false;
+                  browser.foregroundRecovery=null;
+                }
+              }
+              return {content:[{type:'text',text:JSON.stringify(meta)},...action.content,...after.content],structuredContent:meta,isError:false};
+            }catch(error){
+              const meta={action:args.tool,actionCompleted:true,preActionForeground:foreground,observationError:error.message};
+              if(pendingPersonalConsent?.focusRequired){
+                meta.chromeForeground=false;
+                meta.requiredNextTool='desktop__Observe';
+              }
+              return {content:[{type:'text',text:JSON.stringify(meta)},...action.content],structuredContent:meta,isError:false};
+            }
+
 }
 async function processRequest(message){
   if(!message || message.jsonrpc!=='2.0'||typeof message.method!=='string')return;
@@ -676,82 +755,40 @@ async function processRequest(message){
           break;
         }
         if(name==='desktop__Act'&&children.desktop){
-          const args=message.params?.arguments||{};
-          result=await timedDesktop('Act',async()=>{
-            const observed=observations.get(args.observationId);
-            observations.delete(args.observationId);
-            if(!observed)throw new Error('Observation ID is missing or already used; observe again');
-            if(Date.now()-observed.createdAt>OBSERVATION_MAX_AGE_MS)throw new Error('Observation expired; observe again');
-            if(!['App','Click','Type','Shortcut','Move','Scroll'].includes(args.tool)||!args.arguments||typeof args.arguments!=='object'||Array.isArray(args.arguments))throw new Error('Invalid desktop action');
-            // Native UIA approval does not require Windows-MCP Snapshot.
-            if(!observed.nativeConsent){
-              await children.desktop.ensureReady();
-              if(children.desktop.generation!==observed.generation)
-                throw new Error('Desktop worker restarted; observe again');
-            }
-             if(observed.nativeConsent){
-               // Only CDP native Allow can bypass the generic foreground
-               // Snapshot. UIA independently verifies the SAME Chrome dialog
-               // twice before invoking its single Allow button.
-               const approved=pendingPersonalConsent?.approval;
-               const expected=observed.nativeConsent;
-               const click=args.arguments;
-               if(!approved?.native||approved.observationId!==args.observationId||
-                  approved.pid!==expected.pid||approved.hwnd!==expected.hwnd||
-                  args.tool!=='Click'||click.button!=='left'||click.clicks!==1||
-                  !Array.isArray(click.loc)||click.loc.join(',')!==expected.loc.join(',')){
-                 throw Error('CDP_CONSENT_ACTION_REQUIRED: use the exact verified Chrome Allow action');
-               }
-               const invoked=await approveChromeConsentNative({
-                 executable:children.desktop?.overlayPython||children.desktop?.command,
-                 script:path.join(ROOT,'desktop-mcp','cdp_native_consent.py'),
-                 channel:browser?.channel,mode:'approve',expected
-               });
-               if(invoked.status!=='consent_clicked'||
-                  invoked.pid!==expected.pid||invoked.hwnd!==expected.hwnd){
-                 pendingPersonalConsent.approval=null;
-                 throw Error('CDP_NATIVE_ALLOW_NOT_CONFIRMED: '+invoked.status);
-               }
-               pendingPersonalConsent.approval=null;
-               return browserResult({action:'Click',actionCompleted:true,
-                 observationSource:'native_chrome_uia',cdpConsentStatus:'consent_clicked',
-                 preActionForeground:{pid:expected.pid,hwnd:expected.hwnd}});
-             }
-             if(pendingPersonalConsent)throw Error('CDP_CONSENT_ACTION_REQUIRED: only the exact native UIA Allow expectedAction is permitted');
-            const before=requireToolSuccess(await children.desktop.request('tools/call',{name:'Snapshot',arguments:{use_vision:false,use_ui_tree:false}},desktopCallTimeout('Snapshot')),'pre-action Snapshot');
-            const foreground=foregroundFromSnapshot(before);
-            if(foreground.pid!==observed.foreground.pid||foreground.hwnd!==observed.foreground.hwnd)throw new Error(`Foreground changed to PID ${foreground.pid}/HWND ${foreground.hwnd}; action not sent`);
-            const actionArgs={...args.arguments};
-            if(args.tool==='Click'&&desktopClickSupportsForegroundGuards){
-              actionArgs.expected_pid=foreground.pid;
-              actionArgs.expected_hwnd=foreground.hwnd;
-            }
-            const action=requireToolSuccess(await children.desktop.request('tools/call',{name:args.tool,arguments:actionArgs},desktopCallTimeout(args.tool)),args.tool);
-             if(pendingPersonalConsent)pendingPersonalConsent.approval=null;
-             // Still pending until the original browser__Open succeeds.
-            try{
-              const after=requireToolSuccess(await children.desktop.request('tools/call',{name:'Snapshot',arguments:{use_vision:args.includeScreenshot??true,use_ui_tree:true}},desktopCallTimeout('Snapshot')),'post-action Snapshot');
-              const observation=saveObservation(after);
-              const meta={action:args.tool,actionCompleted:true,preActionForeground:foreground,
-                ...observation,foregroundChanged:foreground.pid!==observation.foreground.pid||foreground.hwnd!==observation.foreground.hwnd,
-                screenshotIncluded:after.content?.some(item=>item.type==='image')===true};
-              if(pendingPersonalConsent?.focusRequired){
-                meta.chromeForeground=foregroundIsBrowser(after,browser?.channel);
-                meta.requiredNextTool='desktop__Observe';
-                if(meta.chromeForeground){
-                  pendingPersonalConsent.focusRequired=false;
-                  browser.foregroundRecovery=null;
-                }
-              }
-              return {content:[{type:'text',text:JSON.stringify(meta)},...action.content,...after.content],structuredContent:meta,isError:false};
-            }catch(error){
-              const meta={action:args.tool,actionCompleted:true,preActionForeground:foreground,observationError:error.message};
-              if(pendingPersonalConsent?.focusRequired){
-                meta.chromeForeground=false;
-                meta.requiredNextTool='desktop__Observe';
-              }
-              return {content:[{type:'text',text:JSON.stringify(meta)},...action.content],structuredContent:meta,isError:false};
-            }
+          result=await timedDesktop('Act',()=>performGuardedDesktopAction(message.params?.arguments||{}));
+          break;
+        }
+        if(name==='desktop__Plan'&&children.desktop){
+          const plan=message.params?.arguments?.plan;
+          result=await timedDesktop('Plan',async()=>{
+            await children.desktop.ensureReady();
+            const generation=children.desktop.generation,epoch=controlEpoch;
+            const guard=()=>{
+              ensureCurrentControl(epoch);
+              if(children.desktop.generation!==generation)throw Error('DESKTOP_WORKER_RESTARTED');
+              if(pendingPersonalConsent)throw Error('CDP_CONSENT_ACTION_REQUIRED');
+            };
+            const observe=async()=>{
+              guard();
+              const snapshot=requireToolSuccess(await children.desktop.request('tools/call',{
+                name:'Snapshot',arguments:{use_vision:false,use_ui_tree:false}
+              },desktopCallTimeout('Snapshot')),'plan Snapshot');
+              guard();
+              return saveObservation(snapshot);
+            };
+            const act=async(args)=>{
+              guard();
+              const value=await performGuardedDesktopAction(args);
+              guard();
+              return value.structuredContent;
+            };
+            const python=process.env.MCP_AGGREGATOR_TEST_MODE==='1'&&process.env.MCP_PLAN_PYTHON
+              ?process.env.MCP_PLAN_PYTHON : children.desktop.command;
+            const script=path.join(ROOT,'desktop-mcp','plan_executor.py');
+            if(!python||!fs.existsSync(python)||!fs.existsSync(script))
+              throw Error('DESKTOP_PLAN_PYTHON_UNAVAILABLE');
+            const report=await runDesktopPythonPlan({plan,python,script,observe,act,guard});
+            return browserResult({kind:'desktop_plan',...report});
           });
           break;
         }
