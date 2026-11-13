@@ -314,8 +314,16 @@ export class LocalJobRunner {
           if (excelOutputJob && log.turnCompleted && !log.turnFailed && !cdpRecovery.pending) {
             excelVerification = await this.excelVerifier(this.store.getJob(jobId), { installRoot: this.installRoot });
             await emit('excel.verify.result', { status: excelVerification.status, counts: excelVerification.counts,
-              checks: (excelVerification.checks || []).slice(0, 12), attempt: 0 });
-            for (let attempt = 1; excelVerification.status === 'FAIL' &&
+              checks: (excelVerification.checks || []).filter(c => c.status !== 'PASS').slice(0, 5), attempt: 0 });
+            // Recalculate-only UNKNOWN may be repairable; absent business evidence is NOT.
+            const repairable = report => report?.status === 'FAIL' ||
+              (report?.status === 'UNKNOWN' && (report.checks || []).some(c =>
+                ['ROW_FORMULA_CACHE_MISSING', 'SUMMARY_CACHE_MISSING',
+                  'CATEGORY_CACHE_MISSING', 'FLAG_CACHE_MISSING'].includes(c.code)) &&
+                (report.checks || []).filter(c => c.status === 'UNKNOWN').every(c =>
+                  ['ROW_FORMULA_CACHE_MISSING', 'SUMMARY_CACHE_MISSING',
+                    'CATEGORY_CACHE_MISSING', 'FLAG_CACHE_MISSING'].includes(c.code)));
+            for (let attempt = 1; repairable(excelVerification) &&
                  attempt <= this.excelRepairAttempts && !controller.signal.aborted; attempt++) {
               await emit('excel.repair.started', { attempt, maxAttempts: this.excelRepairAttempts });
               const repaired = await provider.runTurn({
@@ -330,7 +338,7 @@ export class LocalJobRunner {
               if (log.turnFailed || !log.turnCompleted || cdpRecovery.pending) break;
               excelVerification = await this.excelVerifier(this.store.getJob(jobId), { installRoot: this.installRoot });
               await emit('excel.verify.result', { status: excelVerification.status, counts: excelVerification.counts,
-                checks: (excelVerification.checks || []).slice(0, 12), attempt });
+                checks: (excelVerification.checks || []).filter(c => c.status !== 'PASS').slice(0, 5), attempt });
               if (excelVerification.status === 'PASS') await emit('excel.repair.completed', { attempt });
             }
           }
@@ -344,7 +352,7 @@ export class LocalJobRunner {
       if (excelOutputJob && excelVerification === null && log?.turnCompleted && !log?.turnFailed) {
         excelVerification = await this.excelVerifier(this.store.getJob(jobId), { installRoot: this.installRoot });
         await emit('excel.verify.result', { status: excelVerification.status,
-          counts: excelVerification.counts, checks: (excelVerification.checks || []).slice(0, 12), attempt: 0 });
+          counts: excelVerification.counts, checks: (excelVerification.checks || []).filter(c => c.status !== 'PASS').slice(0, 5), attempt: 0 });
       }
       await this.store.updateJob(jobId, {
         threadId,
