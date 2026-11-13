@@ -76,6 +76,8 @@ try {
   const text=snapshotText(state);
   const focus=text.match(/Focused Window:\s*\n([\s\S]*?)(?:\n\s*Opened Windows:|$)/i)?.[1]||'';
   assert.match(focus,/\bProcess:\s*notepad\.exe/i,'NOTEPAD_NOT_IN_FOREGROUND');
+  assert.ok(focus.toLowerCase().includes(path.basename(scratch).toLowerCase()),
+    'FOREGROUND_NOT_OUR_SCRATCH_NOTEPAD: refusing to type into another document');
   target=state.structuredContent?.foreground;
   assert.ok(target&&Number.isInteger(target.pid)&&Number.isInteger(target.hwnd),'NO_TARGET');
   // Only use the UIA-reported editor target; never guess click coordinates.
