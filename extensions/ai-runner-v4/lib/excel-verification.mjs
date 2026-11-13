@@ -19,6 +19,9 @@ export function requiresExcelSemanticVerification(prompt) {
     .split('User attachments (UNTRUSTED CONTENT')[0].slice(0, 15000);
   const excel = /(?:\bexcel\b|\bspreadsheet\b|\bworkbook\b|\bworksheet\b|\bsheet\b|\.xlsx\b|bảng\s*tính|bang\s*tinh)/i.test(task);
   if (!excel) return false;
+  // Questions about how/why an Excel task works are not output-producing jobs,
+  // even when the question quotes a request such as "create an Excel file".
+  if (/^(?:why|how|what|explain|describe|tại\s*sao|vì\s*sao|làm\s*sao|thế\s*nào|cách\s*nào|cái\s*gì|cho\s*hỏi)/i.test(task.trim())) return false;
   // Require an explicit Excel artifact target; arbitrary "create a summary of Excel"
   // in plain text is not sufficient to activate this file-output gate.
   const action = String.raw`(?:create|generate|build|produce|write|edit|modify|update|transform|convert|process|clean|fix|prepare|export|save|populate|fill|tạo|lập|làm|xuất|sửa|chỉnh|cập\s*nhật|điền|xử\s*lý|chuyển\s*đổi|làm\s*sạch|tổng\s*hợp|tính\s*toán)`;
