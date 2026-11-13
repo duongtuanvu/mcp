@@ -11,8 +11,9 @@ import {fileURLToPath} from 'node:url';
 const dir=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(dir,'../..');
 const pythonCandidates=[process.env.LINSUMI_PYTHON,process.env.PYTHON,'python3','python'].filter(Boolean);
-const validPython=executable=>spawnSync(executable,['-c','import sys; assert sys.version_info >= (3,10)'],
-  {encoding:'utf8',windowsHide:true,timeout:3000}).status===0;
+const validPython=executable=>path.isAbsolute(executable)&&fs.existsSync(executable)&&
+  spawnSync(executable,['-c','import sys; assert sys.version_info >= (3,10)'],
+    {encoding:'utf8',windowsHide:true,timeout:3000}).status===0;
 const python=(()=>{
   for(const candidate of pythonCandidates){
     if(fs.existsSync(candidate)&&validPython(candidate))return candidate;
@@ -30,7 +31,8 @@ const python=(()=>{
   return null;
 })();
 
-test('MCP gateway executes JSON plan through the real Python bridge and guarded Act', {skip:!python}, async()=>{
+test('MCP gateway executes JSON plan through the real Python bridge and guarded Act', async()=>{
+  assert.ok(python, 'No absolute, existing Python interpreter found (pass LINSUMI_PYTHON or install Python 3.13)');
   const temp=await mkdtemp(path.join(os.tmpdir(),'linsumi-plan-gateway-'));
   const config=path.join(temp,'children.json');
   await writeFile(config,JSON.stringify({
@@ -67,7 +69,7 @@ test('MCP gateway executes JSON plan through the real Python bridge and guarded 
       {id:'click',tool:'Click',arguments:{loc:[5,6]}},
       {id:'type',tool:'Type',arguments:{text:'safe example'}}
     ]}});
-    assert.ok(batch.result, 'desktop__Plan RPC error: '+JSON.stringify(batch.error));
+    assert.ok(batch.result, 'desktop__Plan RPC error: '+JSON.stringify(batch.error)+', Python='+python);
     assert.equal(batch.result.isError,false);
     assert.equal(batch.result.structuredContent.status,'completed');
     assert.deepEqual(batch.result.structuredContent.completed,['click','type']);
