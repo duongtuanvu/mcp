@@ -1,5 +1,6 @@
 // Stateful desktop fixture for observation/action safety checks.
 import { createInterface } from 'node:readline';
+import fs from 'node:fs';
 
 let hwnd=100,actions=0,lastAction=null,locked=false,changeOnNextClick=false;
 createInterface({input:process.stdin,crlfDelay:Infinity}).on('line',line=>{
@@ -22,6 +23,13 @@ createInterface({input:process.stdin,crlfDelay:Infinity}).on('line',line=>{
     if(args.testLockScreen)locked=true;
     if(args.testOpensDialog)changeOnNextClick=true;
     if(name==='Click'&&changeOnNextClick){hwnd=300;changeOnNextClick=false;}
+    const delay=Number(process.env.MCP_DESKTOP_TEST_ACTION_DELAY_MS||0);
+    if(Number.isFinite(delay)&&delay>0&&delay<=3000){
+      const marker=process.env.MCP_DESKTOP_TEST_ACTION_MARKER;
+      if(marker)fs.writeFileSync(marker,String(actions)); // Fixture only; never a production pathway.
+      setTimeout(()=>reply({content:[{type:'text',text:`${name} completed`}],isError:false}),delay);
+      return;
+    }
     return reply({content:[{type:'text',text:`${name} completed`}],isError:false});
   }
   reply({content:[{type:'text',text:'Unknown tool'}],isError:true});
