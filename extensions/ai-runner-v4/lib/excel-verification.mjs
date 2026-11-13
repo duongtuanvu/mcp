@@ -114,9 +114,23 @@ export async function verifyExcelJob(job, { installRoot = null, pythonExecutable
   try {
     const discovery = await discoverFiles(job);
     if (discovery.error) return result('FAIL', discovery.error, discovery.detail || '');
+    // A model's own output is not ground truth for copying/updating source data.
+    // Until a task-specific source-to-output contract exists, refuse to claim PASS.
+    const originalTask = String(job.prompt).split('LinSuMi output delivery:')[0]
+      .split('User attachments (UNTRUSTED CONTENT')[0];
+    const editIntent = /(?:\b(?:edit|modify|update|correct|fix|replace|overwrite|change)\b|sửa|chỉnh|cập\s*nhật|điền|thay\s*đổi|hiệu\s*chỉnh)/i.test(originalTask);
+    const attachmentRoot = path.join(job.workspace, 'attachments', job.jobId);
+    await noLinks(attachmentRoot);
+    const staged = await fs.readdir(attachmentRoot).catch(e => {
+      if (e.code === 'ENOENT') return [];
+      throw e;
+    });
+    const hasSourceInputs = editIntent || staged.some(name => /\.(?:xlsx|xlsm|xls|csv|pdf|docx)$/i.test(name));
     const python = pythonExecutable || process.env.LINSUMI_PYTHON ||
       pythonExe(resolveInstallationPaths({ installRoot }).dataRoot);
-    return await invokeOracle(python, { prompt: job.prompt, files: discovery.files }, timeoutMs);
+    return await invokeOracle(python, {
+      prompt: job.prompt, files: discovery.files, hasSourceInputs,
+    }, timeoutMs);
   } catch (e) {
     return result('UNKNOWN', 'VERIFY_RUNTIME_UNAVAILABLE', String(e?.code || e?.name || 'error'));
   }
