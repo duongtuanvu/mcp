@@ -37,4 +37,4 @@ jobs:
       - name: Python plan unit tests
         run: python desktop-mcp/test_plan_executor.py
       - name: Desktop gateway and IPC regressions
-        run: node --test mcp-aggregator/test/desktop-plan.test.mjs mcp-aggregator/test/desktop-plan-gateway.test.mjs mcp-aggregator/test/aggregator.test.mjs mcp-aggregator/test/observation.test.mjs mcp-aggregator/test/tool-policy.test.mjs
+        run: node --test mcp-aggregator/test/desktop-plan.test.mjs mcp-aggregator/test/desktop-plan-gateway.test.mjs mcp-aggregator/test/desktop-plan-lease.test.mjs mcp-gateway/test/gateway.test.mjs mcp-aggregator/test/aggregator.test.mjs mcp-aggregator/test/observation.test.mjs mcp-aggregator/test/tool-policy.test.mjs
