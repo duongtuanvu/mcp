@@ -8,6 +8,7 @@ injects events into a generic desktop location.
 from __future__ import annotations
 
 import ctypes
+import os
 import sys
 import time
 from ctypes import wintypes
@@ -25,16 +26,35 @@ if len(sys.argv) != 2 or not sys.argv[1].isdigit():
     raise SystemExit("TEST_AGGREGATOR_PID_REQUIRED")
 root_pid = int(sys.argv[1])
 root = psutil.Process(root_pid)
+expected_script = os.path.normcase(os.path.abspath(os.path.join(
+    os.path.dirname(__file__), "..", "..", "desktop-mcp", "remote-overlay.py"
+)))
+root_start = root.create_time()
+same_user = root.username()
+descendants = {p.pid for p in root.children(recursive=True)}
 overlays = []
-for process in root.children(recursive=True):
+for process in psutil.process_iter(attrs=["pid", "cmdline", "create_time", "username"]):
     try:
-        cmd = " ".join(process.cmdline()).lower().replace("\\", "/")
-        if "desktop-mcp/remote-overlay.py" in cmd:
-            overlays.append(process.pid)
+        item = process.info
+        # Windows venv launchers may re-parent the Python GUI process. Require
+        # the exact test-worktree overlay script AND a fresh same-user process.
+        if item["create_time"] < root_start - 1 or item["username"] != same_user:
+            continue
+        arguments = item["cmdline"] or []
+        matched = any(
+            str(arg).lower().endswith("remote-overlay.py")
+            and os.path.normcase(os.path.abspath(str(arg).strip('"'))) == expected_script
+            for arg in arguments
+        )
+        if matched:
+            overlays.append(item["pid"])
     except (psutil.NoSuchProcess, psutil.AccessDenied):
         continue
 if len(overlays) != 1:
-    raise SystemExit("OVERLAY_NOT_UNIQUE_IN_TEST_PROCESS_TREE")
+    raise SystemExit(
+        f"TEST_OVERLAY_SCRIPT_NOT_UNIQUE: candidates={len(overlays)}, "
+        f"direct_test_descendants={len(descendants)}"
+    )
 
 target_pid = overlays[0]
 rect_type = wintypes.RECT
