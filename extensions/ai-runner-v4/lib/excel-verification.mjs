@@ -37,12 +37,12 @@ export function requiresExcelSemanticVerification(prompt) {
 }
 
 export function excelRepairPrompt(report, attempt) {
-  const failures = (report?.checks || []).filter(c => c.status === 'FAIL').slice(0, 20);
+  const findings = (report?.checks || []).filter(c => c.status !== 'PASS').slice(0, 20);
   return [
-    'LinSuMi independent Excel verification found errors in your output. Repair the SAME deliverable (or create it if the output file is missing), using the existing task requirements and input sources. Do not invent expected values.',
+    'LinSuMi independent Excel verification found errors or missing calculation evidence in your output. Repair the SAME deliverable (or create it if the output file is missing), using the existing task requirements and input sources. Do not invent expected values.',
     'Only modify generated output XLSX files under the existing job output directory. Preserve all other files. Never modify the original input workbook.',
     'The following checks were performed independently by LinSuMi, not the assistant:',
-    JSON.stringify({ attempt, failures }),
+    JSON.stringify({ attempt, findings }),
     'Recalculate formulas with an actual spreadsheet engine if required and available. Reopen the repaired file and validate its data. Do not claim verified until the independent gate runs again.',
   ].join('\n');
 }
