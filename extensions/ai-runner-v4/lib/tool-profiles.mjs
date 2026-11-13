@@ -30,6 +30,7 @@ export const TOOL_PROFILES = {
     'desktop__Health',
     'desktop__Observe',
     'desktop__Act',
+    'desktop__Plan',
     ...GATEWAY_META.filter((t) => t !== 'gateway_desktop_acquire' && t !== 'gateway_desktop_release'),
   ],
   browser: [
