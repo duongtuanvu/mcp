@@ -66,11 +66,11 @@ def expected_rows(prompt):
     raw = unicodedata.normalize("NFKD", str(prompt or "")).lower()
     raw = "".join(c for c in raw if not unicodedata.combining(c))
     match = re.search(
-        r"(?<!\\d)(\\d{1,3}(?:[.,]\\d{3})+|\\d{1,6})\\s*(?:dong|hang|ban ghi|don hang|rows?|records?|orders?)\\b",
+        r"(?<!\d)(\d{1,3}(?:[.,]\d{3})+|\d{1,6})\s*(?:dong|hang|ban ghi|don hang|rows?|records?|orders?)\b",
         raw,
     )
     if not match:
-        match = re.search(r"\\b(?:rows?|records?)\\s*[:=]?\\s*(\\d{1,3}(?:[.,]\\d{3})+|\\d{1,6})\\b", raw)
+        match = re.search(r"\b(?:rows?|records?)\s*[:=]?\s*(\d{1,3}(?:[.,]\d{3})+|\d{1,6})\b", raw)
     if not match:
         return None
     value = int(re.sub(r"[.,]", "", match.group(1)))
