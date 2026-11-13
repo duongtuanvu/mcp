@@ -1,87 +1,101 @@
-// Manual Windows interactive-desktop smoke for desktop__Plan.
-// Runs an isolated aggregator child, NOT the installed LinSuMi gateway.
-// Usage: set LINSUMI_DESKTOP_TEST_PYTHON to installed Windows-MCP Python path,
-// then node mcp-aggregator/test/desktop-plan-notepad-live.mjs
+// Manual Windows smoke: Python Plan -> EXISTING authenticated GUI Gateway.
+// This test NEVER starts another desktop worker, gateway or AI Agent.
+// Run with LINSUMI_LIVE_GATEWAY_ROOT pointing at the installed LinSuMi
+// installation and LINSUMI_DESKTOP_TEST_PYTHON pointing at its Windows-MCP Python.
+// A user must approve the interactive Notepad scratch-file test before executing.
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import fssync from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import {randomUUID} from 'node:crypto';
-import {spawn,spawnSync} from 'node:child_process';
-import {createInterface} from 'node:readline';
+import {spawnSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
+import {runDesktopPythonPlan} from '../desktop-plan.mjs';
 
 if(process.platform!=='win32')throw Error('WINDOWS_INTERACTIVE_SESSION_REQUIRED');
 const python=process.env.LINSUMI_DESKTOP_TEST_PYTHON;
-if(!python||!path.isAbsolute(python)||!fssync.existsSync(python))throw Error('LINSUMI_DESKTOP_TEST_PYTHON_REQUIRED');
-if(spawnSync(python,['-c','import windows_mcp'],{timeout:5000,windowsHide:true}).status!==0)
+const gatewayRoot=process.env.LINSUMI_LIVE_GATEWAY_ROOT;
+const port=Number(process.env.LINSUMI_LIVE_GATEWAY_PORT||31876);
+if(!python||!path.isAbsolute(python)||!fssync.existsSync(python))
+  throw Error('LINSUMI_DESKTOP_TEST_PYTHON_REQUIRED');
+if(!gatewayRoot||!path.isAbsolute(gatewayRoot)||!fssync.existsSync(path.join(gatewayRoot,'mcp-gateway','secrets','gateway-token')))
+  throw Error('LINSUMI_LIVE_GATEWAY_ROOT_INVALID');
+if(!Number.isInteger(port)||port<1024||port>65535)
+  throw Error('LINSUMI_LIVE_GATEWAY_PORT_INVALID');
+if(spawnSync(python,['-c','import windows_mcp'],{timeout:6000,windowsHide:true}).status!==0)
   throw Error('WINDOWS_MCP_PYTHON_IMPORT_FAILED');
+
 const root=path.resolve(path.dirname(fileURLToPath(import.meta.url)),'../..');
-const provider=path.join(root,'desktop-mcp','provider.py');
-const temp=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-plan-notepad-'));
-const scratch=path.join(temp,'test.txt');
-const config=path.join(temp,'desktop-child.json');
+const script=path.join(root,'desktop-mcp','plan_executor.py');
+const scratch=path.join(await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-plan-notepad-')),
+  'linsumi-plan-'+randomUUID().slice(0,12)+'.txt');
 const marker='LINSUMI_DESKTOP_PLAN_WINDOWS_LIVE_'+randomUUID();
 await fs.writeFile(scratch,'LIN-SUMI PLAN TEST INPUT\r\n',{flag:'wx'});
-await fs.writeFile(config,JSON.stringify({desktop:{
-  command:python,args:[provider,'serve'],cwd:root,environment:{ANONYMIZED_TELEMETRY:'false'}
-}}));
-const proc=spawn(process.execPath,[path.join(root,'mcp-aggregator','server.mjs')],{
-  cwd:root,env:{...process.env,MCP_AGGREGATOR_TEST_MODE:'1',MCP_AGGREGATOR_TEST_CONFIG:config,MCP_PLAN_PYTHON:python},
-  windowsHide:true,stdio:['pipe','pipe','pipe']
-});
-let nextId=0;const pending=new Map();let errors='';
-proc.stderr.on('data',chunk=>{errors=(errors+String(chunk)).slice(-3000)});
-createInterface({input:proc.stdout,crlfDelay:Infinity}).on('line',line=>{
-  let packet;try{packet=JSON.parse(line);}catch{return;}
-  const slot=pending.get(packet.id);
-  if(slot){pending.delete(packet.id);clearTimeout(slot.timer);slot.resolve(packet);}
-});
-const rpc=(method,params={},timeoutMs=80000)=>new Promise((resolve,reject)=>{
-  const id=++nextId;
-  const timer=setTimeout(()=>{pending.delete(id);reject(Error('RPC_TIMEOUT '+method+' '+errors.slice(-500)))},timeoutMs);
-  pending.set(id,{resolve,reject,timer});
-  proc.stdin.write(JSON.stringify({jsonrpc:'2.0',id,method,params})+'\n');
-});
-const call=(name,arguments_,timeout=80000)=>rpc('tools/call',{name,arguments:arguments_},timeout);
-function good(packet,name){
-  if(packet?.error||packet?.result?.isError||!packet?.result)throw Error(
-    name+' failed: '+JSON.stringify(packet?.error||packet?.result?.structuredContent||packet).slice(0,900)
-  );
-  return packet.result;
+const secret=(await fs.readFile(path.join(gatewayRoot,'mcp-gateway','secrets','gateway-token'),'utf8')).trim();
+const endpoint='http://127.0.0.1:'+port+'/mcp';
+let session='',sequence=0,leased=false,launched=false,target=null,stopped=false;
+
+async function rpc(method,params={},timeout=80000){
+  const headers={
+    authorization:'Bearer '+secret,
+    'content-type':'application/json',
+    accept:'application/json, text/event-stream',
+    ...(session?{'mcp-session-id':session}:{})
+  };
+  const res=await fetch(endpoint,{method:'POST',headers,signal:AbortSignal.timeout(timeout),
+    body:JSON.stringify({jsonrpc:'2.0',id:++sequence,method,params})});
+  if(!res.ok)throw Error('GATEWAY_HTTP_'+res.status);
+  if(method==='initialize'){
+    session=res.headers.get('mcp-session-id')||'';
+    if(!session)throw Error('MCP_SESSION_MISSING');
+  }
+  const data=await res.json();
+  if(data.error)throw Error('GATEWAY_RPC_'+(data.error.message||data.error.code));
+  return data.result;
 }
-function snapshotText(data){
-  return (data.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\n');
+async function call(name,args={},timeout=80000){
+  const result=await rpc('tools/call',{name,arguments:args},timeout);
+  if(!result||result.isError===true)
+    throw Error(name+'_FAILED '+JSON.stringify(result?.structuredContent||result).slice(0,600));
+  return result;
 }
-let launched=false;
-let target=null;
+const short=(result)=>result?.structuredContent||{};
+const text=(result)=>(result.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\n');
+async function ensureOverlay(){
+  if(stopped)throw Error('DESKTOP_PLAN_USER_CANCELLED');
+  const state=short(await call('remote__Status'));
+  if(state.active!==true){stopped=true;throw Error('DESKTOP_PLAN_REMOTE_STOPPED');}
+}
+
 try {
-  good(await rpc('initialize',{protocolVersion:'2025-03-26',capabilities:{},
-    clientInfo:{name:'linsumi-isolated-notepad-plan-test',version:'1'}}),'initialize');
-  const list=good(await rpc('tools/list'),'tools/list').tools;
-  for(const name of ['desktop__Observe','desktop__Act','desktop__Plan'])
-    assert.ok(list.some(tool=>tool.name===name),'MISSING_TOOL '+name);
-  console.log('EXPERIMENTAL_MCP_READY=PASS');
+  await rpc('initialize',{protocolVersion:'2025-03-26',capabilities:{},
+    clientInfo:{name:'linsumi-live-plan-notepad-test',version:'1.0'}});
+  const tools=(await rpc('tools/list')).tools;
+  for(const name of ['gateway_desktop_acquire','gateway_desktop_release','desktop__Observe','desktop__Act','remote__Status'])
+    assert.ok(tools.some(t=>t.name===name),'MISSING_PRODUCTION_TOOL '+name);
+  await call('gateway_desktop_acquire');
+  leased=true;
+  console.log('EXISTING_GATEWAY_LEASE=PASS');
 
-  // One-use observation, guarded App launch, then obtain a fresh window identity.
-  const first=good(await call('desktop__Observe',{use_vision:false,use_ui_tree:false}),'Observe');
-  const launch=good(await call('desktop__Act',{observationId:first.structuredContent.observationId,
+  // Launch only the temporary Notepad document through the protected gateway.
+  const initial=await call('desktop__Observe',{use_vision:false,use_ui_tree:false});
+  await ensureOverlay();
+  const opened=await call('desktop__Act',{observationId:short(initial).observationId,
     tool:'App',arguments:{mode:'launch_executable',executable:'C:\\Windows\\System32\\notepad.exe',args:[scratch]},
-    includeScreenshot:false}),'Launch scratch Notepad');
-  launched=Boolean(launch.structuredContent?.actionCompleted);
-  assert.ok(launched,'NOTEPAD_NOT_LAUNCHED');
+    includeScreenshot:false});
+  launched=short(opened).actionCompleted===true;
+  assert.ok(launched,'NOTEPAD_LAUNCH_UNCONFIRMED');
+  await ensureOverlay();
 
-  const state=good(await call('desktop__Observe',{use_vision:false,use_ui_tree:true}),'Observe Notepad');
-  const text=snapshotText(state);
-  const focus=text.match(/Focused Window:\s*\n([\s\S]*?)(?:\n\s*Opened Windows:|$)/i)?.[1]||'';
-  assert.match(focus,/\bProcess:\s*notepad\.exe/i,'NOTEPAD_NOT_IN_FOREGROUND');
-  assert.ok(focus.toLowerCase().includes(path.basename(scratch).toLowerCase()),
-    'FOREGROUND_NOT_OUR_SCRATCH_NOTEPAD: refusing to type into another document');
-  target=state.structuredContent?.foreground;
-  assert.ok(target&&Number.isInteger(target.pid)&&Number.isInteger(target.hwnd),'NO_TARGET');
-  // Only use the UIA-reported editor target; never guess click coordinates.
-  const editor=text.match(/\((\d+),(\d+)\)\s+edit "Text Editor"/i);
+  const state=await call('desktop__Observe',{use_vision:false,use_ui_tree:true});
+  const focused=(text(state).match(/Focused Window:\s*\n([\s\S]*?)(?:\n\s*Opened Windows:|$)/i)||[])[1]||'';
+  assert.match(focused,/\bProcess:\s*notepad\.exe/i,'NOTEPAD_NOT_IN_FOREGROUND');
+  assert.ok(focused.toLowerCase().includes(path.basename(scratch).toLowerCase()),
+    'WRONG_NOTEPAD_DOCUMENT: refusing to type');
+  target=short(state).foreground;
+  assert.ok(Number.isInteger(target?.pid)&&Number.isInteger(target?.hwnd),'FOREGROUND_IDENTITY_MISSING');
+  const editor=text(state).match(/\((\d+),(\d+)\)\s+edit "Text Editor"/i);
   assert.ok(editor,'NOTEPAD_EDITOR_UIA_NOT_FOUND');
   const loc=[Number(editor[1]),Number(editor[2])];
   const plan={version:1,target,steps:[
@@ -89,38 +103,53 @@ try {
     {id:'type_marker',tool:'Type',arguments:{text:marker,loc}},
     {id:'save_file',tool:'Shortcut',arguments:{shortcut:'ctrl+s'}}
   ]};
-  const response=await call('desktop__Plan',{plan},105000);
-  const report=response?.result?.structuredContent;
-  if(response?.error||!report||report.status!=='completed'){
-    throw Error('PLAN_NOT_COMPLETED '+JSON.stringify(response?.error||report).slice(0,1400));
-  }
+  const report=await runDesktopPythonPlan({
+    plan,python,script,timeoutMs:65000,
+    guard(){if(stopped)throw Error('DESKTOP_PLAN_USER_CANCELLED');},
+    async observe(){
+      await ensureOverlay();
+      const result=await call('desktop__Observe',{use_vision:false,use_ui_tree:false});
+      await ensureOverlay();
+      return short(result);
+    },
+    async act(args){
+      await ensureOverlay();
+      const result=await call('desktop__Act',args);
+      await ensureOverlay();
+      return short(result);
+    }
+  });
+  assert.equal(report.status,'completed','PLAN_STOPPED '+JSON.stringify(report));
   assert.deepEqual(report.completed,['focus_editor','type_marker','save_file']);
-  console.log('DESKTOP_PLAN_ACTIONS=PASS '+report.actionsAttempted);
+  console.log('PYTHON_PLAN_VIA_EXISTING_GATEWAY=PASS '+report.actionsAttempted);
+
   let contents='';
-  for(let retry=0;retry<10;retry++){
+  for(let i=0;i<10;i++){
     contents=await fs.readFile(scratch,'utf8');
     if(contents.includes(marker))break;
     await new Promise(resolve=>setTimeout(resolve,200));
   }
-  assert.ok(contents.includes(marker),'SCRATCH_CONTENT_NOT_SAVED');
-  console.log('NOTEPAD_FILE_VERIFIED=PASS');
-  // Best effort close ONLY if the same Notepad window remains in foreground.
-  const last=good(await call('desktop__Observe',{use_vision:false,use_ui_tree:false}),'Observe final');
-  if(last.structuredContent.foreground.pid===target.pid &&
-     last.structuredContent.foreground.hwnd===target.hwnd){
-    const close=await call('desktop__Act',{observationId:last.structuredContent.observationId,
-      tool:'Shortcut',arguments:{shortcut:'alt+f4'},includeScreenshot:false});
-    if(!close?.error&&!close?.result?.isError)console.log('NOTEPAD_TEST_WINDOW_CLOSED=PASS');
+  assert.ok(contents.includes(marker),'NOTEPAD_SAVE_CONTENT_MISMATCH');
+  console.log('NOTEPAD_SAVED_CONTENT=PASS');
+
+  // Close our own test window only if it is still the same foreground window.
+  const last=await call('desktop__Observe',{use_vision:false,use_ui_tree:false});
+  if(short(last).foreground.pid===target.pid&&short(last).foreground.hwnd===target.hwnd){
+    const closed=await call('desktop__Act',{
+      observationId:short(last).observationId,tool:'Shortcut',
+      arguments:{shortcut:'alt+f4'},includeScreenshot:false});
+    if(short(closed).actionCompleted)console.log('TEST_NOTEPAD_CLOSED=PASS');
   }
-  console.log('WINDOWS_NOTEPAD_LIVE=PASS');
-} catch(error) {
-  console.error('WINDOWS_NOTEPAD_LIVE=FAIL '+error.message);
-  if(launched)console.error('NOTE: scratch Notepad may remain open; never close any unverified window.');
+  console.log('WINDOWS_REAL_DESKTOP_PLAN=PASS');
+}catch(error){
+  console.error('WINDOWS_REAL_DESKTOP_PLAN=FAIL '+error.message);
+  if(launched)console.error('Scratch Notepad may remain open; do not close unrelated windows.');
   process.exitCode=1;
-} finally {
-  for(const p of pending.values()){clearTimeout(p.timer);p.reject(Error('SHUTDOWN'))}
-  pending.clear();
-  proc.kill('SIGTERM');
-  console.log('TEST_SCRATCH='+scratch);
-  console.log('PRODUCTION_GATEWAY_UNMODIFIED=YES');
+}finally{
+  if(leased){
+    try{await call('remote__Finish')}catch{}
+    try{await call('gateway_desktop_release')}catch{}
+  }
+  console.log('SCRATCH_FILE='+scratch);
+  console.log('PRODUCTION_AGENT_AND_GATEWAY_UNMODIFIED=YES');
 }
