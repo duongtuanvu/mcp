@@ -13,23 +13,30 @@ const MAX_TOTAL = 50 * 1024 * 1024;
 
 export function requiresExcelSemanticVerification(prompt) {
   if (typeof prompt !== 'string') return false;
-  // Ignore framework-injected output instructions and untrusted attachment paths.
-  const task = prompt.split('LinSuMi output delivery:')[0].split('User attachments (UNTRUSTED CONTENT')[0].slice(0, 15000);
-  const excel = /(?:\bexcel\b|\bspreadsheet\b|\bworkbook\b|\.xlsx\b|\bbảng\s*tính\b|\bbang\s*tinh\b)/i.test(task);
+  // Ignore framework output-delivery instructions and untrusted attachment paths.
+  const task = prompt.split('LinSuMi output delivery:')[0]
+    .split('User attachments (UNTRUSTED CONTENT')[0].slice(0, 15000);
+  const excel = /(?:\\bexcel\\b|\\bspreadsheet\\b|\\bworkbook\\b|\\bworksheet\\b|\\bsheet\\b|\\.xlsx\\b|bảng\\s*tính|bang\\s*tinh)/i.test(task);
   if (!excel) return false;
-  // Explicit output intent, not mere discussion or inspection of a workbook.
-  const mutate = /(?:\b(?:create|generate|build|produce|write|edit|modify|update|transform|convert|process|clean|fix|prepare|export|save|populate|fill)\b|\b(?:tạo|lập|làm|xuất|sửa|chỉnh|cập\s*nhật|điền|xử\s*lý|chuyển\s*đổi|làm\s*sạch|tổng\s*hợp|tinh\s*toan|tính\s*toán)\b)/i.test(task);
-  const readOnly = /(?:^(?:what|why|how|explain|describe|summarize|read|analyze|check|inspect|compare)\b|^(?:hỏi|giải\s*thích|đọc|kiểm\s*tra|so\s*sánh|phân\s*tích|tóm\s*tắt)\b)/i.test(task.trim());
-  // For ambiguous read/analysis tasks never force new-file verification.
-  if (!mutate) return false;
-  if (readOnly && !/(?:\b(?:create|generate|save|export|edit|update|produce|write|build)\b|\b(?:tạo|xuất|sửa|chỉnh|cập\s*nhật|điền)\b)/i.test(task)) return false;
+  // Require an explicit Excel artifact target; arbitrary "create a summary of Excel"
+  // in plain text is not sufficient to activate this file-output gate.
+  const action = '(?:create|generate|build|produce|write|edit|modify|update|transform|convert|process|clean|fix|prepare|export|save|populate|fill|tạo|lập|làm|xuất|sửa|chỉnh|cập\\s*nhật|điền|xử\\s*lý|chuyển\\s*đổi|làm\\s*sạch|tổng\\s*hợp|tính\\s*toán)';
+  const target = '(?:file\\s*)?(?:excel|\\.xlsx|spreadsheet|workbook|worksheet|bảng\\s*tính|bang\\s*tinh|sheet)';
+  const actionToTarget = new RegExp(action + '[^.!?\\n]{0,90}?' + target, 'i');
+  const targetToAction = new RegExp(target + '[^.!?\\n]{0,90}?' + action, 'i');
+  if (!actionToTarget.test(task) && !targetToAction.test(task)) return false;
+  // Exclude obvious QA-only prompts that request a chat/text answer rather than a file.
+  if (/^(?:what|why|how|explain|describe|summarize|read|analyze|check|inspect|compare)\\b/i.test(task.trim()) ||
+      /^(?:hỏi|giải\\s*thích|đọc|kiểm\\s*tra|so\\s*sánh|phân\\s*tích|tóm\\s*tắt)/i.test(task.trim())) {
+    return /(?:tạo|chỉnh|cập\\s*nhật|sửa|xuất|ghi|lưu|\\bcreate\\b|\\bedit\\b|\\bexport\\b|\\bsave\\b)[^.!?\\n]{0,90}?(?:\\.xlsx|file\\s+excel|workbook|spreadsheet|bảng\\s*tính)/i.test(task);
+  }
   return true;
 }
 
 export function excelRepairPrompt(report, attempt) {
   const failures = (report?.checks || []).filter(c => c.status === 'FAIL').slice(0, 20);
   return [
-    'LinSuMi independent Excel verification found errors in your output. Repair the SAME deliverable, using the existing task requirements and input sources. Do not invent expected values.',
+    'LinSuMi independent Excel verification found errors in your output. Repair the SAME deliverable (or create it if the output file is missing), using the existing task requirements and input sources. Do not invent expected values.',
     'Only modify generated output XLSX files under the existing job output directory. Preserve all other files. Never modify the original input workbook.',
     'The following checks were performed independently by LinSuMi, not the assistant:',
     JSON.stringify({ attempt, failures }),
