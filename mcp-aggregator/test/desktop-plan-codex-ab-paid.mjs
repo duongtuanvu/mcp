@@ -66,8 +66,14 @@ async function runTrial(mode,index){
     command:process.execPath,args:[fixture]
   }}));
   let logs='';
+  // Never propagate API keys or unrelated account secrets to the fake gateway.
+  const safeEnv={};
+  for(const key of ['PATH','Path','SystemRoot','WINDIR','TEMP','TMP','USERPROFILE',
+    'APPDATA','LOCALAPPDATA','HOME','COMSPEC','PATHEXT']){
+    if(process.env[key]!==undefined)safeEnv[key]=process.env[key];
+  }
   const env={
-    ...process.env,
+    ...safeEnv,
     MCP_GATEWAY_TEST_MODE:'1',MCP_GATEWAY_PORT:String(gatewayPort),
     MCP_GATEWAY_TOKEN_FILE:tokenFile,MCP_GATEWAY_CLIENT_FILE:path.join(dir,'clients.json'),
     MCP_MONITOR_TEST_ROOT:dir,
