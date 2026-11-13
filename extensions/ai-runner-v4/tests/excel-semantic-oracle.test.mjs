@@ -32,7 +32,7 @@ wb.save(sys.argv[1])
   assert.equal(result.status, 0, result.stderr);
 }
 
-async function withWorkbook(scenario, fn) {
+async function withWorkbook(scenario, fn, prompt = 'Create an Excel workbook with 3000 rows, with Orders and Summary sheets showing valid revenue') {
   const root = await fs.mkdtemp(path.join(os.tmpdir(), 'linsumi-oracle-'));
   const jobId = randomUUID(), dir = path.join(root, 'outputs', jobId);
   await fs.mkdir(dir, { recursive: true });
@@ -41,7 +41,7 @@ async function withWorkbook(scenario, fn) {
     makeWorkbook(filename, scenario);
     const job = {
       jobId, workspace: root,
-      prompt: 'Create an Excel workbook with 3000 rows, with Orders and Summary sheets showing valid revenue',
+      prompt,
     };
     await fn(await verifyExcelJob(job, { pythonExecutable: PYTHON }));
   } finally { await fs.rm(root, { recursive: true, force: true }); }
@@ -69,4 +69,11 @@ test('Unrecalculated Excel formula is UNKNOWN, never a false PASS', async () => 
     assert.equal(report.status, 'UNKNOWN', JSON.stringify(report));
     assert.ok(report.checks.some(c => c.code === 'ROW_FORMULA_CACHE_MISSING'));
   });
+});
+
+test('Editing source-based Excel cannot PASS without independent input reconciliation', async () => {
+  await withWorkbook('valid', report => {
+    assert.equal(report.status, 'UNKNOWN', JSON.stringify(report));
+    assert.ok(report.checks.some(c => c.code === 'SOURCE_DATA_NOT_RECONCILED'));
+  }, 'Update the existing Excel workbook with 3000 rows, with Orders and Summary sheets showing valid revenue');
 });
