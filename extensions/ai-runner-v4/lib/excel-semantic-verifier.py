@@ -20,6 +20,7 @@ except ImportError:
 MAX_ISSUES = 40
 issues = []
 counts = Counter()
+verified = set()
 
 
 def fold(value):
@@ -29,8 +30,17 @@ def fold(value):
 
 def record(status, code, detail="", cell=""):
     counts[status] += 1
+    if status == "PASS":
+        verified.add(code)
+    item = {"status": status, "code": code, "detail": str(detail)[:180], "cell": cell[:60]}
     if len(issues) < MAX_ISSUES:
-        issues.append({"status": status, "code": code, "detail": str(detail)[:180], "cell": cell[:60]})
+        issues.append(item)
+    elif status != "PASS":
+        # Errors/uncertainty must not be hidden behind a long series of PASS samples.
+        for idx, old in enumerate(issues):
+            if old["status"] == "PASS":
+                issues[idx] = item
+                break
 
 
 def check(condition, code, detail="", cell=""):
@@ -52,13 +62,19 @@ def close(a, b):
 
 
 def expected_rows(prompt):
-    flat = fold(prompt)
-    match = re.search(r"(?<!\d)(\d{1,3}(?:[.,]\d{3})+|\d{3,6})\s*(?:dong|hang|ban ghi|don hang|rows?|records?|orders?)\b", flat)
+    # Preserve grouped thousands separators (3.000 / 3,000); fold() erases them.
+    raw = unicodedata.normalize("NFKD", str(prompt or "")).lower()
+    raw = "".join(c for c in raw if not unicodedata.combining(c))
+    match = re.search(
+        r"(?<!\\d)(\\d{1,3}(?:[.,]\\d{3})+|\\d{1,6})\\s*(?:dong|hang|ban ghi|don hang|rows?|records?|orders?)\\b",
+        raw,
+    )
     if not match:
-        match = re.search(r"\b(?:rows?|records?)\s*[:=]?\s*(\d{3,6})\b", flat)
+        match = re.search(r"\\b(?:rows?|records?)\\s*[:=]?\\s*(\\d{1,3}(?:[.,]\\d{3})+|\\d{1,6})\\b", raw)
     if not match:
         return None
-    return int(re.sub(r"[.,]", "", match.group(1)))
+    value = int(re.sub(r"[.,]", "", match.group(1)))
+    return value if 1 <= value <= 1000000 else None
 
 
 def header_map(ws):
@@ -205,7 +221,7 @@ def verify_file(filename, prompt):
         if not {"order", "quantity", "price", "amount"}.issubset(columns):
             record("UNKNOWN", "SCHEMA_UNSUPPORTED", "Cannot prove arbitrary spreadsheet transformations")
             return
-        for name in ("order", "customer", "product", "quantity", "price", "amount"):
+        for name in ("order", "customer", "product", "category", "quantity", "price", "amount", "date", "status"):
             if name in ("order", "quantity", "price", "amount") or name in fold(prompt):
                 check(name in columns, "REQUIRED_COLUMN_" + name.upper())
         last = max((r for r in range(header + 1, ws.max_row + 1) if
@@ -249,7 +265,9 @@ def verify_file(filename, prompt):
                 if amount.data_type == "f":
                     if not formula_matches(amount.value, r, columns["quantity"], columns["price"]):
                         record("FAIL", "ROW_FORMULA_MISMATCH", amount.value, amount.coordinate)
-                    if cached is not None and not close(cached, target):
+                    if cached is None:
+                        record("UNKNOWN", "ROW_FORMULA_CACHE_MISSING", "", amount.coordinate)
+                    elif not close(cached, target):
                         record("FAIL", "ROW_CACHED_VALUE_MISMATCH", f"expected={target} actual={cached}", amount.coordinate)
                 elif not close(number(amount.value), target):
                     record("FAIL", "ROW_TOTAL_MISMATCH", f"expected={target} actual={amount.value}", amount.coordinate)
@@ -294,9 +312,7 @@ def verify_file(filename, prompt):
         # At least row-count + ledger arithmetic + summary checks are required for an evidence-backed PASS.
         if expected is None or not sname:
             record("UNKNOWN", "INSUFFICIENT_INDEPENDENT_ORACLE")
-        elif "SUMMARY_VALID_REVENUE" not in [
-            c["code"] for c in issues if c["status"] == "PASS"
-        ] and not any(c["code"] == "SUMMARY_VALID_REVENUE" for c in issues):
+        elif "SUMMARY_VALID_REVENUE" not in verified:
             record("UNKNOWN", "SUMMARY_NOT_INDEPENDENTLY_VERIFIED")
     finally:
         wbf.close()
