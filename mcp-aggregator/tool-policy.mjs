@@ -7,6 +7,7 @@ export const GUI_TOOL_NAMES = Object.freeze([
   'desktop__Health',
   'desktop__Observe',
   'desktop__Act',
+  'desktop__Plan',
   'browser__Profile',
   'browser__Tabs',
   'browser__Open',
