@@ -11,11 +11,24 @@ import {fileURLToPath} from 'node:url';
 const dir=path.dirname(fileURLToPath(import.meta.url));
 const root=path.resolve(dir,'../..');
 const pythonCandidates=[process.env.LINSUMI_PYTHON,process.env.PYTHON,'python3','python'].filter(Boolean);
-const python=pythonCandidates.map(name=>{
-  if(fs.existsSync(name))return name;
-  const located=spawnSync(process.platform==='win32'?'where.exe':'which',[name],{encoding:'utf8',windowsHide:true});
-  return located.status===0?located.stdout.split(/\r?\n/)[0].trim():null;
-}).find(Boolean);
+const validPython=executable=>spawnSync(executable,['-c','import sys; assert sys.version_info >= (3,10)'],
+  {encoding:'utf8',windowsHide:true,timeout:3000}).status===0;
+const python=(()=>{
+  for(const candidate of pythonCandidates){
+    if(fs.existsSync(candidate)&&validPython(candidate))return candidate;
+    const located=spawnSync(process.platform==='win32'?'where.exe':'which',[candidate],
+      {encoding:'utf8',windowsHide:true,timeout:3000});
+    for(const executable of located.status===0?located.stdout.split(/\r?\n/).filter(Boolean):[])
+      if(validPython(executable.trim()))return executable.trim();
+  }
+  if(process.platform==='win32'){
+    const py=spawnSync('py',['-3.13','-c','import sys; print(sys.executable)'],
+      {encoding:'utf8',windowsHide:true,timeout:3000});
+    const executable=py.status===0?py.stdout.trim():null;
+    if(executable&&validPython(executable))return executable;
+  }
+  return null;
+})();
 
 test('MCP gateway executes JSON plan through the real Python bridge and guarded Act', {skip:!python}, async()=>{
   const temp=await mkdtemp(path.join(os.tmpdir(),'linsumi-plan-gateway-'));
@@ -54,6 +67,7 @@ test('MCP gateway executes JSON plan through the real Python bridge and guarded 
       {id:'click',tool:'Click',arguments:{loc:[5,6]}},
       {id:'type',tool:'Type',arguments:{text:'safe example'}}
     ]}});
+    assert.ok(batch.result, 'desktop__Plan RPC error: '+JSON.stringify(batch.error));
     assert.equal(batch.result.isError,false);
     assert.equal(batch.result.structuredContent.status,'completed');
     assert.deepEqual(batch.result.structuredContent.completed,['click','type']);
