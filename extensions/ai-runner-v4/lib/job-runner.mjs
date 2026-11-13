@@ -14,6 +14,7 @@ import { buildExecutionPrompt } from './execution-prompt.mjs';
 import { redactSecrets } from './sanitize.mjs';
 import { MockCodexProvider } from './mock-codex-provider.mjs';
 import { runPostVerify } from './verification.mjs';
+import { verifyExcelJob, requiresExcelSemanticVerification, excelRepairPrompt } from './excel-verification.mjs';
 import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gateway-resolver.mjs';
 import { accumulateUsage, usageSnapshot } from './usage-tracker.mjs';
 import { readCodexSessionTotals, reconcileSessionUsage } from './codex-session-usage.mjs';
@@ -32,6 +33,10 @@ export class LocalJobRunner {
     this.provider = options.provider || new CodexProvider();
     this.providerRouter = options.providerRouter || new ProviderRouter({ codex: this.provider, claude: options.claudeProvider });
     this.useMock = options.useMock || process.env.LINSUMI_RUNNER_MOCK_CODEX === '1';
+    // Mock test fixtures intentionally bypass the semantic gate unless explicitly opted in.
+    this.enforceExcelVerify = options.enforceExcelVerify ?? !this.useMock;
+    this.excelVerifier = options.excelVerifier || verifyExcelJob;
+    this.excelRepairAttempts = Math.min(2, Math.max(0, options.excelRepairAttempts ?? 2));
     this.mockProvider = options.mockProvider || new MockCodexProvider();
     this.activeControllers = new Map();
     this.provisionSkillsInMock = options.provisionSkillsInMock === true;
@@ -105,6 +110,8 @@ export class LocalJobRunner {
     let activeThreadId = null;
     let sessionBaseline = null;
     let resumedSession = false;
+    let excelVerification = null;
+    const excelOutputJob = this.enforceExcelVerify && requiresExcelSemanticVerification(job.prompt);
     const aiRuntime = job.aiRuntime || defaultRuntimeForProvider(job.aiProvider || 'openai');
     const isClaude = aiRuntime === 'claude';
     const isPi = aiRuntime === 'pi';
@@ -302,15 +309,56 @@ export class LocalJobRunner {
           }
           log = { ...result.log, mcpToolCalls: allMcpCalls };
           threadId = result.threadId;
+          // Independent verification while the exact SDK thread is still available for repair.
+          // No new agent/thread is started and no repaired output is published before PASS.
+          if (excelOutputJob && log.turnCompleted && !log.turnFailed && !cdpRecovery.pending) {
+            excelVerification = await this.excelVerifier(this.store.getJob(jobId), { installRoot: this.installRoot });
+            await emit('excel.verify.result', { status: excelVerification.status, counts: excelVerification.counts,
+              checks: (excelVerification.checks || []).filter(c => c.status !== 'PASS').slice(0, 5), attempt: 0 });
+            // Recalculate-only UNKNOWN may be repairable; absent business evidence is NOT.
+            const repairable = report => report?.status === 'FAIL' ||
+              (report?.status === 'UNKNOWN' && (report.checks || []).some(c =>
+                ['ROW_FORMULA_CACHE_MISSING', 'SUMMARY_CACHE_MISSING',
+                  'CATEGORY_CACHE_MISSING', 'FLAG_CACHE_MISSING'].includes(c.code)) &&
+                (report.checks || []).filter(c => c.status === 'UNKNOWN').every(c =>
+                  ['ROW_FORMULA_CACHE_MISSING', 'SUMMARY_CACHE_MISSING',
+                    'CATEGORY_CACHE_MISSING', 'FLAG_CACHE_MISSING'].includes(c.code)));
+            for (let attempt = 1; repairable(excelVerification) &&
+                 attempt <= this.excelRepairAttempts && !controller.signal.aborted; attempt++) {
+              await emit('excel.repair.started', { attempt, maxAttempts: this.excelRepairAttempts });
+              const repaired = await provider.runTurn({
+                context: ctx, codex: ctx.codex, workspace: job.workspace,
+                prompt: excelRepairPrompt(excelVerification, attempt), thread: result.thread,
+                signal: codexController.signal, onEvent: onCodexEvent,
+              });
+              allMcpCalls.push(...(repaired.log?.mcpToolCalls || []));
+              result = repaired;
+              log = { ...result.log, mcpToolCalls: allMcpCalls };
+              threadId = result.threadId;
+              if (log.turnFailed || !log.turnCompleted || cdpRecovery.pending) break;
+              excelVerification = await this.excelVerifier(this.store.getJob(jobId), { installRoot: this.installRoot });
+              await emit('excel.verify.result', { status: excelVerification.status, counts: excelVerification.counts,
+                checks: (excelVerification.checks || []).filter(c => c.status !== 'PASS').slice(0, 5), attempt });
+              if (excelVerification.status === 'PASS') await emit('excel.repair.completed', { attempt });
+            }
+          }
         } finally {
           await ctx.close?.();
         }
       }
 
+      // Mock SDK test mode has no live context to repair. Production goes through the
+      // same gate inside the provider context before that context is closed.
+      if (excelOutputJob && excelVerification === null && log?.turnCompleted && !log?.turnFailed) {
+        excelVerification = await this.excelVerifier(this.store.getJob(jobId), { installRoot: this.installRoot });
+        await emit('excel.verify.result', { status: excelVerification.status,
+          counts: excelVerification.counts, checks: (excelVerification.checks || []).filter(c => c.status !== 'PASS').slice(0, 5), attempt: 0 });
+      }
       await this.store.updateJob(jobId, {
         threadId,
         usage,
         estimatedCost: null,
+        ...(excelVerification ? { verificationReport: excelVerification } : {}),
       });
 
       if (controller.signal.aborted || this.store.getJob(jobId).state === 'cancelled') {
@@ -392,6 +440,16 @@ export class LocalJobRunner {
         return this.store.getJob(jobId);
       }
 
+      if (excelOutputJob && excelVerification?.status !== 'PASS') {
+        const code = excelVerification?.status === 'FAIL' ? 'EXCEL_VERIFY_FAILED' : 'EXCEL_VERIFY_UNKNOWN';
+        await this.store.transition(jobId, 'needs_review', {
+          result: log.finalResponse || null,
+          error: code, errorCode: code, errorStage: 'verify',
+          verificationReport: excelVerification || { status: 'UNKNOWN', checks: [] },
+        });
+        await emit('job.failed', { errorCode: code, errorStage: 'verify' });
+        return this.store.getJob(jobId);
+      }
       await this.store.transition(jobId, 'completed', {
         result: log.finalResponse,
         error: null,

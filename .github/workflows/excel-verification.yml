@@ -1,0 +1,44 @@
+name: Excel Semantic Verification Regression
+on:
+  push:
+    branches: [develop]
+    paths:
+      - 'extensions/ai-runner-v4/lib/excel-*.mjs'
+      - 'extensions/ai-runner-v4/lib/excel-*.py'
+      - 'extensions/ai-runner-v4/lib/job-runner.mjs'
+      - 'extensions/ai-runner-v4/tests/excel-*.test.mjs'
+      - '.github/workflows/excel-verification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  independent-oracle-and-sdk-regression:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install pinned AI SDKs for offline tests
+        run: npm ci --prefix extensions/ai-runner-v4 --ignore-scripts --no-audit --no-fund
+      - name: Install independent Excel inspection library
+        run: python -m pip install openpyxl==3.1.5
+      - name: Check verifier and runner syntax
+        run: |
+          node --check extensions/ai-runner-v4/lib/excel-verification.mjs
+          node --check extensions/ai-runner-v4/lib/job-runner.mjs
+          python -m py_compile extensions/ai-runner-v4/lib/excel-semantic-verifier.py
+      - name: Validate 3000-row semantic oracle and bounded same-thread repair
+        run: |
+          node --test extensions/ai-runner-v4/tests/excel-verification.test.mjs
+          node --test extensions/ai-runner-v4/tests/excel-semantic-oracle.test.mjs
+      - name: Regression non-Excel jobs and Pi SDK
+        run: |
+          node --test extensions/ai-runner-v4/tests/job-lifecycle.test.mjs
+          node --test extensions/ai-runner-v4/tests/pi-runtime.test.mjs

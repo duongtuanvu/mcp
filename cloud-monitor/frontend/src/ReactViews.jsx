@@ -272,8 +272,13 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
   }else grouped.set(key,{key,label,phase:step.phase,count:1});
  }
  const meaningful=[...grouped.values()].slice(-5);
+ const latestExcel=ordered.map(o=>o.event).filter(e=>
+   String(e.type||e.event_type)==='excel.verify.result').at(-1)?.payload||null;
+ const excelStatus=['PASS','FAIL','UNKNOWN'].includes(latestExcel?.status)?latestExcel.status:null;
+ const excelIssues=Array.isArray(latestExcel?.checks)?latestExcel.checks.slice(0,3):[];
+ const excelRepairs=ordered.filter(o=>String(o.event.type||o.event.event_type)==='excel.repair.started').length;
  const deliverables=Array.isArray(artifacts)?artifacts.filter(f=>typeof f?.name==='string'):[];
- if(!meaningful.length&&!rawTools.length&&!deliverables.length)return null;
+ if(!meaningful.length&&!rawTools.length&&!deliverables.length&&!excelStatus)return null;
  const spanMs=maxAtMs>minAtMs&&Number.isFinite(minAtMs)?maxAtMs-minAtMs:0;
  const sumDurMs=rawTools.reduce((a,s)=>a+(Number.isFinite(s.durationMs)?s.durationMs:0),0);
  const durationText=formatActivityDuration(spanMs>0?spanMs:sumDurMs>0?sumDurMs:NaN);
@@ -298,6 +303,16 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
   {recoveredCount>0&&unrecoveredCount===0&&<div className="chat-progress-recovery is-recovered">
    Đã tự khắc phục {recoveredCount} lỗi công cụ trong quá trình xử lý
   </div>}
+  {excelStatus&&<div className={'chat-progress-recovery '+(excelStatus==='PASS'?'is-recovered':'is-error')}>
+    <strong>{excelStatus==='PASS'?'Excel: kiểm tra độc lập đạt':
+      excelStatus==='FAIL'?'Excel: phát hiện sai dữ liệu':'Excel: chưa đủ bằng chứng xác minh'}</strong>
+    {excelRepairs>0&&<span> · {excelRepairs} lần thử sửa</span>}
+    {excelIssues.length>0&&<ul>{excelIssues.map((c,i)=><li key={i}>
+      {String(c.code||'Excel verification').slice(0,55)}
+      {c.cell?' · '+String(c.cell).slice(0,40):''}
+      {c.detail?' · '+String(c.detail).slice(0,120):''}
+    </li>)}</ul>}
+   </div>}
   {lastUnrecovered&&<div className="chat-progress-recovery is-error">
    {lastUnrecovered.label}{lastUnrecovered.errorSummary?' — '+lastUnrecovered.errorSummary:''}
   </div>}
