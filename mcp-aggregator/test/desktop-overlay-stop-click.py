@@ -50,13 +50,13 @@ for process in psutil.process_iter(attrs=["pid", "cmdline", "create_time", "user
             overlays.append(item["pid"])
     except (psutil.NoSuchProcess, psutil.AccessDenied):
         continue
-if len(overlays) != 1:
-    raise SystemExit(
-        f"TEST_OVERLAY_SCRIPT_NOT_UNIQUE: candidates={len(overlays)}, "
-        f"direct_test_descendants={len(descendants)}"
-    )
+if not overlays:
+    raise SystemExit("TEST_OVERLAY_SCRIPT_NOT_FOUND")
 
-target_pid = overlays[0]
+# Windows virtualenv's Python launchers may produce multiple entries with
+# the exact same script command line. The real overlay is whichever matching
+# process owns a single verified Stop panel, not necessarily a unique process.
+candidate_pids = set(overlays)
 rect_type = wintypes.RECT
 found = []
 other_panels = []
@@ -86,7 +86,7 @@ def scan(hwnd, _: int) -> bool:
     if not (exstyle & WS_EX_TOPMOST):
         return True
     panel = (int(hwnd), int(pid.value), rect.left, rect.top, width, height)
-    if pid.value == target_pid:
+    if pid.value in candidate_pids:
         found.append(panel)
     else:
         other_panels.append(panel)
@@ -95,7 +95,10 @@ def scan(hwnd, _: int) -> bool:
 callback = ENUMPROC(scan)
 user32.EnumWindows(callback, 0)
 if len(found) != 1:
-    raise SystemExit("STOP_PANEL_NOT_UNIQUE")
+    raise SystemExit(
+        f"TEST_OVERLAY_PANEL_NOT_UNIQUE: candidates={len(candidate_pids)}, "
+        f"verified_panels={len(found)}, test_descendants={len(descendants)}"
+    )
 hwnd, pid, x, y, width, height = found[0]
 # Refuse a click that could hit another overlay under/over this one.
 if any(abs(p[2] - x) < 12 and abs(p[3] - y) < 12 for p in other_panels):
