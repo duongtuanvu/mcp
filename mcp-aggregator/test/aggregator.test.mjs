@@ -38,7 +38,7 @@ test('Aggregator exposes only Observe/Act desktop control and forwards images',a
     assert.equal(init.result.serverInfo.name,'mcp-all-in-one');
     assert.equal(init.result.capabilities.tools.listChanged,true);
     const list=await rpc('tools/list');
-    assert.deepEqual(list.result.tools.map(x=>x.name),['desktop__WaitFor','desktop__Health','desktop__Observe','desktop__Act','remote__Status','remote__Finish']);
+    assert.deepEqual(list.result.tools.map(x=>x.name),['desktop__WaitFor','desktop__Plan','desktop__Health','desktop__Observe','desktop__Act','remote__Status','remote__Finish']);
     assert.match(list.result.tools.find(tool=>tool.name==='desktop__Act').description,/App:.*Arguments:/);
     const [git,desktop]=await Promise.all([
       rpc('tools/call',{name:'git_status',arguments:{repo:'D:/example'}}),
