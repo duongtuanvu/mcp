@@ -78,3 +78,44 @@ test('Python plan does not execute steps if host cancels',{skip:!python},async()
   await assert.rejects(runDesktopPythonPlan({plan:p,python,script,...host}),/REMOTE_CANCELLED/);
   assert.equal(host.count,0);
 });
+
+test('Stop pressed DURING first action prevents any later desktop action',{skip:!python},async()=>{
+  let calls=0,stopped=false;
+  const host={
+    guard(){if(stopped)throw Error('REMOTE_CANCELLED: test Stop');},
+    async observe(){return {observationId:'stop-obs-'+calls,foreground:{pid:42,hwnd:100}};},
+    async act(){
+      calls++;
+      if(calls===1)stopped=true; // Stop happens while first action is in flight.
+      return {actionCompleted:true,foreground:{pid:42,hwnd:100}};
+    }
+  };
+  await assert.rejects(runDesktopPythonPlan({plan:plan(),python,script,...host}),/REMOTE_CANCELLED/);
+  assert.equal(calls,1,'step 2 must never run after Stop');
+});
+
+test('Desktop worker restart during an in-flight action aborts remaining steps',{skip:!python},async()=>{
+  let calls=0,generation=1;
+  const host={
+    guard(){if(generation!==1)throw Error('DESKTOP_WORKER_RESTARTED');},
+    async observe(){return {observationId:'restart-obs-'+calls,foreground:{pid:42,hwnd:100}};},
+    async act(){calls++;generation=2;return {actionCompleted:true,foreground:{pid:42,hwnd:100}};}
+  };
+  await assert.rejects(runDesktopPythonPlan({plan:plan(),python,script,...host}),/DESKTOP_WORKER_RESTARTED/);
+  assert.equal(calls,1,'worker restart must not replay any action');
+});
+
+test('Timeout kills Python batch and cannot dispatch later steps',{skip:!python},async()=>{
+  let count=0;
+  const host={
+    guard(){},
+    async observe(){return {observationId:'slow-obs-'+count,foreground:{pid:42,hwnd:100}};},
+    async act(){
+      count++;
+      await new Promise(resolve=>setTimeout(resolve,250));
+      return {actionCompleted:true,foreground:{pid:42,hwnd:100}};
+    }
+  };
+  await assert.rejects(runDesktopPythonPlan({plan:plan(),python,script,...host,timeoutMs:100}),/DESKTOP_PLAN_TIMEOUT/);
+  assert.ok(count<=1,'must not dispatch subsequent steps after timeout');
+});
