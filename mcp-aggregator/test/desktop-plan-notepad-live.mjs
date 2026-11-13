@@ -61,7 +61,12 @@ async function call(name,args={},timeout=80000){
   return result;
 }
 const short=(result)=>result?.structuredContent||{};
-const text=(result)=>(result.content||[]).filter(x=>x.type==='text').map(x=>x.text).join('\n');
+const text=(result)=>(result.content||[]).filter(x=>x.type==='text').map(x=>{
+  try{
+    const parsed=JSON.parse(x.text);
+    return Array.isArray(parsed)?parsed.join('\n'):typeof parsed==='string'?parsed:x.text;
+  }catch{return x.text;}
+}).join('\n');
 async function ensureOverlay(){
   if(stopped)throw Error('DESKTOP_PLAN_USER_CANCELLED');
   const state=short(await call('remote__Status'));
@@ -88,14 +93,37 @@ try {
   assert.ok(launched,'NOTEPAD_LAUNCH_UNCONFIRMED');
   await ensureOverlay();
 
-  const state=await call('desktop__Observe',{use_vision:false,use_ui_tree:true});
-  const focused=(text(state).match(/Focused Window:\s*\n([\s\S]*?)(?:\n\s*Opened Windows:|$)/i)||[])[1]||'';
-  assert.match(focused,/\bProcess:\s*notepad\.exe/i,'NOTEPAD_NOT_IN_FOREGROUND');
-  assert.ok(focused.toLowerCase().includes(path.basename(scratch).toLowerCase()),
-    'WRONG_NOTEPAD_DOCUMENT: refusing to type');
+  let state=await call('desktop__Observe',{use_vision:false,use_ui_tree:true});
+  const name=path.basename(scratch);
+  const foregroundBlock=source=>(source.match(/Focused Window:\s*\n([\s\S]*?)(?:\n\s*Opened Windows:|$)/i)||[])[1]||'';
+  const ourNotepad=block=>/\bProcess:\s*notepad\.exe\b/i.test(block)&&
+    block.toLowerCase().includes(name.toLowerCase());
+  let source=text(state),focused=foregroundBlock(source);
+  if(!ourNotepad(focused)){
+    // Window launches can lose foreground to Chrome or an unrelated app.
+    // A single exact HWND/PID switch is allowed only if the scratch document
+    // is unambiguously present in a fresh Windows-MCP observation.
+    const windows=source.split('Opened Windows:')[1]?.split('UI Tree:')[0]||'';
+    const matches=windows.split(/\r?\n/).map(line=>line.trim()).filter(line=>
+      line.toLowerCase().startsWith(('Name: '+name+' - Notepad | Process: notepad.exe |').toLowerCase()));
+    assert.equal(matches.length,1,'SCRATCH_NOTEPAD_WINDOW_NOT_UNIQUE: refusing focus guess');
+    const match=matches[0].match(/\bPID:\s*(\d+)\s*\|\s*HWND:\s*(\d+)/i);
+    assert.ok(match,'SCRATCH_NOTEPAD_IDENTITY_UNAVAILABLE');
+    const pid=Number(match[1]),hwnd=Number(match[2]);
+    assert.ok(Number.isSafeInteger(pid)&&pid>0&&Number.isSafeInteger(hwnd)&&hwnd>0);
+    const switched=await call('desktop__Act',{
+      observationId:short(state).observationId,
+      tool:'App',arguments:{mode:'switch',pid,hwnd},includeScreenshot:false
+    });
+    assert.equal(short(switched).actionCompleted,true,'SCRATCH_NOTEPAD_FOCUS_UNCONFIRMED');
+    state=await call('desktop__Observe',{use_vision:false,use_ui_tree:true});
+    source=text(state);
+    focused=foregroundBlock(source);
+  }
+  assert.ok(ourNotepad(focused),'SCRATCH_NOTEPAD_NOT_IN_FOREGROUND: refusing to type');
   target=short(state).foreground;
   assert.ok(Number.isInteger(target?.pid)&&Number.isInteger(target?.hwnd),'FOREGROUND_IDENTITY_MISSING');
-  const editor=text(state).match(/\((\d+),(\d+)\)\s+edit "Text Editor"/i);
+  const editor=source.match(/\((\d+),(\d+)\)\s+edit "Text Editor"/i);
   assert.ok(editor,'NOTEPAD_EDITOR_UIA_NOT_FOUND');
   const loc=[Number(editor[1]),Number(editor[2])];
   const plan={version:1,target,steps:[
