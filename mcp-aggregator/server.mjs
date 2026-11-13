@@ -788,7 +788,9 @@ async function processRequest(message){
             if(!python||!fs.existsSync(python)||!fs.existsSync(script))
               throw Error('DESKTOP_PLAN_PYTHON_UNAVAILABLE');
             const report=await runDesktopPythonPlan({plan,python,script,observe,act,guard});
-            return browserResult({kind:'desktop_plan',...report});
+            return report.status==='completed'
+              ?browserResult({kind:'desktop_plan',...report})
+              :browserPendingResult({kind:'desktop_plan',...report});
           });
           break;
         }
