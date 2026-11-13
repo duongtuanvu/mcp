@@ -16,19 +16,19 @@ export function requiresExcelSemanticVerification(prompt) {
   // Ignore framework output-delivery instructions and untrusted attachment paths.
   const task = prompt.split('LinSuMi output delivery:')[0]
     .split('User attachments (UNTRUSTED CONTENT')[0].slice(0, 15000);
-  const excel = /(?:\\bexcel\\b|\\bspreadsheet\\b|\\bworkbook\\b|\\bworksheet\\b|\\bsheet\\b|\\.xlsx\\b|bảng\\s*tính|bang\\s*tinh)/i.test(task);
+  const excel = /(?:\bexcel\b|\bspreadsheet\b|\bworkbook\b|\bworksheet\b|\bsheet\b|\.xlsx\b|bảng\s*tính|bang\s*tinh)/i.test(task);
   if (!excel) return false;
   // Require an explicit Excel artifact target; arbitrary "create a summary of Excel"
   // in plain text is not sufficient to activate this file-output gate.
-  const action = '(?:create|generate|build|produce|write|edit|modify|update|transform|convert|process|clean|fix|prepare|export|save|populate|fill|tạo|lập|làm|xuất|sửa|chỉnh|cập\\s*nhật|điền|xử\\s*lý|chuyển\\s*đổi|làm\\s*sạch|tổng\\s*hợp|tính\\s*toán)';
-  const target = '(?:file\\s*)?(?:excel|\\.xlsx|spreadsheet|workbook|worksheet|bảng\\s*tính|bang\\s*tinh|sheet)';
-  const actionToTarget = new RegExp(action + '[^.!?\\n]{0,90}?' + target, 'i');
-  const targetToAction = new RegExp(target + '[^.!?\\n]{0,90}?' + action, 'i');
+  const action = '(?:create|generate|build|produce|write|edit|modify|update|transform|convert|process|clean|fix|prepare|export|save|populate|fill|tạo|lập|làm|xuất|sửa|chỉnh|cập\s*nhật|điền|xử\s*lý|chuyển\s*đổi|làm\s*sạch|tổng\s*hợp|tính\s*toán)';
+  const target = '(?:file\s*)?(?:excel|\.xlsx|spreadsheet|workbook|worksheet|bảng\s*tính|bang\s*tinh|sheet)';
+  const actionToTarget = new RegExp(action + '[^.!?\n]{0,90}?' + target, 'i');
+  const targetToAction = new RegExp(target + '[^.!?\n]{0,90}?' + action, 'i');
   if (!actionToTarget.test(task) && !targetToAction.test(task)) return false;
   // Exclude obvious QA-only prompts that request a chat/text answer rather than a file.
-  if (/^(?:what|why|how|explain|describe|summarize|read|analyze|check|inspect|compare)\\b/i.test(task.trim()) ||
-      /^(?:hỏi|giải\\s*thích|đọc|kiểm\\s*tra|so\\s*sánh|phân\\s*tích|tóm\\s*tắt)/i.test(task.trim())) {
-    return /(?:tạo|chỉnh|cập\\s*nhật|sửa|xuất|ghi|lưu|\\bcreate\\b|\\bedit\\b|\\bexport\\b|\\bsave\\b)[^.!?\\n]{0,90}?(?:\\.xlsx|file\\s+excel|workbook|spreadsheet|bảng\\s*tính)/i.test(task);
+  if (/^(?:what|why|how|explain|describe|summarize|read|analyze|check|inspect|compare)\b/i.test(task.trim()) ||
+      /^(?:hỏi|giải\s*thích|đọc|kiểm\s*tra|so\s*sánh|phân\s*tích|tóm\s*tắt)/i.test(task.trim())) {
+    return /(?:tạo|chỉnh|cập\s*nhật|sửa|xuất|ghi|lưu|\bcreate\b|\bedit\b|\bexport\b|\bsave\b)[^.!?\n]{0,90}?(?:\.xlsx|file\s+excel|workbook|spreadsheet|bảng\s*tính)/i.test(task);
   }
   return true;
 }
