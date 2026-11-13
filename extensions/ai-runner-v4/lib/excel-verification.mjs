@@ -20,11 +20,13 @@ export function requiresExcelSemanticVerification(prompt) {
   if (!excel) return false;
   // Require an explicit Excel artifact target; arbitrary "create a summary of Excel"
   // in plain text is not sufficient to activate this file-output gate.
-  const action = '(?:create|generate|build|produce|write|edit|modify|update|transform|convert|process|clean|fix|prepare|export|save|populate|fill|tạo|lập|làm|xuất|sửa|chỉnh|cập\s*nhật|điền|xử\s*lý|chuyển\s*đổi|làm\s*sạch|tổng\s*hợp|tính\s*toán)';
-  const target = '(?:file\s*)?(?:excel|\.xlsx|spreadsheet|workbook|worksheet|bảng\s*tính|bang\s*tinh|sheet)';
-  const actionToTarget = new RegExp(action + '[^.!?\n]{0,90}?' + target, 'i');
-  const targetToAction = new RegExp(target + '[^.!?\n]{0,90}?' + action, 'i');
+  const action = String.raw`(?:create|generate|build|produce|write|edit|modify|update|transform|convert|process|clean|fix|prepare|export|save|populate|fill|tạo|lập|làm|xuất|sửa|chỉnh|cập\s*nhật|điền|xử\s*lý|chuyển\s*đổi|làm\s*sạch|tổng\s*hợp|tính\s*toán)`;
+  const target = String.raw`(?:file\s*)?(?:excel|\.xlsx|spreadsheet|workbook|worksheet|bảng\s*tính|bang\s*tinh|sheet)`;
+  const actionToTarget = new RegExp(action + String.raw`[^.!?\n]{0,90}?` + target, 'i');
+  const targetToAction = new RegExp(target + String.raw`[^.!?\n]{0,90}?` + action, 'i');
   if (!actionToTarget.test(task) && !targetToAction.test(task)) return false;
+  if (/(?:create|generate|write|produce)\s+(?:a\s+|an\s+|the\s+)?(?:summary|analysis|explanation|response|answer|text)\s+(?:of|about|for)\b/i.test(task) &&
+      !/(?:\.xlsx|file\s+excel|export\s+(?:to|as)\s+excel)/i.test(task)) return false;
   // Exclude obvious QA-only prompts that request a chat/text answer rather than a file.
   if (/^(?:what|why|how|explain|describe|summarize|read|analyze|check|inspect|compare)\b/i.test(task.trim()) ||
       /^(?:hỏi|giải\s*thích|đọc|kiểm\s*tra|so\s*sánh|phân\s*tích|tóm\s*tắt)/i.test(task.trim())) {
