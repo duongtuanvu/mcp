@@ -1,0 +1,35 @@
+name: Desktop Python Plan Regression
+
+on:
+  pull_request:
+    paths:
+      - 'desktop-mcp/plan_executor.py'
+      - 'desktop-mcp/test_plan_executor.py'
+      - 'mcp-aggregator/server.mjs'
+      - 'mcp-aggregator/desktop-plan.mjs'
+      - 'mcp-aggregator/tool-policy.mjs'
+      - 'mcp-aggregator/test/**'
+      - '.github/workflows/desktop-python-plan-regression.yml'
+
+jobs:
+  desktop-plan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.13'
+      - name: Install aggregator dependencies
+        run: npm ci --prefix mcp-aggregator --ignore-scripts
+      - name: Validate JavaScript syntax
+        run: |
+          node --check mcp-aggregator/server.mjs
+          node --check mcp-aggregator/desktop-plan.mjs
+      - name: Python plan unit tests
+        run: python desktop-mcp/test_plan_executor.py
+      - name: Desktop gateway and IPC regressions
+        run: node --test mcp-aggregator/test/desktop-plan.test.mjs mcp-aggregator/test/aggregator.test.mjs mcp-aggregator/test/observation.test.mjs mcp-aggregator/test/tool-policy.test.mjs
