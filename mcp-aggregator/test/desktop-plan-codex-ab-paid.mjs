@@ -132,19 +132,37 @@ async function runTrial(mode,index){
     const abort=new AbortController();
     const timer=setTimeout(()=>abort.abort(),Math.min(90000,budget.limits.maxDurationMs));
     const t0=performance.now();
-    let log;
+    let log,streamUsage=null,streamCompleted=false,runError=null;
+    const observedTools=[];
+    const observedErrors=[];
     try{
       const streamed=await thread.runStreamed(prompt,{signal:abort.signal});
-      log=await collectStreamEvents(consumeCodexStreamWithBudget(streamed.events,budget,{
+      // Preserve summary metadata even if budget enforcement throws *after*
+      // SDK turn.completed but *before* collectStreamEvents can return.
+      async function* safeUsageTap(events){
+        for await(const event of events){
+          if(event.type==='turn.completed'){
+            streamUsage=event.usage||null;
+            streamCompleted=true;
+          }
+          if(event.type==='item.completed'&&event.item?.type==='mcp_tool_call')
+            observedTools.push(String(event.item.tool||'').slice(0,120));
+          if(event.type==='turn.failed'||event.type==='error')
+            observedErrors.push(String(event.error?.message||event.message||'event_error').slice(0,140));
+          yield event;
+        }
+      }
+      log=await collectStreamEvents(consumeCodexStreamWithBudget(safeUsageTap(streamed.events),budget,{
         signal:abort.signal,turnId:mode+'-'+index
       }));
+    }catch(error){runError=error;
     }finally{clearTimeout(timer);budget.clearReservation();}
     const ms=Math.round(performance.now()-t0);
-    const toolNames=log.mcpToolCalls.map(c=>c.tool);
+    const toolNames=log?.mcpToolCalls.map(c=>c.tool)||observedTools;
     const actions=fssync.existsSync(marker)
       ?Number((await fs.readFile(marker,'utf8')).trim()):0;
     const expected=mode==='legacy'?'desktop__Act':'desktop__Plan';
-    const successful=log.turnCompleted&&!log.turnFailed&&actions===3&&
+    const successful=!runError&&log?.turnCompleted&&!log.turnFailed&&actions===3&&
       toolNames.includes(expected)&&log.finalResponse.includes('LINSUMI_BENCH_DONE');
     const data={
       variant:mode,model:REQUIRED_MODEL,
@@ -152,12 +170,14 @@ async function runTrial(mode,index){
       gatewayTools:toolNames,
       gatewayToolCalls:toolNames.length,
       actionsObserved:actions,
-      usage:log.usage||null,
-      completed:log.turnCompleted,pass:successful,
-      errors:log.errors.map(e=>String(e).slice(0,140))
+      usage:log?.usage||streamUsage||null,
+      completed:Boolean(log?.turnCompleted||streamCompleted),pass:Boolean(successful),
+      errors:[...(log?.errors||observedErrors).map(e=>String(e).slice(0,140)),
+        ...(runError?[String(runError.message||runError).slice(0,140)]:[])]
     };
     results.push(data);
     console.log(JSON.stringify(data));
+    if(runError)throw runError;
     if(!successful)throw Error('A_B_VARIANT_INVALID: '+mode);
     return data;
   }finally{
