@@ -103,7 +103,8 @@ async function runTrial(mode,index){
     });
     assert.ok(client.hasApiKey,'CODEX_AUTH_UNAVAILABLE');
     const thread=client.codex.startThread(defaultThreadOptions(workspace,{
-      model:REQUIRED_MODEL,skipGitRepoCheck:true,webSearchMode:'disabled'
+      model:REQUIRED_MODEL,skipGitRepoCheck:true,sandboxMode:'read-only',
+      networkAccessEnabled:false,webSearchMode:'disabled'
     }));
     const common=[
       'Only use the linsumi_local MCP server; do not use shell or file tools.',
