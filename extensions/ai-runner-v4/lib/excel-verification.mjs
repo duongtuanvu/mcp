@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolveInstallationPaths, pythonExe } from '../runtime/paths.mjs';
 import { verifyXlsxIntegrity } from './verification.mjs';
+import { noLinks } from './safe-files.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./excel-semantic-verifier.py', import.meta.url));
 const MAX_OUTPUTS = 5;
@@ -53,6 +54,7 @@ function result(status, code, detail = '') {
 async function discoverFiles(job) {
   if (!/^[a-f0-9-]{36}$/i.test(String(job?.jobId || ''))) return { error: 'INVALID_JOB_ID' };
   const dir = path.join(job.workspace, 'outputs', job.jobId);
+  await noLinks(dir);
   const entries = await fs.readdir(dir, { withFileTypes: true }).catch(e => {
     if (e.code === 'ENOENT') return [];
     throw e;
