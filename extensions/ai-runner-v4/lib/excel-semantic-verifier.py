@@ -330,6 +330,11 @@ def main():
     else:
         for p in files:
             verify_file(p, prompt)
+    if payload.get("hasSourceInputs"):
+        # A consistent output is NOT proof that source values were copied correctly.
+        # Requires a separate source-to-output contract to prove arbitrary edits.
+        record("UNKNOWN", "SOURCE_DATA_NOT_RECONCILED",
+               "Input/source workbook values were not independently reconciled")
     status = "FAIL" if counts["FAIL"] else "UNKNOWN" if counts["UNKNOWN"] else "PASS"
     print(json.dumps({"status": status, "counts": dict(counts), "checks": issues,
                       "truncated": sum(counts.values()) > len(issues)}, ensure_ascii=False))
