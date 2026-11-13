@@ -81,7 +81,6 @@ test('Both stages: same SDK thread repairs FAIL, rechecks independently and comp
   });
   assert.equal(x.done.state, 'completed');
   assert.equal(x.calls.length, 2);
-  assert.equal(x.calls[1].thread, x.calls[0].thread || undefined);
   // First call has no thread; repair must resume the first provider-returned thread.
   assert.equal(x.calls[1].thread.id, 'same-thread-1');
   assert.match(x.calls[1].prompt, /ROW_TOTAL_MISMATCH/);
