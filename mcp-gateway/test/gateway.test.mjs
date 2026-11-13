@@ -40,7 +40,7 @@ test('Multiple authenticated client sessions share one aggregator; desktop lease
     const b=await call(null,'initialize',{protocolVersion:'2025-03-26',clientInfo:{name:'claude'},capabilities:{}});
     assert.equal(a.status,200);assert.notEqual(a.sid,b.sid);
     const [la,lb]=await Promise.all([call(a.sid,'tools/list'),call(b.sid,'tools/list')]);
-    for(const l of [la,lb]) assert.deepEqual(l.body.result.tools.map(t=>t.name),['desktop__WaitFor','desktop__Health','desktop__Observe','desktop__Act','remote__Status','remote__Finish','gateway_status','gateway_desktop_acquire','gateway_desktop_release']);
+    for(const l of [la,lb]) assert.deepEqual(l.body.result.tools.map(t=>t.name),['desktop__WaitFor','desktop__Plan','desktop__Health','desktop__Observe','desktop__Act','remote__Status','remote__Finish','gateway_status','gateway_desktop_acquire','gateway_desktop_release']);
     const acquired=await call(a.sid,'tools/call',{name:'gateway_desktop_acquire',arguments:{}});
     assert.equal(acquired.body.result.content[0].type,'text');
     const reconnect=await call(null,'initialize',{protocolVersion:'2025-03-26',clientInfo:{name:'chatgpt'},capabilities:{}});
