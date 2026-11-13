@@ -24,6 +24,19 @@ export const TOOL_PROFILES = {
     'terminal_execute',
     ...GATEWAY_META,
   ],
+  // Explicitly test-only profiles. Do not use for product Chat routing.
+  desktop_benchmark_legacy: [
+    'gateway_desktop_acquire',
+    'gateway_desktop_release',
+    'desktop__Observe',
+    'desktop__Act',
+  ],
+  desktop_benchmark_plan: [
+    'gateway_desktop_acquire',
+    'gateway_desktop_release',
+    'desktop__Observe',
+    'desktop__Plan',
+  ],
   desktop: [
     'gateway_desktop_acquire',
     'gateway_desktop_release',
