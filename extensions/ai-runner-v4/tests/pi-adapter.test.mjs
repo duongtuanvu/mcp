@@ -117,6 +117,43 @@ test('Pinned Pi SDK constructs a real local Gemini model context without calling
  }
 });
 
+test('Pi SDK bootstraps OpenAI without persisting auth or models under the install root',async()=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-pi-volatile-'));
+  let ctx;
+  try{
+    const provider=new PiProvider({keys:{openai:'sk-test-offline-no-real-api-call'}});
+    ctx=await provider.createContext({workspace:root,installRoot:root,model:'gpt-5.6-terra',
+      aiProvider:'openai',remoteToolsEnabled:false});
+    assert.equal(ctx.selected.id,'gpt-5.6-terra');
+    const agent=path.join(root,'runtime','pi-home','agent');
+    for(const name of ['nonpersistent-auth.json','models-store.json','models.json'])
+      await assert.rejects(fs.stat(path.join(agent,name)),{code:'ENOENT'});
+    assert.equal(ctx.modelRuntime.getProviderAuthStatus('openai').configured,true);
+  }finally{await ctx?.close();await fs.rm(root,{recursive:true,force:true});}
+});
+
+test('Pi surfaces the synchronization cause without leaking an API key',async()=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-pi-sync-error-'));
+  const key='sk-sensitive-test-key-never-log';
+  const {sdk}=fakePi();
+  sdk.ModelRuntime.create=async()=>({
+    async setRuntimeApiKey(){throw Object.assign(new Error('SDK synchronization failed'),{
+      cause:new Error('EACCES write denied for '+key),
+    });},
+    getModel(){return null;},
+  });
+  try{
+    const provider=new PiProvider({sdk,keys:{openai:key}});
+    await assert.rejects(provider.createContext({workspace:root,installRoot:root,model:'gpt-5.6-terra',
+      aiProvider:'openai',remoteToolsEnabled:false}),error=>{
+      assert.equal(error.code,'PI_CREDENTIAL_SYNC_FAILED');
+      assert.match(error.detail,/EACCES/);
+      assert.doesNotMatch(JSON.stringify({message:error.message,detail:error.detail}),/sk-sensitive-test-key-never-log/);
+      return true;
+    });
+  }finally{await fs.rm(root,{recursive:true,force:true});}
+});
+
 test('3000-row Excel benchmark with Table + AutoFilter + LibreOffice recalculation passes OpenXML and Microsoft Excel COM verification',async(t)=>{
  const pyCandidates=[
    'C:\\Program Files (x86)\\LinSuMi\\runtime\\library-runtime\\python-venv\\Scripts\\python.exe',
