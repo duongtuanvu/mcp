@@ -2,6 +2,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import {createHash} from 'node:crypto';
 import {collectJobOutputs,jobOutputDir,outputInstruction} from '../lib/output-artifacts.mjs';
+import {verifyXlsxIntegrity} from '../lib/verification.mjs';
 import { validateJobModel } from '../lib/provider-router.mjs';
 import { UpdateAgent } from './update-agent.mjs';
 import { buildHealthReport, readInstallVersion } from './health-report.mjs';
@@ -16,6 +17,13 @@ const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 const terminal = new Set(['completed', 'failed', 'cancelled', 'needs_review']);
 const boundedMs = (value, fallback, min, max) =>
   Number.isFinite(value) ? Math.min(max, Math.max(min, value)) : fallback;
+
+// Only an independently UNKNOWN Pi Excel result may be delivered as provisional.
+// Failed/cancelled jobs and hard verification FAILs must never upload artifacts.
+function isPiProvisionalOutput(job){
+  return job?.aiRuntime==='pi'&&job?.state==='needs_review'
+    &&job?.errorCode==='EXCEL_VERIFY_UNKNOWN';
+}
 
 export class PcAgent {
   constructor({
@@ -226,16 +234,27 @@ export class PcAgent {
     const delivery=await this.delivery(jobId);
     if(!delivery.artifactPending)return;
     if(delivery.nextArtifactRetryAt&&delivery.nextArtifactRetryAt>Date.now())return;
-    if(delivery.cloudStatus&&delivery.cloudStatus!=='completed'){
+    const job=this.runner.getJob(jobId);
+    const provisional=isPiProvisionalOutput(job);
+    if(delivery.cloudStatus&&delivery.cloudStatus!=='completed'
+      &&!(provisional&&delivery.cloudStatus==='needs_review')){
       delivery.artifactPending=false;delivery.artifactError='CLOUD_FINAL_NOT_COMPLETED';
       await this.saveDelivery(jobId,delivery);return;
     }
-    const job=this.runner.getJob(jobId);
-    if(!job||job.state!=='completed')return;
+    if(!job||!(job.state==='completed'||provisional))return;
     try{
       const files=await collectJobOutputs(job.workspace,jobId);
       if(files.length&&typeof this.transport.uploadArtifact!=='function')throw Error('ARTIFACT_TRANSPORT_UNAVAILABLE');
-      for(const file of files)await this.transport.uploadArtifact(jobId,file,delivery.leaseGeneration);
+      if(provisional){
+        // Do not publish a damaged workbook just because the semantic check
+        // was inconclusive. An UNKNOWN is not a PASS.
+        for(const file of files){
+          if(!/\.xlsx$/i.test(file.name))throw Error('PROVISIONAL_OUTPUT_TYPE_UNSUPPORTED');
+          if(!verifyXlsxIntegrity(path.join(jobOutputDir(job.workspace,jobId),file.name)).ok)
+            throw Error('PROVISIONAL_OUTPUT_INVALID');
+        }
+      }
+      for(const file of files)await this.transport.uploadArtifact(jobId,file,delivery.leaseGeneration,{provisional});
       delivery.artifactPending=false;
       delivery.artifactError=null;
       delivery.nextArtifactRetryAt=null;
@@ -245,7 +264,8 @@ export class PcAgent {
       const permanent=new Set(['artifact_job_unavailable','artifact_expired','artifact_name_conflict',
         'artifact_quota_exceeded','invalid_artifact','invalid_artifact_bytes',
         'OUTPUT_FILE_LIMIT','OUTPUT_FILE_INVALID','OUTPUT_FILENAME_INVALID','OUTPUT_TOTAL_LIMIT',
-        'OUTPUT_DIRECTORY_INVALID','SYMLINK_ESCAPE','ARTIFACT_METADATA_INVALID']);
+        'OUTPUT_DIRECTORY_INVALID','SYMLINK_ESCAPE','ARTIFACT_METADATA_INVALID',
+        'PROVISIONAL_OUTPUT_INVALID','PROVISIONAL_OUTPUT_TYPE_UNSUPPORTED']);
       if(permanent.has(delivery.artifactError))delivery.artifactPending=false;
       else delivery.nextArtifactRetryAt=Date.now()+Math.min(3600000,10000*2**Math.min(delivery.artifactAttempts,8));
       console.warn(JSON.stringify({jobId,artifactDelivery:delivery.artifactError,retry:delivery.artifactPending}));
@@ -442,10 +462,11 @@ export class PcAgent {
       await tick();
       // Persist this BEFORE finalizing the cloud job, so crashes cannot lose
       // the upload obligation even when Cloud has marked the Job completed.
-      if(local.state==='completed'){
+      if(local.state==='completed'||isPiProvisionalOutput(local)){
         const pending=await this.delivery(jobId);
         if(!pending.artifactPending&&pending.finished!==true){
           pending.artifactPending=true;pending.nextArtifactRetryAt=0;
+          if(isPiProvisionalOutput(local))pending.provisionalOutputHandled=true;
           await this.saveDelivery(jobId,pending);
         }
       }
@@ -462,7 +483,7 @@ export class PcAgent {
         await this.finish(jobId, leaseGeneration, { ...local, state: 'cancelled' });
       }
       await this.flushAllEvents(jobId, leaseGeneration).catch(() => {});
-      if(local.state==='completed')await this.publishJobArtifacts(jobId).catch(error=>
+      if(local.state==='completed'||isPiProvisionalOutput(local))await this.publishJobArtifacts(jobId).catch(error=>
         console.warn(JSON.stringify({jobId,artifactDelivery:'LOCAL_PUBLISH_FAILED',reason:String(error.code||error.message).slice(0,80)})));
     } finally {
       stop=true;
@@ -480,6 +501,20 @@ export class PcAgent {
       // Completed jobs are historical records, not live leases. Re-pinging each one
       // on every idle poll can multiply staging/production Worker requests indefinitely.
       if(state.finished&&state.ack>=lastEventSeq){
+        // Recover pre-fix Pi workbooks once, without rerunning an AI turn.
+        // Respect the cloud's immutable 72-hour artifact retention window.
+        if(isPiProvisionalOutput(job)&&!state.provisionalOutputHandled){
+          state.provisionalOutputHandled=true;
+          const finishedAt=Date.parse(job.finishedAt||'');
+          if(Number.isFinite(finishedAt)&&Date.now()-finishedAt<72*60*60*1000){
+            try{
+              if((await collectJobOutputs(job.workspace,job.jobId)).length){
+                state.artifactPending=true;state.nextArtifactRetryAt=0;
+              }
+            }catch(error){state.artifactError=String(error.code||error.message).slice(0,140);}
+          }
+          await this.saveDelivery(job.jobId,state);
+        }
         if(state.artifactPending)await this.publishJobArtifacts(job.jobId).catch(()=>{});
         continue;
       }
