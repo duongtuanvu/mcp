@@ -16,7 +16,7 @@ async function setup(){
  'CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY,public_key TEXT,key_hash TEXT,phase TEXT);'+
  'CREATE TABLE device_request_nonces(provision_device_id TEXT,request_id TEXT PRIMARY KEY,expires_at INTEGER);'+
  'CREATE TABLE ai_agent_sessions(id TEXT PRIMARY KEY,device_id TEXT,provision_device_id TEXT,owner_user_id TEXT,token_hash TEXT,expires_at INTEGER);'+
- 'CREATE TABLE ai_jobs(id TEXT PRIMARY KEY,owner_user_id TEXT,device_id TEXT,provision_device_id TEXT,status TEXT,lease_generation INTEGER,cancel_requested_at INTEGER,finished_at INTEGER);');
+ 'CREATE TABLE ai_jobs(id TEXT PRIMARY KEY,owner_user_id TEXT,device_id TEXT,provision_device_id TEXT,status TEXT,ai_runtime TEXT,error_code TEXT,lease_generation INTEGER,cancel_requested_at INTEGER,finished_at INTEGER);');
  sqlite.exec(await readFile(new URL('../migration-ai-artifacts.sql',import.meta.url),'utf8'));
  const DB={sqlite,prepare(sql){
   const st=sqlite.prepare(sql);
@@ -52,9 +52,9 @@ async function setup(){
   const req=new Request('https://monitor.example'+path,{method,headers,body});
   return routeArtifacts({request:req,env,path,getSession:async()=>user?{id:user}:null,now:()=>clock});
  };
- const upload=async({name='report.csv',bytes=Buffer.from('a,b\n1,2\n'),digest=null,leaseGeneration=1}={})=>{
+ const upload=async({name='report.csv',bytes=Buffer.from('a,b\n1,2\n'),digest=null,leaseGeneration=1,provisional=false}={})=>{
   const sha256=digest||createHash('sha256').update(bytes).digest('hex');
-  const meta={name,size:bytes.length,sha256,leaseGeneration};
+  const meta={name,size:bytes.length,sha256,leaseGeneration,...(provisional?{provisional:true}:{})};
   const signed=signAgentRequest(key,'upload-artifact',provisionId,jobId,meta);
   return call('/api/ai/agent/jobs/'+jobId+'/artifacts',{method:'POST',user:null,body:bytes,
    headers:{'x-linsumi-artifact':encodeURIComponent(JSON.stringify({...signed,sessionToken:token,meta}))}});
@@ -118,6 +118,28 @@ test('rejects tampering, traversal, executable types and invalid Job state',asyn
   assert.equal((await f.upload()).status,409);
   assert.equal(f.saved.size,0);
  }finally{f.close()}
+});
+
+test('provisional Pi Excel files require signed review status without becoming completed',async()=>{
+  const f=await setup();
+  try{
+    // Route checks XLSX magic. Full structural checking is enforced by PC Agent.
+    const bytes=Buffer.from([0x50,0x4b,0x03,0x04,1,2,3]);
+    f.sqlite.prepare("UPDATE ai_jobs SET status='needs_review', ai_runtime='pi', error_code='EXCEL_VERIFY_UNKNOWN' WHERE id=?").run(f.jobId);
+    assert.equal((await f.upload({name:'review.xlsx',bytes})).status,409,'unsigned provisional status forbidden');
+    const allowed=await f.upload({name:'review.xlsx',bytes,provisional:true});
+    assert.equal(allowed.status,201,await allowed.clone().text());
+    assert.equal(f.sqlite.prepare('SELECT status FROM ai_jobs WHERE id=?').get(f.jobId).status,'needs_review');
+    assert.equal((await f.call('/api/ai/jobs/'+f.jobId+'/artifacts')).status,200);
+    f.sqlite.prepare("UPDATE ai_jobs SET error_code='EXCEL_VERIFY_FAILED' WHERE id=?").run(f.jobId);
+    assert.equal((await f.upload({name:'another.xlsx',bytes,provisional:true})).status,409);
+    f.sqlite.prepare("UPDATE ai_jobs SET status='failed', error_code='EXCEL_VERIFY_UNKNOWN' WHERE id=?").run(f.jobId);
+    assert.equal((await f.upload({name:'another.xlsx',bytes,provisional:true})).status,409);
+    f.sqlite.prepare("UPDATE ai_jobs SET status='needs_review', ai_runtime='codex' WHERE id=?").run(f.jobId);
+    assert.equal((await f.upload({name:'another.xlsx',bytes,provisional:true})).status,409);
+    f.sqlite.prepare("UPDATE ai_jobs SET status='completed', ai_runtime='pi' WHERE id=?").run(f.jobId);
+    assert.equal((await f.upload({name:'another.xlsx',bytes,provisional:true})).status,409,'completed jobs must use normal signing');
+  }finally{f.close()}
 });
 
 test('actual CloudJobTransport signs bytes for the private Worker route',async()=>{
