@@ -371,3 +371,47 @@ test('Corrupt XLSX or Worksheet+Table AutoFilter conflict fails post-verify (VER
     assert.equal(uploads,0);
   }finally{await fs.rm(root,{recursive:true,force:true});}
 });
+
+test('Pi unknown Excel output is published provisionally once without changing review status',async()=>{
+  const root=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-pi-unknown-output-'));
+  try{
+    const jobId=randomUUID(),workspace=path.join(root,'workspace');
+    const dir=jobOutputDir(workspace,jobId);
+    await fs.mkdir(dir,{recursive:true});
+    await fs.writeFile(path.join(dir,'report.xlsx'),buildTestXlsx());
+    const job={jobId,workspace,aiRuntime:'pi',state:'needs_review',
+      errorCode:'EXCEL_VERIFY_UNKNOWN',finishedAt:new Date().toISOString(),lastEventSeq:3};
+    let delivery={artifactPending:false,provisionalOutputHandled:false,leaseGeneration:1,
+      finished:true,ack:3,artifactAttempts:0},uploads=0,runs=0;
+    const pc=Object.create(PcAgent.prototype);
+    pc.delivery=async()=>structuredClone(delivery);
+    pc.saveDelivery=async(_id,value)=>{delivery=structuredClone(value);};
+    pc.runner={listJobs:()=>[job],getJob:()=>job,runJob:()=>{runs++;throw Error('NEVER_REEXECUTE');}};
+    pc.transport={uploadArtifact:async(id,file,generation,options)=>{
+      assert.equal(id,jobId);assert.equal(file.name,'report.xlsx');
+      assert.equal(generation,1);assert.equal(options.provisional,true);uploads++;
+    }};
+    await pc.recover();
+    assert.equal(uploads,1);
+    assert.equal(delivery.artifactPending,false);
+    assert.equal(delivery.provisionalOutputHandled,true);
+    assert.equal(job.state,'needs_review');
+    await pc.recover();
+    assert.equal(uploads,1,'recovery never duplicates uploads');
+    assert.equal(runs,0);
+
+    // A corrupt XLSX must remain unavailable, even with an UNKNOWN semantic status.
+    await fs.writeFile(path.join(dir,'report.xlsx'),Buffer.from('not a workbook'));
+    delivery={artifactPending:true,provisionalOutputHandled:true,leaseGeneration:1,
+      finished:true,ack:3,artifactAttempts:0};
+    await pc.publishJobArtifacts(jobId);
+    assert.equal(uploads,1);
+    assert.equal(delivery.artifactError,'PROVISIONAL_OUTPUT_INVALID');
+    assert.equal(delivery.artifactPending,false);
+
+    job.errorCode='EXCEL_VERIFY_FAILED';
+    delivery.artifactPending=true;
+    await pc.publishJobArtifacts(jobId);
+    assert.equal(uploads,1,'hard FAILs are never uploaded');
+  }finally{await fs.rm(root,{recursive:true,force:true});}
+});
