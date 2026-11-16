@@ -2,7 +2,7 @@ name: V4 AI Output Artifacts 72h
 
 on:
   push:
-    branches: [v4]
+    branches: [v4, develop]
     paths:
       - 'cloud-monitor/src/ai-artifacts-api.mjs'
       - 'cloud-monitor/migration-ai-artifacts.sql'
