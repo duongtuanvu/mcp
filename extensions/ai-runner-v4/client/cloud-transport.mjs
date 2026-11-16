@@ -263,12 +263,12 @@ export class CloudJobTransport {
 
   // Output file is kept off WS and sent only to the existing private R2-backed
   // Worker with an ECDSA proof binding job, device, filename and SHA-256.
-  async uploadArtifact(jobId,file,leaseGeneration){
+  async uploadArtifact(jobId,file,leaseGeneration,{provisional=false}={}){
     if(!/^[0-9a-f-]{36}$/i.test(jobId)||!/^[a-f0-9]{64}$/.test(file.sha256))
       throw Error('ARTIFACT_METADATA_INVALID');
     return this.withSession(async()=>{
       await this.ensureSession();
-      const meta={name:file.name,size:file.size,sha256:file.sha256,leaseGeneration};
+      const meta={name:file.name,size:file.size,sha256:file.sha256,leaseGeneration,...(provisional?{provisional:true}:{})};
       const signed=signAgentRequest(this.identity.privateKeyPem,'upload-artifact',this.identity.deviceId,jobId,meta);
       const response=await this.fetch(this.base+'/api/ai/agent/jobs/'+jobId+'/artifacts',{
         method:'POST',
