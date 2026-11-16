@@ -380,7 +380,8 @@ test('Pi unknown Excel output is published provisionally once without changing r
     await fs.mkdir(dir,{recursive:true});
     await fs.writeFile(path.join(dir,'report.xlsx'),buildTestXlsx());
     const job={jobId,workspace,aiRuntime:'pi',state:'needs_review',
-      errorCode:'EXCEL_VERIFY_UNKNOWN',finishedAt:new Date().toISOString(),lastEventSeq:3};
+      errorCode:'EXCEL_VERIFY_UNKNOWN',verificationReport:{status:'UNKNOWN'},
+      finishedAt:new Date().toISOString(),lastEventSeq:3};
     let delivery={artifactPending:false,provisionalOutputHandled:false,leaseGeneration:1,
       finished:true,ack:3,artifactAttempts:0},uploads=0,runs=0;
     const pc=Object.create(PcAgent.prototype);
