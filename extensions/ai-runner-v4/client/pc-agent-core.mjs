@@ -22,7 +22,8 @@ const boundedMs = (value, fallback, min, max) =>
 // Failed/cancelled jobs and hard verification FAILs must never upload artifacts.
 function isPiProvisionalOutput(job){
   return job?.aiRuntime==='pi'&&job?.state==='needs_review'
-    &&job?.errorCode==='EXCEL_VERIFY_UNKNOWN';
+    &&job?.errorCode==='EXCEL_VERIFY_UNKNOWN'
+    &&job?.verificationReport?.status==='UNKNOWN';
 }
 
 export class PcAgent {
