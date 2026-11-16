@@ -1,6 +1,6 @@
 # LinSuMi AI Output Files — 72-hour private R2 delivery
 
-Codex or Claude jobs save finished deliverables in their dedicated
+Codex, Claude or Pi jobs save finished deliverables in their dedicated
 workspace/outputs/jobId directory. The PC Agent only reads that directory,
 never Documents, Downloads, input attachments or unrelated PC paths.
 
@@ -12,6 +12,17 @@ Routes:
 - POST /api/ai/agent/jobs/:jobId/artifacts — signed Agent upload
 - GET /api/ai/jobs/:jobId/artifacts — owner metadata
 - GET /api/ai/artifacts/:artifactId/download — private owner download
+
+A Pi Excel job that completed model execution but cannot be independently
+reconciled remains `needs_review` with `EXCEL_VERIFY_UNKNOWN`. Its dedicated
+.xlsx output may be uploaded using an explicitly signed `provisional: true`
+flag only after local workbook structure validation. The Worker additionally
+checks `ai_runtime='pi'`, the exact review error, job ownership and lease,
+and never changes the job to `completed`. Chat labels these downloads
+“Chưa xác minh số liệu”. Hard verification FAIL, cancelled and failed jobs
+cannot use this path. A finished eligible older Pi job is retried once from
+local output while it is still within the same 72-hour retention window,
+without rerunning the model.
 
 Limits: 5 files, 20 MiB each, 50 MiB per Job.
 File types: xlsx, docx, pptx, pdf, csv, txt, md, json, png, jpg, webp, gif.
