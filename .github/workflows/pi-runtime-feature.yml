@@ -1,7 +1,7 @@
 name: Pi Runtime Feature Verification
 on:
   push:
-    branches: [feature/pi-sdk-runtime]
+    branches: [feature/pi-sdk-runtime, develop]
   workflow_dispatch:
 permissions:
   contents: read
