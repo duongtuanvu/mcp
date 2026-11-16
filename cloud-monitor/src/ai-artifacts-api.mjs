@@ -70,7 +70,8 @@ export async function routeArtifacts({request,env,path,getSession,now}){
    ||!mime[fileExtension(name)]||!Number.isSafeInteger(size)||size<1||size>MAX_ARTIFACT_BYTES
    ||!Number.isSafeInteger(leaseGeneration)||leaseGeneration<1
    ||!/^[a-f0-9]{64}$/.test(sha256||''))return json({error:'invalid_artifact'},400);
-  const metadata={name,size,sha256,leaseGeneration};
+  const metadata={name,size,sha256,leaseGeneration,
+    ...(packet.meta.provisional===true?{provisional:true}:{})};
   if(typeof packet.payloadHash!=='string'||packet.payloadHash!==await sha(JSON.stringify(metadata)))
    return json({error:'invalid_artifact_proof'},403);
   const signed=await verifyAiAgentBody(env,packet,'upload-artifact',t,{requireJobId:true});
@@ -78,10 +79,17 @@ export async function routeArtifacts({request,env,path,getSession,now}){
   const session=await verifySessionToken(env,packet,t);
   if(!session||session.device_id!==signed.device.id)return json({error:'invalid_session'},403);
   const job=await env.DB.prepare(
-   'SELECT id,owner_user_id,device_id,lease_generation,status,cancel_requested_at,finished_at FROM ai_jobs WHERE id=? AND device_id=? AND provision_device_id=?'
+   'SELECT id,owner_user_id,device_id,lease_generation,status,ai_runtime,error_code,cancel_requested_at,finished_at FROM ai_jobs WHERE id=? AND device_id=? AND provision_device_id=?'
   ).bind(jobId,signed.device.id,signed.device.provision_device_id).first();
-  if(!job||job.owner_user_id!==signed.device.owner_user_id||job.status!=='completed'
-    ||job.cancel_requested_at||job.lease_generation!==leaseGeneration)return json({error:'artifact_job_unavailable'},409);
+  // Allow a signed provisional upload only for Pi Excel results whose semantic
+  // verification was inconclusive. Job status stays needs_review in Cloud.
+  const provisional=packet.meta.provisional===true;
+  const reviewable=job?.status==='needs_review'&&job?.ai_runtime==='pi'
+    &&job?.error_code==='EXCEL_VERIFY_UNKNOWN'&&provisional;
+  if(!job||job.owner_user_id!==signed.device.owner_user_id
+    ||!((job.status==='completed'&&!provisional)||reviewable)
+    ||job.cancel_requested_at||job.lease_generation!==leaseGeneration)
+    return json({error:'artifact_job_unavailable'},409);
   if(!Number.isSafeInteger(job.finished_at)||job.finished_at+ARTIFACT_TTL_SECONDS<=t)return json({error:'artifact_expired'},410);
   const existing=await env.DB.prepare(
    'SELECT id,job_id,file_name,mime,byte_size,sha256,created_at,expires_at FROM ai_job_artifacts WHERE job_id=? AND file_name=?'
