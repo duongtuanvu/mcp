@@ -348,7 +348,7 @@ test('Corrupt XLSX or Worksheet+Table AutoFilter conflict fails post-verify (VER
       listener({type:'agent_settled',aborted:false});
     });
     const pi=new PiProvider({sdk,keys:{openai:'sk-test-key-verify-1234567890'}});
-    const runner=new LocalJobRunner({dataDir,installRoot:root,providerRouter:new ProviderRouter({pi}),useMock:true});
+    const runner=new LocalJobRunner({dataDir,installRoot:root,providerRouter:new ProviderRouter({pi}),useMock:true,enablePostVerification:true});
     await runner.init();
     const job=await runner.createJob({prompt:'Build conflicted excel',workspace,aiProvider:'openai',aiRuntime:'pi',model:'gpt-5.6-terra',remoteToolsEnabled:false});
     const outDir=jobOutputDir(workspace,job.jobId);

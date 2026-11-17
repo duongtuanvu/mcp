@@ -35,6 +35,9 @@ export class LocalJobRunner {
     this.providerRouter = options.providerRouter || new ProviderRouter({ codex: this.provider, claude: options.claudeProvider });
     this.useMock = options.useMock || process.env.LINSUMI_RUNNER_MOCK_CODEX === '1';
     // Mock test fixtures intentionally bypass the semantic gate unless explicitly opted in.
+    // Temporarily OFF in production: preserve verifier for optional tests/rollout.
+    this.enablePostVerification = options.enablePostVerification ??
+      (process.env.LINSUMI_ENABLE_POST_VERIFICATION === '1');
     this.enforceExcelVerify = options.enforceExcelVerify ?? !this.useMock;
     this.excelVerifier = options.excelVerifier || verifyExcelJob;
     this.excelRepairAttempts = Math.min(2, Math.max(0, options.excelRepairAttempts ?? 2));
@@ -112,7 +115,7 @@ export class LocalJobRunner {
     let sessionBaseline = null;
     let resumedSession = false;
     let excelVerification = null;
-    const excelOutputJob = this.enforceExcelVerify && requiresExcelSemanticVerification(job.prompt);
+    const excelOutputJob = this.enablePostVerification && this.enforceExcelVerify && requiresExcelSemanticVerification(job.prompt);
     const aiRuntime = job.aiRuntime || defaultRuntimeForProvider(job.aiProvider || 'openai');
     const isClaude = aiRuntime === 'claude';
     const isPi = aiRuntime === 'pi';
@@ -433,32 +436,35 @@ export class LocalJobRunner {
       const recoveredCount = (recovered ? mcpCalls.filter(unavailable).length : 0) + (Number(log.recoveredToolErrors) || 0);
       if (recoveredCount > 0) await emit('tool.recovered', { recoveredToolErrors: recoveredCount });
 
-      await this.store.transition(jobId, 'verifying');
-      await emit('job.verifying', {});
-      const verify = runPostVerify({ ...this.store.getJob(jobId), threadId });
-      if (controller.signal.aborted || this.store.getJob(jobId).state === 'cancelled') throw new Error('JOB_CANCELLED');
-      if (!verify.ok) {
-        await this.store.transition(jobId, 'needs_review', {
-          result: log.finalResponse,
-          error: 'VERIFY_FAILED',
-          errorCode: 'VERIFY_FAILED',
-          errorStage: 'verify',
-          artifacts: verify.checks,
-        });
-        await emit('job.failed', { errorCode: 'VERIFY_FAILED', errorStage: 'verify' });
-        return this.store.getJob(jobId);
-      }
+      // When disabled, a successful SDK turn transitions directly to completed.
+      if (this.enablePostVerification) {
+        await this.store.transition(jobId, 'verifying');
+        await emit('job.verifying', {});
+        const verify = runPostVerify({ ...this.store.getJob(jobId), threadId });
+        if (!verify.ok) {
+          await this.store.transition(jobId, 'needs_review', {
+            result: log.finalResponse,
+            error: 'VERIFY_FAILED',
+            errorCode: 'VERIFY_FAILED',
+            errorStage: 'verify',
+            artifacts: verify.checks,
+          });
+          await emit('job.failed', { errorCode: 'VERIFY_FAILED', errorStage: 'verify' });
+          return this.store.getJob(jobId);
+        }
 
-      if (excelOutputJob && excelVerification?.status !== 'PASS') {
-        const code = excelVerification?.status === 'FAIL' ? 'EXCEL_VERIFY_FAILED' : 'EXCEL_VERIFY_UNKNOWN';
-        await this.store.transition(jobId, 'needs_review', {
-          result: log.finalResponse || null,
-          error: code, errorCode: code, errorStage: 'verify',
-          verificationReport: excelVerification || { status: 'UNKNOWN', checks: [] },
-        });
-        await emit('job.failed', { errorCode: code, errorStage: 'verify' });
-        return this.store.getJob(jobId);
+        if (excelOutputJob && excelVerification?.status !== 'PASS') {
+          const code = excelVerification?.status === 'FAIL' ? 'EXCEL_VERIFY_FAILED' : 'EXCEL_VERIFY_UNKNOWN';
+          await this.store.transition(jobId, 'needs_review', {
+            result: log.finalResponse || null,
+            error: code, errorCode: code, errorStage: 'verify',
+            verificationReport: excelVerification || { status: 'UNKNOWN', checks: [] },
+          });
+          await emit('job.failed', { errorCode: code, errorStage: 'verify' });
+          return this.store.getJob(jobId);
+        }
       }
+      if (controller.signal.aborted || this.store.getJob(jobId).state === 'cancelled') throw new Error('JOB_CANCELLED');
       await this.store.transition(jobId, 'completed', {
         result: log.finalResponse,
         error: null,

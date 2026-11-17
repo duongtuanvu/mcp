@@ -20,10 +20,11 @@ async function withTempDir(fn) {
 
 async function main() {
   assert.throws(() => assertTransition('completed', 'running'));
+  assert.doesNotThrow(() => assertTransition('running', 'completed'));
   assert.equal(redactSecrets('Bearer abcdef12345678901234567890').includes('[REDACTED]'), true);
 
   await withTempDir(async (dataDir) => {
-    const runner = new LocalJobRunner({ dataDir, useMock: true });
+    const runner = new LocalJobRunner({ dataDir, useMock: true, enablePostVerification: true });
     await runner.init();
 
     const ws = path.join(dataDir, 'ws');
@@ -43,6 +44,24 @@ async function main() {
     assert.ok(events.some((e) => e.type === 'tool.completed'));
 
     await assert.rejects(() => runner.runJob(job.jobId), /TERMINAL|RUNNING/);
+
+    // Independent post-verification is disabled by default for normal jobs.
+    const directRunner = new LocalJobRunner({
+      dataDir: path.join(dataDir, 'no-post-verify'), useMock: true,
+      enablePostVerification: false, enforceExcelVerify: true,
+      excelVerifier: () => { throw Error('VERIFIER_SHOULD_NOT_RUN'); },
+    });
+    await directRunner.init();
+    const directJob = await directRunner.createJob({
+      prompt: 'Create an Excel workbook using attached data',
+      workspace: path.join(dataDir, 'direct-ws'),
+      verify: { fileMustExist: path.join(dataDir, 'absent.xlsx') },
+    });
+    const directlyCompleted = await directRunner.runJob(directJob.jobId);
+    assert.equal(directlyCompleted.state, 'completed');
+    const directEvents = directRunner.getEvents(directJob.jobId);
+    assert.equal(directEvents.some(e => e.type === 'job.verifying'), false);
+    assert.equal(directEvents.some(e => e.type === 'excel.verify.result'), false);
 
     const store = new JobStore(dataDir);
     const j2 = await store.createJob({ prompt: 'x', workspace: ws, toolProfile: 'file' });

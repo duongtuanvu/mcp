@@ -60,7 +60,7 @@ async function runScripted({ prompt, outcomes, maxRepairs = 2 }) {
       checks: [{ status, code: status === 'FAIL' ? 'ROW_TOTAL_MISMATCH' : 'CHECKED', cell: 'Orders!G17' }] };
   };
   const runner = new LocalJobRunner({
-    dataDir: path.join(root, 'jobs'), useMock: true, enforceExcelVerify: true,
+    dataDir: path.join(root, 'jobs'), useMock: true, enablePostVerification: true, enforceExcelVerify: true,
     excelVerifier: scripted, excelRepairAttempts: maxRepairs,
     providerRouter: new ProviderRouter({ pi: provider }),
   });
