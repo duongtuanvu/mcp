@@ -350,14 +350,14 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
   </details>}
  </section>;
 }
-function JobArtifacts({artifacts}){
+function JobArtifacts({artifacts,status}){
  if(!Array.isArray(artifacts)||!artifacts.length)return null;
  return <section className="job-artifacts" aria-label="File kết quả">
   {artifacts.map(file=><a key={file.id} className="job-artifact-card"
    href={'/api/ai/artifacts/'+encodeURIComponent(file.id)+'/download'} download={file.name}>
    <span className="job-artifact-icon"><SymbolIcon name="file"/></span>
    <span className="job-artifact-info"><strong title={file.name}>{file.name}</strong>
-    <small>{Number(file.size)>1024*1024?(file.size/1024/1024).toFixed(1)+' MB':Math.max(1,Math.ceil(file.size/1024))+' KB'} · Lưu 3 ngày</small></span>
+    <small>{Number(file.size)>1024*1024?(file.size/1024/1024).toFixed(1)+' MB':Math.max(1,Math.ceil(file.size/1024))+' KB'} · Lưu 3 ngày{status==='needs_review'?' · Chưa xác minh số liệu':''}</small></span>
    <span className="job-artifact-download" aria-label={'Tải '+file.name} aria-hidden="true">↓</span>
   </a>)}
  </section>;
@@ -387,7 +387,7 @@ function ChatMessages({m}){
      <span className="assistant-icon"><SymbolIcon name="sparkles"/></span>
      <div className="message-content">
       <div className="message-bubble">{response}
-       <JobArtifacts artifacts={turn.artifacts}/>
+       <JobArtifacts artifacts={turn.artifacts} status={turn.status}/>
        {jobId&&m.activeId===(m.job?.conversationId||m.activeId)&&i===turns.length-1&&
         <ActivitySteps events={m.jobEvents} active={Boolean(m.job)} cloudStatus={m.job?.id===jobId?m.job.status:turn.status} artifacts={turn.artifacts} task={turn.prompt||''}/>}
       </div>

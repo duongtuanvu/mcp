@@ -88,11 +88,27 @@ export class PiProvider {
     catch{throw safe('PI_RUNTIME_MISSING');}
     if(typeof sdk.createAgentSession!=='function'||!sdk.ModelRuntime)throw safe('PI_RUNTIME_INVALID');
     const apiKey=await providerKey(aiProvider,paths.installRoot,this.options);
+    // The installed Agent may run without write access to Program Files.
+    // Pi only needs the scoped runtime key; never create/lock auth or model
+    // storage under the protected installation directory. Session transcripts
+    // and bindings deliberately retain their existing paths for safe resume.
+    const volatileCredentials={
+      async read(){return undefined;},
+      async list(){return [];},
+      async modify(){throw safe('PI_CREDENTIAL_PERSISTENCE_DISABLED');},
+      async delete(){throw safe('PI_CREDENTIAL_PERSISTENCE_DISABLED');},
+    };
     const modelRuntime=await sdk.ModelRuntime.create({
-      authPath:path.join(agentDir,'nonpersistent-auth.json'),
-      modelsPath:path.join(agentDir,'models.json'),
+      modelsPath:null,credentials:volatileCredentials,
     });
-    await modelRuntime.setRuntimeApiKey(aiProvider,apiKey);
+    try{await modelRuntime.setRuntimeApiKey(aiProvider,apiKey);}
+    catch(error){
+      const cause=error?.cause||error;
+      const message=String(cause?.code||cause?.message||'PI_AUTH_SYNC_UNKNOWN');
+      throw safe('PI_CREDENTIAL_SYNC_FAILED',{
+        detail:redactSecrets(message).split(apiKey).join('[REDACTED]').slice(0,400),
+      });
+    }
     const selected=modelRuntime.getModel(aiProvider,model);
     if(!selected)throw safe('PI_MODEL_UNSUPPORTED');
     if(remoteToolsEnabled&&(!gatewayToken||!Number.isInteger(gatewayPort)))

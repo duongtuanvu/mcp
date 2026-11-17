@@ -1,7 +1,22 @@
 name: Pi Runtime Feature Verification
 on:
   push:
-    branches: [feature/pi-sdk-runtime]
+    branches: [feature/pi-sdk-runtime, develop]
+    paths:
+      - 'extensions/ai-runner-v4/lib/pi-provider.mjs'
+      - 'extensions/ai-runner-v4/lib/provider-router.mjs'
+      - 'extensions/ai-runner-v4/lib/job-runner.mjs'
+      - 'extensions/ai-runner-v4/client/pc-agent-core.mjs'
+      - 'extensions/ai-runner-v4/client/cloud-transport.mjs'
+      - 'extensions/ai-runner-v4/tests/pi-*.test.mjs'
+      - 'cloud-monitor/src/ai-artifacts-api.mjs'
+      - 'cloud-monitor/src/ai-models-api.mjs'
+      - 'cloud-monitor/src/ai-jobs-api.mjs'
+      - 'cloud-monitor/test/ai-artifacts.test.mjs'
+      - 'cloud-monitor/test/ai-models.test.mjs'
+      - 'cloud-monitor/test/ai-jobs-flow.test.mjs'
+      - 'cloud-monitor/frontend/src/**'
+      - '.github/workflows/pi-runtime-feature.yml'
   workflow_dispatch:
 permissions:
   contents: read
