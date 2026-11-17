@@ -494,3 +494,19 @@ test('Unified Activity Log covers all 12 correlation, recovery, deduplication, s
   assert.match(style,/\.chat-trace-filters\{display:flex;flex-wrap:wrap/);
   assert.match(style,/overflow-wrap:anywhere/);
 });
+
+test('Chat Model picker displays one enabled-model menu and preserves server-side Pi/runtime selection',async()=>{
+ const picker=await read('frontend/src/ChatModelPicker.jsx');
+ const source=await read('frontend/src/chat-model-options.mjs');
+ const css=await read('frontend/src/chat-model-picker.css');
+ assert.match(picker,/selectableChatModels\(catalog\)/);
+ assert.match(picker,/aria-label="Danh sách model AI"/);
+ assert.match(picker,/role="menuitemradio"/);
+ assert.match(picker,/key=\{item\.provider\+':'\+item\.model\}/);
+ assert.match(picker,/item\.providerLabel/);
+ assert.match(picker,/JSON\.stringify\(\{provider:item\.provider,model:item\.model\}\)/);
+ assert.doesNotMatch(picker,/Chọn AI Provider|setProvider|chat-model-back|providers\.map/);
+ assert.match(source,/catalog\?\.piEnabled===true/);
+ assert.match(source,/providers\.has\(model\.provider\)/);
+ assert.match(css,/max-width:calc\(100vw - 28px\)/);
+});
