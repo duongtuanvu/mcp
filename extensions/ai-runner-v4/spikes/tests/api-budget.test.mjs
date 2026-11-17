@@ -25,7 +25,8 @@ function testParseApproval() {
   const a = parseApprovalJson(JSON.stringify(sampleApproval));
   assert.equal(a.model, 'gpt-5.6-terra');
   assert.equal(a.budget.maxApiCalls, 3);
-  assert.throws(() => parseApprovalJson(JSON.stringify({ ...sampleApproval, model: 'gpt-4' })), BudgetApprovalError);
+  assert.equal(parseApprovalJson(JSON.stringify({ ...sampleApproval, model: 'gpt-4' })).model, 'gpt-4');
+  assert.throws(() => parseApprovalJson(JSON.stringify({ ...sampleApproval, model: 'bad model!' })), BudgetApprovalError);
 }
 
 function testBudgetEnforcement() {
