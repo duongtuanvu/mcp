@@ -11,6 +11,7 @@ import { CodexProvider } from './codex-provider.mjs';
 import { ProviderRouter, defaultRuntimeForProvider } from './provider-router.mjs';
 import { describeClaudeError } from './claude-errors.mjs';
 import { buildExecutionPrompt } from './execution-prompt.mjs';
+import { WorkProgressTracker, stripWorkProgress } from './work-progress.mjs';
 import { redactSecrets } from './sanitize.mjs';
 import { MockCodexProvider } from './mock-codex-provider.mjs';
 import { runPostVerify } from './verification.mjs';
@@ -107,6 +108,7 @@ export class LocalJobRunner {
     let browserRetryBlocked = null;
     this.activeControllers.set(jobId, controller);
     const { emit } = createEventEmitter(jobId, this.store);
+    const workProgress = new WorkProgressTracker();
 
     let usage = usageSnapshot(job.usage);
     const initialUsage = usageSnapshot(job.usage);
@@ -253,6 +255,8 @@ export class LocalJobRunner {
             }
             if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
             if (event.type === 'turn.completed') await rememberUsage(event.usage);
+            // Progress telemetry cannot change a tool outcome or abort the SDK.
+            await workProgress.acceptSdkEvent(event,aiRuntime,emit).catch(()=>{});
             if (event.type === 'thread.started' && event.thread_id) {
               activeThreadId = event.thread_id;
               await this.store.updateJob(jobId, { threadId: event.thread_id });
@@ -367,6 +371,7 @@ export class LocalJobRunner {
         await emit('excel.verify.result', { status: excelVerification.status,
           counts: excelVerification.counts, checks: (excelVerification.checks || []).filter(c => c.status !== 'PASS').slice(0, 5), attempt: 0 });
       }
+      if (typeof log?.finalResponse === 'string') log.finalResponse=stripWorkProgress(log.finalResponse);
       await this.store.updateJob(jobId, {
         threadId,
         usage,

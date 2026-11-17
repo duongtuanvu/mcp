@@ -52,3 +52,38 @@ test('duplicated reconnect events show one step, and cancellation is visible',()
  assert.equal(steps.filter(s=>s.label.includes('bảng tính')).length,1);
  assert.equal(steps.at(-1).label,'Đã dừng xử lý');
 });
+
+
+test('AI plan renders ONE stable line, updated in place from Đang to Đã after retry',()=>{
+ const plan={seq:1,sourceSeq:1,at:100,type:'work.plan',payload:{steps:[{id:'s1',title:'tạo biểu đồ'},{id:'s2',title:'tạo báo cáo'}]}};
+ const started={seq:2,sourceSeq:2,at:101,type:'work.step',payload:{id:'s1',status:'started'}};
+ const active=buildUserProgress({events:[plan,started],cloudStatus:'running',active:true});
+ assert.equal(active.length,1);
+ assert.deepEqual(active[0],{key:'work:s1',phase:'running',label:'Đang tạo biểu đồ…'});
+ const sameStep={seq:3,sourceSeq:3,at:102,type:'work.step',payload:{id:'s1',status:'started'}};
+ const afterRetry=buildUserProgress({events:[plan,started,sameStep],cloudStatus:'running',active:true});
+ assert.deepEqual(afterRetry,active);
+ const done={seq:4,sourceSeq:4,at:104,type:'work.step',payload:{id:'s1',status:'completed'}};
+ const final=buildUserProgress({events:[plan,started,sameStep,done],cloudStatus:'running',active:true});
+ assert.equal(final.length,1);
+ assert.deepEqual(final[0],{key:'work:s1',phase:'done',label:'Đã tạo biểu đồ'});
+});
+test('WS/Cloud duplicated event and reversed ordering do not duplicate plan lines',()=>{
+ const events=[
+ {seq:5,sourceSeq:3,at:103,type:'work.step',payload:{id:'s1',status:'completed'}},
+ {seq:1,sourceSeq:1,at:101,type:'work.plan',payload:{steps:[{id:'s1',title:'tạo biểu đồ'}]}},
+ {seq:2,sourceSeq:2,at:102,type:'work.step',payload:{id:'s1',status:'started'}},
+ {seq:3,sourceSeq:3,at:103,type:'work.step',payload:{id:'s1',status:'completed'}},
+ ];
+ const steps=buildUserProgress({events,cloudStatus:'completed'});
+ assert.deepEqual(steps.map(s=>s.label),['Đã tạo biểu đồ']);
+});
+test('final job failure is honest; no incorrect pending step or internal error codes',()=>{
+ const events=[
+ {seq:1,type:'work.plan',payload:{steps:[{id:'s1',title:'tạo biểu đồ'}]}},
+ {seq:2,type:'work.step',payload:{id:'s1',status:'started'}},
+ {seq:3,type:'tool.failed',payload:{errorCode:'EXIT_1'}},
+ ];
+ const steps=buildUserProgress({events,cloudStatus:'failed'});
+ assert.deepEqual(steps.map(s=>s.label),['Yêu cầu chưa hoàn thành']);
+});

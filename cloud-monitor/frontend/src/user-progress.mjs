@@ -45,7 +45,65 @@ function businessAction(tool,task){
     pending:'Đang '+verb+' '+object,done:'Đã '+verb+' '+object};
 }
 
+// Explicit AI work events are authoritative for the *displayed step identity*.
+// React always uses the same key (step id), updating "Đang..." to "Đã..."
+// in place instead of rendering a second log line. Raw tool errors stay hidden.
+export function buildStructuredProgress({events=[],cloudStatus='',artifacts=[]}={}){
+  if(!Array.isArray(events))return null;
+  const hasStructured=events.some(e=>e?.type==='work.plan'||e?.type==='work.step');
+  if(!hasStructured)return null; // legacy jobs use the existing fallback.
+  const raw=events.filter(e=>e&&['work.plan','work.step'].includes(e.type));
+  const seen=new Set(),stream=[];
+  const sourceSeqs=new Set(raw.filter(e=>e.sourceSeq!=null).map(e=>String(e.sourceSeq)));
+  for(const event of raw){
+    if(event.sourceSeq==null&&event.seq!=null&&sourceSeqs.has(String(event.seq)))continue;
+    const key=event.sourceSeq!=null?'source:'+event.sourceSeq:
+      event.seq!=null?'seq:'+event.seq:null;
+    if(key){if(seen.has(key))continue;seen.add(key);}
+    stream.push(event);
+  }
+  stream.sort((a,b)=>{
+    const aTime=typeof a.at==='number'?a.at*1000:Date.parse(a.at)||0;
+    const bTime=typeof b.at==='number'?b.at*1000:Date.parse(b.at)||0;
+    return aTime-bTime||Number(a.sourceSeq??a.seq??0)-Number(b.sourceSeq??b.seq??0);
+  });
+  const steps=new Map();
+  for(const event of stream){
+    if(event.type==='work.plan'){
+      for(const item of Array.isArray(event.payload?.steps)?event.payload.steps:[]){
+        if(typeof item?.id!=='string'||typeof item?.title!=='string')continue;
+        const title=redactUiText(item.title,110);
+        if(!title)continue;
+        if(!steps.has(item.id))steps.set(item.id,{id:item.id,title,status:'planned'});
+        else steps.get(item.id).title=title;
+      }
+    }else{
+      const id=event.payload?.id;
+      if(typeof id!=='string'||!steps.has(id))continue;
+      const step=steps.get(id);
+      if(event.payload?.status==='started'&&step.status==='planned')step.status='started';
+      if(event.payload?.status==='completed'&&step.status==='started')step.status='completed';
+    }
+  }
+  const terminal=['completed','failed','needs_review','cancelled'].includes(cloudStatus);
+  const out=[...steps.values()].filter(s=>s.status==='completed'||(s.status==='started'&&!terminal))
+    .map(s=>({key:'work:'+s.id,phase:s.status==='completed'?'done':'running',
+      label:(s.status==='completed'?'Đã ':'Đang ')+s.title+(s.status==='started'?'…':'')}));
+  const delivered=Array.isArray(artifacts)?artifacts.filter(f=>typeof f?.name==='string'&&f.name):[];
+  if(cloudStatus==='completed'&&delivered.length)out.push({
+    key:'delivery',phase:'done',label:delivered.length===1
+      ?'Đã bàn giao file "'+redactUiText(delivered[0].name,90)+'"'
+      :'Đã bàn giao '+delivered.length+' file kết quả',
+  });
+  if(cloudStatus==='failed')out.push({key:'terminal',phase:'failed',label:'Yêu cầu chưa hoàn thành'});
+  else if(cloudStatus==='needs_review')out.push({key:'terminal',phase:'review',label:'Kết quả cần kiểm tra lại'});
+  else if(cloudStatus==='cancelled')out.push({key:'terminal',phase:'cancelled',label:'Đã dừng xử lý'});
+  return out.slice(-12);
+}
+
 export function buildUserProgress({events=[],active=false,cloudStatus='',artifacts=[],task=''}={}){
+  const structured=buildStructuredProgress({events,cloudStatus,artifacts});
+  if(structured!==null)return structured;
   const {rawTools}=correlateActivityEvents({events,active,cloudStatus,artifacts,task});
   const items=new Map();
   for(const tool of rawTools){
