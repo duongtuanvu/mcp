@@ -15,6 +15,7 @@ import { redactSecrets } from './sanitize.mjs';
 import { MockCodexProvider } from './mock-codex-provider.mjs';
 import { runPostVerify } from './verification.mjs';
 import { verifyExcelJob, requiresExcelSemanticVerification, excelRepairPrompt } from './excel-verification.mjs';
+import { prepareExcelSourceBaseline } from './source-output-verification.mjs';
 import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gateway-resolver.mjs';
 import { accumulateUsage, usageSnapshot } from './usage-tracker.mjs';
 import { readCodexSessionTotals, reconcileSessionUsage } from './codex-session-usage.mjs';
@@ -138,6 +139,14 @@ export class LocalJobRunner {
       if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
       await this.store.transition(jobId, 'starting', { startedAt: new Date().toISOString(), executionToken });
       await emit('job.started', {});
+      // Immutable source snapshot before any model/tool operation, outside its workspace.
+      if (excelOutputJob && !job.resumeRequested) {
+        const sourceBaseline = await prepareExcelSourceBaseline(job, this.store.dataDir);
+        if (sourceBaseline) {
+          await this.store.updateJob(jobId, { sourceBaseline });
+          await emit('excel.source.snapshot', { files: sourceBaseline.files.map(f => ({name:f.name, sha256:f.sha256})) });
+        }
+      }
 
       const provider = this.providerRouter.resolve(job.aiProvider || 'openai', job.model || null, aiRuntime);
       await fsp.mkdir(job.workspace, { recursive: true });
