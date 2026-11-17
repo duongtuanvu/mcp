@@ -125,7 +125,9 @@ test('Pi SDK bootstraps OpenAI without persisting auth or models under the insta
     ctx=await provider.createContext({workspace:root,installRoot:root,model:'gpt-5.6-terra',
       aiProvider:'openai',remoteToolsEnabled:false});
     assert.equal(ctx.selected.id,'gpt-5.6-terra');
-    const agent=path.join(root,'runtime','pi-home','agent');
+    const agent=path.join(ctx.home,'agent');
+    assert.equal(ctx.home,path.join(root,'.linsumi-pi'));
+    await assert.rejects(fs.stat(path.join(root,'runtime','pi-home')),{code:'ENOENT'});
     for(const name of ['nonpersistent-auth.json','models-store.json','models.json'])
       await assert.rejects(fs.stat(path.join(agent,name)),{code:'ENOENT'});
     assert.equal(ctx.modelRuntime.getProviderAuthStatus('openai').configured,true);
@@ -152,6 +154,31 @@ test('Pi surfaces the synchronization cause without leaking an API key',async()=
       return true;
     });
   }finally{await fs.rm(root,{recursive:true,force:true});}
+});
+
+test('Pi provider migrates legacy session for resume without changing its original',async()=>{
+ const root=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-pi-legacy-'));
+ try{
+   const workspace=path.join(root,'workspace'),dataDir=path.join(root,'appdata','runner'),id=randomUUID();
+   await fs.mkdir(workspace,{recursive:true});
+   const legacy=path.join(root,'runtime','pi-home'),file=path.join(legacy,'sessions',id+'.jsonl');
+   await fs.mkdir(path.dirname(file),{recursive:true});
+   await fs.mkdir(path.join(legacy,'bindings'),{recursive:true});
+   await fs.writeFile(file,'mock transcript');
+   await fs.writeFile(path.join(legacy,'bindings',id+'.json'),
+     JSON.stringify({provider:'openai',model:'gpt-6',workspace,sessionFile:file,unsafe:false}));
+   const {sdk,calls}=fakePi(),provider=new PiProvider({sdk,keys:{openai:'fake-api-key'}});
+   const ctx=await provider.createContext({workspace,installRoot:root,dataDir,model:'gpt-6',
+     aiProvider:'openai',remoteToolsEnabled:false});
+   assert.equal(ctx.home,path.join(dataDir,'pi-home'));
+   const done=await provider.runTurn({context:ctx,prompt:'Continue',thread:{id}});
+   assert.equal(done.threadId,id);
+   assert.equal(done.log.turnCompleted,true);
+   assert.equal(calls.prompts.length,1);
+   assert.equal(await fs.readFile(file,'utf8'),'mock transcript');
+   assert.equal(JSON.parse(await fs.readFile(path.join(ctx.home,'bindings',id+'.json'),'utf8')).unsafe,false);
+   await ctx.close();
+ }finally{await fs.rm(root,{recursive:true,force:true});}
 });
 
 test('3000-row Excel benchmark with Table + AutoFilter + LibreOffice recalculation passes OpenXML and Microsoft Excel COM verification',async(t)=>{

@@ -214,6 +214,7 @@ export class LocalJobRunner {
         const ctx = await provider.createContext({
           installRoot: this.installRoot,
           workspace: job.workspace,
+          dataDir: this.store.dataDir,
           gatewayPort: port,
           gatewayToken: token,
           remoteToolsEnabled,
