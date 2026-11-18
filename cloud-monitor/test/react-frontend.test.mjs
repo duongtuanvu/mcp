@@ -147,8 +147,8 @@ test('Composer Model is between PC and Voice with active provider/model API',asy
  assert.match(shell,/id="i-cpu"/);assert.match(view,/ChatModelPicker/);
  assert.match(picker,/fetch\('\/api\/ai\/models'/);
  assert.match(picker,/fetch\('\/api\/ai\/models\/selection'/);
- assert.match(picker,/filter\(p=>p\.enabled\)/);
- assert.match(picker,/filter\(x=>x\.enabled\)/);
+  assert.match((await read('frontend/src/chat-model-options.mjs')),/p\?\.enabled/);
+  assert.match((await read('frontend/src/chat-model-options.mjs')),/model\?\.enabled&&providers\.has\(model\.provider\)/);
  assert.match(css,/#page-chat \.composer-bottom \.composer-tools #chat-model-picker\{order:3/);
  assert.match(css,/max-width:calc\(100vw - 28px\)/);
  assert.doesNotMatch(picker,/dangerouslySetInnerHTML/);
