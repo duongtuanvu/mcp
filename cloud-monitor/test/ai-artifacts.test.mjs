@@ -176,7 +176,7 @@ test('Chat history includes only owned unexpired output file cards',async()=>{
    'CREATE TABLE ai_conversation_jobs(conversation_id TEXT,job_id TEXT,created_at INTEGER);'+
    'CREATE TABLE ai_chat_results(job_id TEXT,result_text TEXT);');
   f.sqlite.exec('ALTER TABLE ai_jobs ADD COLUMN prompt TEXT; ALTER TABLE ai_jobs ADD COLUMN created_at INTEGER;'+
-   'ALTER TABLE ai_jobs ADD COLUMN error_code TEXT; ALTER TABLE ai_jobs ADD COLUMN result_preview TEXT;');
+   'ALTER TABLE ai_jobs ADD COLUMN result_preview TEXT;');
   f.sqlite.prepare('UPDATE ai_jobs SET prompt=?,created_at=?,result_preview=? WHERE id=?')
    .run('Make a report',f.time,'Report ready',f.jobId);
   f.sqlite.prepare('INSERT INTO ai_conversations(id,owner_user_id,device_id,title,created_at,updated_at) VALUES(?,?,?,?,?,?)')
@@ -189,11 +189,23 @@ test('Chat history includes only owned unexpired output file cards',async()=>{
    readBody:async()=>({}),now:()=>clock,
    json:(obj,status=200)=>new Response(JSON.stringify(obj),{status,headers:{'content-type':'application/json'}})
   });
+  // A finished AI job may still owe two output files. The completion metadata
+  // is durable even if the PC loses its upload ACK or its network connection.
+  f.sqlite.prepare('INSERT INTO ai_job_events(job_id,seq,event_type,payload_json) VALUES(?,?,?,?)')
+   .run(f.jobId,1,'job.completed',JSON.stringify({artifactsExpected:2}));
   const owner=await read(f.userId,f.time);
   assert.equal(owner.status,200);
-  assert.deepEqual((await owner.json()).turns[0].artifacts.map(a=>a.id),[artifact.id]);
+  const pending=(await owner.json()).turns[0];
+  assert.deepEqual(pending.artifacts.map(a=>a.id),[artifact.id]);
+  assert.deepEqual(pending.delivery,{expected:2,received:1,status:'pending'});
   assert.equal((await read(f.otherId,f.time)).status,404);
+  const second=await f.upload({name:'second.csv'});
+  assert.equal(second.status,201,'second output is stored without a new AI run');
+  const delivered=(await (await read(f.userId,f.time)).json()).turns[0];
+  assert.deepEqual(delivered.delivery,{expected:2,received:2,status:'delivered'});
   const after=await read(f.userId,f.time+ARTIFACT_TTL_SECONDS);
-  assert.deepEqual((await after.json()).turns[0].artifacts,[]);
+  const expired=(await after.json()).turns[0];
+  assert.deepEqual(expired.artifacts,[]);
+  assert.deepEqual(expired.delivery,{expected:2,received:0,status:'expired'});
  }finally{f.close()}
 });
