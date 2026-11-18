@@ -51,6 +51,9 @@ export class PcAgent {
     this.onHealth = onHealth;
     this.onUpdateCommitted = onUpdateCommitted;
     this.pollCount = 0;
+    // Local-only retry bookkeeping; the durable source of truth is cloud-delivery.json.
+    this.artifactUploads = new Set();
+    this.artifactSweep = null;
     // A protected Windows install must only be updated by LocalService Core.
     // The interactive AI Agent must not acquire update privileges or modify its binaries.
     this.sharedUpdateStateFile = installRoot ? serviceUpdateStatePath(installRoot) : null;
@@ -231,47 +234,93 @@ export class PcAgent {
 
   // Publication is separate from SDK execution. A failed network upload is
   // retried from the locally completed job, never by re-running AI/tool calls.
+  // Restart-safe delivery. A pending job is never executed again; only the
+  // already-created files in its job-specific outputs directory may be retried.
   async publishJobArtifacts(jobId){
-    const delivery=await this.delivery(jobId);
-    if(!delivery.artifactPending)return;
-    if(delivery.nextArtifactRetryAt&&delivery.nextArtifactRetryAt>Date.now())return;
-    const job=this.runner.getJob(jobId);
-    const provisional=isPiProvisionalOutput(job);
-    if(delivery.cloudStatus&&delivery.cloudStatus!=='completed'
-      &&!(provisional&&delivery.cloudStatus==='needs_review')){
-      delivery.artifactPending=false;delivery.artifactError='CLOUD_FINAL_NOT_COMPLETED';
-      await this.saveDelivery(jobId,delivery);return;
-    }
-    if(!job||!(job.state==='completed'||provisional))return;
+    this.artifactUploads??=new Set();
+    if(this.artifactUploads.has(jobId))return;
+    this.artifactUploads.add(jobId);
     try{
-      const files=await collectJobOutputs(job.workspace,jobId);
-      if(files.length&&typeof this.transport.uploadArtifact!=='function')throw Error('ARTIFACT_TRANSPORT_UNAVAILABLE');
-      if(provisional){
-        // Do not publish a damaged workbook just because the semantic check
-        // was inconclusive. An UNKNOWN is not a PASS.
-        for(const file of files){
-          if(!/\.xlsx$/i.test(file.name))throw Error('PROVISIONAL_OUTPUT_TYPE_UNSUPPORTED');
-          if(!verifyXlsxIntegrity(path.join(jobOutputDir(job.workspace,jobId),file.name)).ok)
-            throw Error('PROVISIONAL_OUTPUT_INVALID');
-        }
+      const delivery=await this.delivery(jobId);
+      if(!delivery.artifactPending)return;
+      if(delivery.nextArtifactRetryAt&&delivery.nextArtifactRetryAt>Date.now())return;
+      const job=this.runner.getJob(jobId);
+      const provisional=isPiProvisionalOutput(job);
+      if(delivery.cloudStatus&&delivery.cloudStatus!=='completed'
+        &&!(provisional&&delivery.cloudStatus==='needs_review')){
+        delivery.artifactPending=false;delivery.artifactError='CLOUD_FINAL_NOT_COMPLETED';
+        await this.saveDelivery(jobId,delivery);return;
       }
-      for(const file of files)await this.transport.uploadArtifact(jobId,file,delivery.leaseGeneration,{provisional});
-      delivery.artifactPending=false;
-      delivery.artifactError=null;
-      delivery.nextArtifactRetryAt=null;
-    }catch(error){
-      delivery.artifactAttempts=(delivery.artifactAttempts||0)+1;
-      delivery.artifactError=String(error.code||error.message||'ARTIFACT_UPLOAD_FAILED').slice(0,140);
-      const permanent=new Set(['artifact_job_unavailable','artifact_expired','artifact_name_conflict',
-        'artifact_quota_exceeded','invalid_artifact','invalid_artifact_bytes',
-        'OUTPUT_FILE_LIMIT','OUTPUT_FILE_INVALID','OUTPUT_FILENAME_INVALID','OUTPUT_TOTAL_LIMIT',
-        'OUTPUT_DIRECTORY_INVALID','SYMLINK_ESCAPE','ARTIFACT_METADATA_INVALID',
-        'PROVISIONAL_OUTPUT_INVALID','PROVISIONAL_OUTPUT_TYPE_UNSUPPORTED']);
-      if(permanent.has(delivery.artifactError))delivery.artifactPending=false;
-      else delivery.nextArtifactRetryAt=Date.now()+Math.min(3600000,10000*2**Math.min(delivery.artifactAttempts,8));
-      console.warn(JSON.stringify({jobId,artifactDelivery:delivery.artifactError,retry:delivery.artifactPending}));
-    }
-    await this.saveDelivery(jobId,delivery);
+      if(!job||!(job.state==='completed'||provisional))return;
+      try{
+        const files=await collectJobOutputs(job.workspace,jobId);
+        if(!files.length)throw Error('OUTPUT_FILE_MISSING');
+        if(typeof this.transport.uploadArtifact!=='function')throw Error('ARTIFACT_TRANSPORT_UNAVAILABLE');
+        if(provisional){
+          for(const file of files){
+            if(!/\.xlsx$/i.test(file.name))throw Error('PROVISIONAL_OUTPUT_TYPE_UNSUPPORTED');
+            if(!verifyXlsxIntegrity(path.join(jobOutputDir(job.workspace,jobId),file.name)).ok)
+              throw Error('PROVISIONAL_OUTPUT_INVALID');
+          }
+        }
+        const expected=Array.isArray(delivery.artifactFiles)&&delivery.artifactFiles.length
+          ?delivery.artifactFiles:files.map(file=>({name:file.name,size:file.size,sha256:file.sha256}));
+        // Never silently mark delivered if output bytes changed between attempts.
+        if(expected.length!==files.length||expected.some(file=>!files.some(f=>
+          f.name===file.name&&f.size===file.size&&f.sha256===file.sha256)))
+          throw Error('OUTPUT_CHANGED_DURING_DELIVERY');
+        delivery.artifactFiles=expected;
+        delivery.uploadedArtifacts??={};
+        await this.saveDelivery(jobId,delivery);
+        for(const file of files){
+          if(delivery.uploadedArtifacts[file.name]===file.sha256)continue;
+          const receipt=await this.transport.uploadArtifact(jobId,file,delivery.leaseGeneration,{provisional});
+          if(!receipt?.artifact?.id||receipt.artifact.name!==file.name||
+            receipt.artifact.size!==file.size)throw Error('ARTIFACT_RECEIPT_INVALID');
+          delivery.uploadedArtifacts[file.name]=file.sha256;
+          // Commit each ACK immediately. A crash after one file must not replay it.
+          await this.saveDelivery(jobId,delivery);
+        }
+        delivery.artifactPending=false;
+        delivery.artifactError=null;
+        delivery.nextArtifactRetryAt=null;
+      }catch(error){
+        delivery.artifactAttempts=(delivery.artifactAttempts||0)+1;
+        delivery.artifactError=String(error.code||error.message||'ARTIFACT_UPLOAD_FAILED').slice(0,140);
+        const permanent=new Set(['artifact_job_unavailable','artifact_expired','artifact_name_conflict',
+          'artifact_quota_exceeded','invalid_artifact','invalid_artifact_bytes',
+          'OUTPUT_FILE_LIMIT','OUTPUT_FILE_INVALID','OUTPUT_FILE_MISSING','OUTPUT_FILENAME_INVALID',
+          'OUTPUT_TOTAL_LIMIT','OUTPUT_DIRECTORY_INVALID','OUTPUT_CHANGED_DURING_DELIVERY',
+          'OUTPUT_CHANGED_DURING_READ','SYMLINK_ESCAPE','ARTIFACT_METADATA_INVALID',
+          'PROVISIONAL_OUTPUT_INVALID','PROVISIONAL_OUTPUT_TYPE_UNSUPPORTED']);
+        if(permanent.has(delivery.artifactError))delivery.artifactPending=false;
+        else {
+          // 20s, 40s, 80s ... capped at 5min with jitter; never hammer R2.
+          const cap=Math.min(300000,10000*2**Math.min(delivery.artifactAttempts,6));
+          delivery.nextArtifactRetryAt=Date.now()+Math.round(cap*(0.8+Math.random()*0.4));
+        }
+        console.warn(JSON.stringify({jobId,artifactDelivery:delivery.artifactError,
+          retry:delivery.artifactPending,attempts:delivery.artifactAttempts}));
+      }
+      await this.saveDelivery(jobId,delivery);
+    }finally{this.artifactUploads.delete(jobId);}
+  }
+
+  // An independent local scheduler is required: WebSocket may remain OPEN
+  // through a temporary HTTPS/R2 failure, so reconnect callbacks never fire.
+  async retryPendingArtifacts(){
+    if(this.artifactSweep)return this.artifactSweep;
+    this.artifactSweep=(async()=>{
+      for(const job of this.runner.listJobs()){
+        const state=await this.delivery(job.jobId);
+        if(!state.finished||!state.artifactPending||
+          (state.nextArtifactRetryAt&&state.nextArtifactRetryAt>Date.now()))continue;
+        try{await this.publishJobArtifacts(job.jobId);}
+        catch(error){console.warn(JSON.stringify({jobId:job.jobId,
+          artifactDelivery:'RETRY_SWEEP_FAILED',reason:String(error.code||error.message).slice(0,100)}));}
+      }
+    })().finally(()=>{this.artifactSweep=null;});
+    return this.artifactSweep;
   }
 
   async stageAttachments(cloudJob,workspace) {
@@ -672,6 +721,13 @@ export class PcAgent {
     if(!this.transport.openJobSocket)throw Error('WEBSOCKET_TRANSPORT_REQUIRED');
     if(this.updater)await this.updater.recover();
     await this.recover().catch(()=>{});
+    // Only local state scans when idle; HTTPS is used for due, pending outputs.
+    const artifactRetryTimer=setInterval(()=>{
+      void this.retryPendingArtifacts().catch(error=>
+        console.warn(JSON.stringify({artifactDelivery:'RETRY_SCHEDULER_FAILED',
+          reason:String(error.code||error.message).slice(0,100)})));
+    },15000);
+    artifactRetryTimer.unref?.();
     if(this.sharedUpdateStateFile){
       const initial=await readInstallVersion(this.installRoot);
       this.initialInstalledVersion=[initial.version,initial.packVersion||'0.0.0'].join('/');
