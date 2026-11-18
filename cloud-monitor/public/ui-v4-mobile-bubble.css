@@ -5,9 +5,11 @@
   #linsumi-app .page .app-topbar{display:none!important}
   #linsumi-app>.bottom-bar{display:none!important}
   #page-chat .conversation-strip{
-    height:calc(35px + env(safe-area-inset-top,0px));
-    flex:0 0 calc(35px + env(safe-area-inset-top,0px));
-    padding-top:env(safe-area-inset-top,0px);
+    height:calc(48px + env(safe-area-inset-top,0px));
+    min-height:calc(48px + env(safe-area-inset-top,0px));
+    flex:0 0 calc(48px + env(safe-area-inset-top,0px));
+    padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;
+    align-items:center;
     box-sizing:border-box
   }
   #page-chat .chat-layout{
@@ -24,6 +26,10 @@
     margin-bottom:calc(7px + env(safe-area-inset-bottom,0px))!important
   }
   #page-chat .composer textarea{font-size:16px}
+  #page-chat .composer textarea:placeholder-shown:not(:focus){
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    line-height:22px;padding-top:9px!important;padding-bottom:9px!important
+  }
   #page-desktop .desktop-content{
     padding-top:calc(8px + env(safe-area-inset-top,0px));
     padding-bottom:calc(22px + env(safe-area-inset-bottom,0px))!important

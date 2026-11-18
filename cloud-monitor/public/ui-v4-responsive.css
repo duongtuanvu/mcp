@@ -55,7 +55,7 @@ body[data-theme="dark"] #page-chat .conversation-strip{background:rgba(20,31,52,
  #page-desktop .desktop-card{aspect-ratio:1.65;border-radius:19px}
  #page-desktop .actions-card{margin-top:15px}
  #page-chat .conversation-strip,#page-chat .chat-layout{max-width:none;border-left:0;border-right:0}
- #page-chat .conversation-strip{height:43px;min-height:43px;flex:0 0 43px;padding:4px 12px;gap:6px;border-top:0;border-radius:0;background:linear-gradient(180deg,rgba(250,252,255,.55),rgba(246,250,255,.15))}
+ #page-chat .conversation-strip{height:calc(48px + env(safe-area-inset-top,0px));min-height:calc(48px + env(safe-area-inset-top,0px));flex:0 0 calc(48px + env(safe-area-inset-top,0px));padding:calc(6px + env(safe-area-inset-top,0px)) 12px 6px;gap:8px;border-top:0;border-radius:0;background:linear-gradient(180deg,rgba(250,252,255,.55),rgba(246,250,255,.15))}
  #page-chat .conversation-tab{flex:0 0 132px;width:132px}
  #page-chat .messages{padding:12px 12px 18px}
  #page-chat .chat-row{gap:8px;margin-bottom:18px}

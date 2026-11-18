@@ -592,9 +592,9 @@ body[data-theme="dark"] .conversation-add {background:linear-gradient(145deg,#34
 
 /* iOS 26 Liquid Glass conversation pill tabs (35px high list contract preserved). */
 #page-chat .conversation-strip {
-  height:47px; min-height:47px; flex:0 0 47px;
+  height:48px; min-height:48px; flex:0 0 48px;
   display:flex; align-items:center; gap:8px;
-  padding:6px 16px; margin:0;
+  padding:6px 16px; margin:0; box-sizing:border-box;
   border-bottom:1px solid rgba(198,215,240,.42);
   background:linear-gradient(180deg,rgba(250,252,255,.62),rgba(246,250,255,.22));
   backdrop-filter:blur(18px) saturate(165%);
@@ -603,11 +603,11 @@ body[data-theme="dark"] .conversation-add {background:linear-gradient(145deg,#34
 #page-chat .conversation-list {
   flex:1 1 0; min-width:0; height:35px; min-height:35px;
   display:flex; align-items:center; gap:7px;
-  padding:0 2px; margin:0; overflow-x:auto; overflow-y:hidden;
+  padding:0; margin:0; overflow-x:auto; overflow-y:hidden;
 }
 #page-chat .conversation-tab {
   position:relative; flex:0 0 142px; width:142px;
-  height:35px; min-height:35px; margin:0;
+  height:35px; min-height:35px; margin:0; box-sizing:border-box;
   border:1px solid rgba(212,225,245,.85);
   border-radius:9999px;
   background:rgba(255,255,255,.62);
@@ -627,15 +627,22 @@ body[data-theme="dark"] .conversation-add {background:linear-gradient(145deg,#34
   box-shadow:0 4px 13px rgba(38,108,235,.11),inset 0 1px 1px #fff;
 }
 #page-chat .conversation-tab-select {
-  border-radius:9999px; height:100%; padding:0 28px 0 13px;
+  display:flex; align-items:center;
+  border-radius:9999px; height:100%; margin:0; padding:0 29px 0 12px;
+}
+#page-chat .conversation-tab-title {
+  line-height:1.25; margin:0;
 }
 #page-chat .conversation-tab-close {
-  top:6.5px; right:6px; width:21px; height:21px;
+  top:50%; right:6px; transform:translateY(-50%);
+  width:21px; height:21px; padding:0; margin:0;
+  display:grid; place-items:center;
   border-radius:9999px; background:transparent;
 }
 #page-chat .conversation-tab-close:hover {background:rgba(253,224,233,.82);color:#dc2626}
 #page-chat .conversation-add {
-  align-self:center; flex:0 0 35px; width:35px; height:35px; margin:0;
+  align-self:center; flex:0 0 35px; width:35px; height:35px; margin:0; padding:0;
+  display:grid; place-items:center;
   border:1px solid rgba(255,255,255,.92);
   border-radius:9999px;
   background:linear-gradient(140deg,rgba(255,255,255,.92),rgba(228,239,255,.76));
