@@ -1,7 +1,8 @@
-/* LSM icon only; keep existing wordmark, layout and theme behavior. */
-.brand-symbol, body[data-theme="neon"] .brand-symbol, body[data-theme="dark"] .brand-symbol {
+/* LSM icon only; keep existing wordmark, layout and theme behavior across Public, Login & Workspace. */
+.brand-symbol, .public-brand-mark, body[data-theme="neon"] .brand-symbol, body[data-theme="dark"] .brand-symbol {
   background: #071635 url("/brand/lsm-256.png") center / cover no-repeat !important;
   color: transparent !important;
+  font-size: 0 !important;
   border: 0 !important;
   overflow: hidden;
   box-shadow: 0 2px 8px rgba(21,51,125,.22) !important;

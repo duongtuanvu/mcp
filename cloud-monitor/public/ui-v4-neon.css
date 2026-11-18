@@ -365,57 +365,57 @@ body[data-theme="neon"] .settings-content .theme-switch button[data-theme="neon"
   body[data-theme="neon"] * {text-shadow:none;}
 }
 
-/* V4 login + account setup + 2FA + recovery: appearance only. */
+/* V4 login + account setup + 2FA + recovery: Aurora Cyber Pro appearance. */
 body[data-theme="neon"] .auth-screen {
   color:var(--ink);
-  background:radial-gradient(ellipse 58% 35% at 96% 5%,#6324bd45,transparent 85%),radial-gradient(ellipse 62% 55% at 1% 97%,#0299ec29,transparent 85%),linear-gradient(145deg,#0b1734,#050a1e 80%);
+  background:radial-gradient(ellipse 50% 36% at 88% 4%,rgba(124,58,237,.22),transparent 72%),radial-gradient(ellipse 48% 42% at 8% 96%,rgba(6,182,212,.18),transparent 74%),linear-gradient(160deg,#090f24 0%,#060a18 55%,#050712 100%);
 }
-body[data-theme="neon"] .auth-screen .login-brand .wordmark {color:#f4f7ff;}
+body[data-theme="neon"] .auth-screen .login-brand .wordmark {color:#f0f6ff;}
 body[data-theme="neon"] .login-panel,
 body[data-theme="neon"] .auth-screen.needs-setup .auth-extra:not([hidden]) {
-  color:#edf7ff;
-  background:linear-gradient(150deg,#101e3cf5,#0c122bf9);
-  border:1px solid #347ac2a6;
-  box-shadow:0 0 0 1px #903afa29,0 0 25px #2587fa38,0 20px 48px #0008,inset 0 1px #a6cdff24;
+  color:#f0f6ff;
+  background:linear-gradient(155deg,rgba(14,25,52,.94),rgba(10,18,38,.94));
+  border:1px solid rgba(56,189,248,.38);
+  box-shadow:0 24px 60px rgba(1,4,18,.65),0 0 22px rgba(6,182,212,.09),inset 0 1px 0 rgba(165,243,252,.14);
 }
 body[data-theme="neon"] .login-panel h1,
-body[data-theme="neon"] .auth-screen.needs-setup .auth-extra summary {color:#f3f9ff;}
+body[data-theme="neon"] .auth-screen.needs-setup .auth-extra summary {color:#f0f6ff;}
 body[data-theme="neon"] .login-subtitle,
 body[data-theme="neon"] .login-form label,
 body[data-theme="neon"] .login-note,
 body[data-theme="neon"] .login-links,
 body[data-theme="neon"] .auth-extra-form label,
-body[data-theme="neon"] .auth-screen .auth-extra {color:#a4bbda;}
+body[data-theme="neon"] .auth-screen .auth-extra {color:#8ba4c9;}
 body[data-theme="neon"] .login-form input,
 body[data-theme="neon"] .auth-extra-form input,
 body[data-theme="neon"] .auth-screen .live-form input,
 body[data-theme="neon"] .auth-screen .live-form select {
-  color:#f0f8ff;
-  background:#0d203d;
-  border:1px solid #345b89;
-  box-shadow:inset 0 1px 4px #0005;
+  color:#f0f6ff;
+  background:rgba(10,19,42,.92);
+  border:1px solid rgba(45,78,128,.65);
+  box-shadow:inset 0 1px 3px rgba(0,0,0,.35);
   color-scheme:dark;
 }
 body[data-theme="neon"] .login-form input::placeholder,
-body[data-theme="neon"] .auth-extra-form input::placeholder {color:#8ca1c2;}
+body[data-theme="neon"] .auth-extra-form input::placeholder {color:#5e78a0;}
 body[data-theme="neon"] .login-form input:focus,
 body[data-theme="neon"] .auth-extra-form input:focus,
 body[data-theme="neon"] .auth-screen .live-form input:focus {
-  border-color:#29e0fb;
-  box-shadow:0 0 0 2px #17cbff30,0 0 15px #1ac5f83d;
+  border-color:#22d3ee;
+  box-shadow:0 0 0 3px rgba(34,211,238,.16),0 0 14px rgba(34,211,238,.18);
   outline:0;
 }
 body[data-theme="neon"] .login-submit {
-  background:linear-gradient(120deg,#12cfe8,#297afb 57%,#8843f4);
-  border:1px solid #66eafd;
+  background:linear-gradient(135deg,#06b6d4 0%,#2563eb 52%,#7c3aed 100%);
+  border:1px solid rgba(165,243,252,.55);
   color:#fff;
-  box-shadow:0 0 17px #0dbaf84e,0 8px 19px #0007;
+  box-shadow:0 8px 22px rgba(6,182,212,.26),0 0 18px rgba(124,58,237,.18),inset 0 1px 0 rgba(255,255,255,.4);
 }
 body[data-theme="neon"] .auth-extra summary,
 body[data-theme="neon"] .login-links a,
 body[data-theme="neon"] .auth-fallback-link,
 body[data-theme="neon"] .password-wrap button,
-body[data-theme="neon"] .auth-screen .auth-extra summary {color:#4de8ff;}
+body[data-theme="neon"] .auth-screen .auth-extra summary {color:#22d3ee;}
 body[data-theme="neon"] .auth-screen .auth-message {color:#ffa5bf;}
 body[data-theme="neon"] .auth-screen .auth-result {
   color:#edf7ff;
