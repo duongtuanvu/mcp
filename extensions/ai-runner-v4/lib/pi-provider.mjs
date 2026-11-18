@@ -8,6 +8,7 @@ import { buildLinSuMiPythonEnv } from '../runtime/python-env.mjs';
 import { gatewayMcpUrl } from './gateway.mjs';
 import { loadOpenAiAuth, preflightOpenAiAuth } from './openai-auth.mjs';
 import { redactSecrets } from './sanitize.mjs';
+import { initPiSessionStore, loadPiResumeBinding, savePiBinding } from './pi-session-store.mjs';
 
 const ID=/^[a-f0-9]{8}-(?:[a-f0-9]{4}-){3}[a-f0-9]{12}$/i;
 const safe=(reason,extra={})=>Object.assign(new Error(reason),{code:reason,...extra});
@@ -45,20 +46,6 @@ function completedText(message){
   const blocks=Array.isArray(message?.content)?message.content:[];
   return blocks.filter(b=>b?.type==='text'&&typeof b.text==='string').map(b=>b.text).join('\n');
 }
-async function readBinding(home,id){
-  if(!ID.test(id))throw safe('PI_RESUME_UNSAFE');
-  let value;
-  try{value=JSON.parse(await fs.readFile(path.join(home,'bindings',id+'.json'),'utf8'));}
-  catch{throw safe('PI_RESUME_UNSAFE');}
-  return value;
-}
-async function writeBinding(home,id,value){
-  if(!ID.test(id))throw safe('PI_SESSION_INVALID');
-  const dir=path.join(home,'bindings');await fs.mkdir(dir,{recursive:true});
-  const dest=path.join(dir,id+'.json'),tmp=dest+'.'+randomUUID()+'.tmp';
-  await fs.writeFile(tmp,JSON.stringify(value),{flag:'wx',mode:0o600});
-  await fs.rename(tmp,dest);
-}
 async function providerKey(aiProvider,installRoot,options){
   if(options.keys?.[aiProvider])return options.keys[aiProvider];
   if(aiProvider==='openai'){
@@ -75,23 +62,21 @@ async function providerKey(aiProvider,installRoot,options){
 }
 export class PiProvider {
   constructor(options={}){this.options=options;this.eventFormat='linsumi';}
-  async createContext({workspace,gatewayPort,gatewayToken,remoteToolsEnabled=true,model,aiProvider,installRoot}){
+  async createContext({workspace,gatewayPort,gatewayToken,remoteToolsEnabled=true,model,aiProvider,installRoot,dataDir}){
     if(!['openai','anthropic','google'].includes(aiProvider))throw safe('PI_PROVIDER_UNSUPPORTED');
     const paths=resolveInstallationPaths({workspace,installRoot});
-    const home=path.join(paths.installRoot,'runtime','pi-home');
+    // The install root is read-only to the unprivileged PC Agent.
+    const {home,sessionsDir,legacyHome,legacySessionsDir}=await initPiSessionStore({
+      installRoot:paths.installRoot,workspace:paths.workspace,dataDir,
+    });
     const agentDir=path.join(home,'agent');
-    const sessionsDir=path.join(home,'sessions');
-    await Promise.all([fs.mkdir(agentDir,{recursive:true}),fs.mkdir(sessionsDir,{recursive:true})]);
     // Lazy import: Pi cannot break existing Codex/Claude startup when absent.
     let sdk;
     try{sdk=this.options.sdk||await import('@earendil-works/pi-coding-agent');}
     catch{throw safe('PI_RUNTIME_MISSING');}
     if(typeof sdk.createAgentSession!=='function'||!sdk.ModelRuntime)throw safe('PI_RUNTIME_INVALID');
     const apiKey=await providerKey(aiProvider,paths.installRoot,this.options);
-    // The installed Agent may run without write access to Program Files.
-    // Pi only needs the scoped runtime key; never create/lock auth or model
-    // storage under the protected installation directory. Session transcripts
-    // and bindings deliberately retain their existing paths for safe resume.
+    // Keep credentials/model catalog in memory; session data is Agent-owned.
     const volatileCredentials={
       async read(){return undefined;},
       async list(){return [];},
@@ -151,7 +136,8 @@ export class PiProvider {
     });
     await resourceLoader.reload();
     return {sdk,modelRuntime,selected,settingsManager,resourceLoader,pythonEnv,redact,
-      home,sessionsDir,workspace:paths.workspace,model,aiProvider,remoteToolsEnabled,
+      home,sessionsDir,legacyHome,legacySessionsDir,
+      workspace:paths.workspace,model,aiProvider,remoteToolsEnabled,
       sessions:new Set(),async close(){for(const s of this.sessions){try{s.dispose();}catch{}}this.sessions.clear();}};
   }
   resumeThread(context,id){return {id};}
@@ -161,14 +147,7 @@ export class PiProvider {
     const pending=[];
     let sessionManager;
     if(resumeId){
-      binding=await readBinding(ctx.home,resumeId);
-      if(binding.unsafe||binding.provider!==ctx.aiProvider||binding.model!==ctx.model||
-         binding.workspace!==ctx.workspace)throw safe('PI_RESUME_UNSAFE');
-      // Do not follow an injected transcript path outside the private Pi home.
-      const allowed=path.resolve(ctx.sessionsDir)+path.sep;
-      if(typeof binding.sessionFile!=='string'||!path.resolve(binding.sessionFile).startsWith(allowed))
-        throw safe('PI_RESUME_UNSAFE');
-      try{await fs.access(binding.sessionFile);}catch{throw safe('PI_RESUME_UNSAFE');}
+      binding=await loadPiResumeBinding(ctx,resumeId);
       sessionManager=ctx.sdk.SessionManager.open(binding.sessionFile);
     }else sessionManager=ctx.sdk.SessionManager.create(ctx.workspace,ctx.sessionsDir);
     try{
@@ -189,7 +168,7 @@ export class PiProvider {
       const next={provider:ctx.aiProvider,model:ctx.model,workspace:ctx.workspace,
         sessionFile:session.sessionFile,unsafe:true};
       if(!next.sessionFile)throw safe('PI_SESSION_FILE_MISSING');
-      await writeBinding(ctx.home,sessionId,next); // unsafe before sending any side effects
+      await savePiBinding(ctx.home,sessionId,next); // unsafe before sending any side effects
       await onEvent({type:'session.started',sessionId});
       await session.bindExtensions({});
       let finalResponse='',modelFailed=null,settled=false,pendingTools=0;
@@ -280,7 +259,7 @@ export class PiProvider {
       const failed=modelFailed||(toolFailure?safe('PI_TOOL_FAILED',toolFailure):null);
       const complete=settled&&!failed&&pendingTools===0;
       const recoveredToolErrors=complete?totalToolErrors:0;
-      await writeBinding(ctx.home,sessionId,{...next,unsafe:!complete});
+      await savePiBinding(ctx.home,sessionId,{...next,unsafe:!complete});
       return {thread:{id:sessionId},threadId:sessionId,log:{
         finalResponse,turnCompleted:complete,
         turnFailed:failed||(complete?null:safe('PI_TURN_INCOMPLETE')),

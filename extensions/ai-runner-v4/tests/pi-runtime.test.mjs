@@ -205,6 +205,8 @@ test('Pi job recovers from 4 bash tool failures, verifies valid XLSX, preserves 
     const done=await runner.runJob(job.jobId);
     assert.equal(done.state,'completed');
     assert.equal(done.error,null);
+    assert.ok(sessions[0].sessionFile.startsWith(path.join(dataDir,'pi-home','sessions')+path.sep),
+      'Pi session belongs to Agent state, not installer root');
     assert.deepEqual(done.usage,{
       input_tokens:243235,output_tokens:8836,cached_input_tokens:228885,
     });
@@ -272,7 +274,7 @@ test('Pi unrecovered tool error, model error, pending tool, cancellation, and un
     assert.equal(res1.state,'failed');
     assert.equal(res1.errorCode,'PI_TOOL_FAILED');
     assert.match(res1.errorDetail||'',/SyntaxError: invalid syntax/);
-    const ctx1=await piUnrec.createContext({workspace,installRoot:root,model:'gpt-5.6-terra',aiProvider:'openai',remoteToolsEnabled:false});
+    const ctx1=await piUnrec.createContext({workspace,installRoot:root,dataDir:path.join(dataDir,'r1'),model:'gpt-5.6-terra',aiProvider:'openai',remoteToolsEnabled:false});
     await assert.rejects(()=>piUnrec.runTurn({context:ctx1,prompt:'resume',thread:piUnrec.resumeThread(ctx1,res1.threadId)}),/PI_RESUME_UNSAFE/);
     await ctx1.close();
 
@@ -348,7 +350,7 @@ test('Corrupt XLSX or Worksheet+Table AutoFilter conflict fails post-verify (VER
       listener({type:'agent_settled',aborted:false});
     });
     const pi=new PiProvider({sdk,keys:{openai:'sk-test-key-verify-1234567890'}});
-    const runner=new LocalJobRunner({dataDir,installRoot:root,providerRouter:new ProviderRouter({pi}),useMock:true});
+    const runner=new LocalJobRunner({dataDir,installRoot:root,providerRouter:new ProviderRouter({pi}),useMock:true,enablePostVerification:true});
     await runner.init();
     const job=await runner.createJob({prompt:'Build conflicted excel',workspace,aiProvider:'openai',aiRuntime:'pi',model:'gpt-5.6-terra',remoteToolsEnabled:false});
     const outDir=jobOutputDir(workspace,job.jobId);

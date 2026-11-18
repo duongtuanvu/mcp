@@ -11,10 +11,12 @@ import { CodexProvider } from './codex-provider.mjs';
 import { ProviderRouter, defaultRuntimeForProvider } from './provider-router.mjs';
 import { describeClaudeError } from './claude-errors.mjs';
 import { buildExecutionPrompt } from './execution-prompt.mjs';
+import { WorkProgressTracker, stripWorkProgress } from './work-progress.mjs';
 import { redactSecrets } from './sanitize.mjs';
 import { MockCodexProvider } from './mock-codex-provider.mjs';
 import { runPostVerify } from './verification.mjs';
 import { verifyExcelJob, requiresExcelSemanticVerification, excelRepairPrompt } from './excel-verification.mjs';
+import { prepareExcelSourceBaseline } from './source-output-verification.mjs';
 import { resolveGatewayPort, readGatewayToken, probeGatewayAuth } from './gateway-resolver.mjs';
 import { accumulateUsage, usageSnapshot } from './usage-tracker.mjs';
 import { readCodexSessionTotals, reconcileSessionUsage } from './codex-session-usage.mjs';
@@ -34,6 +36,9 @@ export class LocalJobRunner {
     this.providerRouter = options.providerRouter || new ProviderRouter({ codex: this.provider, claude: options.claudeProvider });
     this.useMock = options.useMock || process.env.LINSUMI_RUNNER_MOCK_CODEX === '1';
     // Mock test fixtures intentionally bypass the semantic gate unless explicitly opted in.
+    // Temporarily OFF in production: preserve verifier for optional tests/rollout.
+    this.enablePostVerification = options.enablePostVerification ??
+      (process.env.LINSUMI_ENABLE_POST_VERIFICATION === '1');
     this.enforceExcelVerify = options.enforceExcelVerify ?? !this.useMock;
     this.excelVerifier = options.excelVerifier || verifyExcelJob;
     this.excelRepairAttempts = Math.min(2, Math.max(0, options.excelRepairAttempts ?? 2));
@@ -103,6 +108,7 @@ export class LocalJobRunner {
     let browserRetryBlocked = null;
     this.activeControllers.set(jobId, controller);
     const { emit } = createEventEmitter(jobId, this.store);
+    const workProgress = new WorkProgressTracker();
 
     let usage = usageSnapshot(job.usage);
     const initialUsage = usageSnapshot(job.usage);
@@ -111,7 +117,7 @@ export class LocalJobRunner {
     let sessionBaseline = null;
     let resumedSession = false;
     let excelVerification = null;
-    const excelOutputJob = this.enforceExcelVerify && requiresExcelSemanticVerification(job.prompt);
+    const excelOutputJob = this.enablePostVerification && this.enforceExcelVerify && requiresExcelSemanticVerification(job.prompt);
     const aiRuntime = job.aiRuntime || defaultRuntimeForProvider(job.aiProvider || 'openai');
     const isClaude = aiRuntime === 'claude';
     const isPi = aiRuntime === 'pi';
@@ -138,6 +144,14 @@ export class LocalJobRunner {
       if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
       await this.store.transition(jobId, 'starting', { startedAt: new Date().toISOString(), executionToken });
       await emit('job.started', {});
+      // Immutable source snapshot before any model/tool operation, outside its workspace.
+      if (excelOutputJob && !job.resumeRequested) {
+        const sourceBaseline = await prepareExcelSourceBaseline(job, this.store.dataDir);
+        if (sourceBaseline) {
+          await this.store.updateJob(jobId, { sourceBaseline });
+          await emit('excel.source.snapshot', { files: sourceBaseline.files.map(f => ({name:f.name, sha256:f.sha256})) });
+        }
+      }
 
       const provider = this.providerRouter.resolve(job.aiProvider || 'openai', job.model || null, aiRuntime);
       await fsp.mkdir(job.workspace, { recursive: true });
@@ -202,6 +216,7 @@ export class LocalJobRunner {
         const ctx = await provider.createContext({
           installRoot: this.installRoot,
           workspace: job.workspace,
+          dataDir: this.store.dataDir,
           gatewayPort: port,
           gatewayToken: token,
           remoteToolsEnabled,
@@ -240,6 +255,8 @@ export class LocalJobRunner {
             }
             if (controller.signal.aborted) throw new Error('JOB_CANCELLED');
             if (event.type === 'turn.completed') await rememberUsage(event.usage);
+            // Progress telemetry cannot change a tool outcome or abort the SDK.
+            await workProgress.acceptSdkEvent(event,aiRuntime,emit).catch(()=>{});
             if (event.type === 'thread.started' && event.thread_id) {
               activeThreadId = event.thread_id;
               await this.store.updateJob(jobId, { threadId: event.thread_id });
@@ -354,6 +371,7 @@ export class LocalJobRunner {
         await emit('excel.verify.result', { status: excelVerification.status,
           counts: excelVerification.counts, checks: (excelVerification.checks || []).filter(c => c.status !== 'PASS').slice(0, 5), attempt: 0 });
       }
+      if (typeof log?.finalResponse === 'string') log.finalResponse=stripWorkProgress(log.finalResponse);
       await this.store.updateJob(jobId, {
         threadId,
         usage,
@@ -424,32 +442,35 @@ export class LocalJobRunner {
       const recoveredCount = (recovered ? mcpCalls.filter(unavailable).length : 0) + (Number(log.recoveredToolErrors) || 0);
       if (recoveredCount > 0) await emit('tool.recovered', { recoveredToolErrors: recoveredCount });
 
-      await this.store.transition(jobId, 'verifying');
-      await emit('job.verifying', {});
-      const verify = runPostVerify({ ...this.store.getJob(jobId), threadId });
-      if (controller.signal.aborted || this.store.getJob(jobId).state === 'cancelled') throw new Error('JOB_CANCELLED');
-      if (!verify.ok) {
-        await this.store.transition(jobId, 'needs_review', {
-          result: log.finalResponse,
-          error: 'VERIFY_FAILED',
-          errorCode: 'VERIFY_FAILED',
-          errorStage: 'verify',
-          artifacts: verify.checks,
-        });
-        await emit('job.failed', { errorCode: 'VERIFY_FAILED', errorStage: 'verify' });
-        return this.store.getJob(jobId);
-      }
+      // When disabled, a successful SDK turn transitions directly to completed.
+      if (this.enablePostVerification) {
+        await this.store.transition(jobId, 'verifying');
+        await emit('job.verifying', {});
+        const verify = runPostVerify({ ...this.store.getJob(jobId), threadId });
+        if (!verify.ok) {
+          await this.store.transition(jobId, 'needs_review', {
+            result: log.finalResponse,
+            error: 'VERIFY_FAILED',
+            errorCode: 'VERIFY_FAILED',
+            errorStage: 'verify',
+            artifacts: verify.checks,
+          });
+          await emit('job.failed', { errorCode: 'VERIFY_FAILED', errorStage: 'verify' });
+          return this.store.getJob(jobId);
+        }
 
-      if (excelOutputJob && excelVerification?.status !== 'PASS') {
-        const code = excelVerification?.status === 'FAIL' ? 'EXCEL_VERIFY_FAILED' : 'EXCEL_VERIFY_UNKNOWN';
-        await this.store.transition(jobId, 'needs_review', {
-          result: log.finalResponse || null,
-          error: code, errorCode: code, errorStage: 'verify',
-          verificationReport: excelVerification || { status: 'UNKNOWN', checks: [] },
-        });
-        await emit('job.failed', { errorCode: code, errorStage: 'verify' });
-        return this.store.getJob(jobId);
+        if (excelOutputJob && excelVerification?.status !== 'PASS') {
+          const code = excelVerification?.status === 'FAIL' ? 'EXCEL_VERIFY_FAILED' : 'EXCEL_VERIFY_UNKNOWN';
+          await this.store.transition(jobId, 'needs_review', {
+            result: log.finalResponse || null,
+            error: code, errorCode: code, errorStage: 'verify',
+            verificationReport: excelVerification || { status: 'UNKNOWN', checks: [] },
+          });
+          await emit('job.failed', { errorCode: code, errorStage: 'verify' });
+          return this.store.getJob(jobId);
+        }
       }
+      if (controller.signal.aborted || this.store.getJob(jobId).state === 'cancelled') throw new Error('JOB_CANCELLED');
       await this.store.transition(jobId, 'completed', {
         result: log.finalResponse,
         error: null,

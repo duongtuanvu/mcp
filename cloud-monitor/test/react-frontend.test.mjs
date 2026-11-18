@@ -147,8 +147,8 @@ test('Composer Model is between PC and Voice with active provider/model API',asy
  assert.match(shell,/id="i-cpu"/);assert.match(view,/ChatModelPicker/);
  assert.match(picker,/fetch\('\/api\/ai\/models'/);
  assert.match(picker,/fetch\('\/api\/ai\/models\/selection'/);
- assert.match(picker,/filter\(p=>p\.enabled\)/);
- assert.match(picker,/filter\(x=>x\.enabled\)/);
+  assert.match((await read('frontend/src/chat-model-options.mjs')),/p\?\.enabled/);
+  assert.match((await read('frontend/src/chat-model-options.mjs')),/model\?\.enabled&&providers\.has\(model\.provider\)/);
  assert.match(css,/#page-chat \.composer-bottom \.composer-tools #chat-model-picker\{order:3/);
  assert.match(css,/max-width:calc\(100vw - 28px\)/);
  assert.doesNotMatch(picker,/dangerouslySetInnerHTML/);
@@ -368,24 +368,16 @@ test('dashboard pauses periodic D1 refresh in background and resumes on visibili
  assert.match(js,/clearInterval\(id\)/);
 });
 
-test('Chat embeds compact factual progress without a duplicate heading',async()=>{
+test('Chat shows outcome milestones directly without exposing internal failures and SDK traces',async()=>{
  const view=await read('frontend/src/ReactViews.jsx');
  const style=await read('public/ui-v4-live.css');
- const steps=view.slice(view.indexOf("function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){"),view.indexOf('function JobArtifacts({artifacts}){'));
- for(const name of ['tool.started','tool.completed','tool.failed','payload?.description','sourceSeq',
-   'started.label=description','activity','grouped','meaningful.map','Chi tiết kỹ thuật','details.slice(-35)'])
-  assert.ok(steps.includes(name),'missing timeline behavior: '+name);
- assert.match(steps,/cloudStatus==='completed'/,'must use Cloud final status for completion');
- assert.match(steps,/step.phase==='failed'/,'technical failures stay inspectable');
- assert.match(steps,/meta.category==='technical'/,'generic terminal commands are not claimed as business progress');
- assert.match(steps,/meta.category==='source'&&!showSource/,'intermediate scripts stay in technical details for non-code tasks');
- assert.match(view,/task=\{turn.prompt\|\|''\}/,'task relevance is derived from actual user prompt');
- assert.doesNotMatch(steps,/Hoạt động của AI|chat-progress-heading/,'no duplicate progress title');
- assert.match(style,/chat-job-progress\{margin-top:6px;padding-top:0;border:0/,'progress must flow inside the same bubble');
- assert.match(style,/\.chat-progress-step\.is-error/);
- assert.match(style,/\.chat-progress-expand/);
+ const steps=view.slice(view.indexOf('function ActivitySteps('),view.indexOf('function JobArtifacts('));
+ assert.match(steps,/buildUserProgress/);
+ assert.match(steps,/progress\.map\(step/);
+ assert.doesNotMatch(steps,/Chi tiết kỹ thuật|chat-progress-expand|traceFilter|EXIT_|errorCode/);
+ assert.match(style,/chat-job-progress\{margin-top:6px;padding-top:0;border:0/);
+ assert.match(view,/task=\{turn\.prompt\|\|''\}/);
  assert.match(view,/LinSuMi đang chuyển kết quả/);
- assert.doesNotMatch(view,/Codex đang xử lý/,'do not show static provider-specific activity');
 });
 
 test('Chat polling reconciles missed WS completion and terminal text never says processing',async()=>{
@@ -501,4 +493,20 @@ test('Unified Activity Log covers all 12 correlation, recovery, deduplication, s
   assert.match(style,/\.chat-progress-overview\{display:flex;flex-wrap:wrap/);
   assert.match(style,/\.chat-trace-filters\{display:flex;flex-wrap:wrap/);
   assert.match(style,/overflow-wrap:anywhere/);
+});
+
+test('Chat Model picker displays one enabled-model menu and preserves server-side Pi/runtime selection',async()=>{
+ const picker=await read('frontend/src/ChatModelPicker.jsx');
+ const source=await read('frontend/src/chat-model-options.mjs');
+ const css=await read('frontend/src/chat-model-picker.css');
+ assert.match(picker,/selectableChatModels\(catalog\)/);
+ assert.match(picker,/aria-label="Danh sách model AI"/);
+ assert.match(picker,/role="menuitemradio"/);
+ assert.match(picker,/key=\{item\.provider\+':'\+item\.model\}/);
+ assert.match(picker,/item\.providerLabel/);
+ assert.match(picker,/JSON\.stringify\(\{provider:item\.provider,model:item\.model\}\)/);
+ assert.doesNotMatch(picker,/Chọn AI Provider|setProvider|chat-model-back|providers\.map/);
+ assert.match(source,/catalog\?\.piEnabled===true/);
+ assert.match(source,/providers\.has\(model\.provider\)/);
+ assert.match(css,/max-width:calc\(100vw - 28px\)/);
 });

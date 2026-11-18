@@ -16,6 +16,7 @@ Compression=lzma2
 SolidCompression=yes
 PrivilegesRequired=admin
 WizardStyle=modern
+SetupIconFile=..\cloud-monitor\public\brand\lsm.ico
 [Files]
 Source: "stage-v4\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 [UninstallRun]

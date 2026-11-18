@@ -12,7 +12,7 @@ import {createPortal} from 'react-dom';
 import shell from '../shell.html?raw';
 import {useMonitorApp,timeLabel,terminal} from './useMonitorApp.jsx';
 import {jobFailureText} from '../../public/job-errors.mjs';
-import {resolveToolRecovery,summarizeJobActivityStatus,filterDeveloperTrace,formatActivityDuration,redactUiText} from './activity-timeline.mjs';
+import {buildUserProgress} from './user-progress.mjs';
 
 // Static visual skeleton is translated to React elements; all application data,
 // actions, auth and viewer state are owned by React instead of DOM controllers.
@@ -25,14 +25,6 @@ const attrNames={class:'className',for:'htmlFor',tabindex:'tabIndex',autocomplet
  'clip-rule':'clipRule','stroke-dasharray':'strokeDasharray','stop-color':'stopColor'};
 const bools=new Set(['required','hidden','disabled','multiple','open','readOnly','autoFocus','noValidate']);
 const empty=new Set(['input','img','br','hr','link','meta','source','wbr','area']);
-const knownStages=[
- ['job.created','Đã tiếp nhận yêu cầu'],
- ['thread.started','Đã bắt đầu thực hiện yêu cầu'],
- ['job.cancel.requested','Đang dừng tác vụ'],
- ['job.completed','Đã hoàn thành yêu cầu'],
- ['job.cancelled','Đã dừng xử lý'],
- ['job.failed','Tác vụ gặp lỗi']
-];
 const token=(usage,key)=>Number.isFinite(usage?.[key])?String(usage[key]):'';
 function SymbolIcon({name}){return <svg className="icon" aria-hidden="true"><use href={'#i-'+name}/></svg>}
 // Preserve textarea focus through the pointer-down half of a composer
@@ -125,229 +117,15 @@ function Tabs({m}){
  </>;
 }
 function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
- // Raw events are retained for debug. The default view is an evidence-based
- // summary of user-relevant work, not a transcript of each tool invocation.
- const [traceFilter,setTraceFilter]=React.useState('all');
- const source=Array.isArray(events)?events:[];
- const persistedSources=new Set(source.filter(e=>e?.sourceSeq!=null).map(e=>String(e.sourceSeq)));
- const seenKeys=new Set();
- const deduped=source.filter(e=>{
-  if(!e||typeof e!=='object')return false;
-  if(e.sourceSeq==null&&e.seq!=null&&persistedSources.has(String(e.seq)))return false;
-  const k=e.sourceSeq!=null?'src:'+e.sourceSeq:e.seq!=null?'seq:'+e.seq:'';
-  if(k){if(seenKeys.has(k))return false;seenKeys.add(k)}
-  return true;
- });
- const time=value=>typeof value==='number'?value*1000:Date.parse(value)||0;
- const ordered=deduped
-  .map((event,index)=>({event,index}))
-  .sort((a,b)=>{
-   const diff=time(a.event.at)-time(b.event.at);
-   if(diff!==0)return diff;
-   const seqA=Number(a.event.sourceSeq??a.event.seq??a.index);
-   const seqB=Number(b.event.sourceSeq??b.event.seq??b.index);
-   return seqA-seqB||a.index-b.index;
-  });
- const details=[],pending=new Map(),pendingById=new Map(),stages=new Set();
- let hasRecoveredEvent=false,failureCode='',minAtMs=Infinity,maxAtMs=0;
- for(const {event,index} of ordered){
-  const evMs=time(event.at);
-  if(evMs>0){if(evMs<minAtMs)minAtMs=evMs;if(evMs>maxAtMs)maxAtMs=evMs}
-  const type=String(event.type||event.event_type||'');
-  if(type==='tool.recovered'){hasRecoveredEvent=true;continue}
-  if(['tool.started','tool.completed','tool.failed'].includes(type)){
-   const description=typeof event.payload?.description==='string'
-    ?redactUiText(event.payload.description,220):'';
-   const tool=typeof event.payload?.tool==='string'&&event.payload.tool?event.payload.tool:'unknown';
-   const runtime=typeof event.payload?.runtime==='string'?event.payload.runtime:'';
-   const toolCallId=typeof event.payload?.toolCallId==='string'&&event.payload.toolCallId
-    ?event.payload.toolCallId:typeof event.payload?.id==='string'&&event.payload.id?event.payload.id:'';
-   const meta=event.payload?.activity;
-   const rawCat=meta?.category||(typeof event.payload?.category==='string'?event.payload.category:'');
-   const activity=['technical','file','source','spreadsheet','browser','application'].includes(rawCat)
-    ?{category:rawCat,action:String(meta?.action||event.payload?.action||'').slice(0,35),
-      target:redactUiText(typeof (meta?.target??event.payload?.target)==='string'?(meta?.target??event.payload?.target):'',90),
-      sheet:redactUiText(typeof meta?.sheet==='string'?meta.sheet:'',65)}:null;
-   const errorCode=typeof event.payload?.errorCode==='string'?redactUiText(event.payload.errorCode,48):'';
-   const errorSummary=typeof event.payload?.errorSummary==='string'?redactUiText(event.payload.errorSummary,160):'';
-   const durationMs=Number.isFinite(event.payload?.durationMs)?Number(event.payload.durationMs):null;
-   const explicitRecoveryStatus=typeof event.payload?.recoveryStatus==='string'?event.payload.recoveryStatus:'';
-   if(type==='tool.started'){
-    const step={key:'tool-'+(toolCallId||index),toolCallId,runtime,label:description||'Đang sử dụng công cụ',
-     kind:'tool',tool,activity,phase:'running',startedAtMs:time(event.payload?.startedAt)||evMs||0,
-     durationMs:null,errorCode:'',errorSummary:'',explicitRecoveryStatus:'',recoveryStatus:null};
-    details.push(step);
-    if(toolCallId)pendingById.set(toolCallId,step);
-    if(!pending.has(tool))pending.set(tool,[]);
-    pending.get(tool).push(step);
-   }else{
-    let started=toolCallId?pendingById.get(toolCallId):null;
-    if(started){
-     pendingById.delete(toolCallId);
-     const q=pending.get(tool);if(q){const qi=q.indexOf(started);if(qi>=0)q.splice(qi,1)}
-    }else if(!toolCallId){
-     started=pending.get(tool)?.shift();
-     if(started?.toolCallId)pendingById.delete(started.toolCallId);
-    }
-    const computedDuration=durationMs!=null?durationMs
-     :(started?.startedAtMs&&evMs>=started.startedAtMs?evMs-started.startedAtMs:null);
-    if(started){
-     started.label=description||started.label;
-     started.phase=type==='tool.failed'?'failed':'done';
-     started.activity=activity||started.activity;
-     started.runtime=runtime||started.runtime;
-     started.durationMs=computedDuration;
-     started.errorCode=errorCode||started.errorCode;
-     started.errorSummary=errorSummary||started.errorSummary;
-     started.explicitRecoveryStatus=explicitRecoveryStatus||started.explicitRecoveryStatus;
-    }else details.push({key:'tool-'+(toolCallId||index),toolCallId,runtime,label:description||'Thao tác công cụ',
-     kind:'tool',tool,activity,phase:type==='tool.failed'?'failed':'done',startedAtMs:evMs||0,
-     durationMs:computedDuration,errorCode,errorSummary,explicitRecoveryStatus,recoveryStatus:null});
-   }
-   continue;
-  }
-  const stage=type==='job.completed.recovered'?'job.completed':type;
-  if(stage==='job.failed'&&event.payload?.errorCode)failureCode=String(event.payload.errorCode);
-  const entry=knownStages.find(([name])=>name===stage);
-  if(!entry||stages.has(stage))continue;
-  // Local completion is not authoritative until Cloud confirms.
-  if(['job.completed','job.cancelled','job.failed'].includes(stage)&&
-   !((stage==='job.completed'&&cloudStatus==='completed')||
-     (stage==='job.cancelled'&&cloudStatus==='cancelled')||
-     (stage==='job.failed'&&['failed','needs_review'].includes(cloudStatus))))continue;
-  stages.add(stage);
-  details.push({key:'stage-'+stage,kind:stage,label:stage==='job.failed'
-   ?jobFailureText(event.payload?.errorCode,event.payload?.httpStatus):entry[1],
-   phase:stage==='job.failed'?'failed':stage==='job.cancel.requested'?'running':'done'});
- }
- const rawTools=details.filter(s=>s.kind==='tool');
- resolveToolRecovery(rawTools,{hasRecoveredEvent,active,cloudStatus});
- const failures=rawTools.filter(s=>s.phase==='failed').length;
- const recoveredCount=rawTools.filter(s=>s.phase==='failed'&&s.recoveryStatus==='recovered').length;
- const unrecoveredTools=rawTools.filter(s=>s.phase==='failed'&&s.recoveryStatus==='unrecovered');
- const pendingErrorCount=rawTools.filter(s=>s.phase==='failed'&&s.recoveryStatus==='pending').length;
- const unrecoveredCount=unrecoveredTools.length;
- const lastUnrecovered=unrecoveredTools.at(-1)||null;
- // Only confirmed tool actions make completed activity claims. A script/terminal
- // call never proves file contents, row counts, formulas, or successful upload.
- const grouped=new Map();
- // Source scripts are intermediate implementation details for document/data tasks.
- // Only surface code changes when the user's task is explicitly about coding.
- const showSource=/(?:\bcode\b|\bscript\b|\bpython\b|\bjavascript\b|\btypescript\b|\brefactor\b|\bdebug\b|lập trình|mã nguồn|sửa code|viết code|chỉnh code|fix bug)/i.test(task);
- const hasDomainTool=rawTools.some(s=>s.activity&&['spreadsheet','browser','application'].includes(s.activity.category));
- const labelFor=meta=>{
-  const subject=meta.target?' "'+meta.target+'"':'';
-  const sheet=meta.sheet?' (sheet '+meta.sheet+')':'';
-  if(meta.category==='source')return meta.action==='create'?'Tạo script'+subject:
-   meta.action==='search'?'Tìm kiếm trong mã nguồn'+subject:
-   meta.action==='read'?'Đọc mã nguồn'+subject:'Cập nhật script'+subject;
-  if(meta.category==='spreadsheet')return (meta.action==='read'?'Đọc bảng tính':meta.action==='create'?'Tạo bảng tính':
-    meta.action==='update'?'Cập nhật bảng tính':'Xử lý bảng tính')+subject+sheet;
-  if(meta.category==='file')return (meta.action==='read'?'Đọc file':meta.action==='create'?'Tạo file':
-    meta.action==='delete'?'Xóa file':'Cập nhật file')+subject;
-  if(meta.category==='browser')return meta.action==='open'?'Mở '+(meta.target||'trình duyệt'):
-   meta.action==='fill'?'Nhập dữ liệu trên trang web':
-   meta.action==='click'?'Chọn mục trên trang web':'Thao tác trên trang web';
-  if(meta.category==='application')return 'Mở '+(meta.target||'ứng dụng');
-  if(meta.category==='technical'){
-   if(meta.action==='python')return 'Chạy script Python';
-   if(meta.action==='recalc')return 'Tính toán lại công thức bảng tính';
-   if(meta.action==='verify')return 'Kiểm tra file kết quả';
-   if(meta.action==='test')return 'Chạy kiểm thử';
-  }
-  return '';
- };
- for(const step of rawTools){
-  const meta=step.activity;
-  if(!meta||step.phase==='failed')continue;
-  if(meta.category==='technical'&&!['python','recalc','verify','test'].includes(meta.action))continue;
-  if((meta.category==='source'&&!showSource)&&hasDomainTool)continue;
-  const label=labelFor(meta);if(!label)continue;
-  const key=[meta.category,meta.action,meta.target,meta.sheet].join('|');
-  const existing=grouped.get(key);
-  if(existing){
-   existing.count++;
-   if(step.phase==='running')existing.phase='running';
-   else if(existing.phase!=='running')existing.phase='done';
-  }else grouped.set(key,{key,label,phase:step.phase,count:1});
- }
- const meaningful=[...grouped.values()].slice(-5);
- const latestExcel=ordered.map(o=>o.event).filter(e=>
-   String(e.type||e.event_type)==='excel.verify.result').at(-1)?.payload||null;
- const excelStatus=['PASS','FAIL','UNKNOWN'].includes(latestExcel?.status)?latestExcel.status:null;
- const excelIssues=Array.isArray(latestExcel?.checks)?latestExcel.checks.slice(0,3):[];
- const excelRepairs=ordered.filter(o=>String(o.event.type||o.event.event_type)==='excel.repair.started').length;
- const deliverables=Array.isArray(artifacts)?artifacts.filter(f=>typeof f?.name==='string'):[];
- if(!meaningful.length&&!rawTools.length&&!deliverables.length&&!excelStatus)return null;
- const spanMs=maxAtMs>minAtMs&&Number.isFinite(minAtMs)?maxAtMs-minAtMs:0;
- const sumDurMs=rawTools.reduce((a,s)=>a+(Number.isFinite(s.durationMs)?s.durationMs:0),0);
- const durationText=formatActivityDuration(spanMs>0?spanMs:sumDurMs>0?sumDurMs:NaN);
- const statusInfo=summarizeJobActivityStatus({cloudStatus,active,recoveredCount,unrecoveredCount,failureCode,deliverables});
- const traceSlice=details.slice(-35);
- const visibleTrace=filterDeveloperTrace(traceSlice,traceFilter);
+ const progress=buildUserProgress({events,active,cloudStatus,artifacts,task});
+ if(!progress.length)return null;
  return <section className="chat-job-progress" aria-label="Tiến độ xử lý">
-  <div className="chat-progress-overview">
-   <span className={'chat-progress-badge is-'+statusInfo.tone}>{statusInfo.label}</span>
-   {rawTools.length>0&&<span className="chat-progress-stat">{rawTools.length} thao tác</span>}
-   {durationText&&<span className="chat-progress-stat">{durationText}</span>}
-   {recoveredCount>0&&<span className="chat-progress-stat is-recovered">{recoveredCount} lỗi đã khắc phục</span>}
-   {unrecoveredCount>0&&<span className="chat-progress-stat is-error">{unrecoveredCount} lỗi chưa khắc phục</span>}
-   {pendingErrorCount>0&&<span className="chat-progress-stat is-warning">{pendingErrorCount} lỗi đang xử lý</span>}
-  </div>
-  {meaningful.length>0&&<ol className="chat-progress-list">
-   {meaningful.map(step=><li key={step.key} className={'chat-progress-step'+
-    (step.phase==='running'?' is-running':'')}>
-    {step.label}{step.count>1?' ('+step.count+' lần)':''}
+  <ol className="chat-progress-list">
+   {progress.map(step=><li key={step.key} className={'chat-progress-step'+
+    (step.phase==='running'?' is-running':step.phase==='failed'?' is-error':'')}>
+    {step.label}
    </li>)}
-  </ol>}
-  {recoveredCount>0&&unrecoveredCount===0&&<div className="chat-progress-recovery is-recovered">
-   Đã tự khắc phục {recoveredCount} lỗi công cụ trong quá trình xử lý
-  </div>}
-  {excelStatus&&<div className={'chat-progress-recovery '+(excelStatus==='PASS'?'is-recovered':'is-error')}>
-    <strong>{excelStatus==='PASS'?'Excel: kiểm tra độc lập đạt':
-      excelStatus==='FAIL'?'Excel: phát hiện sai dữ liệu':'Excel: chưa đủ bằng chứng xác minh'}</strong>
-    {excelRepairs>0&&<span> · {excelRepairs} lần thử sửa</span>}
-    {excelIssues.length>0&&<ul>{excelIssues.map((c,i)=><li key={i}>
-      {String(c.code||'Excel verification').slice(0,55)}
-      {c.cell?' · '+String(c.cell).slice(0,40):''}
-      {c.detail?' · '+String(c.detail).slice(0,120):''}
-    </li>)}</ul>}
-   </div>}
-  {lastUnrecovered&&<div className="chat-progress-recovery is-error">
-   {lastUnrecovered.label}{lastUnrecovered.errorSummary?' — '+lastUnrecovered.errorSummary:''}
-  </div>}
-  {deliverables.length>0&&<div className="chat-progress-delivered">
-   Đã nhận {deliverables.length} file kết quả
-  </div>}
-  {(rawTools.length>0||failures>0)&&<details className="chat-progress-expand">
-   <summary>Chi tiết kỹ thuật · {rawTools.length} thao tác{failures?' · '+failures+' lỗi'+(recoveredCount?' ('+recoveredCount+' đã khắc phục)':''):''}</summary>
-   {failures>0&&<div className="chat-trace-filters" role="group" aria-label="Lọc thao tác kỹ thuật">
-    <button type="button" className={'chat-trace-filter'+(traceFilter==='all'?' is-active':'')}
-     onClick={()=>setTraceFilter('all')}>Tất cả ({traceSlice.length})</button>
-    <button type="button" className={'chat-trace-filter'+(traceFilter==='failed'?' is-active':'')}
-     onClick={()=>setTraceFilter('failed')}>Thất bại ({unrecoveredCount+pendingErrorCount})</button>
-    <button type="button" className={'chat-trace-filter'+(traceFilter==='recovered'?' is-active':'')}
-     onClick={()=>setTraceFilter('recovered')}>Đã khắc phục ({recoveredCount})</button>
-   </div>}
-   <ol className="chat-progress-list">
-    {visibleTrace.map(s=><li key={s.key} className={'chat-progress-step'
-     +(s.phase==='failed'?(s.recoveryStatus==='recovered'?' is-recovered':' is-error'):s.phase==='running'?' is-running':'')}>
-     <div className="chat-trace-row">
-      <span className="chat-trace-label">{s.label}</span>
-      {s.kind==='tool'&&<span className={'chat-trace-status is-'+(s.phase==='failed'?(s.recoveryStatus==='recovered'?'recovered':'error'):s.phase)}>
-       {s.phase==='running'?'Đang chạy':s.phase==='done'?'Hoàn thành':s.recoveryStatus==='recovered'?'Đã khắc phục':'Thất bại'}
-      </span>}
-     </div>
-     {s.kind==='tool'&&(s.tool||s.durationMs!=null||s.errorSummary||s.errorCode)&&<div className="chat-trace-meta">
-      {s.tool&&<span className="chat-trace-tag">{s.runtime?s.runtime+' · '+s.tool:s.tool}</span>}
-      {s.durationMs!=null&&<span className="chat-trace-duration">{formatActivityDuration(s.durationMs)}</span>}
-      {(s.errorSummary||s.errorCode)&&<span className="chat-trace-error">
-       {s.errorCode?'['+s.errorCode+'] ':''}{s.errorSummary||'Thao tác thất bại'}
-      </span>}
-     </div>}
-    </li>)}
-   </ol>
-  </details>}
+  </ol>
  </section>;
 }
 function JobArtifacts({artifacts,status}){

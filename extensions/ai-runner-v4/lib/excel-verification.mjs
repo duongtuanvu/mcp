@@ -5,6 +5,7 @@ import { spawn } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { resolveInstallationPaths, pythonExe } from '../runtime/paths.mjs';
 import { verifyXlsxIntegrity } from './verification.mjs';
+import { verifyExcelSourceOutput } from './source-output-verification.mjs';
 import { noLinks } from './safe-files.mjs';
 
 const SCRIPT = fileURLToPath(new URL('./excel-semantic-verifier.py', import.meta.url));
@@ -131,6 +132,9 @@ export async function verifyExcelJob(job, { installRoot = null, pythonExecutable
     const hasSourceInputs = editIntent || staged.some(name => /\.(?:xlsx|xlsm|xls|csv|pdf|docx)$/i.test(name));
     const python = pythonExecutable || process.env.LINSUMI_PYTHON ||
       pythonExe(resolveInstallationPaths({ installRoot }).dataRoot);
+    if (job?.sourceBaseline?.files?.length) {
+      return await verifyExcelSourceOutput(job, { pythonExecutable: python, timeoutMs });
+    }
     return await invokeOracle(python, {
       prompt: job.prompt, files: discovery.files, hasSourceInputs,
     }, timeoutMs);
