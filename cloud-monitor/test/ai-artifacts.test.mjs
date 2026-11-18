@@ -16,7 +16,8 @@ async function setup(){
  'CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY,public_key TEXT,key_hash TEXT,phase TEXT);'+
  'CREATE TABLE device_request_nonces(provision_device_id TEXT,request_id TEXT PRIMARY KEY,expires_at INTEGER);'+
  'CREATE TABLE ai_agent_sessions(id TEXT PRIMARY KEY,device_id TEXT,provision_device_id TEXT,owner_user_id TEXT,token_hash TEXT,expires_at INTEGER);'+
- 'CREATE TABLE ai_jobs(id TEXT PRIMARY KEY,owner_user_id TEXT,device_id TEXT,provision_device_id TEXT,status TEXT,ai_runtime TEXT,error_code TEXT,lease_generation INTEGER,cancel_requested_at INTEGER,finished_at INTEGER);');
+ 'CREATE TABLE ai_jobs(id TEXT PRIMARY KEY,owner_user_id TEXT,device_id TEXT,provision_device_id TEXT,status TEXT,ai_runtime TEXT,error_code TEXT,lease_generation INTEGER,cancel_requested_at INTEGER,finished_at INTEGER);'+
+ 'CREATE TABLE ai_job_events(job_id TEXT,seq INTEGER,event_type TEXT,payload_json TEXT);');
  sqlite.exec(await readFile(new URL('../migration-ai-artifacts.sql',import.meta.url),'utf8'));
  const DB={sqlite,prepare(sql){
   const st=sqlite.prepare(sql);

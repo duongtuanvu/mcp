@@ -29,6 +29,9 @@ export async function routeChatHistoryRequest({request,env,path,getSession,readB
   if(!action&&request.method==='GET'){
     const rows=await env.DB.prepare(
       'SELECT j.id AS job_id,j.prompt,j.status,j.created_at,j.finished_at,j.error_code,'
+      + "CASE WHEN j.status='completed' THEN (SELECT json_extract(e.payload_json,'$.artifactsExpected') "
+      + "FROM ai_job_events e WHERE e.job_id=j.id AND e.event_type IN ('job.completed','job.completed.recovered') "
+      + "ORDER BY e.seq DESC LIMIT 1) ELSE NULL END AS artifact_expected,"
       + 'COALESCE(r.result_text,j.result_preview) AS response '
       + 'FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id '
       + 'LEFT JOIN ai_chat_results r ON r.job_id=j.id '
@@ -52,6 +55,14 @@ export async function routeChatHistoryRequest({request,env,path,getSession,readB
         byJob.get(file.job_id).push({id:file.id,name:file.file_name,mime:file.mime,size:file.byte_size,expiresAt:file.expires_at});
       }
       for(const turn of turns)turn.artifacts=byJob.get(turn.job_id)||[];
+    }
+    for(const turn of turns){
+      const expected=Number(turn.artifact_expected);
+      delete turn.artifact_expected;
+      if(turn.status!=='completed'||!Number.isInteger(expected)||expected<1||expected>5)continue;
+      const received=turn.artifacts?.length||0;
+      turn.delivery={expected,received,status:received>=expected?'delivered':
+        Number(turn.finished_at||0)+3*24*60*60<=t?'expired':'pending'};
     }
     return json({conversation,turns});
   }

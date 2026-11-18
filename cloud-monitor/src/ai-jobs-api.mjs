@@ -726,7 +726,9 @@ export async function routeAiJobsRequest(ctx) {
     const results=await env.DB.batch(statements);
     if(!changed(results[0]))return json({error:'recovery_denied'},409);
     await settleJobCredits(env,job.id);
-    await appendEvent(env,job.id,'job.completed.recovered',{preview:preview.slice(0,500)},t);
+    await appendEvent(env,job.id,'job.completed.recovered',{preview:preview.slice(0,500),
+      artifactsExpected:Number.isSafeInteger(body.artifactsExpected)&&body.artifactsExpected>=0&&body.artifactsExpected<=5
+        ?body.artifactsExpected:0},t);
     await hubNotify(env,job.device_id,{type:'job.completed',jobId:job.id,recovered:true}).catch(()=>{});
     return json({ok:true,status:'completed',recovered:true});
   }
@@ -864,7 +866,9 @@ export async function routeAiJobsRequest(ctx) {
     const results=await env.DB.batch(statements);
     if(!changed(results[0]))return json({error:'lease_mismatch'},409);
     await settleJobCredits(env,job.id);
-    await appendEvent(env,job.id,'job.completed',{preview:preview.slice(0,500)},t);
+    await appendEvent(env,job.id,'job.completed',{preview:preview.slice(0,500),
+      artifactsExpected:Number.isSafeInteger(body.artifactsExpected)&&body.artifactsExpected>=0&&body.artifactsExpected<=5
+        ?body.artifactsExpected:0},t);
     await hubNotify(env,job.device_id,{type:'job.completed',jobId:job.id}).catch(()=>{});
     return json({ok:true});
   });

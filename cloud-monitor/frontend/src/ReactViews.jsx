@@ -157,13 +157,15 @@ function renderInlineMarkdown(text,keyPrefix='m'){
  if(last<str.length)parts.push(str.slice(last));
  return parts.length?parts:str;
 }
-function FormattedMessage({text,artifacts}){
+function FormattedMessage({text,artifacts,delivery}){
  const raw=String(text||'');
  const hasArtifacts=Array.isArray(artifacts)&&artifacts.length>0;
- const cleaned=hasArtifacts
-  ?raw.replace(/^\s*\[[^\]]+\]\((?:outputs|\.\/outputs|\/outputs|sandbox:\/?outputs)\/[^)\n]+\)\s*$/gim,'')
+ // PC-local paths are not downloadable URLs from a remote browser.
+ const withoutPcLinks=raw.replace(/^\s*\[[^\]]+\]\(sandbox:\/mnt\/data\/[A-Za-z]:\/[^)\n]+\)\s*$/gim,'');
+ const cleaned=hasArtifacts||delivery?.expected>0
+  ?withoutPcLinks.replace(/^\s*\[[^\]]+\]\((?:outputs|\.\/outputs|\/outputs|sandbox:\/?outputs)\/[^)\n]+\)\s*$/gim,'')
       .replace(/\[[^\]]+\]\((?:outputs|\.\/outputs|\/outputs|sandbox:\/?outputs)\/[^)\n]+\)/gi,'')
-  :raw;
+  :withoutPcLinks;
  const lines=cleaned.replace(/\r\n/g,'\n').split('\n');
  const blocks=[];
  let listItems=[],listType=null,paraLines=[],bKey=0;
@@ -276,6 +278,14 @@ function ChatEmptyWelcome(){
   </div>
  </div>;
 }
+function ArtifactDeliveryStatus({delivery}){
+ if(!delivery||delivery.status==='delivered')return null;
+ const expired=delivery.status==='expired';
+ return <p className={'chat-artifact-delivery'+(expired?' is-error':'')} role="status">
+  {expired?'Không thể gửi file: thời hạn bàn giao đã hết. File có thể vẫn còn trên PC.':
+   'AI đã xử lý xong · Đang gửi file kết quả ('+delivery.received+'/'+delivery.expected+'). Nếu mất mạng, PC sẽ tự thử lại.'}
+ </p>;
+}
 function ChatMessages({m}){
  const turns=m.turns||[];
  return <>
@@ -302,8 +312,9 @@ function ChatMessages({m}){
      <span className="assistant-icon"><SymbolIcon name="sparkles"/></span>
      <div className="message-content">
       <div className="message-bubble">
-       <FormattedMessage text={response} artifacts={turn.artifacts}/>
+       <FormattedMessage text={response} artifacts={turn.artifacts} delivery={turn.delivery}/>
        <JobArtifacts artifacts={turn.artifacts} status={turn.status}/>
+       <ArtifactDeliveryStatus delivery={turn.delivery}/>
        {jobId&&m.activeId===(m.job?.conversationId||m.activeId)&&i===turns.length-1&&
         <ActivitySteps events={m.jobEvents} active={Boolean(m.job)} cloudStatus={m.job?.id===jobId?m.job.status:turn.status} artifacts={turn.artifacts} task={turn.prompt||''}/>}
       </div>

@@ -510,3 +510,17 @@ test('Chat Model picker displays one enabled-model menu and preserves server-sid
  assert.match(source,/providers\.has\(model\.provider\)/);
  assert.match(css,/max-width:calc\(100vw - 28px\)/);
 });
+
+test('completed file jobs show delivery status even after AI terminal state',async()=>{
+ const view=await read('frontend/src/ReactViews.jsx');
+ const hook=await read('frontend/src/useMonitorApp.jsx');
+ const history=await read('src/chat-history-api.mjs');
+ const jobs=await read('src/ai-jobs-api.mjs');
+ assert.match(history,/artifact_expected/);
+ assert.match(history,/status:'expired':'pending'/);
+ assert.match(jobs,/artifactsExpected/);
+ assert.match(view,/ArtifactDeliveryStatus/);
+ assert.match(view,/Đang gửi file kết quả/);
+ assert.match(hook,/const pendingDelivery=turns\.some/);
+ assert.match(hook,/\},15000\)/);
+});

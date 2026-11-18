@@ -119,3 +119,18 @@ test('one job upload cannot be started twice in parallel',async()=>{
   assert.equal(state.artifactPending,false);
  }finally{await fs.rm(workspace,{recursive:true,force:true})}
 });
+
+test('Q&A without outputs has no pending artifact to deliver',async()=>{
+ const workspace=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-no-output-'));
+ const jobId=randomUUID();
+ try{
+  let uploaded=0;
+  const pc=Object.create(PcAgent.prototype);
+  pc.runner={getJob:()=>({jobId,workspace,state:'completed'})};
+  pc.delivery=async()=>({finished:true,leaseGeneration:1});
+  pc.transport={uploadArtifact:async()=>{uploaded++;throw Error('UNEXPECTED_UPLOAD')}};
+  assert.deepEqual(await collectJobOutputs(workspace,jobId),[]);
+  await pc.publishJobArtifacts(jobId);
+  assert.equal(uploaded,0);
+ }finally{await fs.rm(workspace,{recursive:true,force:true})}
+});

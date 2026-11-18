@@ -133,6 +133,7 @@ export class PcAgent {
       threadId: final.threadId,
       usage: final.usage ?? null,
       estimatedCost: null,
+      artifactsExpected: Array.isArray(state.artifactFiles)?state.artifactFiles.length:0,
     } : {
       leaseGeneration: generation,
       ...cloudFailureFields({
@@ -514,10 +515,17 @@ export class PcAgent {
       // Persist this BEFORE finalizing the cloud job, so crashes cannot lose
       // the upload obligation even when Cloud has marked the Job completed.
       if(local.state==='completed'||isPiProvisionalOutput(local)){
+        // No upload obligation for ordinary Q&A jobs without output files.
         const pending=await this.delivery(jobId);
         if(!pending.artifactPending&&pending.finished!==true){
-          pending.artifactPending=true;pending.nextArtifactRetryAt=0;
-          if(isPiProvisionalOutput(local))pending.provisionalOutputHandled=true;
+          try{
+            const outputs=await collectJobOutputs(local.workspace,jobId);
+            if(outputs.length){
+              pending.artifactFiles=outputs.map(({name,size,sha256})=>({name,size,sha256}));
+              pending.artifactPending=true;pending.nextArtifactRetryAt=0;
+              if(isPiProvisionalOutput(local))pending.provisionalOutputHandled=true;
+            }
+          }catch(error){pending.artifactError=String(error.code||error.message).slice(0,140);}
           await this.saveDelivery(jobId,pending);
         }
       }

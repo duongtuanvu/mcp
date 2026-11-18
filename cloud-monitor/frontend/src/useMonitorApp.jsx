@@ -308,6 +308,16 @@ export function useMonitorApp(){
    setActiveId(null);setTurns([]);
   }
  },[openConversation]);
+ // Keep checking pending file delivery after AI execution has finished.
+ const pendingDelivery=turns.some(t=>t.delivery?.status==='pending');
+ useEffect(()=>{
+  if(!logged||!activeId||!pendingDelivery)return;
+  const timer=setInterval(()=>{
+   if(!document.hidden&&state.current.activeId===activeId)
+    void openConversation(activeId,{refresh:true}).catch(()=>{});
+  },15000);
+  return()=>clearInterval(timer);
+ },[logged,activeId,pendingDelivery,openConversation]);
  const loadLogs=useCallback(async(page=1,limit=pageSize,search=logSearchRef.current)=>{
   const current=++logVersion.current;
   const query=new URLSearchParams({page:String(page),limit:String(limit),search});
