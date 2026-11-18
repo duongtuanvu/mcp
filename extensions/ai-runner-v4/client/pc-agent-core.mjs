@@ -82,11 +82,11 @@ export class PcAgent {
 
   async flushEvents(jobId, generation) {
     const state = await this.delivery(jobId);
-    // JSONL cursor reader avoids reparsing the entire event log for each five-event ACK.
+    // Incremental JSONL cursor reader batches below the Cloud API's 50-event limit.
     // Preserve legacy runner mocks; durable delivery ACK remains the source of truth.
     const events = this.runner.store?.readEventsAfter
-      ? await this.runner.store.readEventsAfter(jobId, state.ack, 5)
-      : this.runner.getEvents(jobId).filter(e => e.seq > state.ack).slice(0, 5);
+      ? await this.runner.store.readEventsAfter(jobId, state.ack, 40)
+      : this.runner.getEvents(jobId).filter(e => e.seq > state.ack).slice(0, 40);
     if (!events.length) return;
     const response = await this.transport.agentPost(jobId, 'events', {
       leaseGeneration: generation,
@@ -442,7 +442,8 @@ export class PcAgent {
       }
     };
     const unsubscribe=this.runner.store.subscribeEvents?.(event=>{
-      if(event.jobId!==jobId||!(this.transport.liveViewerCount>0))return;
+      if(event.jobId!==jobId||!(this.transport.liveViewerCount>0)||
+        !['work.plan','work.step','thread.started','tool.started','tool.completed','tool.failed'].includes(event.type))return;
       liveBuffer.push(event);
       if(liveBuffer.length>=20)flushLive();
       else if(!liveTimer)liveTimer=setTimeout(flushLive,100);

@@ -5,6 +5,40 @@ const response = (body,status=200)=>new Response(JSON.stringify(body),{status,he
 // Allow the signed PC Agent to claim and durably persist a job before ACK.
 // A 5s deadline can reject a healthy PC during temporary disk/HTTPS latency.
 const TIMEOUT_MS = 10000;
+const LIVE_PROGRESS_TYPES=new Set(['work.plan','work.step','thread.started','tool.started','tool.completed','tool.failed']);
+const LIVE_STEP_ID=/^[a-z][a-z0-9_-]{0,31}$/;
+const LIVE_ACTIVITY_CATEGORIES=new Set(['file','source','spreadsheet','browser','application','technical']);
+// Viewers receive only bounded milestones, never raw model messages or command output.
+function liveText(value,max){
+  if(typeof value!=='string')return '';
+  return value.replace(/Bearer\s+\S+/gi,'[REDACTED]')
+    .replace(/\b(?:sk|rk|pk)-[A-Za-z0-9_-]{8,}\b/g,'[REDACTED]')
+    .replace(/\b(?:api[_-]?key|token|secret|password|cookie|authorization)\s*[:=]\s*\S+/gi,'[REDACTED]')
+    .replace(/[\x00-\x1f\x7f]/g,' ').replace(/\s+/g,' ').trim().slice(0,max);
+}
+function livePayload(event){
+  const p=event.payload&&typeof event.payload==='object'?event.payload:{};
+  if(event.type==='work.plan')return {steps:(Array.isArray(p.steps)?p.steps:[]).slice(0,12)
+    .filter(x=>x&&LIVE_STEP_ID.test(x.id)&&typeof x.title==='string')
+    .map(x=>({id:x.id,title:liveText(x.title,110)})).filter(x=>x.title.length>=4)};
+  if(event.type==='work.step')return {
+    ...(LIVE_STEP_ID.test(p.id)?{id:p.id}:{}),
+    ...(['started','completed'].includes(p.status)?{status:p.status}:{})
+  };
+  if(event.type.startsWith('tool.')){
+    const activity=p.activity&&typeof p.activity==='object'?p.activity:
+      {category:p.category,action:p.action,target:p.target};
+    const valid=LIVE_ACTIVITY_CATEGORIES.has(activity.category);
+    return {
+      ...(liveText(p.toolCallId,140)?{toolCallId:liveText(p.toolCallId,140)}:{}),
+      ...(liveText(p.tool,100)?{tool:liveText(p.tool,100)}:{}),
+      ...(liveText(p.runtime,24)?{runtime:liveText(p.runtime,24)}:{}),
+      ...(valid?{activity:{category:activity.category,action:liveText(activity.action,35),
+        target:liveText(activity.target,90),sheet:liveText(activity.sheet,65)}}:{})
+    };
+  }
+  return {};
+}
 function traceDelivery(phase,details={}) {
   console.info(JSON.stringify({component:'ai_job_delivery',phase,at:new Date().toISOString(),...details}));
 }
@@ -222,19 +256,12 @@ export class AiConnectionHub {
     }
     if(msg.type==='job.logs'&&/^[0-9a-f-]{36}$/i.test(msg.jobId||'')&&Array.isArray(msg.events)
       &&msg.events.length<=20&&this.viewers().length){
-      // The authenticated agent can only broadcast bounded, sanitized preview events.
-      const events=msg.events.filter(e=>e&&Number.isSafeInteger(e.seq)&&e.seq>0&&typeof e.type==='string')
-        .map(e=>({
-          seq:e.seq,
-          type:e.type.slice(0,90),
-          at:typeof e.at==='string'?e.at.slice(0,40):null,
-          payload:{
-            ...(typeof e.payload?.tool==='string'?{tool:e.payload.tool.slice(0,100)}:{}),
-            ...(typeof e.payload?.description==='string'?{description:e.payload.description.slice(0,220)}:{}),
-            ...(typeof e.payload?.preview==='string'?{preview:e.payload.preview.slice(0,300)}:{}),
-          },
-        }));
-      this.broadcast({type:'job.logs',jobId:msg.jobId,events});
+      if(ws!==this.agent())return; // Ignore an old Agent while its socket is closing.
+      const events=msg.events
+        .filter(e=>e&&Number.isSafeInteger(e.seq)&&e.seq>0&&LIVE_PROGRESS_TYPES.has(e.type))
+        .map(e=>({seq:e.seq,type:e.type,at:typeof e.at==='string'?e.at.slice(0,40):null,
+          payload:livePayload(e)}));
+      if(events.length)this.broadcast({type:'job.logs',jobId:msg.jobId,events});
     }
   }
   releaseViewer(ws){

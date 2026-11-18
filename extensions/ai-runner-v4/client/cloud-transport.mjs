@@ -12,6 +12,8 @@ import { signAgentRequest } from './agent-sign.mjs';
 const traceDelivery=(phase,details={})=>{
   console.info(JSON.stringify({component:'pc_job_delivery',phase,at:new Date().toISOString(),...details}));
 };
+const LIVE_PROGRESS_TYPES=new Set(['work.plan','work.step','thread.started','tool.started','tool.completed','tool.failed']);
+const liveField=(value,max)=>typeof value==='string'?value.slice(0,max):undefined;
 const safeErrorCode=error=>{
   const value=error?.code||error?.message;
   return typeof value==='string'&&/^[A-Za-z][A-Za-z0-9_]{0,63}$/.test(value)?value:'UNCLASSIFIED';
@@ -102,13 +104,32 @@ export class CloudJobTransport {
   sendLiveEvents(jobId,events) {
     const ws=this.liveSocket;
     if(!ws||ws.readyState!==WebSocket.OPEN||this.liveViewerCount<=0||!events?.length)return false;
-    const selected=events.slice(0,20).map(e=>({
-      seq:e.seq,type:String(e.type||'').slice(0,90),at:e.at,
-      payload:e.payload||{},
-    }));
-    const frame=JSON.stringify({type:'job.logs',jobId,events:selected});
-    if(frame.length>15000)return false;
-    try{ws.send(frame);return true;}catch{return false;}
+    // Stream only bounded progress metadata. Full SDK tokens and command results
+    // are persisted privately and must not overflow the live viewer frame.
+    const selected=events.filter(e=>e&&LIVE_PROGRESS_TYPES.has(e.type)).map(e=>{
+      const p=e.payload||{};
+      const activity=p.activity&&typeof p.activity==='object'?p.activity:
+        {category:p.category,action:p.action,target:p.target};
+      const payload=e.type==='work.plan'?{
+        steps:(Array.isArray(p.steps)?p.steps:[]).slice(0,12)
+          .map(x=>({id:liveField(x?.id,32),title:liveField(x?.title,110)}))
+      }:e.type==='work.step'?{id:liveField(p.id,32),status:liveField(p.status,20)}
+      :e.type.startsWith('tool.')?{
+        toolCallId:liveField(p.toolCallId,140),tool:liveField(p.tool,100),
+        runtime:liveField(p.runtime,24),activity:{
+          category:liveField(activity.category,30),action:liveField(activity.action,35),
+          target:liveField(activity.target,90),sheet:liveField(activity.sheet,65)
+        }
+      }:{};
+      return {seq:e.seq,type:e.type,at:e.at,payload};
+    });
+    let sent=false;
+    for(let i=0;i<selected.length;i+=10){
+      const frame=JSON.stringify({type:'job.logs',jobId,events:selected.slice(i,i+10)});
+      if(frame.length>15000)continue;
+      try{ws.send(frame);sent=true;}catch{return sent;}
+    }
+    return sent;
   }
 
   async openJobSocket({ onJob, onCancel = () => {}, onSignal = () => {}, onConnected = () => {}, onScreen = () => {} }) {

@@ -87,3 +87,20 @@ test('final job failure is honest; no incorrect pending step or internal error c
  const steps=buildUserProgress({events,cloudStatus:'failed'});
  assert.deepEqual(steps.map(s=>s.label),['Yêu cầu chưa hoàn thành']);
 });
+
+test('live plan appears as upcoming before a real started step',()=>{
+ const plan={seq:1,type:'work.plan',payload:{steps:[
+  {id:'s1',title:'tạo dữ liệu đơn hàng'},{id:'s2',title:'kiểm tra số liệu'}]}};
+ assert.deepEqual(buildUserProgress({events:[plan],active:true,cloudStatus:'running'}),[
+  {key:'work:s1',phase:'planned',label:'Sắp tạo dữ liệu đơn hàng'}]);
+ const done=buildUserProgress({events:[plan,
+  {seq:2,type:'work.step',payload:{id:'s1',status:'started'}},
+  {seq:3,type:'work.step',payload:{id:'s1',status:'completed'}}],active:true,cloudStatus:'running'});
+ assert.deepEqual(done,[{key:'work:s1',phase:'done',label:'Đã tạo dữ liệu đơn hàng'}]);
+});
+test('malformed live plan falls back to real thread start without false completion',()=>{
+ const events=[{seq:1,type:'thread.started',payload:{}},{seq:2,type:'work.plan',payload:{}}];
+ assert.deepEqual(buildUserProgress({events,active:true,cloudStatus:'running'}),[
+  {key:'agent-started',phase:'running',label:'AI đã bắt đầu thực hiện yêu cầu…'}]);
+ assert.deepEqual(buildUserProgress({events,cloudStatus:'completed'}),[]);
+});

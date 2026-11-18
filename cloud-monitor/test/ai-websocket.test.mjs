@@ -178,3 +178,52 @@ test('viewer cannot impersonate an Agent receipt',async()=>{
 });
 
 
+
+test('live viewer receives Pi progress and Codex/Claude business activity, not raw prompts',async()=>{
+ const f=fakeHub(),jobId=randomUUID();f.sockets.agent.push(f.agent);
+ await f.hub.webSocketMessage(f.agent,JSON.stringify({type:'job.logs',jobId,events:[
+  {seq:1,type:'work.plan',at:'2026-11-18T05:17:16Z',payload:{
+    steps:[{id:'s1',title:'tạo dữ liệu đơn hàng 12 tháng'}],prompt:'PRIVATE_PROMPT'}},
+  {seq:2,type:'work.step',at:'2026-11-18T05:17:17Z',payload:{
+    id:'s1',status:'started',raw:'PRIVATE_RESULT'}},
+  {seq:3,type:'tool.started',at:'2026-11-18T05:17:18Z',payload:{
+    toolCallId:'c1',tool:'file_edit',runtime:'codex',
+    activity:{category:'file',action:'create',target:'Sales.xlsx'},raw:'PRIVATE_COMMAND'}},
+  {seq:4,type:'tool.completed',at:'2026-11-18T05:17:19Z',payload:{
+    toolCallId:'c2',tool:'browser',runtime:'claude',
+    activity:{category:'browser',action:'open',target:'example.org'}}},
+  {seq:5,type:'agent.message',payload:{preview:'PRIVATE_MODEL_TEXT'}}
+ ]}));
+ assert.equal(f.received.length,1);
+ const events=f.received[0].events;
+ assert.deepEqual(events.map(e=>e.type),['work.plan','work.step','tool.started','tool.completed']);
+ assert.deepEqual(events[0].payload,{steps:[{id:'s1',title:'tạo dữ liệu đơn hàng 12 tháng'}]});
+ assert.deepEqual(events[1].payload,{id:'s1',status:'started'});
+ assert.deepEqual(events[2].payload.activity,{category:'file',action:'create',target:'Sales.xlsx',sheet:''});
+ assert.doesNotMatch(JSON.stringify(events),/PRIVATE_/);
+ await f.hub.webSocketMessage(f.agent,JSON.stringify({type:'job.logs',jobId,events:[
+  {seq:6,type:'work.plan',payload:{steps:[{id:'s2',title:'kiểm tra token=secret_example'}]}}
+ ]}));
+ assert.doesNotMatch(JSON.stringify(f.received.at(-1)),/secret_example/);
+ assert.match(JSON.stringify(f.received.at(-1)),/REDACTED/);
+});
+
+test('Agent streams bounded progress in small frames without token traces',()=>{
+ const old=globalThis.WebSocket;globalThis.WebSocket={OPEN:1};
+ try{
+  const transport=new CloudJobTransport({monitorBaseUrl:'https://example.org',identity:{}});
+  const frames=[];transport.liveSocket={readyState:1,send:s=>frames.push(JSON.parse(s))};transport.liveViewerCount=1;
+  const events=[{seq:1,type:'work.plan',at:'2026-11-18T05:00:00Z',
+      payload:{steps:[{id:'s1',title:'tạo báo cáo Excel'}],raw:'PRIVATE_DATA'}},
+    ...Array.from({length:24},(_,i)=>({seq:i+2,type:'tool.started',at:'2026-11-18T05:00:01Z',
+      payload:{toolCallId:'call-'+i,tool:'bash',runtime:'pi',
+      activity:{category:'technical',action:'execute'},raw:'PRIVATE_DATA'}})),
+    {seq:26,type:'agent.message',payload:{preview:'PRIVATE_DATA'}}];
+  assert.equal(transport.sendLiveEvents(randomUUID(),events),true);
+  assert.equal(frames.length,3);
+  assert.deepEqual(frames.flatMap(f=>f.events.map(e=>e.seq)),Array.from({length:25},(_,i)=>i+1));
+  assert.ok(frames.every(f=>f.events.length<=10));
+  assert.deepEqual(frames[0].events[0].payload.steps,[{id:'s1',title:'tạo báo cáo Excel'}]);
+  assert.doesNotMatch(JSON.stringify(frames),/PRIVATE_DATA|agent\.message/);
+ }finally{globalThis.WebSocket=old;}
+});

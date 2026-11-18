@@ -53,9 +53,9 @@ test('resend after missing ACK and new JobStore after restart never skip events'
   assert.deepEqual(restarted.listEvents(jobId).map(e=>e.seq),Array.from({length:11},(_,i)=>i+1));
 });
 
-test('PcAgent sends five-event durable batches with no duplication and ACK resume',async t=>{
+test('PcAgent sends 40-event durable batches with no duplication and ACK resume',async t=>{
   const {store,jobId,dataDir}=await fixture(t);
-  await append(store,jobId,1,12);
+  await append(store,jobId,1,65);
   const posted=[];
   let failAckOnce=true;
   const transport={agentPost:async(id,op,payload)=>{
@@ -72,7 +72,8 @@ test('PcAgent sends five-event durable batches with no duplication and ACK resum
   await assert.rejects(agent.flushEvents(jobId,1),/TEMPORARY_NETWORK_FAILURE/);
   assert.equal((await agent.delivery(jobId)).ack,0);
   await agent.flushAllEvents(jobId,1);
-  assert.deepEqual(posted,[[1,2,3,4,5],[1,2,3,4,5],[6,7,8,9,10],[11,12]]);
-  assert.equal((await agent.delivery(jobId)).ack,12);
-  assert.deepEqual((await store.readEventsAfter(jobId,12,5)),[]);
+  const first=Array.from({length:40},(_,i)=>i+1),remainder=Array.from({length:25},(_,i)=>i+41);
+  assert.deepEqual(posted,[first,first,remainder]);
+  assert.equal((await agent.delivery(jobId)).ack,65);
+  assert.deepEqual((await store.readEventsAfter(jobId,65,5)),[]);
 });

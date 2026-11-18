@@ -85,10 +85,17 @@ export function buildStructuredProgress({events=[],cloudStatus='',artifacts=[]}=
       if(event.payload?.status==='completed'&&step.status==='started')step.status='completed';
     }
   }
+  // An empty/stripped live plan must not hide usable tool progress.
+  if(!steps.size)return null;
   const terminal=['completed','failed','needs_review','cancelled'].includes(cloudStatus);
   const out=[...steps.values()].filter(s=>s.status==='completed'||(s.status==='started'&&!terminal))
     .map(s=>({key:'work:'+s.id,phase:s.status==='completed'?'done':'running',
       label:(s.status==='completed'?'Đã ':'Đang ')+s.title+(s.status==='started'?'…':'')}));
+  // A planned step is evidence of intent only; do not claim it has started.
+  if(!terminal&&!out.length){
+    const next=[...steps.values()].find(s=>s.status==='planned');
+    if(next)out.push({key:'work:'+next.id,phase:'planned',label:'Sắp '+next.title});
+  }
   const delivered=Array.isArray(artifacts)?artifacts.filter(f=>typeof f?.name==='string'&&f.name):[];
   if(cloudStatus==='completed'&&delivered.length)out.push({
     key:'delivery',phase:'done',label:delivered.length===1
@@ -118,6 +125,8 @@ export function buildUserProgress({events=[],active=false,cloudStatus='',artifac
   const steps=[...items.values()].filter(s=>s.succeeded||!terminal).map(s=>({
     key:s.key,phase:s.succeeded?'done':'running',label:s.succeeded?s.done:s.pending,
   }));
+  if(!steps.length&&!terminal&&active&&events.some(e=>e?.type==='thread.started'||e?.type==='job.started'))
+    steps.push({key:'agent-started',phase:'running',label:'AI đã bắt đầu thực hiện yêu cầu…'});
   const delivered=Array.isArray(artifacts)?artifacts.filter(x=>typeof x?.name==='string'&&x.name):[];
   if(cloudStatus==='completed'&&delivered.length){
     steps.push({key:'delivery',phase:'done',label:delivered.length===1
