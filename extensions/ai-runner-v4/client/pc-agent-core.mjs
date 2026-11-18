@@ -82,11 +82,11 @@ export class PcAgent {
 
   async flushEvents(jobId, generation) {
     const state = await this.delivery(jobId);
-    // Incremental JSONL cursor reader batches below the Cloud API's 50-event limit.
+    // Cloud D1 may make 3 queries per event: keep batches below Free-plan subrequest limits.
     // Preserve legacy runner mocks; durable delivery ACK remains the source of truth.
     const events = this.runner.store?.readEventsAfter
-      ? await this.runner.store.readEventsAfter(jobId, state.ack, 40)
-      : this.runner.getEvents(jobId).filter(e => e.seq > state.ack).slice(0, 40);
+      ? await this.runner.store.readEventsAfter(jobId, state.ack, 12)
+      : this.runner.getEvents(jobId).filter(e => e.seq > state.ack).slice(0, 12);
     if (!events.length) return;
     const response = await this.transport.agentPost(jobId, 'events', {
       leaseGeneration: generation,
