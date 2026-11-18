@@ -134,3 +134,65 @@ test('Q&A without outputs has no pending artifact to deliver',async()=>{
   assert.equal(uploaded,0);
  }finally{await fs.rm(workspace,{recursive:true,force:true})}
 });
+
+test('per-file ACK survives a failed second upload and avoids resending first file',async()=>{
+ const workspace=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-artifact-multi-'));
+ const jobId=randomUUID(),dir=jobOutputDir(workspace,jobId);
+ try{
+  await fs.mkdir(dir,{recursive:true});
+  await fs.writeFile(path.join(dir,'a.csv'),'a,b\n1,2\n');
+  await fs.writeFile(path.join(dir,'b.csv'),'a,b\n3,4\n');
+  let state={artifactPending:true,finished:true,leaseGeneration:1},first=0,second=0,aiRuns=0;
+  const pc=Object.create(PcAgent.prototype);
+  pc.delivery=async()=>JSON.parse(JSON.stringify(state));
+  pc.saveDelivery=async(_jobId,value)=>{state=JSON.parse(JSON.stringify(value))};
+  pc.runner={getJob:()=>({jobId,workspace,state:'completed'}),runJob:()=>{aiRuns++;throw Error('NO_AI_REPLAY')}};
+  pc.transport={uploadArtifact:async(_id,file)=>{
+   if(file.name==='a.csv')first++;
+   else{
+    second++;
+    if(second===1)throw Error('fetch failed');
+   }
+   return {artifact:{id:randomUUID(),name:file.name,size:file.size}};
+  }};
+  await pc.publishJobArtifacts(jobId);
+  assert.equal(state.artifactPending,true);
+  assert.equal(first,1);
+  assert.equal(second,1);
+  assert.ok(state.uploadedArtifacts?.['a.csv'],'first file ACK must persist immediately');
+  state.nextArtifactRetryAt=0;
+  await pc.publishJobArtifacts(jobId);
+  assert.equal(state.artifactPending,false);
+  assert.equal(first,1,'first ACKed file must never be re-uploaded');
+  assert.equal(second,2);
+  assert.equal(aiRuns,0);
+  assert.equal((await collectJobOutputs(workspace,jobId)).length,2,'do not delete user output files');
+ }finally{await fs.rm(workspace,{recursive:true,force:true})}
+});
+test('lost upload ACK is reconciled by retrying the same signed file, not the AI job',async()=>{
+ const workspace=await fs.mkdtemp(path.join(os.tmpdir(),'linsumi-artifact-ack-'));
+ const jobId=randomUUID(),dir=jobOutputDir(workspace,jobId);
+ try{
+  await fs.mkdir(dir,{recursive:true});
+  await fs.writeFile(path.join(dir,'report.txt'),'completed AI report');
+  let state={artifactPending:true,finished:true,leaseGeneration:1},requests=0;
+  const artifactId=randomUUID();
+  const pc=Object.create(PcAgent.prototype);
+  pc.delivery=async()=>JSON.parse(JSON.stringify(state));
+  pc.saveDelivery=async(_id,v)=>{state=JSON.parse(JSON.stringify(v))};
+  pc.runner={getJob:()=>({jobId,workspace,state:'completed'}),
+    runJob:()=>{throw Error('AI_SHOULD_NOT_RUN')}};
+  pc.transport={uploadArtifact:async(_id,file)=>{
+   requests++;
+   if(requests===1)throw Error('fetch failed'); // Server might have committed, ACK lost.
+   return {artifact:{id:artifactId,name:file.name,size:file.size},idempotent:true};
+  }};
+  await pc.publishJobArtifacts(jobId);
+  assert.equal(state.artifactPending,true);
+  state.nextArtifactRetryAt=0;
+  await pc.publishJobArtifacts(jobId);
+  assert.equal(requests,2);
+  assert.equal(state.artifactPending,false);
+  assert.equal(state.uploadedArtifacts?.['report.txt'],(await collectJobOutputs(workspace,jobId))[0].sha256);
+ }finally{await fs.rm(workspace,{recursive:true,force:true})}
+});
