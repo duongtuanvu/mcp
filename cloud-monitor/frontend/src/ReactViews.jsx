@@ -128,22 +128,159 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
   </ol>
  </section>;
 }
+function fileBadge(name=''){
+ const ext=(String(name).split('.').pop()||'').toLowerCase();
+ if(['xlsx','xls','xlsm','csv'].includes(ext))return {label:ext.toUpperCase(),kind:'is-sheet'};
+ if(ext==='pdf')return {label:'PDF',kind:'is-pdf'};
+ if(['doc','docx'].includes(ext))return {label:'DOCX',kind:'is-doc'};
+ if(['ppt','pptx'].includes(ext))return {label:'PPTX',kind:'is-slide'};
+ if(['png','jpg','jpeg','webp','gif'].includes(ext))return {label:'IMG',kind:'is-img'};
+ return {label:(ext&&ext.length<=5?ext.toUpperCase():'FILE'),kind:'is-file'};
+}
+function renderInlineMarkdown(text,keyPrefix='m'){
+ const str=String(text||'');
+ const pattern=/(\*\*[^*\n]+\*\*|`[^`\n]+`)/g;
+ const parts=[];
+ let last=0,match,idx=0;
+ while((match=pattern.exec(str))!==null){
+  if(match.index>last)parts.push(str.slice(last,match.index));
+  const token=match[0];
+  if(token.startsWith('**')&&token.endsWith('**')){
+   const inner=token.slice(2,-2);
+   const isMetric=/\d/.test(inner)&&/(?:%|đồng|triệu|tỷ|nghìn|đơn|ngày|tháng|năm|KB|MB|GB|KH\d)/i.test(inner);
+   parts.push(<strong key={keyPrefix+'-b-'+(idx++)} className={'chat-md-strong'+(isMetric?' is-metric':'')}>{inner}</strong>);
+  }else if(token.startsWith('`')&&token.endsWith('`')){
+   parts.push(<code key={keyPrefix+'-c-'+(idx++)} className="chat-md-code">{token.slice(1,-1)}</code>);
+  }
+  last=pattern.lastIndex;
+ }
+ if(last<str.length)parts.push(str.slice(last));
+ return parts.length?parts:str;
+}
+function FormattedMessage({text,artifacts}){
+ const raw=String(text||'');
+ const hasArtifacts=Array.isArray(artifacts)&&artifacts.length>0;
+ const cleaned=hasArtifacts
+  ?raw.replace(/^\s*\[[^\]]+\]\((?:outputs|\.\/outputs|\/outputs|sandbox:\/?outputs)\/[^)\n]+\)\s*$/gim,'')
+      .replace(/\[[^\]]+\]\((?:outputs|\.\/outputs|\/outputs|sandbox:\/?outputs)\/[^)\n]+\)/gi,'')
+  :raw;
+ const lines=cleaned.replace(/\r\n/g,'\n').split('\n');
+ const blocks=[];
+ let listItems=[],listType=null,paraLines=[],bKey=0;
+ const flushPara=()=>{
+  if(!paraLines.length)return;
+  const joined=paraLines.join('\n').trim();
+  paraLines=[];
+  if(!joined)return;
+  if(/^\*\*[^*\n]+:\*\*$/.test(joined)||/^\*\*[^*\n]+\*\*:$/.test(joined)){
+   const title=joined.replace(/^\*\*|\*\*:?$/g,'').replace(/:$/,'');
+   blocks.push(<div key={'h-'+(bKey++)} className="chat-md-heading">{title}</div>);
+   return;
+  }
+  const subLines=joined.split('\n');
+  blocks.push(<p key={'p-'+(bKey++)} className="chat-md-p">
+   {subLines.map((line,idx)=>idx===0?renderInlineMarkdown(line,'p'+bKey+'-'+idx):<React.Fragment key={'br-'+idx}><br/>{renderInlineMarkdown(line,'p'+bKey+'-'+idx)}</React.Fragment>)}
+  </p>);
+ };
+ const flushList=()=>{
+  if(!listItems.length)return;
+  const items=listItems;
+  const ordered=listType==='ol';
+  listItems=[];listType=null;
+  blocks.push(ordered
+   ?<ol key={'ol-'+(bKey++)} className="chat-md-list is-ordered">{items.map((it,idx)=><li key={idx}>{renderInlineMarkdown(it,'li'+bKey+'-'+idx)}</li>)}</ol>
+   :<ul key={'ul-'+(bKey++)} className="chat-md-list">{items.map((it,idx)=><li key={idx}>{renderInlineMarkdown(it,'li'+bKey+'-'+idx)}</li>)}</ul>);
+ };
+ for(const rawLine of lines){
+  const trimmed=rawLine.trim();
+  if(!trimmed){
+   flushPara();
+   flushList();
+   continue;
+  }
+  const quoteMatch=trimmed.match(/^>\s+(.+)$/);
+  if(quoteMatch){
+   flushPara();flushList();
+   blocks.push(<div key={'q-'+(bKey++)} className="chat-md-callout">{renderInlineMarkdown(quoteMatch[1],'q'+bKey)}</div>);
+   continue;
+  }
+  const headingMatch=trimmed.match(/^(#{1,3})\s+(.+)$/);
+  if(headingMatch){
+   flushPara();flushList();
+   blocks.push(<div key={'h-'+(bKey++)} className="chat-md-heading">{renderInlineMarkdown(headingMatch[2],'h'+bKey)}</div>);
+   continue;
+  }
+  const bulletMatch=trimmed.match(/^[-*•]\s+(.+)$/);
+  if(bulletMatch){
+   flushPara();
+   if(listType&&listType!=='ul')flushList();
+   listType='ul';
+   listItems.push(bulletMatch[1]);
+   continue;
+  }
+  const orderedMatch=trimmed.match(/^\d+[.)]\s+(.+)$/);
+  if(orderedMatch){
+   flushPara();
+   if(listType&&listType!=='ol')flushList();
+   listType='ol';
+   listItems.push(orderedMatch[1]);
+   continue;
+  }
+  if(listType)flushList();
+  paraLines.push(trimmed);
+ }
+ flushPara();
+ flushList();
+ if(!blocks.length)return <div className="chat-md-prose">{raw}</div>;
+ return <div className="chat-md-prose">{blocks}</div>;
+}
 function JobArtifacts({artifacts,status}){
  if(!Array.isArray(artifacts)||!artifacts.length)return null;
  return <section className="job-artifacts" aria-label="File kết quả">
-  {artifacts.map(file=><a key={file.id} className="job-artifact-card"
-   href={'/api/ai/artifacts/'+encodeURIComponent(file.id)+'/download'} download={file.name}>
-   <span className="job-artifact-icon"><SymbolIcon name="file"/></span>
-   <span className="job-artifact-info"><strong title={file.name}>{file.name}</strong>
-    <small>{Number(file.size)>1024*1024?(file.size/1024/1024).toFixed(1)+' MB':Math.max(1,Math.ceil(file.size/1024))+' KB'} · Lưu 3 ngày{status==='needs_review'?' · Chưa xác minh số liệu':''}</small></span>
-   <span className="job-artifact-download" aria-label={'Tải '+file.name} aria-hidden="true">↓</span>
-  </a>)}
+  {artifacts.map(file=>{
+   const badge=fileBadge(file.name);
+   return <a key={file.id} className="job-artifact-card"
+    href={'/api/ai/artifacts/'+encodeURIComponent(file.id)+'/download'} download={file.name}>
+    <span className={'job-artifact-icon '+badge.kind}>
+     <SymbolIcon name="file"/>
+     <b className="job-artifact-ext">{badge.label}</b>
+    </span>
+    <span className="job-artifact-info"><strong title={file.name}>{file.name}</strong>
+     <small>{Number(file.size)>1024*1024?(file.size/1024/1024).toFixed(1)+' MB':Math.max(1,Math.ceil(file.size/1024))+' KB'} · Lưu 3 ngày{status==='needs_review'?' · Chưa xác minh số liệu':''}</small></span>
+    <span className="job-artifact-download" aria-label={'Tải '+file.name} aria-hidden="true"><span className="job-artifact-dl-label">Tải về</span><span className="job-artifact-dl-arrow">↓</span></span>
+   </a>;
+  })}
  </section>;
+}
+function fillQuickPrompt(text){
+ const el=document.getElementById('chat-text');
+ if(!el)return;
+ el.value=text;
+ el.dispatchEvent(new Event('input',{bubbles:true}));
+ el.focus();
+}
+function ChatEmptyWelcome(){
+ return <div className="chat-empty-welcome">
+  <div className="chat-empty-emblem" aria-hidden="true"><SymbolIcon name="sparkles"/></div>
+  <h2 className="chat-empty-title">Hôm nay LinSuMi giúp gì cho bạn?</h2>
+  <p className="chat-empty-sub">Giao việc xử lý bảng tính, tài liệu trên PC hoặc gõ <code>@</code> để chạy quy trình tự động.</p>
+  <div className="chat-empty-grid">
+   <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('Tổng hợp dữ liệu thành file Excel hoàn chỉnh, tạo bảng tổng quan kèm biểu đồ và nêu các điểm đáng chú ý.')}>
+    <strong>📊 Lập báo cáo Excel chuyên nghiệp</strong>
+    <small>Tự động kiểm chứng số liệu, công thức &amp; biểu đồ</small>
+   </button>
+   <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('@')}>
+    <strong>⚡ Gọi nhanh quy trình @workflow</strong>
+    <small>Thực thi kịch bản tự động hóa đã lưu trên PC</small>
+   </button>
+  </div>
+ </div>;
 }
 function ChatMessages({m}){
  const turns=m.turns||[];
  return <>
-  <div className="date-chip">{turns.length?'':'Bắt đầu trò chuyện với LinSuMi'}</div>
+  <div className="date-chip">{turns.length?'':<span>Bắt đầu trò chuyện với LinSuMi</span>}</div>
+  {!turns.length&&<ChatEmptyWelcome/>}
   {turns.flatMap((turn,i)=>{
    const currentJob=m.job?.conversationId===m.activeId&&m.job?.id===turn.job_id?m.job:null;
    const response=turn.response===null||turn.response===undefined
@@ -164,7 +301,8 @@ function ChatMessages({m}){
     <div key={'assistant-'+i} className="chat-row assistant" data-job-id={jobId||undefined}>
      <span className="assistant-icon"><SymbolIcon name="sparkles"/></span>
      <div className="message-content">
-      <div className="message-bubble">{response}
+      <div className="message-bubble">
+       <FormattedMessage text={response} artifacts={turn.artifacts}/>
        <JobArtifacts artifacts={turn.artifacts} status={turn.status}/>
        {jobId&&m.activeId===(m.job?.conversationId||m.activeId)&&i===turns.length-1&&
         <ActivitySteps events={m.jobEvents} active={Boolean(m.job)} cloudStatus={m.job?.id===jobId?m.job.status:turn.status} artifacts={turn.artifacts} task={turn.prompt||''}/>}
@@ -208,7 +346,7 @@ function LogRows({m}){return <>
     token(r.usage,'cached_input_tokens')].join('/'):''}
  </span></td>
  <td className="log-credit-cell">{Number.isSafeInteger(r.creditsCharged)?r.creditsCharged.toLocaleString('vi-VN'):''}</td>
- <td className="log-status-cell">{({queued:'Đang chờ',claimed:'Đã nhận',running:'Đang chạy',verifying:'Đang kiểm tra',completed:'Hoàn thành',failed:'Lỗi',cancelled:'Đã hủy',needs_review:'Cần xem lại',waiting_approval:'Chờ quyền'})[r.status]||r.status||'—'}</td>
+ <td className="log-status-cell"><span className={'log-status-badge is-'+(r.status||'unknown')}>{({queued:'Đang chờ',claimed:'Đã nhận',running:'Đang chạy',verifying:'Đang kiểm tra',completed:'Hoàn thành',failed:'Lỗi',cancelled:'Đã hủy',needs_review:'Cần xem lại',waiting_approval:'Chờ quyền'})[r.status]||r.status||'—'}</span></td>
  <td className="log-time-cell">{Number(r.createdAt)?new Date(r.createdAt*1000).toLocaleString('vi-VN'):'—'}</td>
  </tr>):<tr><td className="log-empty" colSpan={m.logData.isAdmin?7:6}>Không tìm thấy yêu cầu nào.</td></tr>}
  </>}
@@ -360,7 +498,17 @@ function renderStatic(node,key,m){
  if(Object.prototype.hasOwnProperty.call(dynamic,id))
   return React.createElement(tag,props,dynamic[id]());
  if(empty.has(tag))return React.createElement(tag,props);
- return React.createElement(tag,props,...Array.from(el.childNodes,(child,i)=>renderStatic(child,i,m)));
+ const children=Array.from(el.childNodes,(child,i)=>renderStatic(child,i,m));
+ if(el.classList?.contains('chat-topbar')&&m.devices?.length){
+  const dev=m.devices.find(d=>d.id===m.activeDevice)||m.devices[0];
+  const online=Boolean(dev&&m.presence?.[dev.id]);
+  children.push(<div key="chat-pc-pill" className="chat-pc-pill" title="Trạng thái PC kết nối">
+   <span className={'chat-pc-dot'+(online?' is-online':'')} aria-hidden="true"/>
+   <span className="chat-pc-label">{dev?.display_name||'My PC'}</span>
+   <span className={'chat-pc-state'+(online?' is-online':'')}>{online?'Trực tuyến':'Ngoại tuyến'}</span>
+  </div>);
+ }
+ return React.createElement(tag,props,...children);
 }
 function MobileMenu({m}){
  const [open,setOpen]=React.useState(false),[typing,setTyping]=React.useState(false);
