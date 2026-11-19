@@ -261,19 +261,38 @@ function fillQuickPrompt(text){
  el.dispatchEvent(new Event('input',{bubbles:true}));
  el.focus();
 }
-function ChatEmptyWelcome(){
+function ChatEmptyWelcome({m}){
+ const dev=m?.devices?.find(d=>d.id===m.activeDevice)||m?.devices?.[0];
+ const online=Boolean(dev&&m?.presence?.[dev.id]);
  return <div className="chat-empty-welcome">
   <div className="chat-empty-emblem" aria-hidden="true"><SymbolIcon name="sparkles"/></div>
   <h2 className="chat-empty-title">Hôm nay LinSuMi giúp gì cho bạn?</h2>
-  <p className="chat-empty-sub">Giao việc xử lý bảng tính, tài liệu trên PC hoặc gõ <code>@</code> để chạy quy trình tự động.</p>
+  <p className="chat-empty-sub">Giao việc xử lý bảng tính, đọc tài liệu trên PC hoặc gõ <code>@</code> để chạy quy trình tự động.</p>
+  <div className="chat-empty-status-strip" aria-label="Trạng thái không gian làm việc">
+   <span className={'chat-empty-chip'+(online?' is-online':'')}>
+    <i className="chat-empty-dot" aria-hidden="true"/>
+    {dev?(dev.display_name||'My PC')+' · '+(online?'Sẵn sàng':'Ngoại tuyến'):'Chưa kết nối PC'}
+   </span>
+   <span className={'chat-empty-chip'+(m?.remoteToolsEnabled?' is-active':'')}>
+    Quyền PC: {m?.remoteToolsEnabled?'Đã bật':'Đang tắt'}
+   </span>
+  </div>
   <div className="chat-empty-grid">
    <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('Tổng hợp dữ liệu thành file Excel hoàn chỉnh, tạo bảng tổng quan kèm biểu đồ và nêu các điểm đáng chú ý.')}>
-    <strong><span className="chat-starter-icon"><SymbolIcon name="bar-chart"/></span>Lập báo cáo Excel chuyên nghiệp</strong>
-    <small>Tự động kiểm chứng số liệu, công thức &amp; biểu đồ</small>
+    <strong><span className="chat-starter-icon"><SymbolIcon name="bar-chart"/></span>Lập báo cáo Excel &amp; Biểu đồ</strong>
+    <small>Tự động đối soát số liệu, kiểm chứng công thức &amp; gửi file .xlsx</small>
+   </button>
+   <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('Đọc file tài liệu đính kèm hoặc trên PC, tóm tắt các ý chính, số liệu quan trọng và các mục cần lưu ý.')}>
+    <strong><span className="chat-starter-icon"><SymbolIcon name="file"/></span>Tóm tắt &amp; Phân tích tài liệu</strong>
+    <small>Đọc nhanh hợp đồng PDF, Word, CSV và trích xuất điểm cốt lõi</small>
+   </button>
+   <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('Mở trình duyệt trên PC, tra cứu và tổng hợp thông tin theo yêu cầu rồi lập bảng kết quả.')}>
+    <strong><span className="chat-starter-icon"><SymbolIcon name="monitor"/></span>Làm việc trên Browser &amp; PC</strong>
+    <small>Tự động thao tác web và ứng dụng khi bật công tắc quyền PC</small>
    </button>
    <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('@')}>
     <strong><span className="chat-starter-icon"><SymbolIcon name="zap"/></span>Gọi nhanh quy trình @workflow</strong>
-    <small>Thực thi kịch bản tự động hóa đã lưu trên PC</small>
+    <small>Thực thi kịch bản nhiều bước đã lưu chỉ với một lệnh gọi</small>
    </button>
   </div>
  </div>;
@@ -290,7 +309,7 @@ function ChatMessages({m}){
  const turns=m.turns||[];
  return <>
   <div className="date-chip">{turns.length?'':<span>Bắt đầu trò chuyện với LinSuMi</span>}</div>
-  {!turns.length&&<ChatEmptyWelcome/>}
+  {!turns.length&&<ChatEmptyWelcome m={m}/>}
   {turns.flatMap((turn,i)=>{
    const currentJob=m.job?.conversationId===m.activeId&&m.job?.id===turn.job_id?m.job:null;
    const response=turn.response===null||turn.response===undefined

@@ -85,6 +85,7 @@ export default function AdminDashboard({navigate}){
      <div className="admin-dash-chart-summary">
       <span>Tỷ lệ thành công: <b>{data.jobs.successRate==null?'—':data.jobs.successRate+'%'}</b></span>
       <span>Đang chạy/chờ: <b>{number(data.jobs.active)}</b></span>
+      <span>Tiết kiệm ước tính: <b>~{number(Math.max(0,Math.round((Number(data.jobs.completed)||0)*15/60*10)/10))} giờ</b></span>
      </div>
     </section>
     <section className="admin-dash-card">

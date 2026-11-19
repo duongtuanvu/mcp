@@ -3,12 +3,50 @@ import {QRCodeSVG} from 'qrcode.react';
 import './public-landing.css';
 
 const features=[
- {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-2.2Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/></svg>,title:'AI Agent trên PC',body:'Nhập yêu cầu bằng ngôn ngữ tự nhiên để LinSuMi hỗ trợ công việc trên máy tính của bạn.'},
- {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>,title:'Browser & Desktop',body:'Cho phép LinSuMi làm việc trên trình duyệt và máy tính khi bạn bật quyền PC trong Chat.'},
- {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7l1-8Z"/></svg>,title:'Workflow cá nhân',body:'Tạo quy trình bằng mô tả tự nhiên trong Settings và gọi trực tiếp qua @workflow.'},
- {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>,title:'Tài liệu & tệp đính kèm',body:'Đính kèm tài liệu để AI hỗ trợ đọc, phân tích, tổng hợp hoặc chỉnh sửa nội dung.'},
- {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>,title:'Nhật ký & Token',body:'Xem tiến độ, kết quả công việc, lịch sử trò chuyện và mức sử dụng AI.'},
- {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>,title:'Kết nối có kiểm soát',body:'Thiết bị được kết nối với tài khoản của bạn. Bạn chủ động bật quyền thao tác trên PC khi cần.'}
+ {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-2.2Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/></svg>,title:'AI Agent trên PC',body:'Nhập yêu cầu bằng ngôn ngữ tự nhiên từ điện thoại hoặc máy tính để LinSuMi thực thi trực tiếp trên PC Windows của bạn.'},
+ {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>,title:'Browser & Desktop',body:'Chủ động cấp quyền theo từng tab Chat để AI mở trình duyệt, tra cứu dữ liệu và xử lý công việc trên máy tính.'},
+ {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7l1-8Z"/></svg>,title:'Workflow cá nhân',body:'Đóng gói các quy trình lặp lại hằng ngày thành lệnh @workflow để gọi nhanh chỉ với một chạm.'},
+ {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>,title:'Excel, PDF & Tài liệu',body:'Đính kèm hoặc chỉ định file trên PC để AI đối soát số liệu, lập bảng tính Excel có biểu đồ và gửi kết quả về ngay trong Chat.'},
+ {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>,title:'Nhật ký & Minh bạch chi phí',body:'Theo dõi từng mốc tiến độ nghiệp vụ theo thời gian thực cùng thống kê Token và Credit rõ ràng.'},
+ {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>,title:'Kết nối có kiểm soát',body:'Dữ liệu nằm trên máy tính của bạn. Quyền thao tác PC mặc định tắt và được bảo vệ bằng xác thực 2FA.'}
+];
+const demoScenarios=[
+ {
+  id:'excel',
+  label:'Báo cáo Excel',
+  tag:'Excel · Đối soát',
+  prompt:'Gộp 3 file doanh thu tháng này trên PC, kiểm tra chênh lệch công nợ và xuất báo cáo Excel kèm biểu đồ.',
+  steps:[
+   {done:true,text:'Đọc và đối soát 1.420 dòng dữ liệu từ 3 bảng tính'},
+   {done:true,text:'Tạo sheet Tổng hợp, kiểm chứng 12 công thức & biểu đồ'},
+   {done:false,text:'Đang bàn giao file kết quả về đoạn Chat'}
+  ],
+  artifact:{ext:'XLSX',kind:'is-sheet',name:'Bao_cao_doanh_thu_Q4.xlsx',meta:'148 KB · Đã kiểm chứng công thức'}
+ },
+ {
+  id:'workflow',
+  label:'@workflow tự động',
+  tag:'Browser + PC',
+  prompt:'@tong-hop-don Kiểm tra các đơn hàng mới trên trình duyệt, lọc đơn cần xử lý gấp và lưu danh sách.',
+  steps:[
+   {done:true,text:'Kích hoạt quy trình @tong-hop-don với quyền Browser'},
+   {done:true,text:'Trích xuất 28 đơn mới và phân loại theo trạng thái'},
+   {done:false,text:'Đang tổng hợp danh sách ưu tiên gửi bạn'}
+  ],
+  artifact:{ext:'CSV',kind:'is-sheet',name:'Don_hang_uu_tien_hom_nay.csv',meta:'42 KB · 28 bản ghi đã lọc'}
+ },
+ {
+  id:'remote',
+  label:'Điều phối từ xa',
+  tag:'Mobile → PC',
+  prompt:'Tìm bản hợp đồng PDF mới nhất trong thư mục Dự án trên PC, tóm tắt các điều khoản thanh toán và gửi file qua đây.',
+  steps:[
+   {done:true,text:'Tìm thấy Hop_dong_dich_vu_2026.pdf trong thư mục Dự án'},
+   {done:true,text:'Tóm tắt 4 mốc thanh toán & điều khoản bảo mật chính'},
+   {done:false,text:'Đính kèm bản PDF gốc để bạn tải ngay trên điện thoại'}
+  ],
+  artifact:{ext:'PDF',kind:'is-pdf',name:'Hop_dong_dich_vu_2026.pdf',meta:'1.2 MB · Tải trực tiếp từ PC'}
+ }
 ];
 const guide=[
  {title:'Cài đặt và tạo tài khoản',body:'Chạy bộ cài LinSuMi một lần trên PC Windows. Trang web tự mở; lần đầu bạn cần đặt tên đăng nhập và mật khẩu mới, xác nhận lại mật khẩu rồi chọn Hoàn tất thiết lập.'},
@@ -33,6 +71,8 @@ const cards=(items)=><div className="public-feature-grid">{items.map(item=>
  </article>)}</div>;
 
 export default function PublicLanding({view='home',onNavigate}){
+ const [demoIdx,setDemoIdx]=React.useState(0);
+ const activeDemo=demoScenarios[demoIdx]||demoScenarios[0];
  const select=next=>{onNavigate(next);};
  return <div id="public-landing" className="public-landing">
   <div className="public-page-shell">
@@ -61,27 +101,42 @@ export default function PublicLanding({view='home',onNavigate}){
      <div className="public-hero-copy">
       <span className="public-eyebrow"><span className="public-pulse"/> LinSuMi · AI DESKTOP WORKSPACE</span>
       <h1 id="public-title">Trợ lý AI làm việc cùng <span>máy tính của bạn.</span></h1>
-      <p>Không chỉ trò chuyện. LinSuMi kết nối AI với công cụ trên PC để hỗ trợ xử lý tài liệu, làm việc trên Browser và tự động hóa các nhiệm vụ theo yêu cầu.</p>
+      <p>Không chỉ trò chuyện. Giao việc từ điện thoại hoặc web để LinSuMi xử lý bảng tính Excel, đọc tài liệu, thao tác trình duyệt trên chính PC Windows của bạn và gửi file kết quả về ngay trong Chat.</p>
       <div className="public-hero-actions">
        <a className="public-primary" href={installerHref}>↓ Tải LinSuMi cho Windows</a>
        <button type="button" className="public-secondary" onClick={()=>select('login')}>Đăng nhập <Arrow/></button>
        <button type="button" className="public-secondary" onClick={()=>select('guide')}>Khám phá cách sử dụng</button>
       </div>
-      <div className="public-hero-meta"><span>AI Chat</span><span>Thao tác trên PC</span><span>Workflow</span></div>
+      <div className="public-hero-meta"><span>Xử lý Excel &amp; Tài liệu</span><span>Điều khiển PC từ xa</span><span>Tự động hóa @workflow</span><span>Quyền PC theo từng tab</span></div>
      </div>
      <div className="public-demo" aria-label="Minh họa luồng làm việc LinSuMi">
-      <div className="public-demo-top"><span className="public-demo-dots" aria-hidden="true"><i/><i/><i/></span><strong>LinSuMi Chat</strong><span className="public-demo-label">DEMO</span></div>
+      <div className="public-demo-top"><span className="public-demo-dots" aria-hidden="true"><i/><i/><i/></span><strong>LinSuMi Chat</strong><span className="public-demo-label">DEMO THỰC TẾ</span></div>
+      <div className="public-demo-tabs" role="tablist" aria-label="Kịch bản mẫu LinSuMi">
+       {demoScenarios.map((item,idx)=><button key={item.id} type="button" role="tab"
+        aria-selected={demoIdx===idx} className={'public-demo-tab'+(demoIdx===idx?' is-active':'')}
+        onClick={()=>setDemoIdx(idx)}>{item.label}</button>)}
+      </div>
       <div className="public-demo-body">
-       <div className="public-demo-message">Mở trình duyệt và tổng hợp dữ liệu từ các tài liệu hôm nay.</div>
+       <div className="public-demo-message">{activeDemo.prompt}</div>
        <div className="public-demo-agent">
-        <div className="public-demo-agent-title"><span className="public-agent-mark">✦</span><strong>AI Agent</strong><span className="public-demo-tag">Minh họa</span></div>
-        <div className="public-demo-step"><span className="public-step-check">✓</span> Tiếp nhận yêu cầu</div>
-        <div className="public-demo-step"><span className="public-step-check">✓</span> Chọn công cụ phù hợp</div>
-        <div className="public-demo-step"><span className="public-step-ring"/> Thực hiện và trả kết quả</div>
+        <div className="public-demo-agent-title"><span className="public-agent-mark">✦</span><strong>LinSuMi Agent</strong><span className="public-demo-tag">{activeDemo.tag}</span></div>
+        {activeDemo.steps.map(step=><div className="public-demo-step" key={step.text}>
+         {step.done?<span className="public-step-check">✓</span>:<span className="public-step-ring"/>} {step.text}
+        </div>)}
+        <div className="public-demo-artifact">
+         <span className={'public-demo-artifact-badge '+activeDemo.artifact.kind}>{activeDemo.artifact.ext}</span>
+         <span className="public-demo-artifact-info"><strong>{activeDemo.artifact.name}</strong><small>{activeDemo.artifact.meta}</small></span>
+         <span className="public-demo-artifact-dl" aria-hidden="true">↓</span>
+        </div>
        </div>
-       <div className="public-demo-input"><span>Nhập yêu cầu của bạn…</span><span className="public-demo-send">↑</span></div>
+       <div className="public-demo-input"><span>Giao việc cho PC hoặc gõ @workflow…</span><span className="public-demo-send">↑</span></div>
       </div>
      </div>
+    </section>
+    <section className="public-trust-strip" aria-label="Cam kết an toàn và kiểm soát">
+     <div className="public-trust-item"><strong>Dữ liệu nằm trên PC của bạn</strong><span>Tài liệu và bảng tính được xử lý trực tiếp trên máy tính cá nhân, không cần tải thủ công lên đám mây bên thứ ba.</span></div>
+     <div className="public-trust-item"><strong>Chủ động bật/tắt quyền PC</strong><span>Mặc định chỉ hỏi đáp an toàn. AI chỉ thao tác Desktop &amp; Browser ở những tab Chat bạn gạt công tắc cho phép.</span></div>
+     <div className="public-trust-item"><strong>Bảo mật 2 lớp &amp; Cài đặt 1 chạm</strong><span>Hỗ trợ Google/Microsoft Authenticator (2FA), mã dự phòng khôi phục và bộ cài tự động trên Windows 10/11.</span></div>
     </section>
     <section className="public-section" aria-labelledby="public-features">
      <div className="public-section-intro"><span className="public-kicker">KHẢ NĂNG</span><h2 id="public-features">Một không gian. Nhiều cách làm việc.</h2>
