@@ -64,13 +64,13 @@ test('account signup/login/password/recovery run under the actual Workers PBKDF2
   const signature=sign('sha256',Buffer.from(claimProofMessage(pc.deviceId,challenge.challengeId,challenge.nonce)),{key:pc.privateKey,dsaEncoding:'ieee-p1363'}).toString('base64url');
   const claim=await (await req(env,'/api/device-claims',{method:'POST',body:{provisionDeviceId:pc.deviceId,publicKey:pc.publicKey,challengeId:challenge.challengeId,nonce:challenge.nonce,signature}})).json();
   const created=await req(env,'/api/accounts/from-device',{method:'POST',body:{code:claim.claimCode,displayName:'Cap test'}});assert.equal(created.status,201);
-  const account=await created.json(),pass='new-password-for-workers-test';
+  const account=await created.json(),pass='New-password-for-workers-test-2026!';
   const login=await req(env,'/api/login',{method:'POST',body:{username:account.username,password:account.temporaryPassword}});assert.equal(login.status,200);
   assert.equal((await req(env,'/api/password',{method:'POST',cookie:login.headers.get('set-cookie').split(';')[0],body:{oldPassword:account.temporaryPassword,newPassword:pass}})).status,200);
   env.DB.sqlite.prepare('UPDATE users SET password_iterations=210000 WHERE username=?').run(account.username);
   const legacyLogin=await req(env,'/api/login',{method:'POST',body:{username:account.username,password:pass}});assert.equal(legacyLogin.status,401);assert.equal((await legacyLogin.json()).error,'password_recovery_required');
-  assert.equal((await req(env,'/api/recovery/reset',{method:'POST',body:{username:account.username,recoveryCode:account.recoveryCode,newPassword:'reset-password-for-workers-test'}})).status,200);
-  assert.equal((await req(env,'/api/login',{method:'POST',body:{username:account.username,password:'reset-password-for-workers-test'}})).status,200);
+  assert.equal((await req(env,'/api/recovery/reset',{method:'POST',body:{username:account.username,recoveryCode:account.recoveryCode,newPassword:'Reset-password-for-workers-test-2026!'}})).status,200);
+  assert.equal((await req(env,'/api/login',{method:'POST',body:{username:account.username,password:'Reset-password-for-workers-test-2026!'}})).status,200);
   assert.equal(env.DB.sqlite.prepare('SELECT password_iterations FROM users WHERE username=?').get(account.username).password_iterations,100000);
   assert.equal((await passwordHash('password','f'.repeat(32))).length,64);
  }finally{env.DB.sqlite.close()}

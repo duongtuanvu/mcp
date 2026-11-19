@@ -517,7 +517,8 @@ test('completed file jobs show delivery status even after AI terminal state',asy
  const history=await read('src/chat-history-api.mjs');
  const jobs=await read('src/ai-jobs-api.mjs');
  assert.match(history,/artifact_expected/);
- assert.match(history,/status:'expired':'pending'/);
+  assert.match(history,/status:received>=expected\?'delivered':/);
+  assert.match(history,/Number\(turn\.finished_at\|\|0\)\+3\*24\*60\*60<=t\?'expired':'pending'/);
  assert.match(jobs,/artifactsExpected/);
  assert.match(view,/ArtifactDeliveryStatus/);
  assert.match(view,/Đang gửi file kết quả/);

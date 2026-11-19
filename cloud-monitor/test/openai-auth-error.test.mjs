@@ -10,16 +10,17 @@ import { adminJobStatus, jobFailureText } from '../public/job-errors.mjs';
 
 const origin = 'https://monitor.linhsumi.io.vn';
 const devKey = 'a-local-dev-secret-of-more-than-thirty-two-characters';
-const pass = 'initial-password-strong-2026';
+const pass = 'Initial-password-strong-2026!';
 const SECRET = 'sk-test-mock-credential-not-a-real-openai-key';
 
 class LocalD1 {
   constructor() {
     this.sqlite = new DatabaseSync(':memory:');
-    for (const file of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-chat-history.sql']) {
+    for (const file of ['schema.sql', 'migration-device-ownership.sql', 'migration-device-proof.sql', 'migration-account-recovery.sql', 'migration-authenticator-2fa.sql', 'migration-activity-events.sql', 'migration-activity-live.sql', 'migration-oneclick.sql', 'migration-ai-jobs.sql', 'migration-ai-model-management.sql', 'migration-ai-model-pricing.sql', 'migration-ai-runtime.sql', 'migration-ai-credits.sql', 'migration-ai-byok.sql', 'migration-workflows.sql', 'migration-chat-history.sql']) {
       this.sqlite.exec(fs.readFileSync(new URL('../' + file, import.meta.url), 'utf8'));
     }
     this.sqlite.exec('CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY, public_key TEXT, key_hash TEXT, phase TEXT)');
+    this.sqlite.exec("INSERT OR IGNORE INTO ai_model_prices(provider,model,input_usd_per_million,output_usd_per_million,cache_read_usd_per_million,pricing_source,pricing_updated_at) VALUES('openai','gpt-5.6-terra',2,10,0.2,'test-fixture',unixepoch())");
   }
   prepare(query) {
     const statement = this.sqlite.prepare(query);
@@ -77,7 +78,13 @@ async function setup(username) {
   assert.ok(boot.status === 201 || boot.status === 409, `bootstrap ${boot.status}`);
   const login = await request(env, 'POST', '/api/login', { username, password: pass });
   assert.equal(login.status, 200);
-  const cookie = login.headers.get('set-cookie').split(';')[0];
+  const initialCookie = login.headers.get('set-cookie').split(';')[0];
+  const newPassword = 'Changed-strong-password-2026!';
+  const updated = await request(env, 'POST', '/api/password', { oldPassword:pass, newPassword }, initialCookie);
+  assert.equal(updated.status, 200, 'first-login password rotation');
+  const reLogin = await request(env, 'POST', '/api/login', { username, password:newPassword });
+  assert.equal(reLogin.status, 200, 'relogin after password rotation');
+  const cookie = reLogin.headers.get('set-cookie').split(';')[0];
   const provisionDeviceId = randomUUID();
   const kp = keypair();
   const regHash = await sha(JSON.stringify([kp.publicKey.x, kp.publicKey.y]));
@@ -100,7 +107,7 @@ async function failJob(ctx, errorCode, extra = {}) {
   const created = await request(ctx.env, 'POST', '/api/ai/jobs', { deviceId: ctx.deviceId, prompt: 'Hnay là thứ mấy' }, ctx.cookie);
   assert.equal(created.status, 201);
   const { jobId } = await created.json();
-  const claim = await request(ctx.env, 'POST', '/api/ai/agent/claim', { ...signAgent(ctx.privateKey, 'claim', ctx.provisionDeviceId), sessionToken: ctx.sessionToken });
+  const claim = await request(ctx.env, 'POST', '/api/ai/agent/claim', { ...signAgent(ctx.privateKey, 'claim', ctx.provisionDeviceId), sessionToken: ctx.sessionToken, modelPolicyV1:true, remoteToolsPolicyV1:true });
   assert.equal(claim.status, 200);
   const claimed = await claim.json();
   const fail = await request(ctx.env, 'POST', `/api/ai/agent/jobs/${jobId}/fail`, {

@@ -359,8 +359,8 @@ export async function routeAiJobsRequest(ctx) {
       if (!Number.isSafeInteger(cursorCreated)) return json({ error: 'invalid_cursor' }, 400);
     }
     const rows = await env.DB.prepare(
-      'SELECT j.id,j.prompt,j.status,j.created_at,j.finished_at,j.device_id,d.display_name AS device_name,j.usage_json '
-      + 'FROM ai_jobs j LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id '
+      'SELECT j.id,j.prompt,j.status,j.created_at,j.finished_at,j.device_id,d.display_name AS device_name,j.usage_json,c.credits_charged '
+      + 'FROM ai_jobs j LEFT JOIN monitor_devices d ON d.id=j.device_id AND d.owner_user_id=j.owner_user_id ' + 'LEFT JOIN ai_job_credit_charges c ON c.job_id=j.id AND c.owner_user_id=j.owner_user_id '
       + 'WHERE j.owner_user_id=? AND (? IS NULL OR j.created_at<? OR (j.created_at=? AND j.id<?)) '
       + 'ORDER BY j.created_at DESC, j.id DESC LIMIT ?',
     ).bind(user.id, cursorCreated, cursorCreated, cursorCreated, cursorId, limit).all();
@@ -378,6 +378,7 @@ export async function routeAiJobsRequest(ctx) {
         deviceId: row.device_id,
         deviceName: row.device_name || null,
         usage,
+        creditsCharged:Number.isSafeInteger(row.credits_charged)?row.credits_charged:null,
       };
     });
     const last = logs.at(-1);

@@ -12,7 +12,7 @@ const sha=s=>createHash('sha256').update(s).digest('hex');
 class Db {
   constructor(){
     this.sqlite=new DatabaseSync(':memory:');
-    for(const name of ['schema.sql','migration-device-ownership.sql','migration-device-proof.sql','migration-activity-events.sql','migration-activity-live.sql','migration-oneclick.sql'])
+    for(const name of ['schema.sql','migration-device-ownership.sql','migration-device-proof.sql','migration-activity-events.sql','migration-activity-live.sql','migration-oneclick.sql','migration-ai-jobs.sql','migration-ai-model-management.sql'])
       this.sqlite.exec(fs.readFileSync(new URL('../'+name,import.meta.url),'utf8'));
     this.sqlite.exec('CREATE TABLE device_registrations(device_id TEXT PRIMARY KEY,public_key TEXT,key_hash TEXT,phase TEXT)');
   }
