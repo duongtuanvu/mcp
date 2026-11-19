@@ -875,6 +875,8 @@ export async function routeAiJobsRequest(ctx) {
     let lastSeq = job.event_sequence;
     let knownUsage=null;
     try{knownUsage=sanitizeUsage(JSON.parse(job.usage_json||'null'));}catch{knownUsage=null;}
+    const pendingInserts = [];
+    let latestUsageToPersist = null;
     for (const ev of events) {
       if (!ev?.type || typeof ev.type !== 'string') continue;
       if (ev.seq <= sourceSeq) {
@@ -884,8 +886,7 @@ export async function routeAiJobsRequest(ctx) {
         continue;
       }
       if (ev.seq !== sourceSeq + 1) return json({ error: 'event_sequence_gap' }, 409);
-      const appended = await appendEvent(env, job.id, ev.type, ev.payload || {}, t, ev.seq, { generation: body.leaseGeneration, owner: job.leased_provision_device_id });
-      if (appended == null) return json({ error: 'lease_mismatch' }, 409);
+      pendingInserts.push(ev);
       // Persist cumulative token counters from the PC before a job ends.
       // This also works for a later cancellation or needs_review status.
       if(ev.type==='usage.updated'){
@@ -895,12 +896,32 @@ export async function routeAiJobsRequest(ctx) {
           for(const [field,value] of Object.entries(reported))
             merged[field]=Math.max(merged[field]||0,value);
           knownUsage=merged;
-          await env.DB.prepare('UPDATE ai_jobs SET usage_json=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=?')
-            .bind(usageJson(merged),job.id,body.leaseGeneration,verified.device.provision_device_id).run();
+          latestUsageToPersist=merged;
         }
       }
-      lastSeq = appended;
       sourceSeq = ev.seq;
+    }
+    if (pendingInserts.length > 0) {
+      const updated = await env.DB.prepare(
+        'UPDATE ai_jobs SET event_sequence=event_sequence+? WHERE id=? AND lease_generation=? AND leased_provision_device_id=? AND lease_expires_at>=? RETURNING event_sequence'
+      ).bind(pendingInserts.length, job.id, body.leaseGeneration, job.leased_provision_device_id, t).first();
+      if (!updated) return json({ error: 'lease_mismatch' }, 409);
+      const baseSeq = updated.event_sequence - pendingInserts.length;
+      const batchStatements = pendingInserts.map((ev, idx) => {
+        const seq = baseSeq + idx + 1;
+        const safe = sanitizeEventPayload(ev.payload || {});
+        return env.DB.prepare(
+          'INSERT INTO ai_job_events(job_id,seq,event_type,payload_json,created_at,source_seq) VALUES(?,?,?,?,?,?)'
+        ).bind(job.id, seq, ev.type, JSON.stringify(safe), t, ev.seq);
+      });
+      if (latestUsageToPersist) {
+        batchStatements.push(
+          env.DB.prepare('UPDATE ai_jobs SET usage_json=? WHERE id=? AND lease_generation=? AND leased_provision_device_id=?')
+            .bind(usageJson(latestUsageToPersist), job.id, body.leaseGeneration, verified.device.provision_device_id)
+        );
+      }
+      await env.DB.batch(batchStatements);
+      lastSeq = updated.event_sequence;
     }
     const status = typeof body.status === 'string' ? body.status : null;
     if (status === 'running' && ['claimed', 'running'].includes(job.status) && !job.cancel_requested_at) {

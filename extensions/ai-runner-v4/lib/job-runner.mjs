@@ -590,8 +590,11 @@ export class LocalJobRunner {
 
   async _mapClaudeEvent(emit, event, runtime = 'claude') {
     if (event.type === 'session.started') return emit('thread.started', { threadId: event.sessionId });
-    if (event.type === 'assistant.delta') return emit('agent.message', { preview: event.text.slice(0, 300) });
-    if (event.type === 'assistant.message') return emit('agent.message', { preview: event.text.slice(0, 300) });
+    if (event.type === 'assistant.delta') return;
+    if (event.type === 'assistant.message') {
+      const preview = stripWorkProgress(String(event.text || '')).slice(0, 300);
+      return preview ? emit('agent.message', { preview }) : undefined;
+    }
     if (event.type === 'usage.detail') return emit('usage.detail', { provider: 'anthropic', cacheCreationInputTokens: event.cacheCreationInputTokens });
     if (!event.item) return;
     const item = event.item;
@@ -615,7 +618,8 @@ export class LocalJobRunner {
         break;
       case 'item.completed':
         if (event.item?.type === 'agent_message') {
-          await emit('agent.message', { preview: String(event.item.text).slice(0, 300) });
+          const preview = stripWorkProgress(String(event.item.text || '')).slice(0, 300);
+          if (preview) await emit('agent.message', { preview });
         } else if (event.item?.type === 'mcp_tool_call') {
           const unusable = /Unknown tool|CDP_ATTACH_PENDING/i.test(JSON.stringify(event.item.error || event.item.result || ''));
           const type = event.item.status === 'completed' && !unusable ? 'tool.completed' : 'tool.failed';

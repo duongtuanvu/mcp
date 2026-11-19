@@ -80,7 +80,7 @@ export function useMonitorApp(){
  const [twoFactorSetup,setTwoFactorSetup]=useState(null),[backups,setBackups]=useState(null);
  const [devices,setDevices]=useState([]),[activeDevice,setActiveDevice]=useState('');
  const [presence,setPresence]=useState({}),[pcOptions,setPcOptions]=useState(false);
- const [updateInfo,setUpdateInfo]=useState(null),[updateBusy,setUpdateBusy]=useState(false),[updateDismissed,setUpdateDismissed]=useState(null);
+ const [updateInfo,setUpdateInfo]=useState(null),[updateBusy,setUpdateBusy]=useState(false),[updateDismissed,setUpdateDismissed]=useState(()=>{try{return localStorage.getItem('linsumi-dismissed-update-notice')||null}catch{return null}});
  const [conversations,setConversations]=useState([]),[tabs,setTabs]=useState(normalizeTabs);
  const [activeId,setActiveId]=useState(null),[turns,setTurns]=useState([]);
  const [logData,setLogData]=useState({logs:[],page:1,total:0,totalPages:1}),[pageSize,setPageSize]=useState(10);
@@ -227,7 +227,8 @@ export function useMonitorApp(){
  },[]);
  useEffect(()=>{
   if(!logged||!activeDevice){setUpdateInfo(null);return;}
-  setUpdateInfo(null);setUpdateDismissed(null);
+  setUpdateInfo(null);
+  try{setUpdateDismissed(localStorage.getItem('linsumi-dismissed-update-notice:'+activeDevice)||localStorage.getItem('linsumi-dismissed-update-notice')||null)}catch{setUpdateDismissed(null)}
   void loadUpdateInfo(activeDevice).catch(()=>{});
   const timer=setInterval(()=>{
    if(!document.hidden)void loadUpdateInfo(activeDevice).catch(()=>{});
@@ -816,11 +817,18 @@ export function useMonitorApp(){
   finishedAt:job.finished_at,jobId:job.id,httpStatus:job.error_http_status,relatedCode:job.related_code}):'';
  return {logged,account,profile,challenge,authMessage,authResult,page,toast,theme,twoFactor,twoFactorSetup,backups,
   devices,activeDevice,presence,pcOptions,updateInfo,updateBusy,updateDismissed,
-  dismissUpdate:()=>setUpdateDismissed(updateInfo?.manualStatus==='failed'
-    ?(updateInfo.requestReleaseId||'none')+':'+(updateInfo.latestReleaseId||'none')
-    :['approved','installing'].includes(updateInfo?.manualStatus)
-      ?updateInfo?.requestReleaseId||'none'
-      :updateInfo?.latestReleaseId||updateInfo?.requestReleaseId||'none'),
+  dismissUpdate:()=>{
+   const nextId=updateInfo?.manualStatus==='failed'
+     ?(updateInfo.requestReleaseId||'none')+':'+(updateInfo.latestReleaseId||'none')
+     :['approved','installing'].includes(updateInfo?.manualStatus)
+       ?updateInfo?.requestReleaseId||'none'
+       :updateInfo?.latestReleaseId||updateInfo?.requestReleaseId||'none';
+   setUpdateDismissed(nextId);
+   try{
+    if(activeDevice)localStorage.setItem('linsumi-dismissed-update-notice:'+activeDevice,nextId);
+    localStorage.setItem('linsumi-dismissed-update-notice',nextId);
+   }catch{}
+  },
   requestUpdate:()=>void safe(requestUpdate()),conversations,tabs,activeId,turns,logData,pageSize,logSearch,logDetail,
   job,jobEvents,approval,busy,screen,activity,stopButton,jobStatus,
   attachments,onFilesSelected,removeAttachment,remoteToolsEnabled,setTabRemoteTools,

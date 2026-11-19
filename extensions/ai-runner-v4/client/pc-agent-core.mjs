@@ -83,13 +83,14 @@ export class PcAgent {
     await fs.rename(tmp, file);
   }
 
-  async flushEvents(jobId, generation) {
+  async flushEvents(jobId, generation, batchSize = this.eventBatchSize || 40) {
     const state = await this.delivery(jobId);
-    // Cloud D1 may make 3 queries per event: keep batches below Free-plan subrequest limits.
+    // Cloud D1 batches event inserts in a single DB.batch() call (up to 50 events).
     // Preserve legacy runner mocks; durable delivery ACK remains the source of truth.
+    const limit = Math.min(50, Math.max(1, Number.isSafeInteger(batchSize) ? batchSize : 40));
     const events = this.runner.store?.readEventsAfter
-      ? await this.runner.store.readEventsAfter(jobId, state.ack, 12)
-      : this.runner.getEvents(jobId).filter(e => e.seq > state.ack).slice(0, 12);
+      ? await this.runner.store.readEventsAfter(jobId, state.ack, limit)
+      : this.runner.getEvents(jobId).filter(e => e.seq > state.ack).slice(0, limit);
     if (!events.length) return;
     const response = await this.transport.agentPost(jobId, 'events', {
       leaseGeneration: generation,

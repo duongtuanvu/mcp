@@ -797,20 +797,34 @@ function TwoFactorSetupModal({m}){
   </div>
  </dialog>;
 }
+function compareVersionStrings(a,b){
+ const rx=/^(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?/;
+ const pa=typeof a==='string'&&a.match(rx),pb=typeof b==='string'&&b.match(rx);
+ if(!pa||!pb)return null;
+ for(let i=1;i<=3;i++){
+  const x=Number(pa[i]),y=Number(pb[i]);
+  if(x!==y)return x>y?1:-1;
+ }
+ if(!pa[4]||!pb[4])return pa[4]===pb[4]?0:pa[4]?-1:1;
+ return pa[4]===pb[4]?0:pa[4]>pb[4]?1:-1;
+}
 function UpdateNotice({m}){
  const info=m.updateInfo;
  if(!m.logged||!info)return null;
+ const cmpRequest=compareVersionStrings(info.currentVersion,info.requestVersion);
+ const requestSuperseded=cmpRequest!==null&&cmpRequest>0;
+ const requestAlreadyReached=cmpRequest!==null&&cmpRequest>=0;
  const phase=info.progress?.stage||'idle';
- const active=['approved','installing'].includes(info.manualStatus);
- const failed=info.manualStatus==='failed';
- const complete=info.manualStatus==='completed'&&!info.updateAvailable;
+ const active=['approved','installing'].includes(info.manualStatus)&&!requestAlreadyReached;
+ const failed=info.manualStatus==='failed'&&!requestAlreadyReached;
+ const complete=info.manualStatus==='completed'&&!info.updateAvailable&&!requestSuperseded;
  if(!active&&!complete&&!failed&&!info.updateAvailable)return null;
  const noticeId=failed?(info.requestReleaseId||'none')+':'+(info.latestReleaseId||'none')
    :active?(info.requestReleaseId||'none'):(info.latestReleaseId||info.requestReleaseId||'none');
  if(!active&&m.updateDismissed===noticeId)return null;
  const blocked=active||m.updateBusy||!info.online||info.activeJobs>0||!info.updateAvailable;
  const label=active?'Đang cập nhật LinSuMi':failed?'Cập nhật thất bại':complete?'Cập nhật thành công':'Có bản cập nhật LinSuMi';
- const showAttempt=active||failed||complete;
+ const showAttempt=(active||failed||complete)&&!requestSuperseded;
  const steps=[
   {id:'waiting_pc',title:info.manualStatus==='installing'?'PC đã nhận yêu cầu':'Chờ PC nhận yêu cầu'},
   {id:'downloading',title:'Tải bản vá'},

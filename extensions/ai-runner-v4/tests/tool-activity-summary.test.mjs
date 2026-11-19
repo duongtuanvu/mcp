@@ -143,4 +143,16 @@ test('LocalJobRunner emits unified tool payload across Codex, Claude and Pi with
  assert.equal(piDone.payload.toolCallId,'pi-1');
  assert.equal(piDone.payload.category,'spreadsheet');
  assert.equal(piDone.payload.target,'report.xlsx');
+
+ // 4. Streaming assistant.delta chunks and [[LINSUMI_PROGRESS]]-only lines do not emit redundant agent.message events
+ const countBefore=emitted.length;
+ await runner._mapClaudeEvent(emit,{type:'assistant.delta',text:'[[L'},'pi');
+ await runner._mapClaudeEvent(emit,{type:'assistant.delta',text:'INSUMI_PROGRESS]]'},'pi');
+ await runner._mapClaudeEvent(emit,{type:'assistant.message',text:'[[LINSUMI_PROGRESS]]{"kind":"started","id":"s1"}'},'pi');
+ await runner._mapCodexEvent(emit,{type:'item.completed',item:{type:'agent_message',text:'[[LINSUMI_PROGRESS]]{"kind":"completed","id":"s1"}'}});
+ assert.equal(emitted.length,countBefore,'delta chunks and pure progress protocol lines must not spam agent.message');
+ await runner._mapClaudeEvent(emit,{type:'assistant.message',text:'[[LINSUMI_PROGRESS]]{"kind":"completed","id":"s1"}\nĐã gửi tin nhắn thành công.'},'pi');
+ assert.equal(emitted.length,countBefore+1);
+ assert.equal(emitted.at(-1).type,'agent.message');
+ assert.equal(emitted.at(-1).payload.preview,'Đã gửi tin nhắn thành công.');
 });

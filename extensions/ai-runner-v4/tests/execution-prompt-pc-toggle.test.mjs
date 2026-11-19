@@ -27,3 +27,11 @@ test('an absent or invalid PC flag fails closed in execution instructions', () =
     assert.match(prompt, /THIS JOB: OFF/);
   }
 });
+
+test('execution prompt separates web tab browser__* tools from native desktop__* tools and defaults includeScreenshot: false', () => {
+  const prompt = buildExecutionPrompt({ remoteToolsEnabled: true }, 'Send message on Zalo Web');
+  assert.match(prompt, /ALWAYS stay within browser__Observe and browser__Act/);
+  assert.match(prompt, /Do NOT switch to gateway_desktop_acquire, desktop__Observe, or desktop__Act to click web elements/);
+  assert.match(prompt, /Reserve desktop__Observe and desktop__Act strictly for/);
+  assert.match(prompt, /includeScreenshot: false/);
+});

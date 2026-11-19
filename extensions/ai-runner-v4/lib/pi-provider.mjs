@@ -130,6 +130,7 @@ export class PiProvider {
         'Follow the user workflow in order; stop on failures or uncertain side effects.',
         'Use only the current job MCP permissions and the existing personal Chrome profile.',
         'Never bypass a gateway confirmation, tool approval, or user consent.',
+        'For web pages inside Chrome/Edge, use browser__Open, browser__Observe, and browser__Act scoped to the target tabId (keep includeScreenshot: false unless visual verification is required). Reserve desktop__Observe and desktop__Act for native Windows applications, OS dialogs, CDP_ALLOW_REQUIRED expectedAction, or when browser__Act cannot reach a non-DOM element.',
         'For Python/Excel tasks, use "$LINSUMI_PYTHON" when available. In openpyxl, never set worksheet ws.auto_filter.ref on a sheet where you also call ws.add_table(Table(...)) because Table already includes an autoFilter and combining both corrupts xl/tables/table*.xml in Microsoft Excel; on formula columns that may evaluate to "", use SUMPRODUCT(--(range<>"")) instead of COUNTIF(range,"<>").',
       ].join('\n'),
       appendSystemPromptOverride:()=>[],
