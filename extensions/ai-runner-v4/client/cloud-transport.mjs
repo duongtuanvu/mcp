@@ -236,7 +236,7 @@ export class CloudJobTransport {
         traceDelivery('claim_http_start',{jobId,elapsedMs:Date.now()-startedAt});
         const result=await this.post('/api/ai/agent/claim',{
           ...signed,sessionToken:this.sessionToken,attachmentsV1:true,
-          remoteToolsPolicyV1:true,modelPolicyV1:true,piRuntimeV1,
+          remoteToolsPolicyV1:true,modelPolicyV1:true,byokCredentialV1:true,piRuntimeV1,
         });
         traceDelivery('claim_http_finished',{jobId,hasJob:Boolean(result?.job),
           elapsedMs:Date.now()-startedAt});
@@ -247,6 +247,22 @@ export class CloudJobTransport {
         elapsedMs:Date.now()-startedAt});
       throw error;
     }
+  }
+
+  // Returned credential remains in the executing job's memory. Never log it.
+  async getByokCredential(jobId,leaseGeneration){
+    if(!/^[0-9a-f-]{36}$/i.test(jobId)||!Number.isSafeInteger(leaseGeneration)||leaseGeneration<=0)
+      throw Error('BYOK_CREDENTIAL_REQUEST_INVALID');
+    await this.ensureSession();
+    return this.withSession(async()=>{
+      const signed=signAgentRequest(this.identity.privateKeyPem,'byok-key',this.identity.deviceId,jobId);
+      const value=await this.post('/api/ai/agent/jobs/'+jobId+'/byok-key',{
+        ...signed,sessionToken:this.sessionToken,leaseGeneration
+      });
+      if(typeof value.apiKey!=='string'||!value.apiKey)
+        throw Error('BYOK_CREDENTIAL_UNAVAILABLE');
+      return value.apiKey;
+    });
   }
 
   // Signed, authenticated, private attachment fetch. Never open a public R2 URL.

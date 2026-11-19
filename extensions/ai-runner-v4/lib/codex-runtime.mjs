@@ -77,9 +77,10 @@ export async function buildCodexClient(options = {}) {
     ? selectApiKey({ openai: options.apiKey })
     : (options.auth || await loadOpenAiAuth({ installRoot, env: options.env || process.env }));
   if (!options.apiKey && !options.auth && options.env == null) applyResolvedAuth(resolved, process.env);
-  const preflight = preflightOpenAiAuth(resolved, options.env || process.env);
+  const preflight = preflightOpenAiAuth(resolved, options.apiKey ? {CODEX_MODEL:DEFAULT_CODEX_MODEL} : (options.env || process.env));
   if (!preflight.ok) throw Object.assign(new Error(preflight.code), preflight);
-  const endpoint = resolveEndpoint(options.env || process.env);
+  // Member BYOK must never be sent to a custom endpoint configured for the app.
+  const endpoint = resolveEndpoint(options.apiKey ? {} : (options.env || process.env));
 
   let filterProxy = null;
   let port = upstreamPort;
@@ -103,6 +104,7 @@ export async function buildCodexClient(options = {}) {
     ...buildLinSuMiPythonEnv({ installRoot, codexHome, baseEnv: process.env }),
     [MCP_BEARER_ENV]: mcpBearer,
   };
+  if(options.apiKey)delete env.OPENAI_BASE_URL;
   await fsp.mkdir(env.TEMP, { recursive: true });
 
   const sdkOptions = createCodexSdkOptions({

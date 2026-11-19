@@ -46,7 +46,7 @@ try {
   throw new Error('PYTHON_BUNDLE_MISSING: run build-python-bundle.mjs before stage-v4');
 }
 await fs.mkdir(path.join(stage, 'packaging'), { recursive: true });
-for (const name of ['setup-v4.ps1', 'verify-pc-agent.mjs', 'uninstall-v4.ps1', 'configure.ps1', 'ai-runtime-manifest.json', 'validate-ai-runtimes.mjs']) await fs.copyFile(path.join(packaging, name), path.join(stage, 'packaging', name));
+for (const name of ['setup-v4.ps1', 'uninstall-v4.ps1', 'configure.ps1', 'ai-runtime-manifest.json', 'validate-ai-runtimes.mjs']) await fs.copyFile(path.join(packaging, name), path.join(stage, 'packaging', name));
 // Documentation in the distributed EXE is for end users only; internal
 // packaging/README-V4.md remains available to developers in the source.
 await fs.copyFile(path.join(packaging,'USER-GUIDE.md'),path.join(stage,'README.md'));
@@ -95,7 +95,6 @@ const required = [
   'extensions/ai-runner-v4/runtime/skill-installer.mjs',
   'extensions/ai-runner-v4/runtime/python/bootstrap-venv.mjs',
   'extensions/hybrid/v4-pc-agent.mjs',
-  'extensions/hybrid/supervisor-lock.mjs',
   'extensions/hybrid/agent-diagnostics.mjs',
   'extensions/hybrid/update-helper.mjs',
   'extensions/hybrid/core-updater.mjs',
@@ -106,7 +105,6 @@ const required = [
   'desktop-mcp/provider.py',
   'desktop-mcp/dev_snapshot_identity.py',
   'packaging/configure.ps1',
-  'packaging/verify-pc-agent.mjs',
   'mcp-gateway/server.mjs',
 ];
 for (const skill of ['excel', 'word', 'pdf', 'powerpoint', 'image', 'data-analysis', 'coding', 'database', 'desktop', 'browser']) {

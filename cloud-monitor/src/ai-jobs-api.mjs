@@ -5,6 +5,7 @@ import { verifyClaimProof } from './device-api.mjs';
 import { hubOnline, hubCall, hubNotify } from './ai-websocket-api.mjs';
 import { usageJson, sanitizeUsage } from './ai-usage.mjs';
 import {resolveJobModel} from './ai-models-api.mjs';
+import {byokCredentialForJob} from './ai-byok-api.mjs';
 import {MIN_CREDIT_TO_SEND,settleJobCredits} from './ai-credits.mjs';
 import {workflowForJob,composeWorkflowJobPrompt} from './workflow-api.mjs';
 
@@ -135,16 +136,20 @@ export async function routeAiJobsRequest(ctx) {
       }
     }
 
-    const wallet=await env.DB.prepare('SELECT balance_credits FROM ai_credit_wallets WHERE user_id=?').bind(user.id).first();
-    if(!wallet||wallet.balance_credits<MIN_CREDIT_TO_SEND)
-      return json({error:'insufficient_credits',balanceCredits:wallet?.balance_credits??0,minCreditsToSend:MIN_CREDIT_TO_SEND},409);
     const selectedModel=await resolveJobModel(env,user.id);
     if(selectedModel.error)return json({error:selectedModel.error},409);
-    const policy=await env.DB.prepare(
-      'SELECT s.rate,p.input_usd_per_million,p.output_usd_per_million,p.cache_read_usd_per_million '
-      +'FROM ai_credit_settings s JOIN ai_model_prices p ON p.provider=? AND p.model=? WHERE s.singleton=1'
-    ).bind(selectedModel.aiProvider,selectedModel.model).first();
-    if(!policy)return json({error:'model_pricing_unavailable'},409);
+    const apiSource=selectedModel.apiSource==='byok'?'byok':'app';
+    let policy=null;
+    if(apiSource==='app'){
+      const wallet=await env.DB.prepare('SELECT balance_credits FROM ai_credit_wallets WHERE user_id=?').bind(user.id).first();
+      if(!wallet||wallet.balance_credits<MIN_CREDIT_TO_SEND)
+        return json({error:'insufficient_credits',balanceCredits:wallet?.balance_credits??0,minCreditsToSend:MIN_CREDIT_TO_SEND},409);
+      policy=await env.DB.prepare(
+        'SELECT s.rate,p.input_usd_per_million,p.output_usd_per_million,p.cache_read_usd_per_million '
+        +'FROM ai_credit_settings s JOIN ai_model_prices p ON p.provider=? AND p.model=? WHERE s.singleton=1'
+      ).bind(selectedModel.aiProvider,selectedModel.model).first();
+      if(!policy)return json({error:'model_pricing_unavailable'},409);
+    }
     let workflowSnapshot=null;
     try{workflowSnapshot=await workflowForJob(env,user.id,prompt)}
     catch(e){
@@ -169,7 +174,7 @@ export async function routeAiJobsRequest(ctx) {
         .bind(requested,user.id).first();
       if(!conversation||conversation.device_id!==device.id)return json({error:'conversation_not_found'},404);
       const latest=await env.DB.prepare(
-        'SELECT j.status,j.ai_provider,j.ai_model,j.ai_runtime,j.thread_id FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id '
+        'SELECT j.status,j.ai_provider,j.ai_model,j.ai_runtime,j.thread_id,j.api_source,j.byok_key_version FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id '
         + 'WHERE cj.conversation_id=? ORDER BY cj.created_at DESC,j.rowid DESC LIMIT 1'
       ).bind(requested).first();
       // A confirmed cancellation ends the job and permits another turn in this chat.
@@ -179,6 +184,8 @@ export async function routeAiJobsRequest(ctx) {
       // Reuse only the session owned by the same immutable provider/model snapshot.
       // Changing selection starts a fresh SDK session; Chat history stays in D1.
       if(latest?.status==='completed'&&latest.ai_provider===selectedModel.aiProvider&&latest.ai_model===selectedModel.model
+        &&(latest.api_source||'app')===apiSource
+        &&(apiSource!=='byok'||latest.byok_key_version===selectedModel.byokKeyVersion)
         &&((latest.ai_runtime||({openai:'codex',anthropic:'claude'}[latest.ai_provider]))===selectedModel.aiRuntime)
         &&latest.thread_id===conversation.thread_id)continuationThreadId=conversation.thread_id||null;
     }
@@ -197,12 +204,12 @@ export async function routeAiJobsRequest(ctx) {
     await env.DB.batch([
       ...(!conversation?[env.DB.prepare('INSERT INTO ai_conversations(id,owner_user_id,device_id,title,created_at,updated_at) VALUES(?,?,?,?,?,?)')
         .bind(conversationId,user.id,device.id,(prompt||'Tệp đính kèm').slice(0,72),t,t)]:[]),
-      env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,idempotency_key,created_at,tool_profile,ai_provider,ai_model,ai_runtime,workflow_snapshot) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?)')
-        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt||'Xác nhận các file đính kèm và hỏi người dùng cần xử lý gì.',idempotencyKey,t,remotePolicy,selectedModel.aiProvider,selectedModel.model,selectedModel.aiRuntime,workflowSnapshot),
+      env.DB.prepare('INSERT INTO ai_jobs(id,owner_user_id,device_id,provision_device_id,status,prompt,idempotency_key,created_at,tool_profile,ai_provider,ai_model,ai_runtime,workflow_snapshot,api_source,byok_key_version) VALUES(?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)')
+        .bind(jobId,user.id,device.id,device.provision_device_id,'queued',prompt||'Xác nhận các file đính kèm và hỏi người dùng cần xử lý gì.',idempotencyKey,t,remotePolicy,selectedModel.aiProvider,selectedModel.model,selectedModel.aiRuntime,workflowSnapshot,apiSource,apiSource==='byok'?selectedModel.byokKeyVersion:null),
       env.DB.prepare('INSERT INTO ai_conversation_jobs(job_id,conversation_id,continuation_thread_id,created_at) VALUES(?,?,?,?)')
         .bind(jobId,conversationId,continuationThreadId,t),
-      env.DB.prepare('INSERT INTO ai_job_credit_rates(job_id,owner_user_id,rate,input_usd_per_million,output_usd_per_million,cache_read_usd_per_million,created_at) VALUES(?,?,?,?,?,?,?)')
-        .bind(jobId,user.id,policy.rate,policy.input_usd_per_million,policy.output_usd_per_million,policy.cache_read_usd_per_million,t),
+      ...(apiSource==='app'?[env.DB.prepare('INSERT INTO ai_job_credit_rates(job_id,owner_user_id,rate,input_usd_per_million,output_usd_per_million,cache_read_usd_per_million,created_at) VALUES(?,?,?,?,?,?,?)')
+        .bind(jobId,user.id,policy.rate,policy.input_usd_per_million,policy.output_usd_per_million,policy.cache_read_usd_per_million,t)]:[]),
       env.DB.prepare('UPDATE ai_conversations SET updated_at=? WHERE id=? AND owner_user_id=?').bind(t,conversationId,user.id),
       ...attachments.map(id=>env.DB.prepare(
        'UPDATE ai_uploads SET job_id=?,expires_at=? WHERE id=? AND owner_user_id=? AND job_id IS NULL AND expires_at>?'
@@ -605,12 +612,22 @@ export async function routeAiJobsRequest(ctx) {
 
     const specificJob=UUID.test(body.jobId||'')?body.jobId:null;
     const job = await env.DB.prepare(
-      'SELECT id,prompt,status,cancel_requested_at,lease_generation,resume_requested,tool_profile,ai_provider,ai_model,ai_runtime,workflow_snapshot FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND cancel_requested_at IS NULL '
+      'SELECT id,prompt,status,cancel_requested_at,lease_generation,resume_requested,tool_profile,ai_provider,ai_model,ai_runtime,workflow_snapshot,api_source,byok_key_version FROM ai_jobs WHERE device_id=? AND provision_device_id=? AND status=\'queued\' AND cancel_requested_at IS NULL '
       + (specificJob?'AND id=? ':'')
       + 'ORDER BY created_at ASC LIMIT 1',
     ).bind(...(specificJob?[verified.device.id,verified.device.provision_device_id,specificJob]:[verified.device.id,verified.device.provision_device_id])).first();
     if (!job) return json({ job: null });
     if(body.modelPolicyV1!==true)return json({error:'agent_upgrade_required'},409);
+    if(job.api_source==='byok'&&body.byokCredentialV1!==true){
+      const rejected=await env.DB.prepare(
+        "UPDATE ai_jobs SET status='failed',error_code='byok_agent_upgrade_required',finished_at=? WHERE id=? AND status='queued'")
+        .bind(t,job.id).run();
+      if(changed(rejected)){
+        await appendEvent(env,job.id,'job.failed',{code:'byok_agent_upgrade_required',stage:'runtime_preflight'},t);
+        await hubNotify(env,job.device_id,{type:'job.failed',jobId:job.id}).catch(()=>{});
+      }
+      return json({error:'byok_agent_upgrade_required'},409);
+    }
     // Legacy PC agents must not silently run a Pi job through Codex.
     if(job.ai_runtime==='pi'&&body.piRuntimeV1!==true){
       // Fail the job visibly; otherwise an old PC silently keeps the UI queued.
@@ -652,6 +669,8 @@ export async function routeAiJobsRequest(ctx) {
         aiProvider:job.ai_provider,
         model:job.ai_model,
         aiRuntime:job.ai_runtime||({openai:'codex',anthropic:'claude'}[job.ai_provider]),
+        apiSource:job.api_source||'app',
+        byokKeyVersion:job.api_source==='byok'?job.byok_key_version:null,
         remoteToolsEnabled:job.tool_profile==='remote_enabled_v1',
         attachments,
         leaseGeneration: gen,
@@ -661,6 +680,29 @@ export async function routeAiJobsRequest(ctx) {
         continuationThreadId:link?.continuation_thread_id||null,
       },
     });
+  }
+
+  // Short-lived credential response: signed Agent, authenticated session and
+  // active immutable job lease. Never include this in claim/WS/log responses.
+  const byokKeyMatch=path.match(/^\/api\/ai\/agent\/jobs\/([0-9a-f-]{36})\/byok-key$/);
+  if(byokKeyMatch&&method==='POST'){
+    let body;try{body=await readAiBody(ctx.readBody,request);}catch{return json({error:'invalid_json'},400);}
+    body.jobId=byokKeyMatch[1];
+    const verified=await verifyAiAgentBody(env,body,'byok-key',t,{requireJobId:true});
+    if(!verified)return json({error:'device_auth_failed'},403);
+    const session=await verifySessionToken(env,body,t);
+    if(!session||session.device_id!==verified.device.id||session.owner_user_id!==verified.device.owner_user_id)
+      return json({error:'invalid_session'},403);
+    const job=await env.DB.prepare('SELECT id,owner_user_id,ai_provider,api_source,byok_key_version,status,lease_generation,lease_expires_at,leased_provision_device_id,cancel_requested_at FROM ai_jobs WHERE id=? AND device_id=? AND provision_device_id=? AND owner_user_id=?')
+      .bind(body.jobId,verified.device.id,verified.device.provision_device_id,verified.device.owner_user_id).first();
+    if(!job||job.api_source!=='byok'||!['claimed','running'].includes(job.status)
+       ||job.cancel_requested_at||job.lease_expires_at<t||job.lease_generation!==body.leaseGeneration
+       ||job.leased_provision_device_id!==verified.device.provision_device_id)
+      return json({error:'byok_credential_unavailable'},409);
+    try{
+      const apiKey=await byokCredentialForJob(env,job);
+      return json({apiKey,provider:job.ai_provider,keyVersion:job.byok_key_version});
+    }catch{return json({error:'byok_credential_unavailable'},409);}
   }
 
   // A terminal job can receive a fresh delivery-only lease after an outage.

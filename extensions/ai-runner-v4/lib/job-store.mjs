@@ -71,7 +71,7 @@ export class JobStore {
     });
   }
 
-  async createJob({ jobId: externalId = null, prompt, workspace, budget = null, approval = null, verify = null, continuationThreadId = null, remoteToolsEnabled = true, aiProvider = 'openai', model = null, aiRuntime = null }) {
+  async createJob({ jobId: externalId = null, prompt, workspace, budget = null, approval = null, verify = null, continuationThreadId = null, remoteToolsEnabled = true, aiProvider = 'openai', model = null, aiRuntime = null, apiSource = 'app', byokKeyVersion = null }) {
     const jobId = externalId && /^[0-9a-f-]{36}$/i.test(externalId) ? externalId : randomUUID();
     const existing = this.getJob(jobId);
     if (existing) return existing;
@@ -84,6 +84,8 @@ export class JobStore {
       aiProvider,
       model,
       aiRuntime:aiRuntime||({openai:'codex',anthropic:'claude'}[aiProvider])||null,
+      apiSource:apiSource==='byok'?'byok':'app',
+      byokKeyVersion:apiSource==='byok'?byokKeyVersion:null,
       prompt,
       workspace,
       state: 'queued',

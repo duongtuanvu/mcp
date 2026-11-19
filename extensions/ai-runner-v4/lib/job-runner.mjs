@@ -81,7 +81,7 @@ export class LocalJobRunner {
     return job;
   }
 
-  async runJob(jobId, { gatewayPort = null, gatewayToken = null } = {}) {
+  async runJob(jobId, { gatewayPort = null, gatewayToken = null, apiKey = null } = {}) {
     const job = this.store.getJob(jobId);
     if (!job) throw new Error('JOB_NOT_FOUND');
     if (isTerminal(job.state)) throw new Error(`JOB_ALREADY_TERMINAL:${job.state}`);
@@ -153,6 +153,10 @@ export class LocalJobRunner {
         }
       }
 
+      const source=job.apiSource||'app';
+      if(source!=='app'&&source!=='byok')throw Error('INVALID_JOB_API_SOURCE');
+      if(source==='byok'&&(typeof apiKey!=='string'||!apiKey.trim()))
+        throw Error('BYOK_CREDENTIAL_REQUIRED');
       const provider = this.providerRouter.resolve(job.aiProvider || 'openai', job.model || null, aiRuntime);
       await fsp.mkdir(job.workspace, { recursive: true });
 
@@ -196,10 +200,10 @@ export class LocalJobRunner {
         threadId = thread.id;
         log = { finalResponse: `MOCK:${turnPrompt.slice(0, 40)}`, turnCompleted: mockCompleted, turnFailed: mockFailed, mcpToolCalls: mockCalls };
       } else {
-        if (isClaude) provider.preflight?.();
+        if (isClaude && source==='app') provider.preflight?.();
         if (isClaude && this.useMock && !provider.options?.sdk)
           throw Object.assign(new Error('CLAUDE_MOCK_SDK_REQUIRED'), { code:'CLAUDE_MOCK_SDK_REQUIRED' });
-        if (!isClaude && !isPi) {
+        if (!isClaude && !isPi && source==='app') {
         const resolved = await loadOpenAiAuth({ installRoot: this.installRoot, env: process.env });
         applyResolvedAuth(resolved, process.env);
         const preflight = preflightOpenAiAuth(resolved, process.env);
@@ -223,6 +227,7 @@ export class LocalJobRunner {
           aiProvider:job.aiProvider||'openai',
           aiRuntime,
           model:job.model||undefined,
+          ...(source==='byok'?{apiKey,jobApiKey:apiKey}:{}),
         });
         activeCodexHome = (isClaude||isPi) ? null : ctx.codexHome || null;
         if(resumeThreadId && !isClaude && !isPi){
@@ -640,7 +645,7 @@ export class LocalJobRunner {
     return this.store.getJob(jobId);
   }
 
-  async resumeJob(jobId) {
+  async resumeJob(jobId,{apiKey=null}={}) {
     const job = this.store.getJob(jobId);
     if (!job) throw new Error('JOB_NOT_FOUND');
     if (!job.threadId) throw new Error('NO_THREAD_TO_RESUME');
@@ -648,7 +653,7 @@ export class LocalJobRunner {
       throw new Error(`RESUME_NOT_ALLOWED:${job.state}`);
     }
     await this.store.transition(jobId, 'queued', { error: null, resumeRequested: true });
-    return this.runJob(jobId);
+    return this.runJob(jobId,{apiKey});
   }
 }
 

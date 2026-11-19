@@ -1,4 +1,5 @@
 import React from 'react';
+import ByokSettings from './ByokSettings.jsx';
 import './ai-model-settings.css';
 
 const api=async(path,method='GET',data)=>{
@@ -82,11 +83,12 @@ export default function AiModelSettings({account,logged,notify}){
  const keyNames={openai:'OPENAI_MODELS_API_KEY',anthropic:'ANTHROPIC_MODELS_API_KEY',google:'GEMINI_MODELS_API_KEY'};
  return <div className="ai-settings-panel">
   <strong>Model của tôi</strong>
-  {credits&&<div className="ai-credit-balance" aria-live="polite">
+  {!isAdmin&&<ByokSettings onChanged={()=>void refresh().catch(e=>setError(e.message))}/>}
+  {credits&&!mine?.useMyApiKey&&<div className="ai-credit-balance" aria-live="polite">
    Credit còn lại: <strong>{Number(credits.balanceCredits).toLocaleString('vi-VN')}</strong>
    <small>Yêu cầu tối thiểu {credits.minCreditsToSend} credit để gửi prompt.</small>
   </div>}
-  <small>Chưa chọn model sẽ sử dụng Global Default.</small>
+  {!mine?.useMyApiKey&&<small>Chưa chọn model sẽ sử dụng Global Default.</small>}
   {error&&<p className="ai-settings-error" role="alert">{error}</p>}
   {syncNotice&&<p className="ai-settings-sync-notice" role="status">{syncNotice}</p>}
   {!mine&&<small>Đang tải model…</small>}
@@ -96,7 +98,7 @@ export default function AiModelSettings({account,logged,notify}){
      if(!value)return void update('/api/ai/models/selection','PUT',{provider:null,model:null});
      const i=value.indexOf(':');void update('/api/ai/models/selection','PUT',{provider:value.slice(0,i),model:value.slice(i+1)});
     }}>
-    <option value="">Global Default</option>
+    {!mine.useMyApiKey&&<option value="">Global Default</option>}
     {!available&&<option value="invalid">Model đã chọn hiện không khả dụng</option>}
     {(mine.providers||[]).map(p=><optgroup key={p.id} label={p.label}>
      {(mine.models||[]).filter(x=>x.provider===p.id).map(x=><option key={x.model} value={p.id+':'+x.model}>
@@ -105,7 +107,7 @@ export default function AiModelSettings({account,logged,notify}){
     </optgroup>)}
    </select>
   </label>}
-  {mine&&<small>Default: {mine.defaultModel?.model||'Chưa cấu hình'} · Runtime: {mine.piEnabled?'Pi SDK (model theo provider)':'Codex SDK / Claude SDK theo provider'}.</small>}
+  {mine&&<small>{mine.useMyApiKey?'BYOK · Không sử dụng credit LinSuMi.':'Default: '+(mine.defaultModel?.model||'Chưa cấu hình')+' · Runtime: '+(mine.piEnabled?'Pi SDK (model theo provider)':'Codex SDK / Claude SDK theo provider')+'.'}</small>}
   {isAdmin&&<section className="ai-admin-settings">
    <h3>Admin Dashboard · AI Runtime</h3>
    <label className="ai-settings-field">

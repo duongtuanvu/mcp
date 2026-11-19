@@ -378,14 +378,21 @@ export class PcAgent {
     let local = this.runner.getJob(jobId);
     // Missing/invalid policy always disables remote MCP tools for cloud jobs.
     const remoteToolsEnabled=cloudJob.remoteToolsEnabled===true;
+    if(!['app','byok'].includes(cloudJob.apiSource||'app') ||
+      (cloudJob.apiSource==='byok'&&!/^[a-f0-9-]{36}$/i.test(cloudJob.byokKeyVersion||''))){
+      await this.finish(jobId,leaseGeneration,{state:'failed',errorCode:'BYOK_JOB_METADATA_INVALID'});return;
+    }
     try { validateJobModel(cloudJob.aiProvider, cloudJob.model, cloudJob.aiRuntime); }
     catch (error) { await this.finish(jobId,leaseGeneration,{state:'failed',errorCode:error.message}); return; }
     const missingResumeState = cloudJob.resumeRequested && !local;
     if (!local)local=await this.runner.createJob({jobId,prompt,workspace,
       continuationThreadId:cloudJob.continuationThreadId||null,remoteToolsEnabled,
-      aiProvider:cloudJob.aiProvider,model:cloudJob.model,aiRuntime:cloudJob.aiRuntime});
+      aiProvider:cloudJob.aiProvider,model:cloudJob.model,aiRuntime:cloudJob.aiRuntime,
+      apiSource:cloudJob.apiSource||'app',byokKeyVersion:cloudJob.byokKeyVersion||null});
     else if((local.aiProvider||'openai')!==cloudJob.aiProvider||(local.model&&local.model!==cloudJob.model)||
-      (local.aiRuntime||({openai:'codex',anthropic:'claude'}[local.aiProvider]))!==cloudJob.aiRuntime) {
+      (local.aiRuntime||({openai:'codex',anthropic:'claude'}[local.aiProvider]))!==cloudJob.aiRuntime ||
+      (local.apiSource||'app')!==(cloudJob.apiSource||'app') ||
+      ((cloudJob.apiSource||'app')==='byok'&&local.byokKeyVersion!==cloudJob.byokKeyVersion)) {
       if(local.state==='queued')await this.runner.store.transition(jobId,'needs_review',{errorCode:'CLOUD_JOB_MODEL_MISMATCH',error:'CLOUD_JOB_MODEL_MISMATCH'});
       await this.finish(jobId,leaseGeneration,{state:'needs_review',errorCode:'CLOUD_JOB_MODEL_MISMATCH'}); return;
     } else if(local.state==='queued'&&!local.model&&!local.threadId)
@@ -500,10 +507,18 @@ export class PcAgent {
     });
     const interval=setInterval(()=>{void tick().catch(()=>{});},this.heartbeatMs);
     try {
+      let apiKey=null;
+      if(cloudJob.apiSource==='byok'){
+        try{apiKey=await this.transport.getByokCredential(jobId,leaseGeneration);}
+        catch{
+          await this.finish(jobId,leaseGeneration,{state:'failed',errorCode:'BYOK_CREDENTIAL_UNAVAILABLE'});
+          return;
+        }
+      }
       try {
         local = cloudJob.resumeRequested
-          ? await this.runner.resumeJob(jobId)
-          : await this.runner.runJob(jobId);
+          ? await this.runner.resumeJob(jobId,{apiKey})
+          : await this.runner.runJob(jobId,{apiKey});
       } catch {
         local = this.runner.getJob(jobId);
       }
@@ -677,6 +692,10 @@ export class PcAgent {
     // Persist accepted delivery *before* the WebSocket ACK. A browser going
     // offline never affects the Agent's local run or its result journal.
     const existing=this.runner.getJob(jobId);
+    if(!['app','byok'].includes(job.apiSource||'app')||
+      (job.apiSource==='byok'&&!/^[a-f0-9-]{36}$/i.test(job.byokKeyVersion||''))){
+      await this.finish(jobId,job.leaseGeneration,{state:'failed',errorCode:'BYOK_JOB_METADATA_INVALID'});return true;
+    }
     try { validateJobModel(job.aiProvider,job.model,job.aiRuntime); }
     catch (error) { await this.finish(jobId,job.leaseGeneration,{state:'failed',errorCode:error.message}); return true; }
     if(job.resumeRequested&&!existing){
@@ -685,7 +704,8 @@ export class PcAgent {
     if(!existing){
       await this.runner.createJob({jobId,prompt:job.prompt,workspace,
         continuationThreadId:job.continuationThreadId||null,
-        remoteToolsEnabled:job.remoteToolsEnabled===true,aiProvider:job.aiProvider,model:job.model,aiRuntime:job.aiRuntime});
+        remoteToolsEnabled:job.remoteToolsEnabled===true,aiProvider:job.aiProvider,model:job.model,aiRuntime:job.aiRuntime,
+        apiSource:job.apiSource||'app',byokKeyVersion:job.byokKeyVersion||null});
     }
     const delivery=await this.delivery(jobId);
     delivery.leaseGeneration=job.leaseGeneration;

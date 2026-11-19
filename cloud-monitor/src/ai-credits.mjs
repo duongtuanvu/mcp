@@ -28,7 +28,7 @@ export async function settleJobCredits(env,jobId){
  const row=await env.DB.prepare(
   'SELECT j.id,j.owner_user_id,j.status,j.usage_json,p.rate,p.input_usd_per_million,'
   +'p.output_usd_per_million,p.cache_read_usd_per_million '
-  +'FROM ai_jobs j JOIN ai_job_credit_rates p ON p.job_id=j.id WHERE j.id=?'
+  +"FROM ai_jobs j JOIN ai_job_credit_rates p ON p.job_id=j.id WHERE j.id=? AND COALESCE(j.api_source,'app')='app'"
  ).bind(jobId).first();
  if(!row||!['completed','failed','cancelled','needs_review'].includes(row.status))return null;
  let usage=null;try{usage=JSON.parse(row.usage_json||'null')}catch{}

@@ -1,0 +1,14 @@
+.byok-panel{display:grid;gap:12px;padding:13px;border:1px solid var(--border,#cad3dd);border-radius:14px;min-width:0}
+.byok-head,.byok-key-status{display:flex;justify-content:space-between;align-items:center;gap:10px;min-width:0}
+.byok-head>div{min-width:0;display:grid;gap:5px}
+.byok-panel small{font-size:12px;opacity:.76;line-height:1.45}
+.byok-switch{display:flex;align-items:center;gap:7px;white-space:nowrap}
+.byok-switch input{width:19px;height:19px;accent-color:#0d9488}
+.byok-fields{display:grid;gap:11px;min-width:0}
+.byok-panel input[type=password]{width:100%;min-width:0;border:1px solid var(--border,#cad3dd);border-radius:10px;padding:11px;background:var(--surface,#fff);color:inherit;font:inherit;font-size:16px}
+.byok-actions{display:flex;flex-wrap:wrap;gap:7px}
+.byok-key-status{font-size:12px;overflow-wrap:anywhere}
+.byok-check{color:#0d9488;font-weight:700}
+.byok-panel .byok-delete{color:#bb3448}
+.byok-status{font-size:12px;padding:8px;border:1px solid var(--border,#cad3dd);border-radius:9px;overflow-wrap:anywhere}
+@media(max-width:420px){.byok-panel{padding:11px}.byok-actions button{flex:1 1 auto}.byok-head>div{max-width:76%}}

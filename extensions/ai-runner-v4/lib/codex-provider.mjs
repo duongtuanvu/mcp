@@ -20,7 +20,7 @@ export class CodexProvider {
     this.options = options;
   }
 
-  async createContext({ workspace, gatewayPort, gatewayToken, remoteToolsEnabled = true, aiProvider = 'openai', model = null }) {
+  async createContext({ workspace, gatewayPort, gatewayToken, remoteToolsEnabled = true, aiProvider = 'openai', model = null, apiKey = null }) {
     const ctx = await buildCodexClient({
       workspace,
       port: gatewayPort,
@@ -28,6 +28,7 @@ export class CodexProvider {
       remoteToolsEnabled,
       aiProvider,
       model,
+      apiKey,
       provisionSkills: false,
     });
     return ctx;

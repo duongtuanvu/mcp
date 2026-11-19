@@ -3,11 +3,10 @@ import fs from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { spawn } from 'node:child_process';
-import { createHash } from 'node:crypto';
+import { randomUUID, createHash } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { buildAgentChildEnv, loadOpenAiAuth, publicAuthView } from '../ai-runner-v4/lib/openai-auth.mjs';
 import { createAgentDiagnostics, captureAgentStderr } from './agent-diagnostics.mjs';
-import { acquireSupervisorLock } from './supervisor-lock.mjs';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 if (root.toLowerCase() === 'd:\\mcp') throw new Error('PROTECTED_PRODUCTION_ROOT');
@@ -23,12 +22,40 @@ const configFile = path.join(configRoot, 'config.json');
 const lockFile = path.join(dir, 'supervisor.lock');
 const healthFile = path.join(dir, 'health.json');
 const diagnostics = createAgentDiagnostics(dir);
-let ownership = null;
+const token = randomUUID();
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms));
 
 async function config() {
   try { return JSON.parse(await fs.readFile(configFile, 'utf8')); }
   catch (error) { if (error.code === 'ENOENT') return { enabled: false }; throw error; }
+}
+
+async function acquire() {
+  await fs.mkdir(dir, { recursive: true });
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const file = await fs.open(lockFile, 'wx', 0o600);
+      await file.writeFile(JSON.stringify({ pid: process.pid, token }));
+      await file.close();
+      return true;
+    } catch (error) {
+      if (error.code !== 'EEXIST') throw error;
+      let old;
+      try { old = JSON.parse(await fs.readFile(lockFile, 'utf8')); } catch { return false; }
+      if (!Number.isSafeInteger(old.pid) || !old.token) return false;
+      try { process.kill(old.pid, 0); return false; }
+      catch (probe) { if (probe.code !== 'ESRCH') return false; }
+      await fs.unlink(lockFile).catch(() => {});
+    }
+  }
+  return false;
+}
+
+async function release() {
+  try {
+    const lock = JSON.parse(await fs.readFile(lockFile, 'utf8'));
+    if (lock.pid === process.pid && lock.token === token) await fs.unlink(lockFile);
+  } catch { /* Lost ownership is never cleared. */ }
 }
 
 await diagnostics.write('supervisor.start', { pid: process.pid, nodeVersion: process.version, installId });
@@ -39,16 +66,7 @@ catch (error) {
   throw error;
 }
 if (!enabled) { await diagnostics.write('supervisor.disabled', { pid: process.pid }); process.exit(0); }
-try { ownership = await acquireSupervisorLock({ stateDir: dir, lockFile, root }); }
-catch (error) {
-  await diagnostics.write('supervisor.lock_error', { code: String(error?.code || error?.name || 'ERROR') });
-  throw error;
-}
-if (!ownership.acquired) {
-  await diagnostics.write('supervisor.lock_held', { pid: process.pid, reason: ownership.reason });
-  process.exit(0);
-}
-if (ownership.recoveredStaleLock) await diagnostics.write('supervisor.lock_recovered', { pid: process.pid });
+if (!await acquire()) { await diagnostics.write('supervisor.lock_held', { pid: process.pid }); process.exit(0); }
 
 let stopping = false;
 let child = null;
@@ -170,7 +188,7 @@ try {
   throw error;
 } finally {
   child?.kill();
-  await ownership?.release();
+  await release();
   await fs.unlink(healthFile).catch(() => {});
   await diagnostics.write('supervisor.stop', { pid: process.pid });
   await diagnostics.flush();

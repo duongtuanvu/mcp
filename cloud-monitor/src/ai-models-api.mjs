@@ -1,5 +1,6 @@
 // Catalog/selection owned by Cloudflare D1. Browser may not choose a job model.
 import {fetchModelPriceMap,priceForModel,MODEL_PRICE_SOURCE} from './ai-model-pricing.mjs';
+import {resolveByokSelection,byokCatalog,getByokSettings,setByokModel} from './ai-byok-api.mjs';
 const providerLabels={openai:'ChatGPT',anthropic:'Claude',google:'Gemini'};
 const validProvider=p=>Object.hasOwn(providerLabels,p);
 const validModel=m=>typeof m==='string'&&/^[a-zA-Z0-9][a-zA-Z0-9._:-]{0,127}$/.test(m);
@@ -33,6 +34,8 @@ export async function currentRuntimePolicy(env){
 }
 
 export async function resolveJobModel(env,userId){
+  const own=await resolveByokSelection(env,userId);
+  if(own)return own;
   const choice=await env.DB.prepare('SELECT COALESCE(uam.provider,d.provider) provider,COALESCE(uam.model,d.model) model FROM users u CROSS JOIN ai_global_default d LEFT JOIN user_ai_model uam ON uam.user_id=u.id WHERE u.id=? AND d.singleton=1').bind(userId).first();
   if(!choice?.provider||!choice?.model)return {error:'ai_default_not_configured'};
   const active=await env.DB.prepare('SELECT p.enabled pe,m.enabled me FROM ai_providers p JOIN ai_models m ON m.provider=p.id WHERE p.id=? AND m.model=?').bind(choice.provider,choice.model).first();
@@ -46,6 +49,7 @@ export async function resolveJobModel(env,userId){
   return {aiProvider:choice.provider,model:choice.model,aiRuntime};
 }
 async function catalog(env,user,admin){
+  if(!admin){const own=await byokCatalog(env,user.id);if(own)return own;}
   const providers=await readList(env.DB.prepare("SELECT id,label,enabled,last_sync_at FROM ai_providers ORDER BY CASE id WHEN 'openai' THEN 0 WHEN 'anthropic' THEN 1 ELSE 2 END"));
   const models=await readList(env.DB.prepare(
     'SELECT m.provider,m.model,m.display_name,m.enabled,m.verified_at,p.input_usd_per_million,'
@@ -108,6 +112,11 @@ export async function routeAiModelRequest({request,env,path,getSession,json}){
     return json(await currentRuntimePolicy(env));
   }
   if(path==='/api/ai/models/selection'&&request.method==='PUT'){
+    const own=await getByokSettings(env,user.id);
+    if(own.enabled){
+      const result=await setByokModel(env,user.id,provider,model);
+      return result.error?json({error:result.error},409):json(await byokCatalog(env,user.id));
+    }
     if(provider===null&&model===null)await env.DB.prepare('DELETE FROM user_ai_model WHERE user_id=?').bind(user.id).run();
     else{
       if(!validProvider(provider)||!validModel(model))return json({error:'invalid_model'},400);

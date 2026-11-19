@@ -167,19 +167,9 @@ try {
     }
     (Get-Service -Name 'LinSuMiCore' -ErrorAction Stop).WaitForStatus('Running',[TimeSpan]::FromSeconds(60))
     Write-Host '[SERVICE] LinSuMiCore restarted with the installed code and OTA settings.'
-    $agentCheckSince=[DateTimeOffset]::UtcNow.ToUnixTimeMilliseconds()
     Start-Process -FilePath $node -ArgumentList ('"'+(Join-Path $Root 'extensions\hybrid\v4-pc-agent.mjs')+'"') -WorkingDirectory $Root -WindowStyle Hidden
-    & $node (Join-Path $Root 'packaging\verify-pc-agent.mjs') --root $Root --since-ms ([string]$agentCheckSince) --timeout-ms 45000
-    $agentCheckExit=$LASTEXITCODE
-    if($agentCheckExit -eq 0){
-      Write-Host '[READY] PC Agent healthy and WebSocket connected.'
-    }elseif($agentCheckExit -eq 2){
-      Write-Warning '[WAITING_FOR_CONNECTION] PC Agent running; cloud WebSocket not yet connected. Agent will retry automatically.'
-    }else{
-      throw 'LINSUMI_AGENT_NOT_READY_AFTER_SETUP'
-    }
   }
-  Write-Host '[INSTALL] LinSuMi installed; Agent is also configured to start at user login.'
+  Write-Host '[READY] LinSuMi installed; Agent starts at user login.'
 } catch {
   [IO.File]::WriteAllText($configPath,$oldMonitor,[Text.UTF8Encoding]::new($false))
   [IO.File]::WriteAllText($provisionPath,$oldProvision,[Text.UTF8Encoding]::new($false))

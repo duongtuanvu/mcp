@@ -62,7 +62,7 @@ async function providerKey(aiProvider,installRoot,options){
 }
 export class PiProvider {
   constructor(options={}){this.options=options;this.eventFormat='linsumi';}
-  async createContext({workspace,gatewayPort,gatewayToken,remoteToolsEnabled=true,model,aiProvider,installRoot,dataDir}){
+  async createContext({workspace,gatewayPort,gatewayToken,remoteToolsEnabled=true,model,aiProvider,installRoot,dataDir,jobApiKey=null}){
     if(!['openai','anthropic','google'].includes(aiProvider))throw safe('PI_PROVIDER_UNSUPPORTED');
     const paths=resolveInstallationPaths({workspace,installRoot});
     // The install root is read-only to the unprivileged PC Agent.
@@ -75,7 +75,7 @@ export class PiProvider {
     try{sdk=this.options.sdk||await import('@earendil-works/pi-coding-agent');}
     catch{throw safe('PI_RUNTIME_MISSING');}
     if(typeof sdk.createAgentSession!=='function'||!sdk.ModelRuntime)throw safe('PI_RUNTIME_INVALID');
-    const apiKey=await providerKey(aiProvider,paths.installRoot,this.options);
+    const apiKey=jobApiKey||await providerKey(aiProvider,paths.installRoot,this.options);
     // Keep credentials/model catalog in memory; session data is Agent-owned.
     const volatileCredentials={
       async read(){return undefined;},

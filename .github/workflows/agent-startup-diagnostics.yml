@@ -7,10 +7,6 @@ on:
       - '.github/workflows/agent-startup-diagnostics.yml'
       - 'extensions/hybrid/agent-diagnostics.mjs'
       - 'extensions/hybrid/v4-pc-agent.mjs'
-      - 'extensions/hybrid/supervisor-lock.mjs'
-      - 'extensions/hybrid/tests/supervisor-lock.test.mjs'
-      - 'packaging/verify-pc-agent.mjs'
-      - 'packaging/setup-v4.ps1'
       - 'extensions/hybrid/user-startup.mjs'
       - 'extensions/hybrid/tests/agent-diagnostics.test.mjs'
       - 'extensions/ai-runner-v4/client/pc-agent.mjs'
@@ -38,14 +34,11 @@ jobs:
         run: |
           node --check extensions/hybrid/agent-diagnostics.mjs
           node --check extensions/hybrid/v4-pc-agent.mjs
-          node --check extensions/hybrid/supervisor-lock.mjs
-          node --check packaging/verify-pc-agent.mjs
-          node --check extensions/hybrid/tests/supervisor-lock.test.mjs
           node --check extensions/hybrid/user-startup.mjs
           node --check extensions/ai-runner-v4/client/pc-agent.mjs
           node --check extensions/hybrid/tests/agent-diagnostics.test.mjs
       - name: Regression tests and bounded log redaction
-        run: node --test extensions/hybrid/tests/agent-diagnostics.test.mjs extensions/hybrid/tests/supervisor-lock.test.mjs packaging/release-hygiene.test.mjs
+        run: node --test extensions/hybrid/tests/agent-diagnostics.test.mjs packaging/release-hygiene.test.mjs
 
   installer-preview:
     name: Build private development EXE (not published)

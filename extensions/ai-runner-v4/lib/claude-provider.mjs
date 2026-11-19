@@ -58,10 +58,10 @@ export class ClaudeProvider {
 
   preflight() { loadAnthropicAuth(this.options.env || process.env); }
 
-  async createContext({ workspace, gatewayPort, gatewayToken, remoteToolsEnabled = true, model, installRoot }) {
+  async createContext({ workspace, gatewayPort, gatewayToken, remoteToolsEnabled = true, model, installRoot, apiKey = null }) {
     if (!/^claude-[a-zA-Z0-9._:-]{1,121}$/.test(model || '')) throw claudeError('CLAUDE_MODEL_UNSUPPORTED');
     const sourceEnv = this.options.env || process.env;
-    const key = loadAnthropicAuth(sourceEnv);
+    const key = apiKey ? loadAnthropicAuth({...sourceEnv,ANTHROPIC_API_KEY:apiKey}) : loadAnthropicAuth(sourceEnv);
     const paths = resolveInstallationPaths({ workspace, installRoot });
     const configDir = this.options.configDir || path.join(paths.installRoot, 'runtime', 'claude-home');
     const executable = (this.options.resolveBinary || resolveClaudeBinary)();
