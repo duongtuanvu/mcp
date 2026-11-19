@@ -58,6 +58,23 @@ body[data-theme="dark"] .chat-starter-icon{background:rgba(96,165,250,.16);color
 body[data-theme="neon"] .chat-starter-icon{background:rgba(34,211,238,.14);color:#67e8f9}
 .chat-starter-card small{font-size:11.3px;line-height:1.45;color:var(--muted,#687894);overflow-wrap:anywhere}
 
+/* User Sent Attachments in Chat Bubble */
+.chat-user-attachments{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:8px;max-width:100%}
+.chat-user-attachments:only-child{margin-bottom:0}
+.chat-user-attachment-img-wrap{display:flex;flex-direction:column;gap:4px;max-width:220px;border-radius:12px;overflow:hidden;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);text-decoration:none!important;color:inherit;transition:transform .16s,border-color .16s}
+.chat-user-attachment-img-wrap:hover{transform:translateY(-1px);border-color:rgba(255,255,255,.55)}
+.chat-user-attachment-img{display:block;width:100%;max-height:180px;object-fit:cover;background:rgba(15,23,42,.2)}
+.chat-user-attachment-caption{padding:4px 8px 6px;font-size:10.5px;line-height:1.3;opacity:.92;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-user-attachment-chip{display:inline-flex;align-items:center;gap:8px;padding:7px 10px;border-radius:11px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.3);text-decoration:none!important;color:inherit;max-width:240px;transition:background .16s}
+.chat-user-attachment-chip:hover{background:rgba(255,255,255,.26)}
+.chat-user-attachment-ext{display:inline-grid;place-items:center;padding:3px 6px;border-radius:7px;background:rgba(255,255,255,.92);color:#1d4ed8;font-size:9.5px;font-weight:800;letter-spacing:.3px;flex:none}
+.chat-user-attachment-ext.is-sheet{color:#047857}
+.chat-user-attachment-ext.is-pdf{color:#be123c}
+.chat-user-attachment-meta{display:flex;flex-direction:column;min-width:0;overflow:hidden}
+.chat-user-attachment-meta strong{font-size:11.8px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chat-user-attachment-meta small{font-size:10px;opacity:.86}
+.chat-user-prompt-text{white-space:pre-wrap;overflow-wrap:anywhere}
+
 /* Attached AI Deliverables */
 .job-artifacts{display:grid;gap:10px;margin-top:14px;max-width:100%;min-width:0}
 .job-artifact-card{min-width:0;display:flex;align-items:center;gap:12px;padding:11px 13px;border:1px solid rgba(186,212,250,.9);border-radius:16px;text-decoration:none!important;background:linear-gradient(135deg,rgba(247,250,255,.98),rgba(235,244,255,.84));color:var(--ink,#0f1b33);box-shadow:0 4px 15px rgba(35,98,205,.06),inset 0 1px 0 #fff;transition:transform .18s cubic-bezier(.2,.8,.2,1),box-shadow .18s,border-color .18s}

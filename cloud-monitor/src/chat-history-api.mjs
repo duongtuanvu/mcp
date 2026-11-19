@@ -42,19 +42,36 @@ export async function routeChatHistoryRequest({request,env,path,getSession,readB
     // One bounded query for all outputs in this conversation. No separate
     // HTTP request per Chat turn; expired R2 files never appear in history.
     if(env.AI_UPLOADS&&turns.length){
-      const found=await env.DB.prepare(
-        'SELECT a.id,a.job_id,a.file_name,a.mime,a.byte_size,a.created_at,a.expires_at '
-        +'FROM ai_job_artifacts a JOIN ai_conversation_jobs cj ON cj.job_id=a.job_id '
-        +'JOIN ai_jobs j ON j.id=a.job_id AND j.owner_user_id=a.owner_user_id '
-        +'WHERE cj.conversation_id=? AND a.owner_user_id=? AND a.expires_at>? '
-        +'ORDER BY a.created_at ASC,a.id ASC LIMIT 1000'
-      ).bind(id,user.id,t).all();
+      const [found,uploaded]=await Promise.all([
+        env.DB.prepare(
+          'SELECT a.id,a.job_id,a.file_name,a.mime,a.byte_size,a.created_at,a.expires_at '
+          +'FROM ai_job_artifacts a JOIN ai_conversation_jobs cj ON cj.job_id=a.job_id '
+          +'JOIN ai_jobs j ON j.id=a.job_id AND j.owner_user_id=a.owner_user_id '
+          +'WHERE cj.conversation_id=? AND a.owner_user_id=? AND a.expires_at>? '
+          +'ORDER BY a.created_at ASC,a.id ASC LIMIT 1000'
+        ).bind(id,user.id,t).all(),
+        env.DB.prepare(
+          'SELECT u.id,u.job_id,u.file_name,u.mime,u.byte_size,u.created_at,u.expires_at '
+          +'FROM ai_uploads u JOIN ai_conversation_jobs cj ON cj.job_id=u.job_id '
+          +'JOIN ai_jobs j ON j.id=u.job_id AND j.owner_user_id=u.owner_user_id '
+          +'WHERE cj.conversation_id=? AND u.owner_user_id=? AND u.expires_at>? '
+          +'ORDER BY u.created_at ASC,u.id ASC LIMIT 1000'
+        ).bind(id,user.id,t).all(),
+      ]);
       const byJob=new Map();
       for(const file of found.results||[]){
         if(!byJob.has(file.job_id))byJob.set(file.job_id,[]);
         byJob.get(file.job_id).push({id:file.id,name:file.file_name,mime:file.mime,size:file.byte_size,expiresAt:file.expires_at});
       }
-      for(const turn of turns)turn.artifacts=byJob.get(turn.job_id)||[];
+      const uploadsByJob=new Map();
+      for(const file of uploaded.results||[]){
+        if(!uploadsByJob.has(file.job_id))uploadsByJob.set(file.job_id,[]);
+        uploadsByJob.get(file.job_id).push({id:file.id,name:file.file_name,mime:file.mime,size:file.byte_size,expiresAt:file.expires_at});
+      }
+      for(const turn of turns){
+        turn.artifacts=byJob.get(turn.job_id)||[];
+        turn.attachments=uploadsByJob.get(turn.job_id)||[];
+      }
     }
     for(const turn of turns){
       const expected=Number(turn.artifact_expected);

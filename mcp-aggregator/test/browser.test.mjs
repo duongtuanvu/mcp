@@ -53,6 +53,19 @@ test('remote browser binds exact tab and one-use observation to semantic action'
     const sameUrl=await browser.observe(opened.tabId);
     await page.goto('https://example.test/other');
     await assert.rejects(browser.act({observationId:sameUrl.observationId,action:'click',role:'button',name:'Run'}),/navigated/);
+    let pressedKey=null,uploadedFile=null;
+    page.getByRole=(role)=>{
+      if(role==='textbox')return {waitFor:async()=>{},count:async()=>1,boundingBox:async()=>null,press:async k=>{pressedKey=k;}};
+      return {waitFor:async()=>{},count:async()=>1,boundingBox:async()=>null,setInputFiles:async f=>{uploadedFile=f;}};
+    };
+    const forPress=await browser.observe(opened.tabId);
+    await browser.act({observationId:forPress.observationId,action:'press',role:'textbox',value:'ENTER'});
+    assert.equal(pressedKey,'Enter','uppercase ENTER is normalized to Playwright Enter');
+    const sampleFile=path.join(root,'sample.jpg');
+    await import('node:fs/promises').then(fsp=>fsp.writeFile(sampleFile,'img'));
+    const forUpload=await browser.observe(opened.tabId);
+    await browser.act({observationId:forUpload.observationId,action:'upload',role:'button',name:'Upload',value:sampleFile});
+    assert.equal(uploadedFile,sampleFile);
     const toClose=await browser.observe(opened.tabId);
     assert.deepEqual(await browser.act({observationId:toClose.observationId,action:'close'}),{action:'close',actionCompleted:true,closedTabId:opened.tabId,remainingTabs:0});
   }finally{

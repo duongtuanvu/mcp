@@ -7,6 +7,30 @@ import {randomUUID} from 'node:crypto';
 
 const OBSERVATION_MAX_AGE_MS=60000;
 const SNAPSHOT_LIMIT=16000;
+const KEY_ALIASES={
+  ENTER:'Enter',RETURN:'Enter',ESC:'Escape',ESCAPE:'Escape',TAB:'Tab',
+  SPACE:'Space',BACKSPACE:'Backspace',DELETE:'Delete',DEL:'Delete',INSERT:'Insert',
+  HOME:'Home',END:'End',PAGEUP:'PageUp',PAGEDOWN:'PageDown',
+  ARROWUP:'ArrowUp',ARROWDOWN:'ArrowDown',ARROWLEFT:'ArrowLeft',ARROWRIGHT:'ArrowRight',
+  UP:'ArrowUp',DOWN:'ArrowDown',LEFT:'ArrowLeft',RIGHT:'ArrowRight',
+};
+function normalizePlaywrightKey(raw){
+  if(typeof raw!=='string')return raw;
+  const trimmed=raw.trim();
+  if(!trimmed)return raw;
+  if(trimmed.includes('+')){
+    return trimmed.split('+').map(part=>{
+      const p=part.trim();
+      const up=p.toUpperCase();
+      if(up==='CTRL'||up==='CONTROL')return 'Control';
+      if(up==='ALT')return 'Alt';
+      if(up==='SHIFT')return 'Shift';
+      if(up==='META'||up==='CMD'||up==='WIN')return 'Meta';
+      return KEY_ALIASES[up]||(p.length===1?p.toLowerCase():p);
+    }).join('+');
+  }
+  return KEY_ALIASES[trimmed.toUpperCase()]||trimmed;
+}
 
 async function showActionMarker(page,locator){
   if(typeof locator.boundingBox!=='function'||typeof page.evaluate!=='function')return false;
@@ -399,12 +423,18 @@ export class RemoteBrowser {
     this.observations.delete(observationId);
     if(!observed)throw new Error('Browser observation is missing or already used; observe again');
     if(Date.now()-observed.createdAt>OBSERVATION_MAX_AGE_MS)throw new Error('Browser observation expired; observe again');
-    if(!['click','fill','press','close'].includes(action))throw new Error('action must be click, fill, press or close');
+    if(!['click','fill','press','upload','close'].includes(action))throw new Error('action must be click, fill, press, upload or close');
     if(action!=='close'&&(typeof role!=='string'||!role.trim()||
        (name!==undefined&&(typeof name!=='string'||!name.trim())))){
       throw new Error('role is required; name, if supplied, must be nonempty');
     }
-    if(['fill','press'].includes(action)&&(typeof value!=='string'))throw new Error('value is required for fill or press');
+    if(['fill','press','upload'].includes(action)&&(typeof value!=='string'||(action==='upload'&&!value.trim())))
+      throw new Error('value is required for fill, press or upload');
+    if(action==='upload'){
+      const filePath=value.trim();
+      if(!path.isAbsolute(filePath)||!fs.existsSync(filePath))
+        throw new Error('upload value must be an existing absolute file path');
+    }
     const {page}=await this.pageFor(observed.tabId);
     if(page.url()!==observed.url||this.navigationVersions.get(page)!==observed.navigationVersion){
       throw new Error('Browser tab navigated since observation; observe again');
@@ -424,7 +454,29 @@ export class RemoteBrowser {
     const cursorMarkerShown=await showActionMarker(page,locator);
     if(action==='click')await locator.click({timeout:8000});
     else if(action==='fill')await locator.fill(value,{timeout:8000});
-    else await locator.press(value,{timeout:8000});
+    else if(action==='press')await locator.press(normalizePlaywrightKey(value),{timeout:8000});
+    else if(action==='upload'){
+      const filePath=value.trim();
+      if(typeof locator.setInputFiles==='function'){
+        try{
+          await locator.setInputFiles(filePath,{timeout:4000});
+        }catch{
+          if(typeof page.waitForEvent==='function'){
+            const chooserPromise=page.waitForEvent('filechooser',{timeout:8000});
+            await locator.click({timeout:8000});
+            const chooser=await chooserPromise;
+            await chooser.setFiles(filePath);
+          }else throw new Error('Browser target does not accept file upload');
+        }
+      }else if(typeof page.waitForEvent==='function'){
+        const chooserPromise=page.waitForEvent('filechooser',{timeout:8000});
+        await locator.click({timeout:8000});
+        const chooser=await chooserPromise;
+        await chooser.setFiles(filePath);
+      }else{
+        throw new Error('Browser target does not support file upload');
+      }
+    }
     try{return {action,actionCompleted:true,cursorMarkerShown,...await this.observe(observed.tabId)};}
     catch(error){return {action,actionCompleted:true,cursorMarkerShown,observationError:error.message};}
   }

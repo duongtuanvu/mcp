@@ -8,6 +8,10 @@ function harness(){
   return {bind(...params){return {
    async first(){
     if(sql.startsWith('SELECT COUNT'))return {n:[...rows.values()].filter(r=>r.owner===params[0]&&!r.job).length};
+    if(sql.startsWith('SELECT object_key,file_name,mime,byte_size')){
+     const record=rows.get(params[0]);
+     return record?.owner===params[1]&&record.expiry>params[2]?{object_key:record.key,file_name:record.name,mime:record.mime,byte_size:record.size}:null;
+    }
     if(sql.startsWith('SELECT object_key')){
      const record=rows.get(params[0]);
      return record?.owner===params[1]&&!record.job?{object_key:record.key}:null;
@@ -82,6 +86,11 @@ test('uploaded bytes are kept private and can be deleted only by their owner',as
  assert.equal(unauthorized.status,401);
  const other=await h.invoke({method:'DELETE',id:info.id,otherUser:true});
  assert.equal(other.status,404,'other account must not remove an uploaded file');
+ const previewOwner=await h.invoke({method:'GET',id:info.id});
+ assert.equal(previewOwner.status,200);
+ assert.equal(previewOwner.headers.get('content-type'),'image/png');
+ const previewOther=await h.invoke({method:'GET',id:info.id,otherUser:true});
+ assert.equal(previewOther.status,404,'other account must not view an uploaded file');
  assert.equal(h.saved.size,1);
  const removed=await h.invoke({method:'DELETE',id:info.id});
  assert.equal(removed.status,200);

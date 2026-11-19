@@ -361,6 +361,30 @@ function ArtifactDeliveryStatus({delivery}){
    'AI đã xử lý xong · Đang gửi file kết quả ('+delivery.received+'/'+delivery.expected+'). Nếu mất mạng, PC sẽ tự thử lại.'}
  </p>;
 }
+function UserTurnAttachments({attachments}){
+ if(!Array.isArray(attachments)||!attachments.length)return null;
+ return <div className="chat-user-attachments" aria-label="Tệp đính kèm đã gửi">
+  {attachments.map((file,idx)=>{
+   const isImg=/^image\/(png|jpeg|webp|gif)$/i.test(file.mime||'')||/\.(png|jpe?g|webp|gif)$/i.test(file.name||'')||Boolean(file.preview);
+   const url=file.preview||(/^[a-f0-9-]{36}$/i.test(file.id||'')?'/api/ai/uploads/'+encodeURIComponent(file.id):null);
+   const sizeLabel=Number(file.size)>1024*1024?(file.size/1024/1024).toFixed(1)+' MB':Math.max(1,Math.ceil(Number(file.size||0)/1024))+' KB';
+   if(isImg&&url){
+    return <a key={file.id||idx} className="chat-user-attachment-img-wrap" href={url} target="_blank" rel="noopener noreferrer" title={file.name}>
+     <img className="chat-user-attachment-img" src={url} alt={file.name||'Ảnh đính kèm'} loading="lazy"/>
+     <span className="chat-user-attachment-caption">{file.name} · {sizeLabel}</span>
+    </a>;
+   }
+   const badge=fileBadge(file.name||'');
+   return <a key={file.id||idx} className="chat-user-attachment-chip" href={url||'#'} download={file.name||undefined} title={file.name}>
+    <span className={'chat-user-attachment-ext '+badge.kind}>{badge.label}</span>
+    <span className="chat-user-attachment-meta">
+     <strong>{file.name}</strong>
+     <small>{sizeLabel}</small>
+    </span>
+   </a>;
+  })}
+ </div>;
+}
 function ChatMessages({m}){
  const turns=m.turns||[];
  const runtime=useChatRuntimeStatus(m.logged,m.job?.status);
@@ -381,7 +405,10 @@ function ChatMessages({m}){
    const jobId=turn.job_id||((m.job?.conversationId===m.activeId&&i===turns.length-1)?m.job.id:null);
    return [
     <div key={'user-'+i} className="chat-row user"><div className="message-content">
-     <div className="message-bubble">{turn.prompt||''}</div>
+     <div className="message-bubble">
+      <UserTurnAttachments attachments={turn.attachments}/>
+      {turn.prompt&&<div className="chat-user-prompt-text">{turn.prompt}</div>}
+     </div>
      <span className="chat-timestamp">{timeLabel(turn.created_at)}</span>
     </div></div>,
     <div key={'assistant-'+i} className="chat-row assistant" data-job-id={jobId||undefined}>

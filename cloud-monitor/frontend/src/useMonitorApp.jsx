@@ -512,7 +512,15 @@ export function useMonitorApp(){
    // Never clear another tab's composer or append a pending turn there.
    if(composerTab.current===sourceTabId){
     clearInput();
-    setTurns(old=>[...old,{prompt:prompt||'Tệp đính kèm: '+files.map(f=>f.name).join(', '),
+    const optimisticAttachments=files.map((f,idx)=>({
+     id:attachmentIds[idx]||f.id,
+     name:f.name,
+     size:f.size,
+     mime:f.file?.type||'',
+     preview:f.preview||null
+    }));
+    setTurns(old=>[...old,{prompt:prompt||('Tệp đính kèm: '+files.map(f=>f.name).join(', ')),
+     attachments:optimisticAttachments,
      response:null,status:'queued',created_at:Date.now()/1000}]);
    }else composerDrafts.current.set(sourceTabId,'');
    let receipt=null;

@@ -72,6 +72,20 @@ export async function routeUploads({request,env,path,getSession,now}){
    catch(e){await env.AI_UPLOADS.delete(key);throw e}
    return json({id,name,mime,size:bytes.byteLength},201);
   }
+  if(parts.length===4&&UUID.test(parts[3])&&method==='GET'){
+   const row=await env.DB.prepare('SELECT object_key,file_name,mime,byte_size FROM ai_uploads WHERE id=? AND owner_user_id=? AND expires_at>?').bind(parts[3],user.id,t).first();
+   if(!row)return json({error:'upload_not_found'},404);
+   const item=await env.AI_UPLOADS.get(row.object_key);
+   if(!item)return json({error:'upload_not_found'},404);
+   const isImage=/^image\/(png|jpeg|webp|gif)$/i.test(row.mime||'');
+   return new Response(item.body,{status:200,headers:{
+    'content-type':isImage?row.mime:'application/octet-stream',
+    'content-length':String(row.byte_size),
+    'cache-control':'private, max-age=3600',
+    'content-disposition':(isImage?'inline':'attachment')+"; filename*=UTF-8''"+encodeURIComponent(row.file_name||'file'),
+    'x-content-type-options':'nosniff'
+   }});
+  }
   if(parts.length===4&&UUID.test(parts[3])&&method==='DELETE'){
    const row=await env.DB.prepare('SELECT object_key FROM ai_uploads WHERE id=? AND owner_user_id=? AND job_id IS NULL').bind(parts[3],user.id).first();
    if(!row)return json({error:'upload_not_found'},404);
