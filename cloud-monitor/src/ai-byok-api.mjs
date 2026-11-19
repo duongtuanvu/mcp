@@ -28,8 +28,13 @@ export async function resolveByokSelection(env,userId){
  let models;try{models=JSON.parse(row.models_json||'[]');}catch{models=[];}
  if(!Array.isArray(models)||!models.some(m=>m.model===settings.model))
   return {error:'byok_model_not_available'};
+ let piEnabled=false;
+ try{
+  const runtime=await env.DB.prepare('SELECT pi_enabled FROM ai_runtime_settings WHERE singleton=1').first();
+  piEnabled=runtime?.pi_enabled===1;
+ }catch{/* Legacy installations use provider-default runtimes. */}
  return {aiProvider:settings.provider,model:settings.model,
-  aiRuntime:settings.provider==='google'?'pi':settings.provider==='anthropic'?'claude':'codex',
+  aiRuntime:piEnabled||settings.provider==='google'?'pi':settings.provider==='anthropic'?'claude':'codex',
   apiSource:'byok',byokKeyVersion:row.key_version};
 }
 export async function byokCatalog(env,userId){
@@ -41,9 +46,14 @@ export async function byokCatalog(env,userId){
  models=models.filter(m=>byokCompatible(settings.provider,m.model)).slice(0,10);
  const choice=settings.model&&models.some(m=>m.model===settings.model)
   ?{provider:settings.provider,model:settings.model}:null;
+ let piEnabled=false;
+ try{
+  const runtime=await env.DB.prepare('SELECT pi_enabled FROM ai_runtime_settings WHERE singleton=1').first();
+  piEnabled=runtime?.pi_enabled===1;
+ }catch{/* Provider-default fallback. */}
  return {providers:[{id:settings.provider,label:BYOK_PROVIDER_LABELS[settings.provider],enabled:1}],
   models,selection:choice,effective:choice||null,defaultModel:null,
-  useMyApiKey:true,hideCredits:true,piEnabled:settings.provider==='google'};
+  useMyApiKey:true,hideCredits:true,piEnabled:piEnabled||settings.provider==='google'};
 }
 async function readSettingsOverview(env,userId){
  const settings=await getByokSettings(env,userId);

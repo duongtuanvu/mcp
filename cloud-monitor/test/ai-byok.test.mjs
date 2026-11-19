@@ -78,6 +78,8 @@ test('BYOK member isolation, zero-credit job and immutable key version',async()=
    body:{useMyApiKey:true,provider:'openai',model:'gpt-6.1'}});
   assert.equal(active.status,200);
   assert.equal((await active.json()).useMyApiKey,true);
+  const runtime=env.DB.sqlite.prepare('SELECT pi_enabled FROM ai_runtime_settings WHERE singleton=1').get();
+  assert.equal(runtime.pi_enabled,0,'fixture default remains Codex/Claude');
   const catalog=await req(env,'/api/ai/models',{cookie:user.cookie});
   assert.deepEqual((await catalog.json()).models.map(m=>m.model),['gpt-6.1','gpt-6.0']);
   const create=await req(env,'/api/ai/jobs',{method:'POST',cookie:user.cookie,
