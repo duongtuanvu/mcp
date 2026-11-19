@@ -556,13 +556,15 @@ export function useMonitorApp(){
   setActiveDevice(id);writeSession('linsumi-selected-device',id);setPcOptions(false);
  };
  const selectConversation=id=>{void safe(openConversation(id))};
- const newConversation=({focus=true}={})=>{
+ const newConversation=({focus=()=>!window.matchMedia?.('(max-width: 559px)').matches}={})=>{
   speech.current?.cancel();writeSession('linsumi-ai-active-conversation',null);
   const id='draft-'+crypto.randomUUID();
   switchComposer(id);
   setConversations(old=>[...old,{id,title:'Chat mới',draft:true,device_id:state.current.activeDevice}]);
   persistTabs([...state.current.tabs,id]);setActiveId(id);setTurns([]);
-  if(focus)requestAnimationFrame(()=>document.getElementById('chat-text')?.focus());
+  const shouldFocus=typeof focus==='function'?focus():Boolean(focus);
+  if(shouldFocus)requestAnimationFrame(()=>document.getElementById('chat-text')?.focus());
+  else if(document.activeElement?.id==='chat-text')document.activeElement.blur();
   return id;
  };
  const closeTab=id=>{
