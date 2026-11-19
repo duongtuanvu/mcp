@@ -125,6 +125,7 @@ export function useMonitorApp(){
  const allowedFile=/\.(png|jpe?g|webp|gif|pdf|txt|md|csv|json|xlsx|docx|pptx)$/i;
  const attachmentLimit=5,maxFileBytes=8*1024*1024,maxTotalBytes=20*1024*1024;
  const closeScreenRef=useRef(()=>{}),screenSession=useRef(null),screenTimer=useRef(null),screenKeep=useRef(null),screenUrl=useRef(null);
+ const submittedAttachmentsRef=useRef(new Map());
  const state=useRef({});
  state.current={logged,activeId,activeDevice,conversations,tabs,job,turns,page,devices,approval,presence,logData,pageSize,busy};
  const toastTimer=useRef(null),requestVersion=useRef(0),logVersion=useRef(0),eventsAfter=useRef(0),jobIdRef=useRef(null),jobEventsRef=useRef(new Map()),runningRef=useRef(false),cancelRef=useRef(false);
@@ -148,9 +149,9 @@ export function useMonitorApp(){
   setAttachments([...(attachmentDrafts.current.get(id)||[])]);
   setRemoteToolsEnabled(remotePolicies.current.get(id)===true);
  };
- const clearAttachmentTab=id=>{
+ const clearAttachmentTab=(id,{revoke=true}={})=>{
   const list=attachmentDrafts.current.get(id)||[];
-  for(const item of list)if(item.preview)URL.revokeObjectURL(item.preview);
+  if(revoke)for(const item of list)if(item.preview)URL.revokeObjectURL(item.preview);
   attachmentDrafts.current.delete(id);
   if(id===composerTab.current)setAttachments([]);
  };
@@ -276,7 +277,27 @@ export function useMonitorApp(){
   const version=++requestVersion.current;
   const response=await api('/api/ai/conversations/'+encodeURIComponent(id));
   if(requestVersion.current!==version)return;
-  setTurns(response.turns||[]);
+  setTurns(prev=>{
+   const prevByJob=new Map();
+   let lastOptimistic=null;
+   for(const t of prev||[]){
+    if(t.job_id&&Array.isArray(t.attachments)&&t.attachments.length)prevByJob.set(t.job_id,t.attachments);
+    else if(!t.job_id&&Array.isArray(t.attachments)&&t.attachments.length)lastOptimistic=t.attachments;
+   }
+   const incoming=response.turns||[];
+   return incoming.map((t,idx)=>{
+    const serverAtt=Array.isArray(t.attachments)&&t.attachments.length?t.attachments:null;
+    const cachedAtt=submittedAttachmentsRef.current.get(t.job_id)||prevByJob.get(t.job_id)||(idx===incoming.length-1?lastOptimistic:null);
+    if(serverAtt&&cachedAtt){
+     const merged=serverAtt.map((sa,i)=>({...sa,preview:cachedAtt[i]?.preview||sa.preview||null}));
+     if(t.job_id)submittedAttachmentsRef.current.set(t.job_id,merged);
+     return {...t,attachments:merged};
+    }
+    const finalAtt=serverAtt||cachedAtt||[];
+    if(t.job_id&&finalAtt.length)submittedAttachmentsRef.current.set(t.job_id,finalAtt);
+    return {...t,attachments:finalAtt};
+   });
+  });
   const last=response.turns?.at(-1);
   if(last?.job_id&&!terminal.has(last.status)){
    setJob(x=>x?.id===last.job_id?x:{id:last.job_id,conversationId:id,status:last.status});
@@ -442,10 +463,13 @@ export function useMonitorApp(){
     remotePolicies.current.set(receipt.conversationId,true);
     persistRemotePolicies();
    }
-   clearAttachmentTab(old);
+   clearAttachmentTab(old,{revoke:false});
   }
   persistTabs(nextTabs);setActiveId(receipt.conversationId);
-  if(submission.sourceTabId)clearAttachmentTab(submission.sourceTabId);
+  if(receipt?.jobId&&Array.isArray(submission.optimisticAttachments)&&submission.optimisticAttachments.length){
+   submittedAttachmentsRef.current.set(receipt.jobId,submission.optimisticAttachments);
+  }
+  if(submission.sourceTabId)clearAttachmentTab(submission.sourceTabId,{revoke:false});
   writeSession('linsumi-ai-active-conversation',receipt.conversationId);
   writeSession(pendingKey,null);
   if(!terminal.has(receipt.status)){
@@ -503,22 +527,22 @@ export function useMonitorApp(){
     updateToast('Đang tải file '+(i+1)+'/'+files.length+': '+files[i].name);
     attachmentIds.push(await uploadFile(files[i]));
    }
+   const optimisticAttachments=files.map((f,idx)=>({
+    id:attachmentIds[idx]||f.id,
+    name:f.name,
+    size:f.size,
+    mime:f.file?.type||'',
+    preview:f.preview||null
+   }));
    const submission={idempotencyKey:crypto.randomUUID(),prompt,deviceId,
-    attachmentIds,sourceTabId,remoteToolsEnabled,
+    attachmentIds,sourceTabId,remoteToolsEnabled,optimisticAttachments,
     conversationId:convo&&!convo.draft?convo.id:null,draftId:convo?.draft?convo.id:null};
-   writeSession(pendingKey,JSON.stringify(submission));
+   writeSession(pendingKey,JSON.stringify({...submission,optimisticAttachments:undefined}));
    pendingSaved=true;
    // The upload can take seconds: user may switch tabs while it runs.
    // Never clear another tab's composer or append a pending turn there.
    if(composerTab.current===sourceTabId){
     clearInput();
-    const optimisticAttachments=files.map((f,idx)=>({
-     id:attachmentIds[idx]||f.id,
-     name:f.name,
-     size:f.size,
-     mime:f.file?.type||'',
-     preview:f.preview||null
-    }));
     setTurns(old=>[...old,{prompt:prompt||('Tệp đính kèm: '+files.map(f=>f.name).join(', ')),
      attachments:optimisticAttachments,
      response:null,status:'queued',created_at:Date.now()/1000}]);

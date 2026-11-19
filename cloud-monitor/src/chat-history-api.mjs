@@ -39,9 +39,9 @@ export async function routeChatHistoryRequest({request,env,path,getSession,readB
       + 'ORDER BY cj.created_at ASC,j.rowid ASC LIMIT 200'
     ).bind(id,user.id).all();
     const turns=rows.results||[];
-    // One bounded query for all outputs in this conversation. No separate
-    // HTTP request per Chat turn; expired R2 files never appear in history.
-    if(env.AI_UPLOADS&&turns.length){
+    // One bounded query for all outputs and user attachments in this conversation.
+    // Query D1 metadata regardless of R2 binding so attachment chips always render.
+    if(turns.length){
       const [found,uploaded]=await Promise.all([
         env.DB.prepare(
           'SELECT a.id,a.job_id,a.file_name,a.mime,a.byte_size,a.created_at,a.expires_at '
@@ -49,14 +49,14 @@ export async function routeChatHistoryRequest({request,env,path,getSession,readB
           +'JOIN ai_jobs j ON j.id=a.job_id AND j.owner_user_id=a.owner_user_id '
           +'WHERE cj.conversation_id=? AND a.owner_user_id=? AND a.expires_at>? '
           +'ORDER BY a.created_at ASC,a.id ASC LIMIT 1000'
-        ).bind(id,user.id,t).all(),
+        ).bind(id,user.id,t).all().catch(()=>({results:[]})),
         env.DB.prepare(
           'SELECT u.id,u.job_id,u.file_name,u.mime,u.byte_size,u.created_at,u.expires_at '
           +'FROM ai_uploads u JOIN ai_conversation_jobs cj ON cj.job_id=u.job_id '
           +'JOIN ai_jobs j ON j.id=u.job_id AND j.owner_user_id=u.owner_user_id '
-          +'WHERE cj.conversation_id=? AND u.owner_user_id=? AND u.expires_at>? '
+          +'WHERE cj.conversation_id=? AND u.owner_user_id=? '
           +'ORDER BY u.created_at ASC,u.id ASC LIMIT 1000'
-        ).bind(id,user.id,t).all(),
+        ).bind(id,user.id).all().catch(()=>({results:[]})),
       ]);
       const byJob=new Map();
       for(const file of found.results||[]){

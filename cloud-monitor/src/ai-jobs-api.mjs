@@ -237,7 +237,7 @@ export async function routeAiJobsRequest(ctx) {
       env.DB.prepare('UPDATE ai_conversations SET updated_at=? WHERE id=? AND owner_user_id=?').bind(t,conversationId,user.id),
       ...attachments.map(id=>env.DB.prepare(
        'UPDATE ai_uploads SET job_id=?,expires_at=? WHERE id=? AND owner_user_id=? AND job_id IS NULL AND expires_at>?'
-      ).bind(jobId,t+7*24*3600,id,user.id,t)),
+      ).bind(jobId,t+30*24*3600,id,user.id,t)),
     ]);
     }catch(error){
       if(String(error).includes('PC_UPDATE_IN_PROGRESS'))return json({error:'pc_update_in_progress'},409);
