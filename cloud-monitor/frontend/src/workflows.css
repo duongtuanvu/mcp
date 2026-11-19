@@ -20,6 +20,19 @@
 .workflow-admin{border-top:1px solid var(--outline);padding-top:16px;margin-top:8px}
 .workflow-admin h3{font-size:14px;color:var(--ink);margin:0}
 .workflow-admin small{line-height:1.5}
+.workflow-presets{display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--outline);padding-top:14px;margin-top:4px;min-width:0}
+.workflow-presets-head{display:flex;flex-direction:column;gap:3px}
+.workflow-presets-head strong{font-size:13px;font-weight:740;color:var(--ink)}
+.workflow-presets-head small{font-size:11.5px;color:var(--muted);line-height:1.45}
+.workflow-presets-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px;min-width:0}
+.workflow-preset-card{display:flex;flex-direction:column;gap:6px;padding:11px 12px;border:1px solid var(--outline);border-radius:14px;background:rgba(248,250,255,.72);min-width:0}
+.workflow-preset-top{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.workflow-preset-top code{padding:2px 7px;border-radius:6px;background:var(--blue-soft);color:var(--blue);font-weight:700;font-size:11px}
+.workflow-preset-top span{font-size:10.2px;font-weight:650;color:var(--muted)}
+.workflow-preset-card strong{font-size:12.4px;color:var(--ink);overflow-wrap:anywhere}
+.workflow-preset-card small{font-size:11.2px;color:var(--muted);line-height:1.45;overflow-wrap:anywhere;flex:1}
+.workflow-preset-card button{align-self:flex-start;min-height:32px;padding:6px 11px;font-size:11.5px;color:var(--blue);background:var(--blue-soft);border-color:rgba(59,130,246,.26)}
+@media(max-width:520px){.workflow-presets-grid{grid-template-columns:1fr}}
 #page-chat .composer{position:relative}
 #page-chat .workflow-mention-popup{position:absolute;left:10px;bottom:calc(100% + 8px);z-index:95;
  width:min(310px,calc(100vw - 26px));max-width:calc(100vw - 26px);max-height:min(300px,45dvh);
@@ -32,14 +45,16 @@
 #page-chat .workflow-mention-popup button span{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
 #page-chat .workflow-mention-popup button small{color:var(--muted);font-size:11px}
 
-body[data-theme="dark"] .workflow-entry{background:rgba(16,25,44,.75);border-color:rgba(62,84,122,.52)}
+body[data-theme="dark"] .workflow-entry,body[data-theme="dark"] .workflow-preset-card{background:rgba(16,25,44,.75);border-color:rgba(62,84,122,.52)}
+body[data-theme="dark"] .workflow-preset-card button{background:rgba(59,130,246,.16);border-color:rgba(96,165,250,.35);color:#93c5fd}
 body[data-theme="dark"] .workflow-settings input:not([type=checkbox]),body[data-theme="dark"] .workflow-settings textarea{background:rgba(15,24,42,.92);border-color:rgba(72,98,140,.58);color:#ecf2fc;color-scheme:dark}
 body[data-theme="dark"] .workflow-settings button:not(.workflow-primary){background:rgba(26,39,64,.9);border-color:rgba(72,98,140,.55);color:#ecf2fc}
 body[data-theme="dark"] #page-chat .workflow-mention-popup{background:rgba(22,33,54,.96);border-color:rgba(72,98,140,.58);box-shadow:0 18px 44px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
 body[data-theme="dark"] .workflow-error{color:#fda4af}
 
-body[data-theme="neon"] .workflow-entry{background:rgba(10,19,42,.78);border-color:rgba(48,88,148,.55)}
-body[data-theme="neon"] .workflow-entry-content code{background:rgba(34,211,238,.14);color:#67e8f9}
+body[data-theme="neon"] .workflow-entry,body[data-theme="neon"] .workflow-preset-card{background:rgba(10,19,42,.78);border-color:rgba(48,88,148,.55)}
+body[data-theme="neon"] .workflow-entry-content code,body[data-theme="neon"] .workflow-preset-top code{background:rgba(34,211,238,.14);color:#67e8f9}
+body[data-theme="neon"] .workflow-preset-card button{background:rgba(14,34,68,.85);border-color:rgba(34,211,238,.4);color:#67e8f9}
 body[data-theme="neon"] .workflow-settings input:not([type=checkbox]),body[data-theme="neon"] .workflow-settings textarea{background:rgba(9,17,38,.94);border-color:rgba(56,189,248,.4);color:#f0f6ff;color-scheme:dark}
 body[data-theme="neon"] .workflow-settings input:not([type=checkbox]):focus,body[data-theme="neon"] .workflow-settings textarea:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.16)}
 body[data-theme="neon"] .workflow-settings button:not(.workflow-primary){background:rgba(14,28,58,.92);border-color:rgba(56,189,248,.38);color:#e0f7ff}

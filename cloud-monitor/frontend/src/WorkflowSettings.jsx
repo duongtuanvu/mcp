@@ -11,6 +11,32 @@ const request=async(path,method='GET',payload)=>{
 const slugify=s=>s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'')
  .replace(/[^a-z0-9 -]/g,'').trim().replace(/\s+/g,'-').slice(0,40);
 const empty={name:'',slug:'',description:'',enabled:true};
+const workflowPresets=[
+ {
+  name:'Báo cáo Excel & Biểu đồ',
+  slug:'bao-cao-excel',
+  tag:'Excel · Đối soát',
+  description:'1. Đọc và kiểm tra cấu trúc dữ liệu từ các file bảng tính liên quan trên PC hoặc file đính kèm.\n2. Chuẩn hóa dữ liệu, xử lý các dòng trùng lặp hoặc thiếu giá trị.\n3. Tạo file Excel mới có sheet Tổng hợp, áp dụng công thức tính toán chính xác và vẽ biểu đồ trực quan.\n4. Kiểm chứng lại toàn bộ công thức và gửi file .xlsx kết quả kèm nhận xét ngắn gọn.'
+ },
+ {
+  name:'Đối soát công nợ & Chênh lệch',
+  slug:'doi-soat-so-lieu',
+  tag:'Kế toán · Kiểm tra',
+  description:'1. Đối chiếu danh sách giao dịch/hóa đơn giữa các bảng dữ liệu được cung cấp.\n2. Lọc ra các mã đơn hoặc khách hàng có chênh lệch số tiền, ngày tháng hoặc trạng thái.\n3. Xuất bảng tổng hợp các mục lệch cần xử lý ra file Excel riêng và nêu rõ nguyên nhân.'
+ },
+ {
+  name:'Tóm tắt hợp đồng & Tài liệu',
+  slug:'tom-tat-tai-lieu',
+  tag:'PDF · Word',
+  description:'1. Đọc toàn bộ nội dung tài liệu PDF/Word/Markdown được chỉ định.\n2. Tóm tắt các điểm cốt lõi, các mốc thời gian, số liệu tài chính và nghĩa vụ quan trọng.\n3. Liệt kê các điều khoản rủi ro hoặc mục cần lưu ý đặc biệt dưới dạng gạch đầu dòng rõ ràng.'
+ },
+ {
+  name:'Tra cứu & Tổng hợp trên Browser',
+  slug:'kiem-tra-web',
+  tag:'Browser + PC',
+  description:'1. Mở trình duyệt trên PC (yêu cầu tab Chat đã bật quyền Desktop + Browser).\n2. Truy cập trang đích hoặc tìm kiếm thông tin theo yêu cầu kèm theo.\n3. Trích xuất dữ liệu quan trọng, lập bảng so sánh và lưu kết quả thành file để bàn giao.'
+ }
+];
 const errors={
  workflow_slug_exists:'Tên gọi @ này đã được sử dụng.',
  workflow_version_conflict:'Workflow đã thay đổi ở một nơi khác. Tải lại trước khi lưu.',
@@ -111,6 +137,24 @@ export default function WorkflowSettings({account,logged,notify}){
      <button type="button" onClick={()=>setConfirmDelete(item.id)}>Xóa</button>
     </div>
    </div>)}</div>)}
+  {!editing&&!loading&&<section className="workflow-presets" aria-label="Mẫu Workflow gợi ý">
+   <div className="workflow-presets-head"><strong>Mẫu quy trình 1 chạm</strong><small>Chọn mẫu để điền nhanh các bước chuẩn, bạn có thể chỉnh sửa trước khi lưu.</small></div>
+   <div className="workflow-presets-grid">
+    {workflowPresets.map(preset=>{
+     const exists=items.some(x=>x.slug===preset.slug);
+     return <div className="workflow-preset-card" key={preset.slug}>
+      <div className="workflow-preset-top"><code>@{preset.slug}</code><span>{preset.tag}</span></div>
+      <strong>{preset.name}</strong>
+      <small>{preset.description.split('\n')[0].replace(/^1\.\s*/,'')}</small>
+      <button type="button" onClick={()=>{
+       setEditing({});
+       setDraft({name:preset.name,slug:exists?preset.slug+'-2':preset.slug,description:preset.description,enabled:true});
+       setError('');
+      }}>{exists?'Dùng lại mẫu':'+ Dùng mẫu này'}</button>
+     </div>;
+    })}
+   </div>
+  </section>}
   {confirmDelete&&<div className="workflow-confirm" role="group">
    <span>Xóa Workflow này? Các job đã tạo vẫn giữ nội dung snapshot.</span>
    <div className="workflow-actions"><button type="button" onClick={()=>setConfirmDelete(null)}>Hủy</button>

@@ -27,9 +27,28 @@ const bools=new Set(['required','hidden','disabled','multiple','open','readOnly'
 const empty=new Set(['input','img','br','hr','link','meta','source','wbr','area']);
 const token=(usage,key)=>Number.isFinite(usage?.[key])?String(usage[key]):'';
 function SymbolIcon({name}){return <svg className="icon" aria-hidden="true"><use href={'#i-'+name}/></svg>}
-// Preserve textarea focus through the pointer-down half of a composer
+function ChatTopbarStatus({m}){
+ const runtime=useChatRuntimeStatus(m.logged,m.job?.status);
+ const dev=m.devices?.find(d=>d.id===m.activeDevice)||m.devices?.[0];
+ const online=Boolean(dev&&m.presence?.[dev.id]);
+ const lowCredit=runtime&&!runtime.byok&&typeof runtime.credits==='number'&&runtime.credits<Math.max(20,runtime.minCredits||10);
+ return <div className="chat-topbar-status">
+  {runtime&&(runtime.model||typeof runtime.credits==='number'||runtime.byok)&&<div className={'chat-runtime-pill'+(lowCredit?' is-warning':'')} title="Model AI và số dư Credit hiện tại">
+   {runtime.model&&<span className="chat-runtime-model">{runtime.model}</span>}
+   {runtime.byok
+    ?<span className="chat-runtime-credit">BYOK</span>
+    :typeof runtime.credits==='number'&&<span className="chat-runtime-credit">{runtime.credits.toLocaleString('vi-VN')} cr</span>}
+  </div>}
+  {Boolean(m.devices?.length)&&<div className="chat-pc-pill" title="Trạng thái PC kết nối">
+   <span className={'chat-pc-dot'+(online?' is-online':'')} aria-hidden="true"/>
+   <span className="chat-pc-label">{dev?.display_name||'My PC'}</span>
+   <span className={'chat-pc-state'+(online?' is-online':'')}>{online?'Trực tuyến':'Ngoại tuyến'}</span>
+  </div>}
+ </div>;
+}
 // gesture. Otherwise the focused two-row layout collapses before click, so
 // image X / PC / microphone / Send move away from the finger on mobile Safari.
+// Preserve textarea focus through the pointer-down half of a composer
 function keepComposerTextFocus(event){
  if(document.activeElement?.id==='chat-text')event.preventDefault();
 }
@@ -261,9 +280,40 @@ function fillQuickPrompt(text){
  el.dispatchEvent(new Event('input',{bubbles:true}));
  el.focus();
 }
-function ChatEmptyWelcome({m}){
+function useChatRuntimeStatus(logged,jobStatus){
+ const [info,setInfo]=React.useState(null);
+ React.useEffect(()=>{
+  if(!logged){setInfo(null);return}
+  let cancelled=false;
+  const load=async()=>{
+   try{
+    const [modelsRes,creditsRes]=await Promise.all([
+     fetch('/api/ai/models',{credentials:'same-origin',cache:'no-store'}),
+     fetch('/api/ai/credits',{credentials:'same-origin',cache:'no-store'})
+    ]);
+    const models=modelsRes.ok?await modelsRes.json().catch(()=>null):null;
+    const credits=creditsRes.ok?await creditsRes.json().catch(()=>null):null;
+    if(cancelled||(!models&&!credits))return;
+    const chosen=models?.effective||models?.selection||models?.defaultModel;
+    setInfo({
+     model:chosen?.model||null,
+     byok:Boolean(models?.useMyApiKey),
+     credits:typeof credits?.balanceCredits==='number'?credits.balanceCredits:null,
+     minCredits:typeof credits?.minCreditsToSend==='number'?credits.minCreditsToSend:10
+    });
+   }catch{}
+  };
+  void load();
+  const reload=()=>void load();
+  window.addEventListener('linsumi-model-changed',reload);
+  return()=>{cancelled=true;window.removeEventListener('linsumi-model-changed',reload)};
+ },[logged,jobStatus]);
+ return info;
+}
+function ChatEmptyWelcome({m,runtime}){
  const dev=m?.devices?.find(d=>d.id===m.activeDevice)||m?.devices?.[0];
  const online=Boolean(dev&&m?.presence?.[dev.id]);
+ const lowCredit=runtime&&!runtime.byok&&typeof runtime.credits==='number'&&runtime.credits<Math.max(20,runtime.minCredits||10);
  return <div className="chat-empty-welcome">
   <div className="chat-empty-emblem" aria-hidden="true"><SymbolIcon name="sparkles"/></div>
   <h2 className="chat-empty-title">Hôm nay LinSuMi giúp gì cho bạn?</h2>
@@ -276,6 +326,12 @@ function ChatEmptyWelcome({m}){
    <span className={'chat-empty-chip'+(m?.remoteToolsEnabled?' is-active':'')}>
     Quyền PC: {m?.remoteToolsEnabled?'Đã bật':'Đang tắt'}
    </span>
+   {runtime?.model&&<span className="chat-empty-chip">Model: {runtime.model}</span>}
+   {runtime&&(runtime.byok
+    ?<span className="chat-empty-chip is-active">BYOK · API key riêng</span>
+    :typeof runtime.credits==='number'&&<span className={'chat-empty-chip'+(lowCredit?' is-warning':'')}>
+     Credit: {runtime.credits.toLocaleString('vi-VN')}
+    </span>)}
   </div>
   <div className="chat-empty-grid">
    <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('Tổng hợp dữ liệu thành file Excel hoàn chỉnh, tạo bảng tổng quan kèm biểu đồ và nêu các điểm đáng chú ý.')}>
@@ -307,9 +363,10 @@ function ArtifactDeliveryStatus({delivery}){
 }
 function ChatMessages({m}){
  const turns=m.turns||[];
+ const runtime=useChatRuntimeStatus(m.logged,m.job?.status);
  return <>
   <div className="date-chip">{turns.length?'':<span>Bắt đầu trò chuyện với LinSuMi</span>}</div>
-  {!turns.length&&<ChatEmptyWelcome m={m}/>}
+  {!turns.length&&<ChatEmptyWelcome m={m} runtime={runtime}/>}
   {turns.flatMap((turn,i)=>{
    const currentJob=m.job?.conversationId===m.activeId&&m.job?.id===turn.job_id?m.job:null;
    const response=turn.response===null||turn.response===undefined
@@ -529,14 +586,8 @@ function renderStatic(node,key,m){
   return React.createElement(tag,props,dynamic[id]());
  if(empty.has(tag))return React.createElement(tag,props);
  const children=Array.from(el.childNodes,(child,i)=>renderStatic(child,i,m));
- if(el.classList?.contains('chat-topbar')&&m.devices?.length){
-  const dev=m.devices.find(d=>d.id===m.activeDevice)||m.devices[0];
-  const online=Boolean(dev&&m.presence?.[dev.id]);
-  children.push(<div key="chat-pc-pill" className="chat-pc-pill" title="Trạng thái PC kết nối">
-   <span className={'chat-pc-dot'+(online?' is-online':'')} aria-hidden="true"/>
-   <span className="chat-pc-label">{dev?.display_name||'My PC'}</span>
-   <span className={'chat-pc-state'+(online?' is-online':'')}>{online?'Trực tuyến':'Ngoại tuyến'}</span>
-  </div>);
+ if(el.classList?.contains('chat-topbar')){
+  children.push(<ChatTopbarStatus key="chat-topbar-status" m={m}/>);
  }
  return React.createElement(tag,props,...children);
 }
