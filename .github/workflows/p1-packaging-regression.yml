@@ -1,0 +1,35 @@
+name: P1 Windows Packaging Regression
+
+on:
+  pull_request:
+    branches: [develop]
+    paths:
+      - '.github/workflows/p1-packaging-regression.yml'
+      - 'packaging/prune-windows-stage.mjs'
+      - 'packaging/test-p1-prune.test.mjs'
+      - 'packaging/stage-v4.mjs'
+      - 'packaging/validate-ai-runtimes.mjs'
+      - 'packaging/make-update-artifact.mjs'
+      - 'packaging/test-delta-release.test.mjs'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  p1-package-contract:
+    name: Windows x64 prune and OTA safety
+    runs-on: windows-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Validate packaging source syntax
+        run: |
+          node --check packaging/prune-windows-stage.mjs
+          node --check packaging/stage-v4.mjs
+          node --check packaging/make-update-artifact.mjs
+      - name: Guard P1 platform pruning and OTA baseline safety
+        run: node --test packaging/test-p1-prune.test.mjs packaging/test-delta-release.test.mjs packaging/test-make-update-artifact.test.mjs
