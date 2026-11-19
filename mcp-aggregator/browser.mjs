@@ -175,21 +175,44 @@ export class RemoteBrowser {
       let matches=[];
       for(let attempt=0;attempt<80;attempt++){
         matches=matchesFor();
-        if(matches.length>1)throw Error('PERSONAL_BROWSER_TAB_AMBIGUOUS: multiple matching tabs');
-        if(matches.length===1)break;
+        if(matches.length>=1)break;
         await new Promise(resolve=>setTimeout(resolve,200));
       }
-      if(matches.length!==1)
+      if(matches.length<1)
         throw Error('PERSONAL_BROWSER_TARGET_NOT_VISIBLE: requested website tab is not available in the approved CDP connection');
-      page=matches[0].candidate;verifiedContext=matches[0].item;
-      // Verify the Chrome profile with its own profile path before any AI
-      // action. This uses the SAME requested tab, never a temporary tab.
-      await page.goto((this.channel==='msedge'?'edge':'chrome')+'://version/',{waitUntil:'domcontentloaded',timeout:15000});
-      const actual=await page.locator('#profile_path').innerText({timeout:5000});
-      const expected=path.join(this.personalUserDataDir,this.personalProfile);
       const canonical=value=>path.win32.normalize(value.trim()).replace(/[\\/]+$/,'').toLowerCase();
-      if(canonical(actual)!==canonical(expected))
-        throw Error('Browser profile mismatch: expected '+expected+' but got '+actual);
+      const expected=path.join(this.personalUserDataDir,this.personalProfile);
+      if(matches.length===1){
+        page=matches[0].candidate;verifiedContext=matches[0].item;
+        // Verify the Chrome profile with its own profile path before any AI
+        // action. This uses the SAME requested tab, never a temporary tab.
+        await page.goto((this.channel==='msedge'?'edge':'chrome')+'://version/',{waitUntil:'domcontentloaded',timeout:15000});
+        const actual=await page.locator('#profile_path').innerText({timeout:5000});
+        if(canonical(actual)!==canonical(expected))
+          throw Error('Browser profile mismatch: expected '+expected+' but got '+actual);
+      }else{
+        // When the user already had one or more tabs open at the same URL before
+        // CDP attached (`prepared` flow), pick the newest matching tab in the
+        // verified personal profile rather than failing with AMBIGUOUS.
+        let lastMismatch=null;
+        for(let i=matches.length-1;i>=0;i--){
+          const candidate=matches[i].candidate;
+          try{
+            await candidate.goto((this.channel==='msedge'?'edge':'chrome')+'://version/',{waitUntil:'domcontentloaded',timeout:15000});
+            const actual=await candidate.locator('#profile_path').innerText({timeout:5000});
+            if(canonical(actual)===canonical(expected)){
+              page=candidate;verifiedContext=matches[i].item;
+              break;
+            }
+            lastMismatch=actual;
+            await candidate.goto(targetUrl,{waitUntil:'domcontentloaded',timeout:15000}).catch(()=>{});
+          }catch{}
+        }
+        if(!page){
+          if(lastMismatch)throw Error('Browser profile mismatch: expected '+expected+' but got '+lastMismatch);
+          throw Error('PERSONAL_BROWSER_TARGET_NOT_VISIBLE: requested website tab is not available in the approved CDP connection');
+        }
+      }
       this.preparedPersonalUrl=null;
       this.context=verifiedContext;
       return page;

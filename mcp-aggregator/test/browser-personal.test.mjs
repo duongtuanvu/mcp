@@ -142,3 +142,38 @@ test('personal open refuses a different Chrome profile even if CDP reports succe
     assert.deepEqual(await browser.tabsList(),[]);
   }finally{await browser.shutdown();await rm(root,{recursive:true,force:true});}
 });
+
+test('personal open with preparedPersonalUrl succeeds even when user already had an existing tab at the same URL',async()=>{
+  const root=await mkdtemp(path.join(tmpdir(),'linsumi-browser-multi-tab-'));
+  const userDataDir=path.join(root,'Chrome','User Data');
+  await fs.mkdir(userDataDir,{recursive:true});
+  await fs.writeFile(path.join(userDataDir,'DevToolsActivePort'),'43579\n/devtools/browser/fake\n');
+  const makeTab=(initialUrl,profileDir)=>({
+    currentUrl:initialUrl,closed:false,handlers:{},
+    url(){return this.currentUrl;},isClosed(){return this.closed;},
+    on(name,cb){this.handlers[name]=cb;},mainFrame(){return {};},
+    title:async()=> 'Zalo Web',bringToFront:async()=>{},
+    goto:async function(url){this.currentUrl=url;},
+    locator(selector){
+      if(selector==='#profile_path')return {innerText:async()=>path.join(userDataDir,profileDir)};
+      return {ariaSnapshot:async()=>'- heading "Zalo Web"'};
+    },
+    close:async function(){this.closed=true;this.handlers.close?.();}
+  });
+  const existingZaloTab=makeTab('https://chat.zalo.me/','Default');
+  const newlyPreparedTab=makeTab('https://chat.zalo.me/','Default');
+  const pages=[existingZaloTab];
+  const context={pages:()=>pages,on(){}};
+  const browser=new RemoteBrowser({root,mode:'personal',personalUserDataDir:userDataDir,personalProfile:'Default',
+    openPersonalChrome:()=>{pages.push(newlyPreparedTab);},
+    loadChromium:async()=>({connectOverCDP:async()=>({contexts:()=>[context],on(){}})})
+  });
+  try{
+    // Simulate first call before CDP attach: preparePersonalTab opens a new tab while an old Zalo tab already exists
+    await browser.preparePersonalTab('https://chat.zalo.me/');
+    const opened=await browser.open('https://chat.zalo.me/');
+    assert.equal(opened.verifiedProfile,'Default');
+    assert.equal(opened.url,'https://chat.zalo.me/');
+    assert.equal(existingZaloTab.isClosed(),false,'existing user tab is untouched');
+  }finally{await browser.shutdown();await rm(root,{recursive:true,force:true});}
+});
