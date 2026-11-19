@@ -17,6 +17,7 @@
 .admin-dash-kpi:hover{transform:translateY(-1px);border-color:rgba(147,197,253,.9)}
 .admin-dash-kpi-head{display:flex;align-items:center;justify-content:space-between;gap:6px;font-size:12px;font-weight:600;color:var(--muted,#687894)}
 .admin-dash-kpi-head span:last-child{display:grid;place-items:center;width:32px;height:32px;border-radius:10px;background:rgba(37,99,235,.09);border:1px solid rgba(59,130,246,.22);font-size:15px;color:var(--blue,#2563eb)}
+.admin-kpi-svg{width:16.5px;height:16.5px;fill:none;stroke:currentColor;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round;display:block}
 .admin-dash-kpi strong{font-size:26px;font-weight:820;line-height:1.12;letter-spacing:-.6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;color:var(--ink,#0f1b33)}
 .admin-dash-kpi small{font-size:10.8px;color:var(--muted,#687894);line-height:1.5}
 .admin-dash-two{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:12px}

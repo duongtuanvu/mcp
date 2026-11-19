@@ -68,10 +68,10 @@ export default function AdminDashboard({navigate}){
   {error&&<div className="admin-dash-error" role="alert">{error}</div>}
   {!data?<div className="admin-dash-empty">{loading?'Đang tải dữ liệu Dashboard…':'Chưa có dữ liệu thống kê.'}</div>:<>
    <div className="admin-dash-kpis">
-    <SummaryCard title="Người dùng" value={number(data.users.total)} hint={number(data.users.new)+' đăng ký mới · '+number(data.users.active)+' hoạt động'} icon="👥"/>
-    <SummaryCard title="PC Online" value={number(data.pcs.online)+' / '+number(data.pcs.total)} hint={data.pcs.statusSource==='websocket'?'Theo WebSocket thực tế':'Theo tín hiệu Agent trong 75 giây'} icon="💻"/>
-    <SummaryCard title="AI Jobs" value={number(data.jobs.total)} hint={number(data.jobs.completed)+' thành công · '+number(data.jobs.failed)+' thất bại'} icon="⚡"/>
-    <SummaryCard title="Credit sử dụng" value={number(data.cost.credits)} hint={'Chi phí API: '+usd(data.cost.usd)} icon="◈"/>
+    <SummaryCard title="Người dùng" value={number(data.users.total)} hint={number(data.users.new)+' đăng ký mới · '+number(data.users.active)+' hoạt động'} icon={<svg className="admin-kpi-svg" viewBox="0 0 24 24"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>}/>
+    <SummaryCard title="PC Online" value={number(data.pcs.online)+' / '+number(data.pcs.total)} hint={data.pcs.statusSource==='websocket'?'Theo WebSocket thực tế':'Theo tín hiệu Agent trong 75 giây'} icon={<svg className="admin-kpi-svg" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8m-4-4v4"/></svg>}/>
+    <SummaryCard title="AI Jobs" value={number(data.jobs.total)} hint={number(data.jobs.completed)+' thành công · '+number(data.jobs.failed)+' thất bại'} icon={<svg className="admin-kpi-svg" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 10-12h-7l1-8Z"/></svg>}/>
+    <SummaryCard title="Credit sử dụng" value={number(data.cost.credits)} hint={'Chi phí API: '+usd(data.cost.usd)} icon={<svg className="admin-kpi-svg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M14.8 9A2 2 0 0 0 13 8h-2a2 2 0 0 0 0 4h2a2 2 0 0 1 0 4h-2a2 2 0 0 1-1.8-1M12 6v2m0 8v2"/></svg>}/>
    </div>
    <div className="admin-dash-two">
     <section className="admin-dash-card admin-dash-main-chart">

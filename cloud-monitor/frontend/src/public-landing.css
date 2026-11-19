@@ -22,8 +22,9 @@
 .public-hero{display:grid;grid-template-columns:minmax(0,1.03fr) minmax(0,.97fr);gap:45px;align-items:center;max-width:1180px;margin:0 auto;padding:86px 28px 82px}
 .public-eyebrow,.public-kicker{display:inline-flex;align-items:center;gap:9px;color:#2563eb;font-size:11px;font-weight:820;letter-spacing:1.35px}
 .public-pulse{display:inline-block;width:8px;height:8px;border-radius:50%;background:#10b981;box-shadow:0 0 0 5px rgba(16,185,129,.16)}
-.public-hero h1{font-size:clamp(36px,4.45vw,62px);letter-spacing:-2.5px;line-height:1.09;font-weight:850;margin:22px 0 20px;max-width:610px;color:var(--public-text)}
+.public-hero h1{font-size:clamp(35px,4.35vw,60px);letter-spacing:-1.45px;line-height:1.12;font-weight:820;margin:22px 0 20px;max-width:610px;color:var(--public-text)}
 .public-hero h1 span{background:linear-gradient(120deg,#2563eb,#4f46e5);-webkit-background-clip:text;background-clip:text;-webkit-text-fill-color:transparent;color:#2563eb}
+.public-svg-icon{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.95;stroke-linecap:round;stroke-linejoin:round;display:block}
 .public-hero-copy>p{font-size:15.8px;line-height:1.78;color:var(--public-muted);max-width:515px;margin:0}
 .public-hero-actions{display:flex;align-items:center;gap:11px;flex-wrap:wrap;margin-top:28px}
 .public-secondary{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 19px;border:1px solid rgba(196,214,242,.95);border-radius:999px;background:rgba(255,255,255,.86);color:#1e3a8a;font-weight:680;font-size:13px;text-decoration:none;box-shadow:0 3px 10px rgba(24,52,104,.04),inset 0 1px 0 #fff;transition:background .16s,border-color .16s,transform .16s}
@@ -60,7 +61,7 @@
 .public-bottom-cta h2{margin-top:9px}.public-bottom-cta p{margin:0}
 .public-footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1180px;width:100%;padding:23px 28px 28px;margin:auto auto 0;color:#7889a4;border-top:1px solid rgba(214,225,242,.85);font-size:11.5px}
 .public-document{width:100%;max-width:1110px;margin:0 auto;padding:74px 28px 92px}
-.public-document h1{font-size:clamp(32px,4.2vw,52px);line-height:1.15;letter-spacing:-1.8px;margin:16px 0 17px}
+.public-document h1{font-size:clamp(32px,4.1vw,50px);line-height:1.16;letter-spacing:-1.2px;margin:16px 0 17px}
 .public-lead{font-size:15px;line-height:1.8;color:var(--public-muted);max-width:760px;margin-bottom:30px}
 .public-guide-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
 .public-guide-card{min-width:0;padding:25px;border:1px solid rgba(216,227,244,.9);border-radius:22px;background:rgba(255,255,255,.92);box-shadow:0 8px 24px rgba(24,52,104,.04),inset 0 1px 0 #fff;transition:border-color .18s,transform .18s}
@@ -171,7 +172,7 @@ body[data-theme="neon"] .public-return-home{background:rgba(14,26,56,.9);color:#
 .public-nav-short{display:none}
 .public-about{max-width:1120px;width:100%;margin:0 auto;padding:66px 28px 90px}
 .public-about-intro{text-align:center;max-width:630px;margin:0 auto 39px}
-.public-about-intro h1{font-size:clamp(36px,4.4vw,56px);line-height:1.1;letter-spacing:-2.1px;margin:18px 0 14px;font-weight:850}
+.public-about-intro h1{font-size:clamp(35px,4.3vw,54px);line-height:1.13;letter-spacing:-1.35px;margin:18px 0 14px;font-weight:820}
 .public-about-intro h1 span{color:var(--public-blue)}
 .public-about-intro p{font-size:15px;line-height:1.75;color:var(--public-muted);margin:0}
 .public-about-layout{display:grid;grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr);gap:20px;align-items:stretch}

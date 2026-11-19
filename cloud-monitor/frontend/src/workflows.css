@@ -1,29 +1,48 @@
-/* V4 workflow editor and mobile-safe Chat mention autocomplete. */
+/* V4 workflow editor and mobile-safe Chat mention autocomplete across Light, Dark & Aurora. */
 .workflow-settings,.workflow-editor,.workflow-list,.workflow-admin{display:flex;flex-direction:column;gap:12px;min-width:0;width:100%;max-width:100%;box-sizing:border-box}
 .workflow-header{display:flex;align-items:start;justify-content:space-between;gap:10px;flex-wrap:wrap}
-.workflow-header small{flex:1 1 190px;min-width:0}
-.workflow-settings button{cursor:pointer;border:1px solid var(--outline);border-radius:12px;background:var(--card);color:var(--ink);padding:9px 12px;min-height:38px;max-width:100%}
-.workflow-settings button.workflow-primary{background:var(--blue);color:#fff;border-color:transparent}
-.workflow-settings label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:600;min-width:0}
-.workflow-settings input:not([type=checkbox]),.workflow-settings textarea{box-sizing:border-box;width:100%;max-width:100%;min-width:0;padding:10px 12px;font:inherit;font-size:13px;border:1px solid var(--outline);border-radius:12px;background:var(--card);color:var(--ink);resize:vertical;overflow-wrap:anywhere}
+.workflow-header small{flex:1 1 190px;min-width:0;line-height:1.5;color:var(--muted)}
+.workflow-settings button{cursor:pointer;border:1px solid var(--outline);border-radius:12px;background:var(--card);color:var(--ink);padding:9px 13px;min-height:38px;max-width:100%;font-size:12.2px;font-weight:660;transition:border-color .16s,background .16s,transform .15s}
+.workflow-settings button:hover:not(:disabled){border-color:var(--blue);transform:translateY(-1px)}
+.workflow-settings button.workflow-primary{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;border-color:rgba(255,255,255,.3);box-shadow:0 4px 12px rgba(37,99,235,.2)}
+.workflow-settings label{display:flex;flex-direction:column;gap:5px;font-size:12px;font-weight:650;color:var(--ink);min-width:0}
+.workflow-settings input:not([type=checkbox]),.workflow-settings textarea{box-sizing:border-box;width:100%;max-width:100%;min-width:0;padding:10px 12px;font:inherit;font-size:13px;border:1px solid var(--outline);border-radius:12px;background:var(--card);color:var(--ink);resize:vertical;overflow-wrap:anywhere;outline:none;transition:border-color .16s,box-shadow .16s}
+.workflow-settings input:not([type=checkbox]):focus,.workflow-settings textarea:focus{border-color:var(--blue);box-shadow:0 0 0 3px rgba(37,99,235,.14)}
 .workflow-settings .workflow-check{flex-direction:row;align-items:center;gap:8px}
+.workflow-settings .workflow-check input[type=checkbox]{accent-color:var(--blue)}
 .workflow-actions{display:flex;gap:8px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
-.workflow-entry{min-width:0;display:flex;flex-direction:column;gap:9px;padding:12px;border:1px solid var(--outline);border-radius:14px}
+.workflow-entry{min-width:0;display:flex;flex-direction:column;gap:9px;padding:13px;border:1px solid var(--outline);border-radius:15px;background:rgba(248,250,255,.65)}
 .workflow-entry-content{display:flex;flex-direction:column;gap:5px;min-width:0;overflow-wrap:anywhere}
-.workflow-entry-content code{width:fit-content;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.workflow-entry-content code{width:fit-content;max-width:100%;white-space:normal;overflow-wrap:anywhere;padding:2px 7px;border-radius:6px;background:var(--blue-soft);color:var(--blue);font-weight:700;font-size:11.5px}
 .workflow-entry-content small{color:var(--muted)}
-.workflow-error{color:#d34760;font-size:12px;overflow-wrap:anywhere}
+.workflow-error{color:#dc2626;font-size:12px;overflow-wrap:anywhere}
 .workflow-confirm{padding:12px;border:1px solid var(--outline);border-radius:12px;font-size:12px;display:grid;gap:8px}
 .workflow-admin{border-top:1px solid var(--outline);padding-top:16px;margin-top:8px}
-.workflow-admin h3{font-size:14px;margin:0}
+.workflow-admin h3{font-size:14px;color:var(--ink);margin:0}
 .workflow-admin small{line-height:1.5}
 #page-chat .composer{position:relative}
 #page-chat .workflow-mention-popup{position:absolute;left:10px;bottom:calc(100% + 8px);z-index:95;
  width:min(310px,calc(100vw - 26px));max-width:calc(100vw - 26px);max-height:min(300px,45dvh);
- box-sizing:border-box;overflow:auto;background:var(--card);color:var(--ink);border:1px solid var(--outline);
- border-radius:16px;box-shadow:0 12px 32px #0003;padding:7px;display:grid;gap:3px}
+ box-sizing:border-box;overflow:auto;background:rgba(255,255,255,.95);backdrop-filter:blur(22px) saturate(170%);-webkit-backdrop-filter:blur(22px) saturate(170%);
+ color:var(--ink);border:1px solid var(--outline);
+ border-radius:16px;box-shadow:0 16px 40px rgba(15,35,80,.15),inset 0 1px 0 rgba(255,255,255,.9);padding:7px;display:grid;gap:3px}
 #page-chat .workflow-mention-popup button{display:block;text-align:left;width:100%;min-width:0;border:0;box-shadow:none;
- padding:9px;border-radius:10px;background:transparent;color:inherit}
+ padding:9px 10px;border-radius:11px;background:transparent;color:inherit;transition:background .15s}
 #page-chat .workflow-mention-popup button.is-selected,#page-chat .workflow-mention-popup button:hover{background:var(--blue-soft)}
 #page-chat .workflow-mention-popup button span{display:flex;flex-direction:column;gap:3px;min-width:0;overflow-wrap:anywhere}
 #page-chat .workflow-mention-popup button small{color:var(--muted);font-size:11px}
+
+body[data-theme="dark"] .workflow-entry{background:rgba(16,25,44,.75);border-color:rgba(62,84,122,.52)}
+body[data-theme="dark"] .workflow-settings input:not([type=checkbox]),body[data-theme="dark"] .workflow-settings textarea{background:rgba(15,24,42,.92);border-color:rgba(72,98,140,.58);color:#ecf2fc;color-scheme:dark}
+body[data-theme="dark"] .workflow-settings button:not(.workflow-primary){background:rgba(26,39,64,.9);border-color:rgba(72,98,140,.55);color:#ecf2fc}
+body[data-theme="dark"] #page-chat .workflow-mention-popup{background:rgba(22,33,54,.96);border-color:rgba(72,98,140,.58);box-shadow:0 18px 44px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.08)}
+body[data-theme="dark"] .workflow-error{color:#fda4af}
+
+body[data-theme="neon"] .workflow-entry{background:rgba(10,19,42,.78);border-color:rgba(48,88,148,.55)}
+body[data-theme="neon"] .workflow-entry-content code{background:rgba(34,211,238,.14);color:#67e8f9}
+body[data-theme="neon"] .workflow-settings input:not([type=checkbox]),body[data-theme="neon"] .workflow-settings textarea{background:rgba(9,17,38,.94);border-color:rgba(56,189,248,.4);color:#f0f6ff;color-scheme:dark}
+body[data-theme="neon"] .workflow-settings input:not([type=checkbox]):focus,body[data-theme="neon"] .workflow-settings textarea:focus{border-color:#22d3ee;box-shadow:0 0 0 3px rgba(34,211,238,.16)}
+body[data-theme="neon"] .workflow-settings button:not(.workflow-primary){background:rgba(14,28,58,.92);border-color:rgba(56,189,248,.38);color:#e0f7ff}
+body[data-theme="neon"] .workflow-settings button.workflow-primary{background:linear-gradient(135deg,#06b6d4,#2563eb 55%,#7c3aed);border-color:rgba(165,243,252,.5)}
+body[data-theme="neon"] #page-chat .workflow-mention-popup{background:rgba(15,28,58,.96);border-color:rgba(56,189,248,.42);box-shadow:0 18px 46px rgba(1,4,18,.65),0 0 18px rgba(6,182,212,.12),inset 0 1px 0 rgba(165,243,252,.12)}
+body[data-theme="neon"] .workflow-error{color:#f9a8d4}

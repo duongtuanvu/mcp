@@ -3,9 +3,13 @@
   background: #071635 url("/brand/lsm-256.png") center / cover no-repeat !important;
   color: transparent !important;
   font-size: 0 !important;
-  border: 0 !important;
+  border: 1px solid rgba(56, 139, 253, 0.32) !important;
   overflow: hidden;
-  box-shadow: 0 2px 8px rgba(21,51,125,.22) !important;
+  box-shadow: 0 3px 10px rgba(15, 38, 96, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22) !important;
+}
+body[data-theme="neon"] .brand-symbol, body[data-theme="neon"] .public-brand-mark {
+  border-color: rgba(34, 211, 238, 0.48) !important;
+  box-shadow: 0 0 14px rgba(34, 211, 238, 0.28), inset 0 1px 0 rgba(255, 255, 255, 0.25) !important;
 }
 .brand-symbol .brand-inner { font-size: 0 !important; }
 .login-brand .brand-symbol { font-size: 0 !important; color: transparent !important; }

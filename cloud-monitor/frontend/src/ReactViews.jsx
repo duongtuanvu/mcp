@@ -268,11 +268,11 @@ function ChatEmptyWelcome(){
   <p className="chat-empty-sub">Giao việc xử lý bảng tính, tài liệu trên PC hoặc gõ <code>@</code> để chạy quy trình tự động.</p>
   <div className="chat-empty-grid">
    <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('Tổng hợp dữ liệu thành file Excel hoàn chỉnh, tạo bảng tổng quan kèm biểu đồ và nêu các điểm đáng chú ý.')}>
-    <strong>📊 Lập báo cáo Excel chuyên nghiệp</strong>
+    <strong><span className="chat-starter-icon"><SymbolIcon name="bar-chart"/></span>Lập báo cáo Excel chuyên nghiệp</strong>
     <small>Tự động kiểm chứng số liệu, công thức &amp; biểu đồ</small>
    </button>
    <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('@')}>
-    <strong>⚡ Gọi nhanh quy trình @workflow</strong>
+    <strong><span className="chat-starter-icon"><SymbolIcon name="zap"/></span>Gọi nhanh quy trình @workflow</strong>
     <small>Thực thi kịch bản tự động hóa đã lưu trên PC</small>
    </button>
   </div>
@@ -372,7 +372,7 @@ function LogDetailDialog({m}){
  const d=m.logDetail;
  if(!d)return null;
  return <dialog className="log-detail-dialog" ref={ref} onCancel={event=>{event.preventDefault();m.closeLogDetails()}}>
-  <div className="log-detail-header"><div><small>LIN SUMI · LOG</small><h2>Chi tiết hội thoại</h2></div>
+  <div className="log-detail-header"><div><small>LinSuMi · LOG</small><h2>Chi tiết hội thoại</h2></div>
    <button type="button" className="log-detail-close" aria-label="Đóng chi tiết log" onClick={m.closeLogDetails}>✕</button></div>
   {d.loading?<p>Đang tải…</p>:d.error?<p role="alert">{d.error}</p>:<div className="log-detail-content">
    {d.username&&<p className="log-detail-owner"><strong>User:</strong> {d.username}</p>}
@@ -661,7 +661,7 @@ function MobileMenu({m}){
   <div className={'mobile-quick-nav'+(open?' is-open':'')+(typing?' is-typing':'')}
    id="mobile-quick-nav" style={{left:x,top:y}}>
   <div id="mobile-quick-panel" className={'mobile-quick-panel'+(menuRight?' is-right':'')}
-   role="menu" aria-label="Điều hướng LinSumi" hidden={!open}
+   role="menu" aria-label="Điều hướng LinSuMi" hidden={!open}
    style={{top:panelTop-y,width:panelWidth}}>
    {items.map(([tab,label,icon,disabled])=><button type="button" role="menuitem" key={tab}
     data-mobile-target={tab} className={'mobile-quick-item'+(m.page===tab?' is-selected':'')}
@@ -674,7 +674,7 @@ function MobileMenu({m}){
    aria-label={open?'Đóng menu':'Mở menu'} aria-haspopup="menu" aria-controls="mobile-quick-panel"
    aria-expanded={open} onPointerDown={down} onPointerMove={move}
    onPointerUp={end} onPointerCancel={end} onClick={toggle}>
-   <svg className="icon mobile-quick-launch" aria-hidden="true"><use href="#i-message-circle"/></svg>
+   <svg className="icon mobile-quick-launch" aria-hidden="true"><use href="#i-grid-nav"/></svg>
    <svg className="icon mobile-quick-close" aria-hidden="true"><use href="#i-x"/></svg>
   </button>
  </div></>,host);

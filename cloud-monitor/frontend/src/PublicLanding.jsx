@@ -3,12 +3,12 @@ import {QRCodeSVG} from 'qrcode.react';
 import './public-landing.css';
 
 const features=[
- {icon:'✦',title:'AI Agent trên PC',body:'Nhập yêu cầu bằng ngôn ngữ tự nhiên để LinSuMi hỗ trợ công việc trên máy tính của bạn.'},
- {icon:'▣',title:'Browser & Desktop',body:'Cho phép LinSuMi làm việc trên trình duyệt và máy tính khi bạn bật quyền PC trong Chat.'},
- {icon:'↗',title:'Workflow cá nhân',body:'Tạo quy trình bằng mô tả tự nhiên trong Settings và gọi trực tiếp qua @workflow.'},
- {icon:'◫',title:'Tài liệu & tệp đính kèm',body:'Đính kèm tài liệu để AI hỗ trợ đọc, phân tích, tổng hợp hoặc chỉnh sửa nội dung.'},
- {icon:'≋',title:'Nhật ký & Token',body:'Xem tiến độ, kết quả công việc, lịch sử trò chuyện và mức sử dụng AI.'},
- {icon:'◎',title:'Kết nối có kiểm soát',body:'Thiết bị được kết nối với tài khoản của bạn. Bạn chủ động bật quyền thao tác trên PC khi cần.'}
+ {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 1.9 5.8L20 11l-6.1 1.9L12 19l-1.9-6.1L4 11l6.1-2.2Z"/><path d="m19 16 .8 2.2L22 19l-2.2.8L19 22l-.8-2.2L16 19l2.2-.8Z"/></svg>,title:'AI Agent trên PC',body:'Nhập yêu cầu bằng ngôn ngữ tự nhiên để LinSuMi hỗ trợ công việc trên máy tính của bạn.'},
+ {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M8 21h8m-4-4v4"/></svg>,title:'Browser & Desktop',body:'Cho phép LinSuMi làm việc trên trình duyệt và máy tính khi bạn bật quyền PC trong Chat.'},
+ {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M13 2 4 14h7l-1 8 10-12h-7l1-8Z"/></svg>,title:'Workflow cá nhân',body:'Tạo quy trình bằng mô tả tự nhiên trong Settings và gọi trực tiếp qua @workflow.'},
+ {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8Z"/><path d="M14 2v6h6M8 13h8M8 17h6"/></svg>,title:'Tài liệu & tệp đính kèm',body:'Đính kèm tài liệu để AI hỗ trợ đọc, phân tích, tổng hợp hoặc chỉnh sửa nội dung.'},
+ {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/></svg>,title:'Nhật ký & Token',body:'Xem tiến độ, kết quả công việc, lịch sử trò chuyện và mức sử dụng AI.'},
+ {icon:<svg className="public-svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z"/><path d="m9 12 2 2 4-4"/></svg>,title:'Kết nối có kiểm soát',body:'Thiết bị được kết nối với tài khoản của bạn. Bạn chủ động bật quyền thao tác trên PC khi cần.'}
 ];
 const guide=[
  {title:'Cài đặt và tạo tài khoản',body:'Chạy bộ cài LinSuMi một lần trên PC Windows. Trang web tự mở; lần đầu bạn cần đặt tên đăng nhập và mật khẩu mới, xác nhận lại mật khẩu rồi chọn Hoàn tất thiết lập.'},
@@ -109,7 +109,7 @@ export default function PublicLanding({view='home',onNavigate}){
       </div>
       <p className="public-about-role">Liên hệ và hỗ trợ LinSuMi</p>
       <div className="public-about-contact-box">
-       <span className="public-about-contact-icon" aria-hidden="true">☎</span>
+       <span className="public-about-contact-icon" aria-hidden="true"><svg className="public-svg-icon" viewBox="0 0 24 24"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.12.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.58 2.81.7A2 2 0 0 1 22 16.92Z"/></svg></span>
        <div><span className="public-about-field">Số điện thoại</span>
         <a href="tel:0936831312">0936831312</a></div>
        <span className="public-about-end-icon" aria-hidden="true">↗</span>

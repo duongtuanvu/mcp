@@ -135,9 +135,9 @@ body { background: #e9f0fc; }
 .chat-row{margin-bottom:24px}
 .message-bubble{font-size:13.5px;line-height:1.68;padding:16px 19px;border-radius:21px}
 .user .message-bubble{
-  background:linear-gradient(135deg,#e6f0ff 0%,#e2e9ff 58%,#ebe6ff 100%);
-  color:#172b54; border:1px solid rgba(255,255,255,.9);border-bottom-right-radius:7px;
-  box-shadow:0 6px 18px rgba(37,72,142,.065),inset 0 1px 0 rgba(255,255,255,.94);
+  background:linear-gradient(135deg,#dce9ff 0%,#d7e3ff 56%,#e2dcff 100%);
+  color:#112246; border:1px solid rgba(180,206,250,.72);border-bottom-right-radius:7px;
+  box-shadow:0 6px 18px rgba(37,72,142,.08),inset 0 1px 0 rgba(255,255,255,.88);
 }
 .assistant .message-bubble{background:rgba(255,255,255,.96);border-color:rgba(220,230,245,.95);border-radius:21px 21px 21px 7px;box-shadow:0 10px 30px rgba(24,52,104,.055),0 2px 6px rgba(24,52,104,.025),inset 0 1px 0 #fff}
 .assistant-icon{border-radius:12px;background:linear-gradient(145deg,#ffffff,#e0edff);border:1px solid rgba(186,214,255,.95);color:#2563eb;box-shadow:0 4px 12px rgba(37,99,235,.14),inset 0 1px 0 #fff}
@@ -570,11 +570,8 @@ body[data-theme="dark"] .bottom-bar .bottom-tab.active .tab-icon {
   place-items:center;
   color:#2373f8;
   border:none;
-  #border:1px solid rgba(255,255,255,.93);
   border-radius:9999px;
   background: transparent;
-  #background:linear-gradient(135deg,#fff,#e7f1ff);
-  #box-shadow:0 5px 16px rgba(55,102,187,.13),inset 0 1px 0 #fff;
 }
 .conversation-add .icon {width:19px;height:19px;}
 .conversation-add:active {transform:scale(.94);}
