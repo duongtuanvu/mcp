@@ -5,6 +5,7 @@ import {topTenByokModels,byokCompatible,loadByokModels} from '../src/ai-byok-mod
 import {byokCredentialForJob} from '../src/ai-byok-api.mjs';
 import {settleJobCredits} from '../src/ai-credits.mjs';
 import {makeEnv,seedUser,seedDevice,req} from './live-fixture.mjs';
+import {signAgentRequest} from '../../extensions/ai-runner-v4/client/agent-sign.mjs';
 
 const master='a3'.repeat(32);
 test('BYOK AES-256-GCM protects key per owner, provider and version',async()=>{
@@ -92,6 +93,39 @@ test('BYOK member isolation, zero-credit job and immutable key version',async()=
   assert.equal(env.DB.sqlite.prepare('SELECT COUNT(*) AS total FROM ai_job_credit_rates WHERE job_id=?')
    .get(job.id).total,0);
   assert.equal(await byokCredentialForJob(env,job),'sk-test-byok-secret');
+  const signed=(operation,device=pc,jobId='')=>
+   signAgentRequest(device.privateKeyPem,operation,device.deviceId,jobId);
+  const session=await req(env,'/api/ai/agent/session',{method:'POST',
+   body:signed('session')});
+  assert.equal(session.status,201);
+  const sessionToken=(await session.json()).sessionToken;
+  const claim=await req(env,'/api/ai/agent/claim',{method:'POST',
+   body:{...signed('claim'),sessionToken,modelPolicyV1:true,
+    byokCredentialV1:true,remoteToolsPolicyV1:true,attachmentsV1:true}});
+  assert.equal(claim.status,200);
+  const claimed=(await claim.json()).job;
+  assert.equal(claimed.apiSource,'byok');
+  assert.equal(claimed.byokKeyVersion,stored.key_version);
+  const credentialRoute='/api/ai/agent/jobs/'+job.id+'/byok-key';
+  const wrongLease=await req(env,credentialRoute,{method:'POST',
+   body:{...signed('byok-key',pc,job.id),sessionToken,leaseGeneration:claimed.leaseGeneration+1}});
+  assert.equal(wrongLease.status,409);
+  const strangerPc=seedDevice(env,other);
+  const strangerSession=await req(env,'/api/ai/agent/session',{method:'POST',
+   body:signed('session',strangerPc)});
+  assert.equal(strangerSession.status,201);
+  const strangerToken=(await strangerSession.json()).sessionToken;
+  const wrongOwner=await req(env,credentialRoute,{method:'POST',
+   body:{...signed('byok-key',strangerPc,job.id),sessionToken:strangerToken,
+    leaseGeneration:claimed.leaseGeneration}});
+  assert.equal(wrongOwner.status,409);
+  const credential=await req(env,credentialRoute,{method:'POST',
+   body:{...signed('byok-key',pc,job.id),sessionToken,
+    leaseGeneration:claimed.leaseGeneration}});
+  assert.equal(credential.status,200);
+  assert.equal((await credential.json()).apiKey,'sk-test-byok-secret');
+  assert.equal(credential.headers.get('cache-control'),'no-store');
+
   env.DB.sqlite.prepare("UPDATE ai_jobs SET status='completed',usage_json=? WHERE id=?")
    .run(JSON.stringify({input_tokens:1000,output_tokens:1000}),job.id);
   assert.equal(await settleJobCredits(env,job.id),null);
@@ -99,6 +133,17 @@ test('BYOK member isolation, zero-credit job and immutable key version',async()=
    .get(user.id).balance_credits,0);
   assert.equal(env.DB.sqlite.prepare('SELECT COUNT(*) AS total FROM ai_job_credit_charges WHERE job_id=?')
    .get(job.id).total,0);
+
+  const second=await req(env,'/api/ai/jobs',{method:'POST',cookie:user.cookie,
+   body:{deviceId:pc.logicalDeviceId,prompt:'old-agent capability check'}});
+  assert.equal(second.status,201);
+  const secondId=(await second.json()).jobId;
+  const oldAgent=await req(env,'/api/ai/agent/claim',{method:'POST',
+   body:{...signed('claim'),sessionToken,modelPolicyV1:true,
+    remoteToolsPolicyV1:true,attachmentsV1:true}});
+  assert.equal(oldAgent.status,409,'old Agent never receives BYOK work');
+  assert.equal(env.DB.sqlite.prepare('SELECT status FROM ai_jobs WHERE id=?')
+   .get(secondId).status,'failed');
   await req(env,'/api/ai/byok/key',{method:'DELETE',cookie:user.cookie,body:{provider:'openai'}});
   await assert.rejects(byokCredentialForJob(env,job),/byok_credential_changed/);
  }finally{globalThis.fetch=previous;}
