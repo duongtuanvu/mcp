@@ -3,7 +3,8 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { stageAiRuntimes, validateStageImports } from './validate-ai-runtimes.mjs';
+import { stageAiRuntimes, validateAiRuntimeBundle, validateStageImports } from './validate-ai-runtimes.mjs';
+import { pruneWindowsReleaseStage } from './prune-windows-stage.mjs';
 
 const packaging = path.dirname(fileURLToPath(import.meta.url));
 const root = path.resolve(packaging, '..');
@@ -74,6 +75,12 @@ async function stripDependencyKeyExampleDocs(dir, isDependency = false) {
 await stripDependencyKeyExampleDocs(stage);
 console.log('Discarded dependency README files containing private-key examples:', strippedKeyExampleDocs);
 
+// P1 release-only cleanup: exclude incompatible nested esbuild platforms and
+// Python bootstrap downloads already expanded during build. Source is untouched.
+const p1Prune = await pruneWindowsReleaseStage(stage);
+await validateAiRuntimeBundle(stage);
+console.log('Windows x64 installer prune complete:', JSON.stringify(p1Prune));
+
 const required = [
   'mcp-local/node_modules/tsx/package.json',
   'mcp-aggregator/node_modules/playwright-core/package.json',
@@ -117,4 +124,4 @@ for (const relative of required) {
   await fs.access(path.join(stage, relative));
 }
 await validateStageImports(stage);
-console.log(JSON.stringify({ stage, ...aiRuntimes, codexCli: '0.164.0', bundledBinary: true }));
+console.log(JSON.stringify({ stage, ...aiRuntimes, p1Prune, codexCli: '0.164.0', bundledBinary: true }));

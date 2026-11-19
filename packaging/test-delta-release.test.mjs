@@ -207,3 +207,62 @@ test('real Python dependency changes are not suppressed by the pip drift guard',
  assert.equal(built.ignoredGeneratedPython,0);
  assert.equal(built.changedBundledPythonFiles,1);
 });
+
+test('P1 signed OTA retains legacy non-Windows bundles and Python build-only files', async t => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'linsumi-p1-ota-'));
+  t.after(() => fs.rm(tmp, { recursive: true, force: true }));
+  const stage = path.join(tmp, 'stage'), dist = path.join(tmp, 'dist');
+  const master = JSON.stringify({ packVersion: '1.0.0' });
+  const sourceFile = 'extensions/hybrid/core-updater.mjs';
+  const foreign = 'extensions/ai-runner-v4/node_modules/@earendil-works/pi-coding-agent/node_modules/@esbuild/linux-x64/bin/esbuild';
+  const pythonZip = 'runtime/bundled/python-win64/python-embed.zip';
+  const getPip = 'runtime/bundled/python-win64/get-pip.py';
+  const req = 'extensions/ai-runner-v4/runtime/python/requirements.txt';
+  const py = 'runtime/bundled/python-win64/embed/python.exe';
+  await write(stage, 'extensions/ai-runner-v4/skill-packs/manifest.json', master);
+  await write(stage, sourceFile, 'changed service');
+  await write(stage, req, 'openpyxl==3.1.5\n');
+  await write(stage, py, 'same bundled interpreter');
+  const baseline = {
+    version: '4.0.47',
+    files: {
+      'extensions/ai-runner-v4/skill-packs/manifest.json': hash(master),
+      [sourceFile]: hash('old service'),
+      [req]: hash('openpyxl==3.1.5\n'),
+      [py]: hash('same bundled interpreter'),
+      [foreign]: hash('legacy Linux binary'),
+      [pythonZip]: hash('legacy build-only Python archive'),
+      [getPip]: hash('legacy build-only bootstrap'),
+    },
+  };
+  const result = await makeUpdateArtifact({
+    stage, dist, version: '4.0.48', signingKeyId: 'linsumi-prod-2026',
+    baseVersion: '4.0.47', baseInventory: baseline,
+  });
+  const archive = readUpdateArchive(await fs.readFile(result.archivePath));
+  const patch = JSON.parse(archive.get('patch-manifest.json'));
+  assert.deepEqual(patch.files, [sourceFile]);
+  assert.deepEqual(patch.deleteFiles, []);
+  assert.equal(result.changedBundledPythonFiles, 0);
+  for (const rel of [foreign, pythonZip, getPip]) {
+    assert.equal(result.inventory.files[rel], baseline.files[rel]);
+    assert.equal(archive.has(rel), false);
+  }
+});
+
+test('P1 signed full OTA does not include build-only files absent from stage', async t => {
+  const tmp = await fs.mkdtemp(path.join(os.tmpdir(), 'linsumi-p1-full-'));
+  t.after(() => fs.rm(tmp, { recursive: true, force: true }));
+  const stage = path.join(tmp, 'stage'), dist = path.join(tmp, 'dist');
+  await write(stage, 'extensions/ai-runner-v4/skill-packs/manifest.json',
+    JSON.stringify({ packVersion: '1.0.0' }));
+  await write(stage, 'extensions/hybrid/core-updater.mjs', 'updated');
+  const result = await makeUpdateArtifact({
+    stage, dist, version: '4.0.48', signingKeyId: 'linsumi-prod-2026',
+  });
+  const archive = readUpdateArchive(await fs.readFile(result.archivePath));
+  const names = [...archive.keys()];
+  assert.equal(names.some(name => name.includes('/@esbuild/linux-x64/')), false);
+  assert.equal(names.some(name => name.endsWith('/python-embed.zip')), false);
+  assert.equal(names.some(name => name.endsWith('/get-pip.py')), false);
+});

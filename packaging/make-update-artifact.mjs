@@ -19,6 +19,20 @@ const digest=buffer=>createHash('sha256').update(buffer).digest('hex');
 // and the Python interpreter have NOT changed. Do not force an installed
 // 4.0.20 Core to snapshot/rebuild a venv for those build-only artifacts.
 const PYTHON_BUNDLE='runtime/bundled/python-win64/';
+// Keep build-only files already installed on older PCs in signed delta
+// inventories. Deleting them provides no runtime value and would force an
+// unnecessary snapshot/rollback for every existing installation.
+function isP1PrunedBuildArtifact(rel) {
+  const value = rel.toLowerCase();
+  if (value === PYTHON_BUNDLE + 'get-pip.py' ||
+      value === PYTHON_BUNDLE + 'python-embed.zip') return true;
+  const nestedEsbuild = 'extensions/ai-runner-v4/node_modules/@earendil-works/pi-coding-agent/node_modules/@esbuild/';
+  if (!value.startsWith(nestedEsbuild)) return false;
+  const suffix = value.slice(nestedEsbuild.length);
+  const platform = suffix.split('/')[0];
+  return suffix.includes('/') && platform !== 'win32-x64' &&
+    /^(?:aix|android|darwin|freebsd|linux|netbsd|openbsd|openharmony|sunos|win32)-(?:arm|arm64|ia32|loong64|mips64el|ppc64|riscv64|s390x|x64)$/.test(platform);
+}
 function isGeneratedPipArtifact(rel){
   const value=rel.toLowerCase();
   if(!value.startsWith(PYTHON_BUNDLE))return false;
@@ -129,6 +143,13 @@ export async function makeUpdateArtifact({
       if(isGeneratedPipArtifact(rel)&&!Object.hasOwn(inventory.files,rel)){
         inventory.files[rel]=sha;
         ignoredGeneratedPython++;
+      }
+    }
+  }
+  if (baseVersion) {
+    for (const [rel, sha] of Object.entries(baseInventory.files)) {
+      if (isP1PrunedBuildArtifact(rel) && !Object.hasOwn(inventory.files, rel)) {
+        inventory.files[rel] = sha;
       }
     }
   }
