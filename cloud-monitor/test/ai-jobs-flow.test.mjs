@@ -201,3 +201,116 @@ test('AI jobs: create, claim, events, cross-user deny', async () => {
   const deny = await req(env, 'GET', `/api/ai/jobs/${jobId}`, null, other);
   assert.equal(deny.status, 404);
 });
+
+
+test('Pi/Gemini failed turn: acknowledge no-tool failure, keep unsafe and active conversations locked',async()=>{
+ const DB=new LocalD1();
+ const env={DB,PROVISION_DB:DB,LINSUMI_TEST_LEGACY_DELIVERY:'1',MONITOR_BOOTSTRAP_KEY:devKey};
+ const cookie=await setupUser(env,'aigemini01');
+ const provisionDeviceId=randomUUID(),kp=keypair();
+ const regHash=await sha(JSON.stringify([kp.publicKey.x,kp.publicKey.y]));
+ const fp=await sha(kp.publicKey.x+'.'+kp.publicKey.y);
+ DB.sqlite.prepare("INSERT INTO device_registrations(device_id,public_key,key_hash,phase) VALUES(?,?,?,'ready')")
+  .run(provisionDeviceId,JSON.stringify(kp.publicKey),regHash);
+ const deviceId=randomUUID(),t=Math.floor(Date.now()/1000);
+ const ownerId=DB.sqlite.prepare("SELECT id FROM users WHERE username='aigemini01'").get().id;
+ await DB.prepare(
+  'INSERT INTO monitor_devices(id,owner_user_id,display_name,provision_device_id,public_key_jwk,key_fingerprint,created_at,updated_at) VALUES(?,?,?,?,?,?,?,?)'
+ ).bind(deviceId,ownerId,'Gemini test PC',provisionDeviceId,JSON.stringify(kp.publicKey),fp,t,t).run();
+ DB.sqlite.prepare('INSERT INTO ai_agent_presence(device_id,last_seen_at) VALUES(?,?)').run(deviceId,t);
+ const session=await req(env,'POST','/api/ai/agent/session',
+  signAgent(kp.privateKey,'session',provisionDeviceId));
+ assert.equal(session.status,201);
+ const {sessionToken}=await session.json();
+ const create=async(conversationId=null)=>{
+  const response=await req(env,'POST','/api/ai/jobs',{
+   deviceId,prompt:'hnay thu may',idempotencyKey:randomUUID(),
+   ...(conversationId?{conversationId}:{})
+  },cookie);
+  return {response,body:await response.json()};
+ };
+ const signedFail=async(jobId,{tool=false,omitFinalEvent=false,review=false}={})=>{
+  // The fixture defaults to OpenAI. Reproduce the immutable Pi/Gemini BYOK
+  // snapshot before dispatch; next-turn user selection remains OpenAI.
+  DB.sqlite.prepare(
+   "UPDATE ai_jobs SET ai_provider='google',ai_model='gemini-3.8-flash',ai_runtime='pi',api_source='byok' WHERE id=?"
+  ).run(jobId);
+  const claim=await req(env,'POST','/api/ai/agent/claim',{
+   ...signAgent(kp.privateKey,'claim',provisionDeviceId),sessionToken,
+   modelPolicyV1:true,remoteToolsPolicyV1:true,piRuntimeV1:true,byokCredentialV1:true
+  });
+  assert.equal(claim.status,200);
+  const assigned=(await claim.json()).job;
+  assert.equal(assigned.jobId,jobId);
+  const events=[
+   {seq:1,type:'job.started',payload:{}},
+   {seq:2,type:'thread.started',payload:{threadId:randomUUID()}},
+   ...(tool?[{seq:3,type:'tool.started',payload:{tool:'bash',toolCallId:'tool-1'}}]:[]),
+   ...(!omitFinalEvent?[{seq:tool?4:3,type:'job.failed',payload:{
+    errorCode:'PI_MODEL_TURN_FAILED',errorStage:'pi_runtime'
+   }}]:[])
+  ];
+  const eventResponse=await req(env,'POST','/api/ai/agent/jobs/'+jobId+'/events',{
+   ...signAgent(kp.privateKey,'events',provisionDeviceId,jobId),sessionToken,
+   leaseGeneration:assigned.leaseGeneration,events,status:'running'
+  });
+  assert.equal(eventResponse.status,200);
+  const fail=await req(env,'POST','/api/ai/agent/jobs/'+jobId+'/fail',{
+   ...signAgent(kp.privateKey,'fail',provisionDeviceId,jobId),sessionToken,
+   leaseGeneration:assigned.leaseGeneration,errorCode:'PI_MODEL_TURN_FAILED',
+   errorStage:'pi_runtime',needsReview:review
+  });
+  assert.equal(fail.status,200);
+  return (await fail.json()).status;
+ };
+ // Active work cannot be skipped merely by changing model.
+ const first=await create();
+ assert.equal(first.response.status,201);
+ const conversationId=first.body.conversationId;
+ const active=await create(conversationId);
+ assert.equal(active.response.status,409);
+ assert.equal(active.body.error,'conversation_busy_or_needs_review');
+ // A failed job with no acknowledged final Agent event remains blocked.
+ assert.equal(await signedFail(first.body.jobId,{omitFinalEvent:true}),'failed');
+ const missingProof=await create(conversationId);
+ assert.equal(missingProof.response.status,409);
+ assert.equal(missingProof.body.error,'conversation_failed_requires_review');
+ // A separate conversation with a complete, tool-free model error is unlocked.
+ const clean=await create();
+ assert.equal(clean.response.status,201);
+ assert.equal(await signedFail(clean.body.jobId),'failed');
+ const retry=await create(clean.body.conversationId);
+ assert.equal(retry.response.status,201,JSON.stringify(retry.body));
+ assert.equal(retry.body.conversationId,clean.body.conversationId);
+ const fresh=DB.sqlite.prepare(
+  'SELECT j.ai_provider,j.ai_runtime,cj.continuation_thread_id FROM ai_jobs j JOIN ai_conversation_jobs cj ON j.id=cj.job_id WHERE j.id=?'
+ ).get(retry.body.jobId);
+ assert.equal(fresh.ai_provider,'openai','new selected model must be honored');
+ assert.equal(fresh.ai_runtime,'codex');
+ assert.equal(fresh.continuation_thread_id,null,'never resume failed Pi session');
+ const closeRetry=await req(env,'POST','/api/ai/jobs/'+retry.body.jobId+'/cancel',{},cookie);
+ assert.equal(closeRetry.status,200);
+ assert.equal((await closeRetry.json()).status,'cancelled');
+ // Even a fully acknowledged failure stays locked when a tool was executed.
+ const withTool=await create();
+ assert.equal(withTool.response.status,201);
+ assert.equal(await signedFail(withTool.body.jobId,{tool:true}),'failed');
+ const unsafe=await create(withTool.body.conversationId);
+ assert.equal(unsafe.response.status,409);
+ assert.equal(unsafe.body.error,'conversation_failed_requires_review');
+ // needs_review can never be bypassed even with a tool-free event stream.
+ const withReview=await create();
+ assert.equal(withReview.response.status,201);
+ assert.equal(await signedFail(withReview.body.jobId,{review:true}),'needs_review');
+ const reviewed=await create(withReview.body.conversationId);
+ assert.equal(reviewed.response.status,409);
+ assert.equal(reviewed.body.error,'conversation_busy_or_needs_review');
+ // Other failure codes, including preflight, remain fail-closed.
+ const other=await create();
+ assert.equal(other.response.status,201);
+ DB.sqlite.prepare("UPDATE ai_jobs SET status='failed',error_code='BYOK_CREDENTIAL_UNAVAILABLE',finished_at=? WHERE id=?")
+  .run(t,other.body.jobId);
+ const different=await create(other.body.conversationId);
+ assert.equal(different.response.status,409);
+ assert.equal(different.body.error,'conversation_failed_requires_review');
+});

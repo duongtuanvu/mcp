@@ -14,6 +14,25 @@ const ACTIVE = new Set(['queued', 'claimed', 'running', 'waiting_approval', 'ver
 const PRESENCE_TTL_SECONDS = 75;
 const QUEUED_TTL_SECONDS = 75;
 const MAX_COMPLETION_BYTES = 1024 * 1024;
+// A failed Gemini model turn is safe to leave ONLY after the Agent's ordered
+// event stream has acknowledged its final failure and contains no tool activity.
+// An absent source-sequenced final event is not proof of an empty tool trace:
+// PcAgent may have finalized D1 while event delivery was unavailable.
+// Never use this exception for needs_review, active work or other failures.
+async function canContinueAfterFailedGeminiTurn(env, previous) {
+  if (previous?.status!=='failed' || previous.error_code!=='PI_MODEL_TURN_FAILED'
+    || previous.ai_provider!=='google' || previous.ai_runtime!=='pi'
+    || previous.finished_at==null) return false;
+  const proof=await env.DB.prepare(
+    "SELECT "
+    + "EXISTS(SELECT 1 FROM ai_job_events WHERE job_id=? AND event_type='job.failed' "
+    + "AND source_seq IS NOT NULL AND json_extract(payload_json,'$.errorCode')='PI_MODEL_TURN_FAILED') AS final_failure_ack, "
+    + "EXISTS(SELECT 1 FROM ai_job_events WHERE job_id=? AND "
+    + "(event_type LIKE 'tool.%' OR event_type LIKE 'approval.%')) AS side_effect_seen"
+  ).bind(previous.id,previous.id).first();
+  return Number(proof?.final_failure_ack)===1 && Number(proof?.side_effect_seen)===0;
+}
+
 // Short, bounded grace period for an Agent WebSocket that is reconnecting.
 // This is not an offline job queue: if the Agent remains offline, reject without creating a job.
 async function awaitOnlineAgent(env, deviceId) {
@@ -174,12 +193,17 @@ export async function routeAiJobsRequest(ctx) {
         .bind(requested,user.id).first();
       if(!conversation||conversation.device_id!==device.id)return json({error:'conversation_not_found'},404);
       const latest=await env.DB.prepare(
-        'SELECT j.status,j.ai_provider,j.ai_model,j.ai_runtime,j.thread_id,j.api_source,j.byok_key_version FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id '
+        'SELECT j.id,j.status,j.error_code,j.finished_at,j.ai_provider,j.ai_model,j.ai_runtime,j.thread_id,j.api_source,j.byok_key_version FROM ai_conversation_jobs cj JOIN ai_jobs j ON j.id=cj.job_id '
         + 'WHERE cj.conversation_id=? ORDER BY cj.created_at DESC,j.rowid DESC LIMIT 1'
       ).bind(requested).first();
-      // A confirmed cancellation ends the job and permits another turn in this chat.
-      // Until the Agent acknowledges cancellation, keep the conversation locked.
-      if(latest&&!['completed','cancelled'].includes(latest.status))
+      // Only the signed, source-sequenced, tool-free Pi/Gemini model failure
+      // can start a fresh turn. This does NOT resume the failed SDK session.
+      const safeModelFailure=latest?.status==='failed'
+        &&await canContinueAfterFailedGeminiTurn(env,latest);
+      if(latest?.status==='failed'&&!safeModelFailure)
+        return json({error:'conversation_failed_requires_review'},409);
+      // Cancel must be acknowledged by the PC; running and needs_review stay locked.
+      if(latest&&!['completed','cancelled'].includes(latest.status)&&!safeModelFailure)
         return json({error:'conversation_busy_or_needs_review'},409);
       // Reuse only the session owned by the same immutable provider/model snapshot.
       // Changing selection starts a fresh SDK session; Chat history stays in D1.
