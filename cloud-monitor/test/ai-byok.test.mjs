@@ -148,3 +148,78 @@ test('BYOK member isolation, zero-credit job and immutable key version',async()=
   await assert.rejects(byokCredentialForJob(env,job),/byok_credential_changed/);
  }finally{globalThis.fetch=previous;}
 });
+
+test('BYOK Gemini diagnostics classify upstream HTTP without exposing key or raw response',async()=>{
+ const secret='temporary-test-key-no-real-credentials';
+ for(const [status,providerStatus,errorCode] of [
+  [400,'INVALID_ARGUMENT','byok_provider_unavailable'],
+  [401,'UNAUTHENTICATED','byok_invalid_api_key'],
+  [429,'RESOURCE_EXHAUSTED','byok_provider_unavailable'],
+  [503,'UNAVAILABLE','byok_provider_unavailable']
+ ]){
+  await assert.rejects(loadByokModels('google',secret,{fetchFn:async()=>new Response(
+   JSON.stringify({error:{code:status,status:providerStatus,message:'SENSITIVE '+secret}}),
+   {status,headers:{'content-type':'application/json'}})
+  }),e=>{
+   assert.equal(e.message,errorCode);
+   assert.deepEqual(e.byokDiagnostic,{
+    code:'BYOK_PROVIDER_HTTP_'+status,provider:'google',stage:'list_models',page:1,
+    httpStatus:status,providerStatus
+   });
+   assert.ok(!JSON.stringify(e).includes(secret));
+   assert.ok(!JSON.stringify(e.byokDiagnostic).includes('SENSITIVE'));
+   return true;
+  });
+ }
+});
+
+test('BYOK diagnostics distinguish timeout, network, malformed response and page',async()=>{
+ const cases=[['TimeoutError','BYOK_PROVIDER_TIMEOUT'],['TypeError','BYOK_PROVIDER_NETWORK']];
+ for(const [name,code] of cases){
+  await assert.rejects(loadByokModels('google','test-key',{fetchFn:async()=>{
+   throw Object.assign(new Error('sensitive network details'),{name});
+  }}),e=>{
+   assert.equal(e.message,'byok_provider_unavailable');
+   assert.deepEqual(e.byokDiagnostic,{code,provider:'google',stage:'list_models',page:1});
+   assert.ok(!JSON.stringify(e).includes('sensitive'));
+   return true;
+  });
+ }
+ await assert.rejects(loadByokModels('google','test-key',{
+  fetchFn:async()=>new Response('not json',{status:200})
+ }),e=>e.message==='byok_models_invalid_response'
+   &&e.byokDiagnostic?.code==='BYOK_PROVIDER_INVALID_JSON');
+ await assert.rejects(loadByokModels('google','test-key',{
+  fetchFn:async()=>new Response(JSON.stringify({models:null}),{status:200})
+ }),e=>e.message==='byok_models_invalid_response'
+   &&e.byokDiagnostic?.code==='BYOK_PROVIDER_INVALID_SCHEMA');
+ let count=0;
+ await assert.rejects(loadByokModels('google','test-key',{fetchFn:async()=>{
+  count++;
+  return count===1?new Response(JSON.stringify({models:[{
+   name:'models/gemini-2.5-pro',supportedGenerationMethods:['generateContent']
+  }],nextPageToken:'p2'}),{status:200}):new Response(JSON.stringify({error:{status:'UNAVAILABLE'}}),{status:503});
+ }}),e=>e.byokDiagnostic?.page===2&&e.byokDiagnostic?.httpStatus===503);
+});
+
+test('BYOK save endpoint returns sanitized provider diagnostic, preserves 503 and never writes key',async()=>{
+ const env=makeEnv(),user=seedUser(env,'byokdiaguser');
+ const original=globalThis.fetch,secret='not-a-real-test-secret';
+ globalThis.fetch=async()=>new Response(JSON.stringify({error:{
+  code:429,status:'RESOURCE_EXHAUSTED',message:'PRIVATE '+secret
+ }}),{status:429,headers:{'content-type':'application/json'}});
+ try {
+  const response=await req(env,'/api/ai/byok/key',{method:'PUT',cookie:user.cookie,
+   body:{provider:'google',apiKey:secret}});
+  assert.equal(response.status,503);
+  const result=await response.json();
+  assert.equal(result.error,'byok_provider_unavailable');
+  assert.deepEqual(result.diagnostic,{
+   code:'BYOK_PROVIDER_HTTP_429',provider:'google',stage:'list_models',page:1,
+   httpStatus:429,providerStatus:'RESOURCE_EXHAUSTED'
+  });
+  assert.ok(!JSON.stringify(result).includes(secret));
+  assert.equal(env.DB.sqlite.prepare('SELECT COUNT(*) AS n FROM ai_user_api_keys WHERE user_id=?')
+   .get(user.id).n,0);
+ }finally{globalThis.fetch=original;}
+});

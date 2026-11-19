@@ -77,6 +77,21 @@ async function parseBody(request,max=4096){
  return val;
 }
 const errorJson=(json,error,status=409)=>json({error},status);
+// Never expose upstream message, URL, headers, or key; only allowlisted diagnostic facts.
+function modelDiscoveryFailure(json,e,fallback){
+ const raw=String(e?.message||fallback);
+ const error=/^(?:byok_|invalid_api_key)/.test(raw)?raw:fallback;
+ const d=e?.byokDiagnostic;
+ const allowed=typeof d?.code==='string'&&
+  /^BYOK_PROVIDER_(?:HTTP_(?:[1-5]\d\d|UNKNOWN)|NETWORK|TIMEOUT|ABORTED|INVALID_JSON|INVALID_SCHEMA)$/.test(d.code);
+ const valid=allowed&&['google','openai','anthropic'].includes(d.provider)&&d.stage==='list_models'
+  &&Number.isInteger(d.page)&&d.page>=1&&d.page<=12;
+ const diagnostic=valid?{code:d.code,provider:d.provider,stage:d.stage,page:d.page,
+  ...(Number.isInteger(d.httpStatus)&&d.httpStatus>=100&&d.httpStatus<=599?{httpStatus:d.httpStatus}:{}),
+  ...(typeof d.providerStatus==='string'&&/^[A-Z][A-Z0-9_]{0,63}$/.test(d.providerStatus)
+    ?{providerStatus:d.providerStatus}:{})}:null;
+ return json({error,...(diagnostic?{diagnostic}:{})},503);
+}
 export async function routeByokRequest({request,env,path,getSession,json}){
  if(!path.startsWith('/api/ai/byok'))return null;
  const user=await getSession(env,request);
@@ -94,10 +109,7 @@ export async function routeByokRequest({request,env,path,getSession,json}){
   try{
    models=await loadByokModels(provider,body.apiKey.trim());
    encrypted=await encryptByokKey(env,user.id,provider,body.apiKey);
-  }catch(e){
-   const code=String(e?.message||'byok_key_save_failed');
-   return errorJson(json,/^(?:byok_|invalid_api_key)/.test(code)?code:'byok_key_save_failed',503);
-  }
+  }catch(e){return modelDiscoveryFailure(json,e,'byok_key_save_failed');}
   const t=now();
   const current=await getByokSettings(env,user.id);
   const replaceSelected=current.provider===provider;
@@ -148,10 +160,7 @@ export async function routeByokRequest({request,env,path,getSession,json}){
   try{
    const key=await decryptByokKey(env,user.id,provider,row);
    models=await loadByokModels(provider,key);
-  }catch(e){
-   const code=String(e?.message||'byok_models_refresh_failed');
-   return errorJson(json,/^(?:byok_|invalid_api_key)/.test(code)?code:'byok_models_refresh_failed',503);
-  }
+  }catch(e){return modelDiscoveryFailure(json,e,'byok_models_refresh_failed');}
   await env.DB.prepare('UPDATE ai_user_api_keys SET models_json=?,models_updated_at=? WHERE user_id=? AND provider=? AND key_version=?')
    .bind(JSON.stringify(models),now(),user.id,provider,row.key_version).run();
   return json({ok:true,...await readSettingsOverview(env,user.id)});

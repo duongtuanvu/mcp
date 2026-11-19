@@ -40,14 +40,39 @@ export async function loadByokModels(provider,apiKey,{fetchFn=fetch}={}) {
  else if(provider==='anthropic'){url='https://api.anthropic.com/v1/models?limit=100';headers['x-api-key']=apiKey;headers['anthropic-version']='2023-06-01';}
  else{url='https://generativelanguage.googleapis.com/v1beta/models?pageSize=100';headers['x-goog-api-key']=apiKey;}
  const collected=[];
+ // Only stable diagnostic codes and allowlisted upstream status values may escape
+ // to the authenticated browser. Never surface provider messages, headers or keys.
+ const providerFailure=(code,diagnostic)=>Object.assign(new Error(code),{byokDiagnostic:diagnostic});
  for(let i=0;i<12&&url;i++){
+  const context={provider,stage:'list_models',page:i+1};
   let response;
   try{response=await fetchFn(url,{headers,signal:AbortSignal.timeout(15000)});}
-  catch{throw Error('byok_provider_unavailable');}
-  if(!response.ok)throw Error([401,403].includes(response.status)?'byok_invalid_api_key':'byok_provider_unavailable');
-  let body;try{body=await response.json();}catch{throw Error('byok_models_invalid_response');}
-  const list=provider==='google'?body.models:body.data;
-  if(!Array.isArray(list))throw Error('byok_models_invalid_response');
+  catch(e){
+   const kind=e?.name==='TimeoutError'?'TIMEOUT':e?.name==='AbortError'?'ABORTED':'NETWORK';
+   throw providerFailure('byok_provider_unavailable',{code:'BYOK_PROVIDER_'+kind,...context});
+  }
+  if(!response.ok){
+   const httpStatus=Number.isInteger(response.status)&&response.status>=100&&response.status<=599
+    ?response.status:null;
+   let providerStatus=null;
+   try{
+    const errorBody=await response.json();
+    const candidate=errorBody?.error?.status;
+    if(typeof candidate==='string'&&/^[A-Z][A-Z0-9_]{0,63}$/.test(candidate))
+     providerStatus=candidate;
+   }catch{/* Do not leak malformed upstream bodies. */}
+   throw providerFailure([401,403].includes(httpStatus)?'byok_invalid_api_key':'byok_provider_unavailable',{
+    code:'BYOK_PROVIDER_HTTP_'+(httpStatus??'UNKNOWN'),...context,
+    ...(httpStatus===null?{}:{httpStatus}),
+    ...(providerStatus===null?{}:{providerStatus})
+   });
+  }
+  let body;try{body=await response.json();}catch{
+   throw providerFailure('byok_models_invalid_response',{code:'BYOK_PROVIDER_INVALID_JSON',...context});
+  }
+  const list=provider==='google'?body?.models:body?.data;
+  if(!Array.isArray(list))
+   throw providerFailure('byok_models_invalid_response',{code:'BYOK_PROVIDER_INVALID_SCHEMA',...context});
   collected.push(...list);
   if(collected.length>=1200)break;
   let cursor=provider==='google'?body.nextPageToken:

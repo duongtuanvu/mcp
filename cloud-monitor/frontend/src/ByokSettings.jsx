@@ -14,13 +14,26 @@ const errorLabel=code=>({
  invalid_model:'Model không hợp lệ.'
 })[code]||'Không thể cập nhật cấu hình API Key ('+code+').';
 
+function diagnosticLabel(d){
+ if(!d||typeof d.code!=='string'||
+   !/^BYOK_PROVIDER_(?:HTTP_(?:[1-5]\d\d|UNKNOWN)|NETWORK|TIMEOUT|ABORTED|INVALID_JSON|INVALID_SCHEMA)$/.test(d.code))
+  return '';
+ const values=[d.code];
+ if(Number.isInteger(d.httpStatus)&&d.httpStatus>=100&&d.httpStatus<=599)
+  values.push('HTTP '+d.httpStatus);
+ if(typeof d.providerStatus==='string'&&/^[A-Z][A-Z0-9_]{0,63}$/.test(d.providerStatus))
+  values.push(d.providerStatus);
+ if(Number.isInteger(d.page)&&d.page>=1&&d.page<=12)values.push('trang '+d.page);
+ return ' [Chẩn đoán: '+values.join(' · ')+']';
+}
+
 async function request(path,method='GET',body) {
  const response=await fetch(path,{
   method,credentials:'same-origin',cache:'no-store',
   ...(body===undefined?{}:{headers:{'content-type':'application/json'},body:JSON.stringify(body)})
  });
  const data=await response.json().catch(()=>({error:'invalid_response'}));
- if(!response.ok)throw Error(errorLabel(data.error||'request_failed'));
+ if(!response.ok)throw Error(errorLabel(data.error||'request_failed')+diagnosticLabel(data.diagnostic));
  return data;
 }
 
