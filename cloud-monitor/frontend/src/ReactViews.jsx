@@ -135,10 +135,100 @@ function Tabs({m}){
  })}
  </>;
 }
+function handleCard3DTilt(ev){
+ const el=ev.currentTarget;
+ if(!el)return;
+ const rect=el.getBoundingClientRect();
+ if(!rect.width||!rect.height)return;
+ const px=(ev.clientX-rect.left)/rect.width;
+ const py=(ev.clientY-rect.top)/rect.height;
+ const rx=((0.5-py)*10).toFixed(2)+'deg';
+ const ry=((px-0.5)*12).toFixed(2)+'deg';
+ el.style.setProperty('--rx',rx);
+ el.style.setProperty('--ry',ry);
+ el.style.setProperty('--gx',(px*100).toFixed(1)+'%');
+ el.style.setProperty('--gy',(py*100).toFixed(1)+'%');
+}
+function resetCard3DTilt(ev){
+ const el=ev.currentTarget;
+ if(!el)return;
+ el.style.setProperty('--rx','0deg');
+ el.style.setProperty('--ry','0deg');
+ el.style.setProperty('--gx','50%');
+ el.style.setProperty('--gy','50%');
+}
+function handleWelcome3DMove(ev){
+ const el=ev.currentTarget;
+ if(!el)return;
+ const rect=el.getBoundingClientRect();
+ if(!rect.width||!rect.height)return;
+ const nx=((ev.clientX-rect.left)/rect.width)-0.5;
+ const ny=((ev.clientY-rect.top)/rect.height)-0.5;
+ el.style.setProperty('--orb-rx',(ny*-22).toFixed(2)+'deg');
+ el.style.setProperty('--orb-ry',(nx*26).toFixed(2)+'deg');
+ el.style.setProperty('--orb-tx',(nx*10).toFixed(1)+'px');
+ el.style.setProperty('--orb-ty',(ny*8).toFixed(1)+'px');
+}
+function resetWelcome3DMove(ev){
+ const el=ev.currentTarget;
+ if(!el)return;
+ el.style.setProperty('--orb-rx','0deg');
+ el.style.setProperty('--orb-ry','0deg');
+ el.style.setProperty('--orb-tx','0px');
+ el.style.setProperty('--orb-ty','0px');
+}
+function detectCockpitMode(events,task){
+ const blob=(String(task||'')+' '+(Array.isArray(events)?events.map(e=>String(e?.type||'')+' '+String(e?.message||'')+' '+String(e?.tool||'')).join(' '):'')).toLowerCase();
+ if(/browser|chrome|zalo|web|tab|url|http|trình duyệt|tìm kiếm/.test(blob))return {id:'browser',badge:'TRÌNH DUYỆT PC · 3D LIVE',sub:'Tự động điều hướng & tương tác DOM'};
+ if(/excel|xlsx|csv|sheet|spreadsheet|bảng tính|biểu đồ|báo cáo|doanh thu|số liệu/.test(blob))return {id:'sheet',badge:'XỬ LÝ BẢNG TÍNH · 3D ENGINE',sub:'Tính toán công thức & dựng biểu đồ'};
+ if(/desktop|window|screen|click|app|màn hình|ứng dụng/.test(blob))return {id:'desktop',badge:'ĐIỀU KHIỂN WINDOWS PC',sub:'Thao tác giao diện máy tính từ xa'};
+ return {id:'neural',badge:'LÕI ĐIỀU PHỐI AI · 3D CORE',sub:'Phân tích ngữ cảnh & tổng hợp kết quả'};
+}
+function ExecutionCockpit3D({events,active,cloudStatus,task,progress=[]}){
+ const mode=detectCockpitMode(events,task);
+ const runningStep=progress.find(s=>s.phase==='running')||progress[progress.length-1];
+ const isLive=Boolean(active||['queued','claimed','running','verifying'].includes(cloudStatus));
+ const doneCount=progress.filter(s=>s.phase!=='running'&&s.phase!=='failed').length;
+ return <div className={'chat-cockpit-3d is-mode-'+mode.id+(isLive?' is-live':' is-done')} aria-hidden="true">
+  <div className="cockpit-3d-stage">
+   <div className="cockpit-3d-screen">
+    <span className="cockpit-grid-floor"/>
+    <span className="cockpit-scanline"/>
+    {mode.id==='browser'?<div className="cockpit-holo-browser">
+     <div className="cockpit-browser-bar"><i/><i/><i/><span/></div>
+     <div className="cockpit-browser-body">
+      <span className="cockpit-node n1"/><span className="cockpit-node n2"/>
+      <span className="cockpit-cursor"><i className="cockpit-click-ripple"/></span>
+     </div>
+    </div>:mode.id==='sheet'?<div className="cockpit-holo-sheet">
+     <span className="cockpit-bar b1"/><span className="cockpit-bar b2"/>
+     <span className="cockpit-bar b3"/><span className="cockpit-bar b4"/>
+     <span className="cockpit-sheet-line"/>
+    </div>:<div className="cockpit-holo-neural">
+     <span className="cockpit-hex-ring r1"/><span className="cockpit-hex-ring r2"/>
+     <span className="cockpit-hex-core"/>
+    </div>}
+   </div>
+  </div>
+  <div className="cockpit-3d-meta">
+   <div className="cockpit-3d-topline">
+    <span className="cockpit-mode-badge"><i className="cockpit-live-dot"/>{mode.badge}</span>
+    <span className="cockpit-step-counter">{doneCount}/{progress.length} bước</span>
+   </div>
+   <div className="cockpit-3d-current">{runningStep?.label||mode.sub}</div>
+   <div className="cockpit-telemetry-mini">
+    <span className="t-node is-on">Cloud</span>
+    <span className={'t-beam'+(isLive?' is-streaming':'')}><i/></span>
+    <span className="t-node is-on">PC Engine</span>
+   </div>
+  </div>
+ </div>;
+}
 function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
  const progress=buildUserProgress({events,active,cloudStatus,artifacts,task});
  if(!progress.length)return null;
  return <section className="chat-job-progress" aria-label="Tiến độ xử lý">
+  <ExecutionCockpit3D events={events} active={active} cloudStatus={cloudStatus} task={task} progress={progress}/>
   <ol className="chat-progress-list">
    {progress.map(step=><li key={step.key} className={'chat-progress-step'+
     (step.phase==='running'?' is-running':step.phase==='failed'?' is-error':'')}>
@@ -261,7 +351,9 @@ function JobArtifacts({artifacts,status}){
   {artifacts.map(file=>{
    const badge=fileBadge(file.name);
    return <a key={file.id} className="job-artifact-card"
+    onPointerMove={handleCard3DTilt} onPointerLeave={resetCard3DTilt}
     href={'/api/ai/artifacts/'+encodeURIComponent(file.id)+'/download'} download={file.name}>
+    <span className="artifact-shimmer" aria-hidden="true"/>
     <span className={'job-artifact-icon '+badge.kind}>
      <SymbolIcon name="file"/>
      <b className="job-artifact-ext">{badge.label}</b>
@@ -314,10 +406,29 @@ function ChatEmptyWelcome({m,runtime}){
  const dev=m?.devices?.find(d=>d.id===m.activeDevice)||m?.devices?.[0];
  const online=Boolean(dev&&m?.presence?.[dev.id]);
  const lowCredit=runtime&&!runtime.byok&&typeof runtime.credits==='number'&&runtime.credits<Math.max(20,runtime.minCredits||10);
- return <div className="chat-empty-welcome">
-  <div className="chat-empty-emblem" aria-hidden="true"><SymbolIcon name="sparkles"/></div>
+ const armed=Boolean(m?.remoteToolsEnabled);
+ return <div className="chat-empty-welcome" onPointerMove={handleWelcome3DMove} onPointerLeave={resetWelcome3DMove}>
+  <div className={'chat-empty-emblem is-3d-orb'+(online?' is-online':'')+(armed?' is-armed':'')} aria-hidden="true">
+   <span className="orb-aura"/>
+   <span className="orb-ring orb-ring-1"/>
+   <span className="orb-ring orb-ring-2"/>
+   <span className="orb-ring orb-ring-3"/>
+   <span className="orb-particle orb-p1"/>
+   <span className="orb-particle orb-p2"/>
+   <span className="orb-particle orb-p3"/>
+   <span className="orb-core"><SymbolIcon name="sparkles"/></span>
+  </div>
   <h2 className="chat-empty-title">Hôm nay LinSuMi giúp gì cho bạn?</h2>
   <p className="chat-empty-sub">Giao việc xử lý bảng tính, đọc tài liệu trên PC hoặc gõ <code>@</code> để chạy quy trình tự động.</p>
+  <div className="chat-telemetry-bridge" aria-hidden="true">
+   <span className="telemetry-node is-active"><i className="telemetry-dot"/>Bạn</span>
+   <span className="telemetry-track is-online"><i className="telemetry-comet"/></span>
+   <span className="telemetry-node is-active"><i className="telemetry-dot"/>Cloud AI</span>
+   <span className={'telemetry-track'+(online?' is-online':'')+(armed?' is-armed':'')}><i className="telemetry-comet"/></span>
+   <span className={'telemetry-node'+(online?' is-online':'')+(armed?' is-armed':'')}>
+    <i className="telemetry-dot"/>{dev?(dev.display_name||'My PC'):'PC Agent'}
+   </span>
+  </div>
   <div className="chat-empty-status-strip" aria-label="Trạng thái không gian làm việc">
    <span className={'chat-empty-chip'+(online?' is-online':'')}>
     <i className="chat-empty-dot" aria-hidden="true"/>
@@ -334,19 +445,23 @@ function ChatEmptyWelcome({m,runtime}){
     </span>)}
   </div>
   <div className="chat-empty-grid">
-   <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('Tổng hợp dữ liệu thành file Excel hoàn chỉnh, tạo bảng tổng quan kèm biểu đồ và nêu các điểm đáng chú ý.')}>
+   <button type="button" className="chat-starter-card" onPointerMove={handleCard3DTilt} onPointerLeave={resetCard3DTilt} onClick={()=>fillQuickPrompt('Tổng hợp dữ liệu thành file Excel hoàn chỉnh, tạo bảng tổng quan kèm biểu đồ và nêu các điểm đáng chú ý.')}>
+    <span className="card-3d-glare" aria-hidden="true"/>
     <strong><span className="chat-starter-icon"><SymbolIcon name="bar-chart"/></span>Lập báo cáo Excel &amp; Biểu đồ</strong>
     <small>Tự động đối soát số liệu, kiểm chứng công thức &amp; gửi file .xlsx</small>
    </button>
-   <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('Đọc file tài liệu đính kèm hoặc trên PC, tóm tắt các ý chính, số liệu quan trọng và các mục cần lưu ý.')}>
+   <button type="button" className="chat-starter-card" onPointerMove={handleCard3DTilt} onPointerLeave={resetCard3DTilt} onClick={()=>fillQuickPrompt('Đọc file tài liệu đính kèm hoặc trên PC, tóm tắt các ý chính, số liệu quan trọng và các mục cần lưu ý.')}>
+    <span className="card-3d-glare" aria-hidden="true"/>
     <strong><span className="chat-starter-icon"><SymbolIcon name="file"/></span>Tóm tắt &amp; Phân tích tài liệu</strong>
     <small>Đọc nhanh hợp đồng PDF, Word, CSV và trích xuất điểm cốt lõi</small>
    </button>
-   <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('Mở trình duyệt trên PC, tra cứu và tổng hợp thông tin theo yêu cầu rồi lập bảng kết quả.')}>
+   <button type="button" className="chat-starter-card" onPointerMove={handleCard3DTilt} onPointerLeave={resetCard3DTilt} onClick={()=>fillQuickPrompt('Mở trình duyệt trên PC, tra cứu và tổng hợp thông tin theo yêu cầu rồi lập bảng kết quả.')}>
+    <span className="card-3d-glare" aria-hidden="true"/>
     <strong><span className="chat-starter-icon"><SymbolIcon name="monitor"/></span>Làm việc trên Browser &amp; PC</strong>
     <small>Tự động thao tác web và ứng dụng khi bật công tắc quyền PC</small>
    </button>
-   <button type="button" className="chat-starter-card" onClick={()=>fillQuickPrompt('@')}>
+   <button type="button" className="chat-starter-card" onPointerMove={handleCard3DTilt} onPointerLeave={resetCard3DTilt} onClick={()=>fillQuickPrompt('@')}>
+    <span className="card-3d-glare" aria-hidden="true"/>
     <strong><span className="chat-starter-icon"><SymbolIcon name="zap"/></span>Gọi nhanh quy trình @workflow</strong>
     <small>Thực thi kịch bản nhiều bước đã lưu chỉ với một lệnh gọi</small>
    </button>
@@ -369,13 +484,13 @@ function UserTurnAttachments({attachments}){
    const url=file.preview||(/^[a-f0-9-]{36}$/i.test(file.id||'')?'/api/ai/uploads/'+encodeURIComponent(file.id):null);
    const sizeLabel=Number(file.size)>1024*1024?(file.size/1024/1024).toFixed(1)+' MB':Math.max(1,Math.ceil(Number(file.size||0)/1024))+' KB';
    if(isImg&&url){
-    return <a key={file.id||idx} className="chat-user-attachment-img-wrap" href={url} target="_blank" rel="noopener noreferrer" title={file.name}>
+    return <a key={file.id||idx} className="chat-user-attachment-img-wrap" onPointerMove={handleCard3DTilt} onPointerLeave={resetCard3DTilt} href={url} target="_blank" rel="noopener noreferrer" title={file.name}>
      <img className="chat-user-attachment-img" src={url} alt={file.name||'Ảnh đính kèm'} loading="lazy"/>
      <span className="chat-user-attachment-caption">{file.name} · {sizeLabel}</span>
     </a>;
    }
    const badge=fileBadge(file.name||'');
-   return <a key={file.id||idx} className="chat-user-attachment-chip" href={url||'#'} download={file.name||undefined} title={file.name}>
+   return <a key={file.id||idx} className="chat-user-attachment-chip" onPointerMove={handleCard3DTilt} onPointerLeave={resetCard3DTilt} href={url||'#'} download={file.name||undefined} title={file.name}>
     <span className={'chat-user-attachment-ext '+badge.kind}>{badge.label}</span>
     <span className="chat-user-attachment-meta">
      <strong>{file.name}</strong>
@@ -393,6 +508,7 @@ function ChatMessages({m}){
   {!turns.length&&<ChatEmptyWelcome m={m} runtime={runtime}/>}
   {turns.flatMap((turn,i)=>{
    const currentJob=m.job?.conversationId===m.activeId&&m.job?.id===turn.job_id?m.job:null;
+   const isTurnActive=Boolean((currentJob&&!terminal.has(currentJob.status))||['queued','claimed','running','verifying'].includes(turn.status));
    const response=turn.response===null||turn.response===undefined
      ?turn.status==='failed'?jobFailureText(turn.error_code)
       :turn.status==='cancelled'?'Tác vụ đã được hủy.'
@@ -411,8 +527,8 @@ function ChatMessages({m}){
      </div>
      <span className="chat-timestamp">{timeLabel(turn.created_at)}</span>
     </div></div>,
-    <div key={'assistant-'+i} className="chat-row assistant" data-job-id={jobId||undefined}>
-     <span className="assistant-icon"><SymbolIcon name="sparkles"/></span>
+    <div key={'assistant-'+i} className={'chat-row assistant'+(isTurnActive?' is-active-turn':'')} data-job-id={jobId||undefined}>
+     <span className="assistant-icon"><span className="assistant-orb-ring" aria-hidden="true"/><SymbolIcon name="sparkles"/></span>
      <div className="message-content">
       <div className="message-bubble">
        <FormattedMessage text={response} artifacts={turn.artifacts} delivery={turn.delivery}/>
@@ -529,6 +645,10 @@ function renderStatic(node,key,m){
  if(id==='offline-mask')props.hidden=Boolean(m.presence[m.activeDevice]);
  if(id==='live-screen-frame'){props.hidden=!m.screen.url;props.src=m.screen.url||undefined;}
  if(id==='chat-live-state')props.hidden=true;
+ if(id==='composer'){
+  const jobActive=Boolean(m.job&&!terminal.has(m.job.status));
+  props.className='composer'+(m.remoteToolsEnabled?' is-remote-armed':'')+(jobActive?' is-job-active':'');
+ }
  if(id==='job-resume-request')props.hidden=!m.job||!terminal.has(m.job.status)||!['failed','needs_review'].includes(m.job.status)||!m.job.thread_id||Boolean(m.approval);
  if(id==='job-cancel')props.hidden=!m.job||terminal.has(m.job.status)||Boolean(m.job.cancelling);
  if(id==='job-approve')props.hidden=m.approval?.status!=='pending';

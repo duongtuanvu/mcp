@@ -182,3 +182,505 @@ body[data-theme="neon"] .log-status-badge.is-failed{background:rgba(244,114,182,
  .job-artifact-dl-label{display:none}
  .job-artifact-download{width:30px;height:30px;padding:0;justify-content:center}
 }
+
+/* ==========================================================================
+   SPATIAL 3D, HOLOGRAPHIC EXECUTION COCKPIT & INTERACTIVE MOTION LAYER
+   ========================================================================== */
+
+/* 1. 3D Neural Core Orb in ChatEmptyWelcome */
+.chat-empty-welcome{perspective:1000px;--orb-rx:0deg;--orb-ry:0deg;--orb-tx:0px;--orb-ty:0px}
+.chat-empty-emblem.is-3d-orb{
+ position:relative;width:76px;height:76px;margin-bottom:16px;border-radius:50%;
+ background:transparent;border:0;box-shadow:none;
+ transform-style:preserve-3d;
+ transform:translate3d(var(--orb-tx,0px),var(--orb-ty,0px),0) rotateX(var(--orb-rx,0deg)) rotateY(var(--orb-ry,0deg));
+ transition:transform .18s cubic-bezier(.2,.8,.2,1);
+}
+.orb-aura{
+ position:absolute;inset:-14px;border-radius:50%;
+ background:radial-gradient(circle,rgba(59,130,246,.34) 0%,rgba(37,99,235,.12) 48%,transparent 72%);
+ filter:blur(6px);animation:orbAuraPulse 3.6s ease-in-out infinite;pointer-events:none;
+}
+.chat-empty-emblem.is-3d-orb.is-online .orb-aura{
+ background:radial-gradient(circle,rgba(16,185,129,.32) 0%,rgba(59,130,246,.22) 48%,transparent 74%);
+}
+.chat-empty-emblem.is-3d-orb.is-armed .orb-aura{
+ background:radial-gradient(circle,rgba(6,182,212,.42) 0%,rgba(99,102,241,.26) 50%,transparent 75%);
+}
+.orb-ring{
+ position:absolute;inset:2px;border-radius:50%;pointer-events:none;
+ border:1.5px solid rgba(59,130,246,.38);
+ box-shadow:0 0 12px rgba(37,99,235,.18),inset 0 0 8px rgba(59,130,246,.14);
+}
+.orb-ring-1{
+ inset:0;border-color:rgba(37,99,235,.55);border-top-color:#60a5fa;border-bottom-color:transparent;
+ animation:orbSpin1 7s linear infinite;
+}
+.orb-ring-2{
+ inset:6px;border-color:rgba(14,165,233,.48);border-left-color:#38bdf8;border-right-color:transparent;
+ animation:orbSpin2 5.4s linear infinite reverse;
+}
+.orb-ring-3{
+ inset:12px;border-style:dashed;border-width:1.2px;border-color:rgba(99,102,241,.45);
+ animation:orbSpin3 9s linear infinite;
+}
+.orb-particle{
+ position:absolute;width:6px;height:6px;border-radius:50%;
+ background:#3b82f6;box-shadow:0 0 10px #3b82f6,0 0 18px #60a5fa;pointer-events:none;
+}
+.orb-p1{top:2px;left:50%;animation:orbFloatP1 3.2s ease-in-out infinite}
+.orb-p2{bottom:8px;left:10px;background:#06b6d4;box-shadow:0 0 10px #06b6d4;animation:orbFloatP2 3.8s ease-in-out infinite}
+.orb-p3{bottom:10px;right:8px;background:#10b981;box-shadow:0 0 10px #10b981;animation:orbFloatP3 2.9s ease-in-out infinite}
+.orb-core{
+ position:relative;z-index:2;width:44px;height:44px;border-radius:16px;
+ display:grid;place-items:center;
+ background:linear-gradient(145deg,rgba(255,255,255,.96),rgba(219,234,254,.88));
+ border:1px solid rgba(147,197,253,.95);color:#2563eb;
+ box-shadow:0 10px 24px rgba(37,99,235,.24),inset 0 1.5px 0 #fff,0 0 0 4px rgba(59,130,246,.08);
+ transform:translateZ(16px);animation:orbCoreFloat 3.4s ease-in-out infinite;
+}
+.orb-core .icon{width:22px;height:22px;filter:drop-shadow(0 2px 6px rgba(37,99,235,.35))}
+
+/* 2. Cloud-to-PC 3D Telemetry Bridge */
+.chat-telemetry-bridge{
+ display:inline-flex;align-items:center;gap:8px;
+ padding:6px 14px;margin:0 0 12px;border-radius:999px;
+ background:linear-gradient(135deg,rgba(255,255,255,.88),rgba(240,247,255,.84));
+ border:1px solid rgba(191,214,248,.92);
+ box-shadow:0 6px 18px rgba(24,52,104,.06),inset 0 1px 0 #fff;
+ backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);
+ max-width:100%;box-sizing:border-box;
+}
+.telemetry-node{
+ display:inline-flex;align-items:center;gap:5px;
+ font-size:11.2px;font-weight:720;color:#64748b;white-space:nowrap;
+}
+.telemetry-node.is-active{color:#1e40af}
+.telemetry-node.is-online{color:#047857}
+.telemetry-node.is-armed{color:#0284c7}
+.telemetry-dot{
+ width:6.5px;height:6.5px;border-radius:50%;background:#94a3b8;display:inline-block;
+}
+.telemetry-node.is-active .telemetry-dot{background:#3b82f6;box-shadow:0 0 0 3px rgba(59,130,246,.18)}
+.telemetry-node.is-online .telemetry-dot{background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.2)}
+.telemetry-node.is-armed .telemetry-dot{background:#06b6d4;box-shadow:0 0 8px #06b6d4}
+.telemetry-track{
+ position:relative;width:36px;height:3px;border-radius:999px;
+ background:rgba(148,163,184,.28);overflow:hidden;flex:none;
+}
+.telemetry-track.is-online{background:rgba(59,130,246,.2)}
+.telemetry-track.is-armed{background:rgba(6,182,212,.26);height:3.5px}
+.telemetry-comet{
+ position:absolute;top:0;left:-50%;width:55%;height:100%;border-radius:999px;
+ background:linear-gradient(90deg,transparent,#3b82f6,#60a5fa);
+ opacity:0;
+}
+.telemetry-track.is-online .telemetry-comet{
+ opacity:1;animation:telemetryComet 1.9s cubic-bezier(.4,0,.2,1) infinite;
+}
+.telemetry-track.is-armed .telemetry-comet{
+ opacity:1;background:linear-gradient(90deg,transparent,#06b6d4,#10b981);
+ animation:telemetryComet 1.15s linear infinite;
+}
+
+/* 3. 3D Tilt & Spotlight Glare on Starter Cards */
+.chat-starter-card{
+ position:relative;overflow:hidden;
+ --rx:0deg;--ry:0deg;--gx:50%;--gy:50%;
+ transform:perspective(780px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(0);
+ transform-style:preserve-3d;
+ transition:transform .16s cubic-bezier(.2,.8,.2,1),border-color .18s,box-shadow .18s;
+}
+.chat-starter-card:hover{
+ transform:perspective(780px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-2px) scale(1.01);
+ box-shadow:0 14px 28px rgba(37,99,235,.12),inset 0 1px 0 #fff;
+}
+.card-3d-glare{
+ position:absolute;inset:0;pointer-events:none;opacity:0;
+ background:radial-gradient(220px circle at var(--gx,50%) var(--gy,50%),rgba(59,130,246,.14),transparent 70%);
+ transition:opacity .2s;
+}
+.chat-starter-card:hover .card-3d-glare{opacity:1}
+
+/* 4. 3D Holographic Execution Cockpit in ActivitySteps */
+.chat-cockpit-3d{
+ display:flex;align-items:center;gap:13px;
+ padding:11px 13px;margin:4px 0 10px;border-radius:16px;
+ background:linear-gradient(135deg,rgba(241,247,255,.96),rgba(228,240,255,.88));
+ border:1px solid rgba(168,202,248,.92);
+ box-shadow:0 8px 22px rgba(29,78,216,.08),inset 0 1px 0 #fff;
+ position:relative;overflow:hidden;
+ animation:cardUnbox3D .38s cubic-bezier(.22,1,.36,1) both;
+}
+.chat-cockpit-3d.is-done{
+ background:linear-gradient(135deg,rgba(240,253,248,.94),rgba(235,245,255,.88));
+ border-color:rgba(110,231,183,.75);
+}
+.cockpit-3d-stage{
+ perspective:520px;flex:none;width:74px;height:56px;
+ display:grid;place-items:center;
+}
+.cockpit-3d-screen{
+ position:relative;width:70px;height:52px;border-radius:11px;
+ background:linear-gradient(160deg,#0f172a,#1e293b);
+ border:1.5px solid rgba(96,165,250,.65);
+ box-shadow:0 8px 18px rgba(15,23,42,.26),0 0 14px rgba(59,130,246,.25),inset 0 1px 0 rgba(255,255,255,.18);
+ transform:rotateX(8deg) rotateY(-12deg);
+ transform-style:preserve-3d;overflow:hidden;
+ animation:cockpitScreenFloat 3.6s ease-in-out infinite;
+}
+.cockpit-grid-floor{
+ position:absolute;inset:40% -20% -30% -20%;
+ background-image:linear-gradient(rgba(56,189,248,.22) 1px,transparent 1px),linear-gradient(90deg,rgba(56,189,248,.22) 1px,transparent 1px);
+ background-size:8px 8px;
+ transform:perspective(120px) rotateX(62deg);
+ pointer-events:none;
+}
+.cockpit-scanline{
+ position:absolute;left:0;right:0;height:2px;
+ background:linear-gradient(90deg,transparent,#38bdf8,#60a5fa,transparent);
+ box-shadow:0 0 8px #38bdf8;
+ animation:cockpitScan 2.2s linear infinite;pointer-events:none;
+}
+.chat-cockpit-3d.is-done .cockpit-scanline{opacity:.35;animation-duration:4.5s}
+
+/* Cockpit Mode: Browser Hologram */
+.cockpit-holo-browser{position:relative;z-index:1;padding:5px;height:100%;box-sizing:border-box;display:flex;flex-direction:column;gap:4px}
+.cockpit-browser-bar{display:flex;align-items:center;gap:2.5px;height:7px;padding:0 3px;border-radius:4px;background:rgba(255,255,255,.1)}
+.cockpit-browser-bar i{width:3.5px;height:3.5px;border-radius:50%;background:#60a5fa;display:inline-block}
+.cockpit-browser-bar i:first-child{background:#f43f5e}
+.cockpit-browser-bar i:nth-child(2){background:#f59e0b}
+.cockpit-browser-bar span{flex:1;height:3px;border-radius:2px;background:rgba(148,163,184,.4);margin-left:2px}
+.cockpit-browser-body{position:relative;flex:1; display:flex;gap:4px;align-items:center;justify-content:center}
+.cockpit-node{height:16px;border-radius:4px;background:rgba(56,189,248,.22);border:1px solid rgba(56,189,248,.45)}
+.cockpit-node.n1{width:22px}
+.cockpit-node.n2{width:28px;background:rgba(99,102,241,.24);border-color:rgba(129,140,248,.5)}
+.cockpit-cursor{
+ position:absolute;width:7px;height:7px;border-radius:50%;
+ background:#38bdf8;box-shadow:0 0 8px #38bdf8;
+ animation:cockpitCursorMove 2.6s ease-in-out infinite;
+}
+.cockpit-click-ripple{
+ position:absolute;inset:-4px;border-radius:50%;
+ border:1.5px solid #38bdf8;
+ animation:cockpitClickRipple 1.3s ease-out infinite;
+}
+
+/* Cockpit Mode: Sheet / Excel 3D Bars Hologram */
+.cockpit-holo-sheet{
+ position:relative;z-index:1;height:100%;padding:7px 9px 6px;box-sizing:border-box;
+ display:flex;align-items:flex-end;justify-content:space-between;gap:5px;
+}
+.cockpit-bar{
+ flex:1;border-radius:3px 3px 1px 1px;
+ background:linear-gradient(180deg,#34d399,#059669);
+ box-shadow:0 0 8px rgba(16,185,129,.45);
+ transform-origin:bottom;
+}
+.cockpit-bar.b1{height:45%;animation:cockpitBarPulse 1.8s ease-in-out infinite}
+.cockpit-bar.b2{height:75%;background:linear-gradient(180deg,#38bdf8,#2563eb);box-shadow:0 0 8px rgba(56,189,248,.45);animation:cockpitBarPulse 1.8s ease-in-out .3s infinite}
+.cockpit-bar.b3{height:60%;animation:cockpitBarPulse 1.8s ease-in-out .6s infinite}
+.cockpit-bar.b4{height:92%;background:linear-gradient(180deg,#a78bfa,#6366f1);box-shadow:0 0 10px rgba(139,92,246,.5);animation:cockpitBarPulse 1.8s ease-in-out .9s infinite}
+.cockpit-sheet-line{
+ position:absolute;left:8px;right:8px;top:11px;height:1.5px;
+ background:linear-gradient(90deg,rgba(52,211,153,.3),#38bdf8,#a78bfa);
+}
+
+/* Cockpit Mode: Neural / Desktop Hologram */
+.cockpit-holo-neural{position:relative;z-index:1;height:100%;display:grid;place-items:center}
+.cockpit-hex-ring{
+ position:absolute;width:32px;height:32px;border-radius:50%;
+ border:1.5px solid rgba(56,189,248,.6);
+ animation:orbSpin1 4.5s linear infinite;
+}
+.cockpit-hex-ring.r2{
+ width:22px;height:22px;border-color:rgba(167,139,250,.7);
+ animation:orbSpin2 3.2s linear infinite reverse;
+}
+.cockpit-hex-core{
+ width:9px;height:9px;border-radius:50%;
+ background:#38bdf8;box-shadow:0 0 12px #38bdf8,0 0 20px #6366f1;
+ animation:orbAuraPulse 1.6s ease-in-out infinite;
+}
+
+/* Cockpit Telemetry Metadata */
+.cockpit-3d-meta{flex:1;min-width:0;display:flex;flex-direction:column;gap:3.5px}
+.cockpit-3d-topline{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.cockpit-mode-badge{
+ display:inline-flex;align-items:center;gap:5.5px;
+ font-size:10px;font-weight:800;letter-spacing:.45px;color:#1d4ed8;
+ text-transform:uppercase;
+}
+.chat-cockpit-3d.is-done .cockpit-mode-badge{color:#047857}
+.cockpit-live-dot{
+ width:6.5px;height:6.5px;border-radius:50%;background:#2563eb;
+ box-shadow:0 0 0 3px rgba(37,99,235,.2);
+ animation:orbAuraPulse 1.4s ease-in-out infinite;
+}
+.chat-cockpit-3d.is-done .cockpit-live-dot{background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.2);animation:none}
+.cockpit-step-counter{
+ font-size:10.5px;font-weight:720;color:#475878;
+ padding:1px 7px;border-radius:999px;background:rgba(255,255,255,.75);
+ border:1px solid rgba(191,214,248,.8);font-variant-numeric:tabular-nums;
+}
+.cockpit-3d-current{
+ font-size:12.2px;font-weight:700;color:var(--ink,#0f1b33);
+ overflow:hidden;text-overflow:ellipsis;white-space:nowrap;
+}
+.cockpit-telemetry-mini{display:flex;align-items:center;gap:6px;margin-top:1px}
+.cockpit-telemetry-mini .t-node{font-size:10px;font-weight:700;color:#475878}
+.cockpit-telemetry-mini .t-beam{
+ position:relative;width:44px;height:2.5px;border-radius:999px;
+ background:rgba(59,130,246,.22);overflow:hidden;
+}
+.cockpit-telemetry-mini .t-beam i{
+ position:absolute;top:0;left:-50%;width:55%;height:100%;
+ background:linear-gradient(90deg,transparent,#2563eb,#06b6d4);
+}
+.cockpit-telemetry-mini .t-beam.is-streaming i{
+ animation:telemetryComet 1.2s linear infinite;
+}
+
+/* 3D Depth on Progress Steps */
+.chat-progress-list{perspective:600px}
+.chat-progress-step{
+ transition:transform .22s cubic-bezier(.2,.8,.2,1),box-shadow .22s,background-color .22s;
+}
+.chat-progress-step.is-running{
+ transform:translate3d(3px,-1px,6px);
+ box-shadow:0 6px 16px rgba(37,99,235,.12);
+}
+
+/* 5. 3D Deliverable Unboxing, Shimmer Sweep & Holographic Card Tilt */
+.job-artifact-card{
+ position:relative;overflow:hidden;
+ --rx:0deg;--ry:0deg;--gx:50%;--gy:50%;
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateZ(0);
+ transform-style:preserve-3d;
+ animation:cardUnbox3D .44s cubic-bezier(.22,1,.36,1) both;
+}
+.job-artifact-card:hover{
+ transform:perspective(760px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg)) translateY(-2px) scale(1.01);
+}
+.artifact-shimmer{
+ position:absolute;inset:0;pointer-events:none;
+ background:linear-gradient(110deg,transparent 35%,rgba(255,255,255,.55) 50%,transparent 65%);
+ transform:translateX(-120%);
+ animation:artifactShimmerSweep 4.8s ease-in-out infinite;
+}
+.chat-user-attachment-img-wrap,.chat-user-attachment-chip{
+ --rx:0deg;--ry:0deg;
+ transform:perspective(640px) rotateX(var(--rx,0deg)) rotateY(var(--ry,0deg));
+ animation:cardUnbox3D .36s cubic-bezier(.22,1,.36,1) both;
+}
+
+/* 6. Apple-Intelligence Glowing Composer, Active 3D Assistant Orb & Message Spring */
+.composer{
+ position:relative;
+ transition:box-shadow .25s ease,border-color .25s ease,transform .2s ease;
+}
+.composer.is-remote-armed{
+ border-color:rgba(6,182,212,.68)!important;
+ box-shadow:0 10px 28px rgba(6,182,212,.14),0 0 0 2px rgba(59,130,246,.14),inset 0 1px 0 rgba(255,255,255,.9)!important;
+}
+.composer.is-job-active{
+ border-color:rgba(37,99,235,.78)!important;
+ box-shadow:0 12px 32px rgba(37,99,235,.18),0 0 18px rgba(6,182,212,.18)!important;
+ animation:composerPulseGlow 2.4s ease-in-out infinite;
+}
+.chat-row.user .message-bubble,.chat-row.assistant .message-bubble{
+ animation:bubbleSpring3D .32s cubic-bezier(.22,1,.36,1) both;
+}
+.assistant-icon{position:relative;overflow:visible}
+.assistant-orb-ring{
+ position:absolute;inset:-4px;border-radius:50%;
+ border:1.5px solid transparent;pointer-events:none;opacity:0;
+}
+.chat-row.assistant.is-active-turn .assistant-icon{
+ box-shadow:0 0 16px rgba(37,99,235,.32);
+ animation:orbCoreFloat 2.2s ease-in-out infinite;
+}
+.chat-row.assistant.is-active-turn .assistant-orb-ring{
+ opacity:1;
+ border-top-color:#3b82f6;border-right-color:#06b6d4;
+ animation:orbSpin3 1.6s linear infinite;
+}
+
+/* ==========================================================================
+   DARK & NEON THEME HARMONIZATION FOR 3D COMPONENTS
+   ========================================================================== */
+body[data-theme="dark"] .orb-core{
+ background:linear-gradient(145deg,#1e3252,#132038);
+ border-color:rgba(96,165,250,.55);color:#60a5fa;
+ box-shadow:0 10px 26px rgba(0,0,0,.45),0 0 18px rgba(59,130,246,.24),inset 0 1px 0 rgba(255,255,255,.15);
+}
+body[data-theme="dark"] .chat-telemetry-bridge{
+ background:linear-gradient(135deg,rgba(22,34,56,.9),rgba(17,27,46,.88));
+ border-color:rgba(72,100,145,.55);box-shadow:0 8px 22px rgba(0,0,0,.28);
+}
+body[data-theme="dark"] .telemetry-node{color:#94a3b8}
+body[data-theme="dark"] .telemetry-node.is-active{color:#93c5fd}
+body[data-theme="dark"] .telemetry-node.is-online{color:#6ee7b7}
+body[data-theme="dark"] .telemetry-node.is-armed{color:#67e8f9}
+body[data-theme="dark"] .card-3d-glare{
+ background:radial-gradient(220px circle at var(--gx,50%) var(--gy,50%),rgba(96,165,250,.18),transparent 70%);
+}
+body[data-theme="dark"] .chat-cockpit-3d{
+ background:linear-gradient(135deg,rgba(22,35,58,.95),rgba(16,26,45,.92));
+ border-color:rgba(76,114,172,.55);
+ box-shadow:0 10px 26px rgba(0,0,0,.32),inset 0 1px 0 rgba(255,255,255,.07);
+}
+body[data-theme="dark"] .chat-cockpit-3d.is-done{
+ border-color:rgba(52,211,153,.45);
+}
+body[data-theme="dark"] .cockpit-mode-badge{color:#93c5fd}
+body[data-theme="dark"] .chat-cockpit-3d.is-done .cockpit-mode-badge{color:#6ee7b7}
+body[data-theme="dark"] .cockpit-step-counter{
+ background:rgba(30,46,74,.88);border-color:rgba(82,115,168,.5);color:#cbd5e1;
+}
+body[data-theme="dark"] .cockpit-3d-current{color:#ecf2fc}
+body[data-theme="dark"] .cockpit-telemetry-mini .t-node{color:#9fb2d0}
+body[data-theme="dark"] .artifact-shimmer{
+ background:linear-gradient(110deg,transparent 35%,rgba(147,197,253,.16) 50%,transparent 65%);
+}
+body[data-theme="dark"] .composer.is-remote-armed{
+ border-color:rgba(56,189,248,.62)!important;
+ box-shadow:0 12px 30px rgba(6,182,212,.18),0 0 0 1.5px rgba(56,189,248,.22)!important;
+}
+
+body[data-theme="neon"] .orb-aura{
+ background:radial-gradient(circle,rgba(34,211,238,.45) 0%,rgba(139,92,246,.28) 52%,transparent 76%);
+}
+body[data-theme="neon"] .orb-ring-1{border-color:rgba(34,211,238,.65);border-top-color:#67e8f9}
+body[data-theme="neon"] .orb-ring-2{border-color:rgba(167,139,250,.55);border-left-color:#c4b5fd}
+body[data-theme="neon"] .orb-core{
+ background:linear-gradient(145deg,#0d254c,#1d1648);
+ border-color:rgba(34,211,238,.7);color:#22d3ee;
+ box-shadow:0 0 24px rgba(34,211,238,.35),inset 0 1px 0 rgba(165,243,252,.25);
+}
+body[data-theme="neon"] .chat-telemetry-bridge{
+ background:linear-gradient(135deg,rgba(13,25,54,.92),rgba(18,18,48,.9));
+ border-color:rgba(34,211,238,.42);
+ box-shadow:0 0 20px rgba(6,182,212,.14),inset 0 1px 0 rgba(165,243,252,.12);
+}
+body[data-theme="neon"] .telemetry-node{color:#8ba4c9}
+body[data-theme="neon"] .telemetry-node.is-active{color:#67e8f9}
+body[data-theme="neon"] .telemetry-node.is-online{color:#5eead4}
+body[data-theme="neon"] .telemetry-node.is-armed{color:#a5f3fc}
+body[data-theme="neon"] .card-3d-glare{
+ background:radial-gradient(230px circle at var(--gx,50%) var(--gy,50%),rgba(34,211,238,.2),transparent 70%);
+}
+body[data-theme="neon"] .chat-cockpit-3d{
+ background:linear-gradient(135deg,rgba(14,27,58,.95),rgba(20,20,54,.92));
+ border-color:rgba(34,211,238,.45);
+ box-shadow:0 10px 28px rgba(1,4,18,.5),0 0 18px rgba(6,182,212,.14),inset 0 1px 0 rgba(165,243,252,.12);
+}
+body[data-theme="neon"] .cockpit-mode-badge{color:#67e8f9}
+body[data-theme="neon"] .chat-cockpit-3d.is-done .cockpit-mode-badge{color:#5eead4}
+body[data-theme="neon"] .cockpit-step-counter{
+ background:rgba(16,33,68,.9);border-color:rgba(56,189,248,.4);color:#cbe0ff;
+}
+body[data-theme="neon"] .cockpit-3d-current{color:#f0f6ff}
+body[data-theme="neon"] .cockpit-telemetry-mini .t-node{color:#9cb5d8}
+body[data-theme="neon"] .artifact-shimmer{
+ background:linear-gradient(110deg,transparent 35%,rgba(34,211,238,.2) 50%,transparent 65%);
+}
+body[data-theme="neon"] .composer.is-remote-armed{
+ border-color:rgba(34,211,238,.78)!important;
+ box-shadow:0 0 24px rgba(34,211,238,.24),0 0 0 1.5px rgba(139,92,246,.28)!important;
+}
+
+/* Keyframes for 3D Spatial & Holographic Motion */
+@keyframes orbSpin1{
+ 0%{transform:rotateX(64deg) rotateY(18deg) rotateZ(0deg)}
+ 100%{transform:rotateX(64deg) rotateY(18deg) rotateZ(360deg)}
+}
+@keyframes orbSpin2{
+ 0%{transform:rotateX(24deg) rotateY(66deg) rotateZ(0deg)}
+ 100%{transform:rotateX(24deg) rotateY(66deg) rotateZ(360deg)}
+}
+@keyframes orbSpin3{
+ 0%{transform:rotateZ(0deg)}
+ 100%{transform:rotateZ(360deg)}
+}
+@keyframes orbCoreFloat{
+ 0%,100%{transform:translateZ(16px) translateY(0px)}
+ 50%{transform:translateZ(20px) translateY(-3px)}
+}
+@keyframes orbAuraPulse{
+ 0%,100%{opacity:.72;transform:scale(.96)}
+ 50%{opacity:1;transform:scale(1.08)}
+}
+@keyframes orbFloatP1{
+ 0%,100%{transform:translate3d(-4px,0,12px)}
+ 50%{transform:translate3d(6px,-5px,22px)}
+}
+@keyframes orbFloatP2{
+ 0%,100%{transform:translate3d(0,0,8px)}
+ 50%{transform:translate3d(-5px,-6px,18px)}
+}
+@keyframes orbFloatP3{
+ 0%,100%{transform:translate3d(0,0,14px)}
+ 50%{transform:translate3d(5px,4px,24px)}
+}
+@keyframes telemetryComet{
+ 0%{left:-55%}
+ 100%{left:105%}
+}
+@keyframes cockpitScreenFloat{
+ 0%,100%{transform:rotateX(8deg) rotateY(-12deg) translateY(0)}
+ 50%{transform:rotateX(5deg) rotateY(-8deg) translateY(-2px)}
+}
+@keyframes cockpitScan{
+ 0%{top:-4px;opacity:0}
+ 15%{opacity:.95}
+ 85%{opacity:.95}
+ 100%{top:100%;opacity:0}
+}
+@keyframes cockpitCursorMove{
+ 0%,100%{transform:translate(-10px,-3px)}
+ 45%{transform:translate(9px,3px)}
+ 55%{transform:translate(9px,3px) scale(.86)}
+}
+@keyframes cockpitClickRipple{
+ 0%{transform:scale(.6);opacity:.95}
+ 100%{transform:scale(2.1);opacity:0}
+}
+@keyframes cockpitBarPulse{
+ 0%,100%{transform:scaleY(.72)}
+ 50%{transform:scaleY(1.06)}
+}
+@keyframes cardUnbox3D{
+ 0%{opacity:0;transform:perspective(760px) rotateX(-14deg) translateY(8px) scale(.97)}
+ 100%{opacity:1;transform:perspective(760px) rotateX(0deg) translateY(0) scale(1)}
+}
+@keyframes artifactShimmerSweep{
+ 0%,65%{transform:translateX(-125%)}
+ 100%{transform:translateX(125%)}
+}
+@keyframes bubbleSpring3D{
+ 0%{opacity:.25;transform:perspective(600px) translateY(6px) scale(.985)}
+ 100%{opacity:1;transform:perspective(600px) translateY(0) scale(1)}
+}
+@keyframes composerPulseGlow{
+ 0%,100%{box-shadow:0 10px 28px rgba(37,99,235,.15),0 0 12px rgba(6,182,212,.14)}
+ 50%{box-shadow:0 12px 34px rgba(37,99,235,.26),0 0 22px rgba(6,182,212,.26)}
+}
+
+@media(max-width:559px){
+ .chat-empty-emblem.is-3d-orb{width:64px;height:64px;margin-bottom:12px}
+ .orb-core{width:38px;height:38px;border-radius:13px}
+ .chat-telemetry-bridge{padding:5px 11px;gap:6px;margin-bottom:10px}
+ .telemetry-track{width:22px}
+ .telemetry-node{font-size:10.4px}
+ .chat-cockpit-3d{padding:9px 10px;gap:10px;border-radius:14px}
+ .cockpit-3d-stage{width:62px;height:48px}
+ .cockpit-3d-screen{width:60px;height:46px}
+ .cockpit-3d-current{font-size:11.4px}
+}
+@media(prefers-reduced-motion:reduce){
+ .orb-ring,.orb-aura,.orb-particle,.orb-core,.telemetry-comet,.cockpit-scanline,
+ .cockpit-cursor,.cockpit-click-ripple,.cockpit-bar,.artifact-shimmer,.assistant-orb-ring{
+  animation:none!important;
+ }
+}
