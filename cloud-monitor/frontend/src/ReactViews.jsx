@@ -179,23 +179,23 @@ function resetWelcome3DMove(ev){
 }
 function detectCockpitMode(events,task){
  const blob=(String(task||'')+' '+(Array.isArray(events)?events.map(e=>String(e?.type||'')+' '+String(e?.message||'')+' '+String(e?.tool||'')).join(' '):'')).toLowerCase();
- if(/browser|chrome|zalo|web|tab|url|http|trình duyệt|tìm kiếm/.test(blob))return {id:'browser',badge:'BÀN LÀM VIỆC AI · TRÌNH DUYỆT & WEB',station:'Web Browser'};
- if(/excel|xlsx|csv|sheet|spreadsheet|bảng tính|biểu đồ|báo cáo|doanh thu|số liệu/.test(blob))return {id:'sheet',badge:'BÀN LÀM VIỆC AI · PHÂN TÍCH & BẢNG TÍNH',station:'Excel Studio'};
- if(/desktop|window|screen|click|app|màn hình|ứng dụng/.test(blob))return {id:'desktop',badge:'BÀN LÀM VIỆC AI · ĐIỀU KHIỂN PC',station:'Windows PC'};
- return {id:'neural',badge:'BÀN LÀM VIỆC AI · TRUNG TÂM XỬ LÝ',station:'AI Studio'};
+ if(/browser|chrome|zalo|web|tab|url|http|trình duyệt|tìm kiếm/.test(blob))return {id:'browser',badge:'PHÒNG GIÁM ĐỐC 3D · ĐIỀU PHỐI WEB & PC',station:'Web Browser'};
+ if(/excel|xlsx|csv|sheet|spreadsheet|bảng tính|biểu đồ|báo cáo|doanh thu|số liệu/.test(blob))return {id:'sheet',badge:'PHÒNG GIÁM ĐỐC 3D · PHÂN TÍCH & BÁO CÁO',station:'Excel Studio'};
+ if(/desktop|window|screen|click|app|màn hình|ứng dụng/.test(blob))return {id:'desktop',badge:'PHÒNG GIÁM ĐỐC 3D · ĐIỀU KHIỂN WINDOWS',station:'Windows PC'};
+ return {id:'neural',badge:'PHÒNG GIÁM ĐỐC 3D · TRUNG TÂM ĐIỀU HÀNH AI',station:'AI Executive'};
 }
 function getDeskItemSpec(step,idx,total){
  const txt=String(step?.label||'').toLowerCase();
- if(idx===0||/nhận|đọc|tạo dữ liệu|thu thập|khởi tạo|mở/.test(txt)&&idx<total-1){
-  if(idx===0)return {kind:'inbox',zone:'KHAY HỒ SƠ',action:'Đang đọc & nạp tài liệu tại Khay hồ sơ'};
+ if(idx===0||(/nhận|đọc|tạo dữ liệu|thu thập|khởi tạo|mở/.test(txt)&&idx<total-1)){
+  if(idx===0)return {kind:'inbox',zone:'HỒ SƠ ĐẦU VÀO',poseX:-82,spotX:238};
  }
- if(idx===total-1&&total>1||/bàn giao|gửi file|hoàn tất bàn giao|tải về/.test(txt)){
-  return {kind:'outbox',zone:'KHAY BÀN GIAO',action:'Đang đóng gói & đẩy file tại Cổng bàn giao'};
+ if((idx===total-1&&total>1)||/bàn giao|gửi file|hoàn tất bàn giao|tải về/.test(txt)){
+  return {kind:'outbox',zone:'BÀN GIAO KẾT QUẢ',poseX:86,spotX:525};
  }
- if(/kiểm tra|nhất quán|đối soát|xác minh|xuất file|rà soát/.test(txt)||idx===2&&total>=4){
-  return {kind:'qa',zone:'SỔ KIỂM ĐỊNH QA',action:'Đang tích checklist & đóng dấu kiểm định'};
+ if(/kiểm tra|nhất quán|đối soát|xác minh|xuất file|rà soát/.test(txt)||(idx===2&&total>=4)){
+  return {kind:'qa',zone:'KIỂM DUYỆT & ĐÓNG DẤU',poseX:34,spotX:442};
  }
- return {kind:'monitor',zone:'MÀN HÌNH CHÍNH',action:'Đang gõ phím & dựng kết quả trên Màn hình chính'};
+ return {kind:'monitor',zone:'MÀN HÌNH ĐIỀU HÀNH',poseX:-24,spotX:345};
 }
 function useWorkspaceRobot({events,active,cloudStatus,task,progress}){
  const total=Math.max(1,progress.length);
@@ -211,61 +211,315 @@ function useWorkspaceRobot({events,active,cloudStatus,task,progress}){
   if(total<=1){setTourIdx(0);return}
   const timer=setInterval(()=>{
    setTourIdx(prev=>(prev+1)%total);
-  },2400);
+  },2500);
   return()=>clearInterval(timer);
  },[isLive,liveTargetIdx,total]);
  const botIdx=hoverIdx!==null&&hoverIdx<total?hoverIdx:isLive?liveTargetIdx:(tourIdx%total);
  const doneCount=progress.filter(s=>s.phase!=='running'&&s.phase!=='failed').length;
  return {mode,isLive,doneCount,total,botIdx,setHoverIdx};
 }
-function DeskPropVisual({kind,mode}){
- if(kind==='inbox'){
-  return <div className="desk-prop prop-inbox" aria-hidden="true">
-   <div className="inbox-tray-back"/>
-   <div className="inbox-paper p1"><i/><i/></div>
-   <div className="inbox-paper p2"><i/><i/><span className="inbox-scan-bar"/></div>
-   <div className="inbox-tray-front"><span>INBOX</span></div>
-  </div>;
- }
- if(kind==='qa'){
-  return <div className="desk-prop prop-qa" aria-hidden="true">
-   <div className="qa-clipboard">
-    <span className="qa-clip"/>
-    <div className="qa-lines">
-     <div className="qa-row"><i>✓</i><span/></div>
-     <div className="qa-row"><i>✓</i><span/></div>
-     <div className="qa-row"><i>✓</i><span/></div>
-    </div>
-    <span className="qa-stamp-badge">QA OK</span>
-   </div>
-   <span className="qa-stamper"/>
-  </div>;
- }
- if(kind==='outbox'){
-  return <div className="desk-prop prop-outbox" aria-hidden="true">
-   <div className="outbox-dock-base"/>
-   <div className="outbox-file-parcel">
-    <span className="parcel-ext">{mode.id==='sheet'?'XLSX':'FILE'}</span>
-    <span className="parcel-arrow">↑</span>
-   </div>
-   <span className="outbox-beam"/>
-  </div>;
- }
- return <div className="desk-prop prop-monitor" aria-hidden="true">
-  <div className="ultrawide-screen">
-   <div className="uw-topbar"><i/><i/><i/><span/></div>
-   {mode.id==='sheet'?<div className="uw-body is-sheet">
-    <div className="uw-bars"><i className="b1"/><i className="b2"/><i className="b3"/><i className="b4"/></div>
-    <div className="uw-cells"><span/><span/><span/></div>
-   </div>:mode.id==='browser'?<div className="uw-body is-browser">
-    <span className="uw-card c1"/><span className="uw-card c2"/>
-    <i className="uw-cursor"/>
-   </div>:<div className="uw-body is-neural">
-    <span className="uw-wave"/><span className="uw-wave w2"/>
-   </div>}
+function CeoOfficeRoom3D({mode,isLive,doneCount,total,botIdx,progress,activeSpec,activeStep,onSelectStation}){
+ const pose=activeSpec.kind;
+ const extLabel=mode.id==='sheet'?'XLSX':'FILE';
+ return <div className="ceo-room-viewport" aria-hidden="true">
+  <div className="ceo-room-speech">
+   <span className="ceo-speech-badge">👔 KHÂU {String(botIdx+1).padStart(2,'0')}/{String(total).padStart(2,'0')} · {activeSpec.zone}</span>
+   <strong className="ceo-speech-text">{activeStep?.label||'Giám đốc đang điều hành công việc…'}</strong>
   </div>
-  <span className="ultrawide-stand"/>
-  <div className="desk-mech-keyboard"><i/><i/><i/><i/><i/></div>
+  <svg className={'ceo-room-svg is-pose-'+pose} viewBox="0 0 760 250" preserveAspectRatio="xMidYMid slice">
+   <defs>
+    <linearGradient id="ceoBackWall" x1="0" y1="0" x2="0" y2="1">
+     <stop offset="0%" stopColor="#1b2842"/>
+     <stop offset="100%" stopColor="#10192d"/>
+    </linearGradient>
+    <linearGradient id="ceoSideWallL" x1="0" y1="0" x2="1" y2="0">
+     <stop offset="0%" stopColor="#243556"/>
+     <stop offset="100%" stopColor="#16223a"/>
+    </linearGradient>
+    <linearGradient id="ceoSideWallR" x1="0" y1="0" x2="1" y2="0">
+     <stop offset="0%" stopColor="#152038"/>
+     <stop offset="100%" stopColor="#223252"/>
+    </linearGradient>
+    <linearGradient id="ceoFloor" x1="0" y1="0" x2="0" y2="1">
+     <stop offset="0%" stopColor="#3b2618"/>
+     <stop offset="55%" stopColor="#2a1a10"/>
+     <stop offset="100%" stopColor="#1a0f09"/>
+    </linearGradient>
+    <linearGradient id="ceoRug" x1="0" y1="0" x2="1" y2="1">
+     <stop offset="0%" stopColor="#1e3a5f"/>
+     <stop offset="100%" stopColor="#0f2342"/>
+    </linearGradient>
+    <linearGradient id="ceoSky" x1="0" y1="0" x2="0" y2="1">
+     <stop offset="0%" stopColor="#09152e"/>
+     <stop offset="60%" stopColor="#1d3b6e"/>
+     <stop offset="100%" stopColor="#3b6998"/>
+    </linearGradient>
+    <linearGradient id="ceoDeskTop" x1="0" y1="0" x2="0" y2="1">
+     <stop offset="0%" stopColor="#6e4226"/>
+     <stop offset="100%" stopColor="#4a2a16"/>
+    </linearGradient>
+    <linearGradient id="ceoDeskFront" x1="0" y1="0" x2="0" y2="1">
+     <stop offset="0%" stopColor="#3d2210"/>
+     <stop offset="100%" stopColor="#241308"/>
+    </linearGradient>
+    <linearGradient id="ceoSpot" x1="0" y1="0" x2="0" y2="1">
+     <stop offset="0%" stopColor="#38bdf8" stopOpacity="0.34"/>
+     <stop offset="60%" stopColor="#fbbf24" stopOpacity="0.14"/>
+     <stop offset="100%" stopColor="#fbbf24" stopOpacity="0"/>
+    </linearGradient>
+   </defs>
+
+   {/* 3D Room Architecture: Ceiling, Back Wall, Perspective Side Walls & Hardwood Floor */}
+   <rect x="0" y="0" width="760" height="250" fill="#0d1526"/>
+   <polygon points="0,0 760,0 648,18 112,18" fill="#111b30"/>
+   <rect x="112" y="18" width="536" height="134" fill="url(#ceoBackWall)"/>
+   <polygon points="0,0 112,18 112,152 0,224" fill="url(#ceoSideWallL)"/>
+   <polygon points="648,18 760,0 760,224 648,152" fill="url(#ceoSideWallR)"/>
+   <polygon points="0,224 112,152 648,152 760,224 760,250 0,250" fill="url(#ceoFloor)"/>
+
+   {/* Hardwood Floor Perspective Planks & Baseboards */}
+   <line x1="112" y1="152" x2="648" y2="152" stroke="#5c3d28" strokeWidth="2.5"/>
+   <line x1="0" y1="224" x2="112" y2="152" stroke="#5c3d28" strokeWidth="2"/>
+   <line x1="760" y1="224" x2="648" y2="152" stroke="#5c3d28" strokeWidth="2"/>
+   <line x1="200" y1="152" x2="105" y2="250" stroke="#4d311f" strokeWidth="1" opacity="0.55"/>
+   <line x1="295" y1="152" x2="245" y2="250" stroke="#4d311f" strokeWidth="1" opacity="0.55"/>
+   <line x1="380" y1="152" x2="380" y2="250" stroke="#4d311f" strokeWidth="1" opacity="0.55"/>
+   <line x1="465" y1="152" x2="515" y2="250" stroke="#4d311f" strokeWidth="1" opacity="0.55"/>
+   <line x1="560" y1="152" x2="655" y2="250" stroke="#4d311f" strokeWidth="1" opacity="0.55"/>
+
+   {/* Luxury Executive Area Rug Under the Desk */}
+   <polygon points="142,168 618,168 676,240 84,240" fill="url(#ceoRug)" stroke="#fbbf24" strokeWidth="1.5" strokeOpacity="0.55"/>
+   <polygon points="154,173 606,173 656,234 104,234" fill="none" stroke="#38bdf8" strokeWidth="0.8" strokeOpacity="0.35" strokeDasharray="4 3"/>
+
+   {/* LEFT WALL: Floor-to-Ceiling Penthouse Window & City Skyline */}
+   <polygon points="14,16 98,27 98,144 14,194" fill="url(#ceoSky)" stroke="#475569" strokeWidth="2.5"/>
+   <circle cx="38" cy="46" r="7" fill="#fef08a" opacity="0.85"/>
+   {/* City Skyscrapers Outside Window */}
+   <polygon points="20,188 20,104 36,100 36,179" fill="#0f172a"/>
+   <polygon points="38,178 38,84 58,80 58,166" fill="#1e293b"/>
+   <polygon points="60,165 60,96 76,94 76,156" fill="#0f172a"/>
+   <polygon points="78,155 78,110 94,108 94,145" fill="#1e293b"/>
+   {/* Glowing City Building Windows */}
+   <rect x="43" y="92" width="3" height="4" fill="#fbbf24" opacity="0.8"/>
+   <rect x="50" y="92" width="3" height="4" fill="#38bdf8" opacity="0.8"/>
+   <rect x="43" y="102" width="3" height="4" fill="#fde047" opacity="0.7"/>
+   <rect x="50" y="112" width="3" height="4" fill="#fbbf24" opacity="0.85"/>
+   <rect x="65" y="106" width="3" height="3" fill="#38bdf8" opacity="0.75"/>
+   <rect x="65" y="116" width="3" height="3" fill="#fbbf24" opacity="0.8"/>
+   {/* Window Mullion Bars */}
+   <line x1="58" y1="22" x2="58" y2="167" stroke="#334155" strokeWidth="2"/>
+   <line x1="14" y1="98" x2="98" y2="85" stroke="#334155" strokeWidth="1.8"/>
+
+   {/* BACK WALL LEFT: Built-in Mahogany Executive Bookshelf & Trophy Cabinet */}
+   <g className="ceo-bookshelf">
+    <rect x="132" y="30" width="96" height="122" rx="3" fill="#2a180d" stroke="#5c3820" strokeWidth="2"/>
+    <rect x="137" y="35" width="86" height="26" fill="#1a0f08"/>
+    <rect x="137" y="66" width="86" height="26" fill="#1a0f08"/>
+    <rect x="137" y="97" width="86" height="26" fill="#1a0f08"/>
+    {/* Books & Golden Trophy on Shelves */}
+    <rect x="142" y="42" width="6" height="18" rx="1" fill="#3b82f6"/>
+    <rect x="150" y="44" width="5" height="16" rx="1" fill="#ef4444"/>
+    <rect x="157" y="40" width="7" height="20" rx="1" fill="#10b981"/>
+    <rect x="166" y="43" width="5" height="17" rx="1" fill="#f59e0b"/>
+    <circle cx="204" cy="49" r="6" fill="#fbbf24"/>
+    <rect x="200" y="55" width="8" height="4" fill="#d97706"/>
+    <rect x="144" y="72" width="8" height="19" rx="1" fill="#6366f1"/>
+    <rect x="154" y="74" width="6" height="17" rx="1" fill="#06b6d4"/>
+    <rect x="162" y="71" width="7" height="20" rx="1" fill="#ec4899"/>
+    <rect x="186" y="74" width="28" height="17" rx="2" fill="#334155" stroke="#64748b" strokeWidth="1"/>
+    <rect x="143" y="103" width="10" height="19" rx="1" fill="#0ea5e9"/>
+    <rect x="155" y="104" width="8" height="18" rx="1" fill="#14b8a6"/>
+    <rect x="165" y="102" width="9" height="20" rx="1" fill="#f97316"/>
+   </g>
+
+   {/* BACK WALL CENTER: Executive Glass Strategy Wall Screen */}
+   <g className="ceo-wall-board">
+    <rect x="256" y="26" width="248" height="76" rx="6" fill="#0c1933" stroke="#38bdf8" strokeWidth="1.5" strokeOpacity="0.65"/>
+    <rect x="262" y="31" width="236" height="12" rx="3" fill="#15294d"/>
+    <circle cx="270" cy="37" r="2.5" fill="#10b981"/>
+    <text x="278" y="40" fill="#7dd3fc" fontSize="7.5" fontWeight="800" letterSpacing="0.7">LINSUMI EXECUTIVE SUITE · {mode.station.toUpperCase()}</text>
+    {/* Wall Board Mini Charts */}
+    <polyline points="270,86 292,74 314,79 338,60 362,65 386,50 410,54" fill="none" stroke="#38bdf8" strokeWidth="2"/>
+    <polyline points="270,92 292,84 314,87 338,75 362,77 386,66 410,62" fill="none" stroke="#10b981" strokeWidth="1.5" strokeDasharray="3 2"/>
+    <rect x="430" y="68" width="8" height="22" rx="1.5" fill="#3b82f6"/>
+    <rect x="443" y="58" width="8" height="32" rx="1.5" fill="#06b6d4"/>
+    <rect x="456" y="63" width="8" height="27" rx="1.5" fill="#10b981"/>
+    <rect x="469" y="50" width="8" height="40" rx="1.5" fill="#a855f7"/>
+   </g>
+
+   {/* BACK WALL RIGHT: Executive Wall Clock, Monstera Office Tree & Designer Floor Lamp */}
+   <g className="ceo-wall-decor">
+    <circle cx="552" cy="48" r="16" fill="#0f172a" stroke="#fbbf24" strokeWidth="2"/>
+    <line x1="552" y1="48" x2="552" y2="38" stroke="#f8fafc" strokeWidth="1.8" strokeLinecap="round"/>
+    <line x1="552" y1="48" x2="560" y2="48" stroke="#38bdf8" strokeWidth="1.4" strokeLinecap="round"/>
+    {/* Designer Floor Lamp */}
+    <line x1="622" y1="62" x2="622" y2="154" stroke="#d97706" strokeWidth="2.5"/>
+    <ellipse cx="622" cy="154" rx="12" ry="4" fill="#b45309"/>
+    <polygon points="608,64 636,64 630,48 614,48" fill="#fef3c7" stroke="#f59e0b" strokeWidth="1.5"/>
+    {/* Potted Office Tree */}
+    <polygon points="566,136 594,136 589,156 571,156" fill="#cbd5e1" stroke="#94a3b8" strokeWidth="1"/>
+    <ellipse cx="580" cy="118" rx="14" ry="18" fill="#065f46"/>
+    <ellipse cx="570" cy="122" rx="11" ry="13" fill="#047857"/>
+    <ellipse cx="590" cy="122" rx="11" ry="13" fill="#059669"/>
+    <ellipse cx="580" cy="110" rx="10" ry="12" fill="#10b981"/>
+   </g>
+
+   {/* RIGHT WALL: Framed Executive Certificate & Wainscot Panel */}
+   <polygon points="670,48 736,38 736,102 670,108" fill="#1e293b" stroke="#fbbf24" strokeWidth="2"/>
+   <line x1="682" y1="64" x2="724" y2="59" stroke="#94a3b8" strokeWidth="2"/>
+   <line x1="682" y1="76" x2="716" y2="72" stroke="#38bdf8" strokeWidth="2"/>
+   <circle cx="718" cy="88" r="5" fill="#fbbf24"/>
+
+   {/* Ceiling Spotlight Cone Tracking the Active Workstation on the CEO Desk */}
+   <polygon className="ceo-spot-beam"
+    points={`380,18 ${activeSpec.spotX-58},175 ${activeSpec.spotX+58},175`}
+    fill="url(#ceoSpot)"/>
+
+   {/* ========================================================================
+      THE CEO ("ÔNG GIÁM ĐỐC") & HIGH-BACK LEATHER EXECUTIVE CHAIR BEHIND DESK
+      ======================================================================== */}
+   <g className="ceo-actor-group" style={{transform:`translateX(${activeSpec.poseX}px)`}}>
+    {/* High-Back Tufted Black Leather Executive Chair */}
+    <rect x="346" y="72" width="68" height="78" rx="14" fill="#111827" stroke="#374151" strokeWidth="2.5"/>
+    <rect x="354" y="64" width="52" height="16" rx="7" fill="#1f2937" stroke="#fbbf24" strokeWidth="1.2"/>
+    <line x1="356" y1="95" x2="404" y2="95" stroke="#1f2937" strokeWidth="2"/>
+    <line x1="356" y1="115" x2="404" y2="115" stroke="#1f2937" strokeWidth="2"/>
+    {/* Chair Gold Trim & Padded Armrests */}
+    <rect x="336" y="124" width="12" height="22" rx="4" fill="#1f2937" stroke="#4b5563" strokeWidth="1.5"/>
+    <rect x="412" y="124" width="12" height="22" rx="4" fill="#1f2937" stroke="#4b5563" strokeWidth="1.5"/>
+
+    {/* CEO Torso: Tailored Navy/Charcoal Executive Suit, White Shirt & Red Silk Tie */}
+    <path d="M350,148 L354,110 C355,103 364,99 380,99 C396,99 405,103 406,110 L410,148 Z" fill="#1e293b" stroke="#334155" strokeWidth="1.5"/>
+    {/* White Dress Shirt V-Neck */}
+    <polygon points="371,100 389,100 380,128" fill="#f8fafc"/>
+    {/* Suit Lapels */}
+    <polygon points="365,100 371,100 376,126 362,120" fill="#0f172a"/>
+    <polygon points="395,100 389,100 384,126 398,120" fill="#0f172a"/>
+    {/* Crimson Power Tie & Gold Tie Clip */}
+    <polygon points="378,103 382,103 384,132 380,137 376,132" fill="#dc2626"/>
+    <rect x="377" y="118" width="6" height="2" fill="#fbbf24"/>
+    {/* Gold CEO Pocket Square */}
+    <polygon points="392,116 399,116 397,111" fill="#fbbf24"/>
+
+    {/* CEO Head, Executive Hair & Gold-Rimmed Glasses */}
+    <g className="ceo-head-group">
+     <rect x="375" y="92" width="10" height="10" rx="3" fill="#fcd34d"/>
+     <circle cx="380" cy="79" r="16" fill="#fde68a" stroke="#f59e0b" strokeWidth="0.8"/>
+     {/* Executive Styled Hair */}
+     <path d="M364,78 C363,64 372,59 382,60 C392,60 397,66 396,77 C393,71 387,68 379,68 C371,68 367,72 364,78 Z" fill="#1e293b"/>
+     {/* Gold-Rimmed Executive Glasses */}
+     <rect x="369" y="74" width="9" height="6" rx="2" fill="#0f172a" fillOpacity="0.15" stroke="#d97706" strokeWidth="1.4"/>
+     <rect x="382" y="74" width="9" height="6" rx="2" fill="#0f172a" fillOpacity="0.15" stroke="#d97706" strokeWidth="1.4"/>
+     <line x1="378" y1="77" x2="382" y2="77" stroke="#d97706" strokeWidth="1.3"/>
+     <circle cx="373.5" cy="77" r="1.4" fill="#0f172a"/>
+     <circle cx="386.5" cy="77" r="1.4" fill="#0f172a"/>
+     {/* Confident Smile */}
+     <path d="M375,86 Q380,90 385,86" fill="none" stroke="#92400e" strokeWidth="1.5" strokeLinecap="round"/>
+    </g>
+
+    {/* CEO Animated Arms & Hands (Pose adapts to active workstation) */}
+    <g className="ceo-arms-group">
+     {/* Left Suit Arm & Hand */}
+     <path className="ceo-arm-left" d="M353,110 Q342,130 356,144" fill="none" stroke="#1e293b" strokeWidth="10" strokeLinecap="round"/>
+     <circle className="ceo-hand-left" cx="358" cy="145" r="5" fill="#fde68a"/>
+     {/* Right Suit Arm & Hand */}
+     <path className="ceo-arm-right" d="M407,110 Q418,130 404,144" fill="none" stroke="#1e293b" strokeWidth="10" strokeLinecap="round"/>
+     <circle className="ceo-hand-right" cx="402" cy="145" r="5" fill="#fde68a"/>
+    </g>
+   </g>
+
+   {/* ========================================================================
+      THE GRAND 3D MAHOGANY EXECUTIVE DESK & 4 INTERACTIVE WORKSTATIONS
+      ======================================================================== */}
+   {/* 3D Desk Top Surface (Trapezoid) */}
+   <polygon points="175,140 585,140 628,176 132,176" fill="url(#ceoDeskTop)" stroke="#8b5a2b" strokeWidth="2"/>
+   {/* Leather Executive Desk Pad in Center */}
+   <polygon points="275,144 485,144 504,171 256,171" fill="#1e293b" stroke="#475569" strokeWidth="1"/>
+   {/* 3D Desk Front Mahogany Panel */}
+   <polygon points="144,176 616,176 610,234 150,234" fill="url(#ceoDeskFront)" stroke="#6e4226" strokeWidth="2"/>
+   <rect x="168" y="184" width="130" height="40" rx="3" fill="#2c180b" stroke="#5c3820" strokeWidth="1.2"/>
+   <rect x="462" y="184" width="130" height="40" rx="3" fill="#2c180b" stroke="#5c3820" strokeWidth="1.2"/>
+   {/* Gold CEO Nameplate on Desk Front */}
+   <rect x="316" y="192" width="128" height="24" rx="4" fill="#1e293b" stroke="#fbbf24" strokeWidth="1.6"/>
+   <text x="380" y="207" textAnchor="middle" fill="#fde68a" fontSize="8.5" fontWeight="800" letterSpacing="1">CEO · LINSUMI AI</text>
+
+   {/* WORKSTATION 1 (LEFT OF DESK): Architect Lamp & 2-Tier Inbox Document Tray */}
+   <g className={'desk-station-svg is-st-inbox'+(pose==='inbox'?' is-active':'')} onClick={()=>onSelectStation(0)}>
+    {/* Golden Architect Desk Lamp */}
+    <ellipse cx="182" cy="164" rx="11" ry="4" fill="#d97706"/>
+    <polyline points="182,164 172,136 194,122" fill="none" stroke="#fbbf24" strokeWidth="2.5"/>
+    <polygon points="190,118 206,124 200,132 186,126" fill="#f59e0b"/>
+    {/* 2-Tier Document Tray & Animated Papers */}
+    <polygon points="212,150 264,150 270,166 206,166" fill="#334155" stroke="#64748b" strokeWidth="1.2"/>
+    <g className="svg-inbox-papers">
+     <polygon points="216,158 258,158 262,138 220,138" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1"/>
+     <line x1="224" y1="143" x2="252" y2="143" stroke="#3b82f6" strokeWidth="1.8"/>
+     <line x1="224" y1="148" x2="248" y2="148" stroke="#94a3b8" strokeWidth="1.5"/>
+     <line x1="224" y1="153" x2="242" y2="153" stroke="#94a3b8" strokeWidth="1.5"/>
+    </g>
+    <rect x="210" y="161" width="56" height="7" rx="2" fill="#1e293b" stroke="#fbbf24" strokeWidth="0.8"/>
+   </g>
+
+   {/* WORKSTATION 2 (CENTER-LEFT OF DESK): Dual Curved Ultrawide Monitors & Keyboard */}
+   <g className={'desk-station-svg is-st-monitor'+(pose==='monitor'?' is-active':'')} onClick={()=>onSelectStation(Math.min(1,total-1))}>
+    {/* Monitor Stand */}
+    <rect x="340" y="148" width="16" height="10" fill="#475569"/>
+    <ellipse cx="348" cy="159" rx="18" ry="4" fill="#334155"/>
+    {/* Curved Ultrawide Monitor Screen */}
+    <rect x="296" y="110" width="104" height="42" rx="5" fill="#091326" stroke={pose==='monitor'?'#38bdf8':'#64748b'} strokeWidth="2.2"/>
+    <rect x="300" y="114" width="96" height="6" rx="2" fill="#16284c"/>
+    <circle cx="305" cy="117" r="1.8" fill="#ef4444"/>
+    <circle cx="310" cy="117" r="1.8" fill="#f59e0b"/>
+    <circle cx="315" cy="117" r="1.8" fill="#10b981"/>
+    {/* Animated 3D Bars & Data on CEO's Monitor */}
+    <g className="svg-monitor-bars">
+     <rect className="mbar b1" x="306" y="132" width="8" height="15" rx="1" fill="#10b981"/>
+     <rect className="mbar b2" x="318" y="124" width="8" height="23" rx="1" fill="#38bdf8"/>
+     <rect className="mbar b3" x="330" y="128" width="8" height="19" rx="1" fill="#6366f1"/>
+     <rect className="mbar b4" x="342" y="122" width="8" height="25" rx="1" fill="#a855f7"/>
+    </g>
+    <line x1="358" y1="126" x2="390" y2="126" stroke="#38bdf8" strokeWidth="2"/>
+    <line x1="358" y1="133" x2="386" y2="133" stroke="#64748b" strokeWidth="2"/>
+    <line x1="358" y1="140" x2="382" y2="140" stroke="#10b981" strokeWidth="2"/>
+    {/* Glowing Mechanical Keyboard */}
+    <polygon points="316,161 380,161 384,169 312,169" fill="#0f172a" stroke="#38bdf8" strokeWidth="0.9"/>
+   </g>
+
+   {/* WORKSTATION 3 (CENTER-RIGHT OF DESK): Contract Ledger Pad & CEO Approval Stamp */}
+   <g className={'desk-station-svg is-st-qa'+(pose==='qa'?' is-active':'')} onClick={()=>onSelectStation(Math.min(2,total-1))}>
+    {/* Open Contract Book / Ledger */}
+    <polygon points="418,144 476,144 482,167 414,167" fill="#fef9c3" stroke="#d97706" strokeWidth="1.5"/>
+    <line x1="448" y1="144" x2="448" y2="167" stroke="#d97706" strokeWidth="1"/>
+    <line x1="423" y1="150" x2="443" y2="150" stroke="#64748b" strokeWidth="1.4"/>
+    <line x1="423" y1="155" x2="443" y2="155" stroke="#64748b" strokeWidth="1.4"/>
+    <line x1="423" y1="160" x2="439" y2="160" stroke="#10b981" strokeWidth="1.6"/>
+    {/* Stamped Seal Badge */}
+    <rect x="453" y="153" width="22" height="9" rx="2" fill="#dcfce7" stroke="#059669" strokeWidth="1.2"/>
+    <text x="464" y="160" textAnchor="middle" fill="#047857" fontSize="5.5" fontWeight="900">DUYỆT ✓</text>
+    {/* Animated Executive Hand Stamper */}
+    <g className="svg-qa-stamper">
+     <rect x="458" y="134" width="12" height="11" rx="2" fill="#dc2626" stroke="#fca5a5" strokeWidth="1"/>
+     <rect x="461" y="128" width="6" height="6" rx="3" fill="#fbbf24"/>
+    </g>
+   </g>
+
+   {/* WORKSTATION 4 (RIGHT OF DESK): Cloud File Delivery Dock & CEO Espresso Cup */}
+   <g className={'desk-station-svg is-st-outbox'+(pose==='outbox'?' is-active':'')} onClick={()=>onSelectStation(total-1)}>
+    {/* Holographic Delivery Transmitter Pad */}
+    <ellipse cx="526" cy="161" rx="26" ry="7" fill="#0f172a" stroke="#10b981" strokeWidth="1.8"/>
+    <ellipse cx="526" cy="161" rx="18" ry="4" fill="#06b6d4" opacity="0.45"/>
+    {/* Levitating 3D Deliverable File Crystal */}
+    <g className="svg-outbox-parcel">
+     <polygon points="506,126 546,126 546,154 506,154" opacity="0.18" fill="#10b981"/>
+     <rect x="506" y="128" width="40" height="22" rx="5" fill="#059669" stroke="#6ee7b7" strokeWidth="1.5"/>
+     <text x="526" y="142" textAnchor="middle" fill="#ffffff" fontSize="8" fontWeight="900">{extLabel} ↑</text>
+    </g>
+    {/* CEO Porcelain Coffee Cup & Rising Steam */}
+    <ellipse cx="578" cy="164" rx="10" ry="3.5" fill="#e2e8f0"/>
+    <rect x="571" y="153" width="14" height="10" rx="3" fill="#ffffff" stroke="#cbd5e1" strokeWidth="1"/>
+    <path className="svg-coffee-steam" d="M576,149 Q574,143 578,139 M581,149 Q579,143 583,139" fill="none" stroke="#cbd5e1" strokeWidth="1.3" strokeLinecap="round" opacity="0.7"/>
+   </g>
+  </svg>
  </div>;
 }
 function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
@@ -274,13 +528,8 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
  const {mode,isLive,doneCount,total,botIdx,setHoverIdx}=useWorkspaceRobot({events,active,cloudStatus,task,progress});
  const activeStep=progress[botIdx]||progress[progress.length-1];
  const activeSpec=getDeskItemSpec(activeStep,botIdx,total);
- const botLeft=total===1?'50%':`${((botIdx+0.5)/total*100).toFixed(2)}%`;
- const norm=total>1?(botIdx/(total-1))-0.5:0;
- const turnDeg=(norm*34).toFixed(1)+'deg';
- const eyeShift=(norm*5).toFixed(1)+'px';
  return <section className="chat-job-progress" aria-label="Tiến độ xử lý">
-  <div className={'chat-cockpit-3d is-exec-desk is-mode-'+mode.id+(isLive?' is-live':' is-done')}
-   style={{'--bot-left':botLeft,'--bot-turn':turnDeg,'--eye-shift':eyeShift,'--desk-cols':total}}
+  <div className={'chat-cockpit-3d is-ceo-office-3d is-mode-'+mode.id+(isLive?' is-live':' is-done')}
    onPointerLeave={()=>setHoverIdx(null)}>
    <div className="exec-office-header" aria-hidden="true">
     <div className="cockpit-header-left">
@@ -291,66 +540,27 @@ function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
       <span className="t-node is-on">{mode.station}</span>
      </div>
     </div>
-    <div className="exec-office-props-mini">
-     <span className="office-coffee-mug" title="Cà phê văn phòng"><i className="steam s1"/><i className="steam s2"/>☕</span>
-     <span className="cockpit-step-counter">{isLive?'Đang làm · ':'Hoàn tất · '}{doneCount}/{total} khâu</span>
-    </div>
+    <span className="cockpit-step-counter">{isLive?'Giám đốc đang xử lý · ':'Hoàn tất · '}{doneCount}/{total} khâu</span>
    </div>
-   <div className="exec-desk-panorama">
-    <div className="exec-desk-backdrop" aria-hidden="true">
-     <div className="office-lamp">
-      <span className="lamp-base"/><span className="lamp-arm"/><span className="lamp-head"/>
-     </div>
-     <span className="desk-spotlight-cone"/>
-    </div>
-    <ol className="chat-progress-list exec-desk-items">
-     {progress.map(step=>{
-      const idx=progress.indexOf(step);
-      const isBotHere=idx===botIdx;
-      const spec=getDeskItemSpec(step,idx,total);
-      return <li key={step.key}
-       onPointerEnter={()=>setHoverIdx(idx)}
-       className={'chat-progress-step exec-desk-item is-prop-'+spec.kind+
-        (step.phase==='running'?' is-running':step.phase==='failed'?' is-error':' is-done-step')+
-        (isBotHere?' is-bot-focus':'')}>
-       <div className="desk-item-top" aria-hidden="true">
-        <span className="desk-zone-tag">{String(idx+1).padStart(2,'0')} · {spec.zone}</span>
-        <span className="desk-zone-state">
-         {step.phase==='running'?'Đang xử lý':step.phase==='failed'?'Cần xem':isBotHere?'🤖 Đang thao tác':'✓ Xong'}
-        </span>
-       </div>
-       <DeskPropVisual kind={spec.kind} mode={mode}/>
-       <div className="desk-item-caption">{step.label}</div>
-      </li>;
-     })}
-    </ol>
-    <div className="exec-desk-front-edge" aria-hidden="true">
-     <div className="exec-chair-track">
-      <div className={'exec-robot-seat is-acting-'+activeSpec.kind}>
-       <div className="robot-swivel-chair">
-        <span className="chair-headrest"/>
-        <span className="chair-backrest"/>
-        <span className="chair-armrest is-left"/><span className="chair-armrest is-right"/>
-       </div>
-       <div className="exec-robot-worker">
-        <span className="robot-antenna"><i/></span>
-        <div className="robot-head">
-         <div className="robot-visor"><i className="robot-eye"/><i className="robot-eye"/></div>
-        </div>
-        <div className="robot-torso">
-         <span className="robot-arm is-left"/>
-         <span className="robot-office-tie"/>
-         <span className="robot-arm is-right"/>
-        </div>
-       </div>
-       <div className="robot-desk-bubble">
-        <strong>Khâu {String(botIdx+1).padStart(2,'0')} · {activeSpec.zone}</strong>
-        <span>{activeStep?.label||activeSpec.action}</span>
-       </div>
+   <CeoOfficeRoom3D mode={mode} isLive={isLive} doneCount={doneCount} total={total} botIdx={botIdx} progress={progress} activeSpec={activeSpec} activeStep={activeStep} onSelectStation={setHoverIdx}/>
+   <ol className="chat-progress-list ceo-floor-steps">
+    {progress.map(step=>{
+     const idx=progress.indexOf(step);
+     const isBotHere=idx===botIdx;
+     const spec=getDeskItemSpec(step,idx,total);
+     return <li key={step.key}
+      onPointerEnter={()=>setHoverIdx(idx)}
+      className={'chat-progress-step ceo-floor-step'+
+       (step.phase==='running'?' is-running':step.phase==='failed'?' is-error':' is-done-step')+
+       (isBotHere?' is-bot-focus':'')}>
+      <span className="ceo-step-num" aria-hidden="true">{String(idx+1).padStart(2,'0')}</span>
+      <div className="ceo-step-body">
+       <small className="ceo-step-zone" aria-hidden="true">{spec.zone}</small>
+       <span className="ceo-step-label">{step.label}</span>
       </div>
-     </div>
-    </div>
-   </div>
+     </li>;
+    })}
+   </ol>
   </div>
  </section>;
 }
