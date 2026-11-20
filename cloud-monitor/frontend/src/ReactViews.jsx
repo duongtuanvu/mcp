@@ -179,10 +179,23 @@ function resetWelcome3DMove(ev){
 }
 function detectCockpitMode(events,task){
  const blob=(String(task||'')+' '+(Array.isArray(events)?events.map(e=>String(e?.type||'')+' '+String(e?.message||'')+' '+String(e?.tool||'')).join(' '):'')).toLowerCase();
- if(/browser|chrome|zalo|web|tab|url|http|trình duyệt|tìm kiếm/.test(blob))return {id:'browser',badge:'KHÔNG GIAN TRÌNH DUYỆT 3D',station:'Web DOM'};
- if(/excel|xlsx|csv|sheet|spreadsheet|bảng tính|biểu đồ|báo cáo|doanh thu|số liệu/.test(blob))return {id:'sheet',badge:'KHÔNG GIAN BẢNG TÍNH 3D',station:'Excel Engine'};
- if(/desktop|window|screen|click|app|màn hình|ứng dụng/.test(blob))return {id:'desktop',badge:'KHÔNG GIAN WINDOWS PC 3D',station:'Desktop GUI'};
- return {id:'neural',badge:'KHÔNG GIAN ĐIỀU PHỐI AI 3D',station:'Neural Core'};
+ if(/browser|chrome|zalo|web|tab|url|http|trình duyệt|tìm kiếm/.test(blob))return {id:'browser',badge:'BÀN LÀM VIỆC AI · TRÌNH DUYỆT & WEB',station:'Web Browser'};
+ if(/excel|xlsx|csv|sheet|spreadsheet|bảng tính|biểu đồ|báo cáo|doanh thu|số liệu/.test(blob))return {id:'sheet',badge:'BÀN LÀM VIỆC AI · PHÂN TÍCH & BẢNG TÍNH',station:'Excel Studio'};
+ if(/desktop|window|screen|click|app|màn hình|ứng dụng/.test(blob))return {id:'desktop',badge:'BÀN LÀM VIỆC AI · ĐIỀU KHIỂN PC',station:'Windows PC'};
+ return {id:'neural',badge:'BÀN LÀM VIỆC AI · TRUNG TÂM XỬ LÝ',station:'AI Studio'};
+}
+function getDeskItemSpec(step,idx,total){
+ const txt=String(step?.label||'').toLowerCase();
+ if(idx===0||/nhận|đọc|tạo dữ liệu|thu thập|khởi tạo|mở/.test(txt)&&idx<total-1){
+  if(idx===0)return {kind:'inbox',zone:'KHAY HỒ SƠ',action:'Đang đọc & nạp tài liệu tại Khay hồ sơ'};
+ }
+ if(idx===total-1&&total>1||/bàn giao|gửi file|hoàn tất bàn giao|tải về/.test(txt)){
+  return {kind:'outbox',zone:'KHAY BÀN GIAO',action:'Đang đóng gói & đẩy file tại Cổng bàn giao'};
+ }
+ if(/kiểm tra|nhất quán|đối soát|xác minh|xuất file|rà soát/.test(txt)||idx===2&&total>=4){
+  return {kind:'qa',zone:'SỔ KIỂM ĐỊNH QA',action:'Đang tích checklist & đóng dấu kiểm định'};
+ }
+ return {kind:'monitor',zone:'MÀN HÌNH CHÍNH',action:'Đang gõ phím & dựng kết quả trên Màn hình chính'};
 }
 function useWorkspaceRobot({events,active,cloudStatus,task,progress}){
  const total=Math.max(1,progress.length);
@@ -198,101 +211,146 @@ function useWorkspaceRobot({events,active,cloudStatus,task,progress}){
   if(total<=1){setTourIdx(0);return}
   const timer=setInterval(()=>{
    setTourIdx(prev=>(prev+1)%total);
-  },2200);
+  },2400);
   return()=>clearInterval(timer);
  },[isLive,liveTargetIdx,total]);
  const botIdx=hoverIdx!==null&&hoverIdx<total?hoverIdx:isLive?liveTargetIdx:(tourIdx%total);
  const doneCount=progress.filter(s=>s.phase!=='running'&&s.phase!=='failed').length;
  return {mode,isLive,doneCount,total,botIdx,setHoverIdx};
 }
-function WorkspaceRobotArena({mode,isLive,doneCount,total,botIdx,progress,onSelectStation}){
- const currentStep=progress[botIdx]||progress[progress.length-1];
- const pct=total>1?(botIdx/(total-1))*100:50;
- const botLeft=total===1?'50%':`calc(${((botIdx+0.5)/total*100).toFixed(2)}%)`;
- return <div className="cockpit-3d-arena" aria-hidden="true">
-  <div className="cockpit-3d-header">
-   <div className="cockpit-header-left">
-    <span className="cockpit-mode-badge"><i className="cockpit-live-dot"/>{mode.badge}</span>
-    <div className="cockpit-telemetry-mini">
-     <span className="t-node is-on">Cloud</span>
-     <span className="t-beam is-streaming"><i/></span>
-     <span className="t-node is-on">{mode.station}</span>
+function DeskPropVisual({kind,mode}){
+ if(kind==='inbox'){
+  return <div className="desk-prop prop-inbox" aria-hidden="true">
+   <div className="inbox-tray-back"/>
+   <div className="inbox-paper p1"><i/><i/></div>
+   <div className="inbox-paper p2"><i/><i/><span className="inbox-scan-bar"/></div>
+   <div className="inbox-tray-front"><span>INBOX</span></div>
+  </div>;
+ }
+ if(kind==='qa'){
+  return <div className="desk-prop prop-qa" aria-hidden="true">
+   <div className="qa-clipboard">
+    <span className="qa-clip"/>
+    <div className="qa-lines">
+     <div className="qa-row"><i>✓</i><span/></div>
+     <div className="qa-row"><i>✓</i><span/></div>
+     <div className="qa-row"><i>✓</i><span/></div>
     </div>
+    <span className="qa-stamp-badge">QA OK</span>
    </div>
-   <span className="cockpit-step-counter">
-    {isLive?'Robot đang làm · ':'Hoàn tất · '}{doneCount}/{total} bước
-   </span>
+   <span className="qa-stamper"/>
+  </div>;
+ }
+ if(kind==='outbox'){
+  return <div className="desk-prop prop-outbox" aria-hidden="true">
+   <div className="outbox-dock-base"/>
+   <div className="outbox-file-parcel">
+    <span className="parcel-ext">{mode.id==='sheet'?'XLSX':'FILE'}</span>
+    <span className="parcel-arrow">↑</span>
+   </div>
+   <span className="outbox-beam"/>
+  </div>;
+ }
+ return <div className="desk-prop prop-monitor" aria-hidden="true">
+  <div className="ultrawide-screen">
+   <div className="uw-topbar"><i/><i/><i/><span/></div>
+   {mode.id==='sheet'?<div className="uw-body is-sheet">
+    <div className="uw-bars"><i className="b1"/><i className="b2"/><i className="b3"/><i className="b4"/></div>
+    <div className="uw-cells"><span/><span/><span/></div>
+   </div>:mode.id==='browser'?<div className="uw-body is-browser">
+    <span className="uw-card c1"/><span className="uw-card c2"/>
+    <i className="uw-cursor"/>
+   </div>:<div className="uw-body is-neural">
+    <span className="uw-wave"/><span className="uw-wave w2"/>
+   </div>}
   </div>
-  <div className="workspace-3d-stage" style={{'--bot-left':botLeft,'--rail-pct':pct+'%'}}>
-   <span className="workspace-3d-grid"/>
-   <span className="workspace-3d-glow"/>
-   <span className="workspace-scanline"/>
-   <div className="workspace-station-rail">
-    <span className="workspace-rail-fill"/>
-    {progress.map((st,i)=>{
-     const reached=isLive?i<=botIdx:i<=botIdx;
-     const isCurrent=i===botIdx;
-     return <button type="button" tabIndex={-1} key={st.key||i}
-      onPointerEnter={()=>onSelectStation(i)}
-      className={'workspace-station-node'+(reached?' is-reached':'')+(isCurrent?' is-active':'')+(st.phase==='running'?' is-running':'')}>
-      <span className="station-pedestal"/>
-      <span className="station-index">{String(i+1).padStart(2,'0')}</span>
-     </button>;
-    })}
-   </div>
-   <div className="workspace-robot-actor">
-    <div className="robot-action-tag">
-     <span className="robot-tag-step">TRẠM {String(botIdx+1).padStart(2,'0')}</span>
-     <span className="robot-tag-text">{currentStep?.label||''}</span>
-    </div>
-    <div className="robot-3d-figure">
-     <span className="robot-antenna"><i/></span>
-     <div className="robot-head">
-      <div className="robot-visor"><i className="robot-eye"/><i className="robot-eye"/></div>
-     </div>
-     <div className="robot-torso">
-      <span className="robot-arm is-left"/>
-      <span className="robot-core-reactor"/>
-      <span className="robot-arm is-right"/>
-     </div>
-     <div className="robot-holo-console">
-      {mode.id==='sheet'?<div className="mini-holo-bars"><i/><i/><i/><i/></div>
-       :mode.id==='browser'?<div className="mini-holo-browser"><span/><i/></div>
-       :<div className="mini-holo-rings"><i/></div>}
-     </div>
-     <span className="robot-thruster-flame"/>
-     <span className="robot-floor-shadow"/>
-     <span className="robot-down-beam"/>
-    </div>
-   </div>
-  </div>
+  <span className="ultrawide-stand"/>
+  <div className="desk-mech-keyboard"><i/><i/><i/><i/><i/></div>
  </div>;
 }
 function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
  const progress=buildUserProgress({events,active,cloudStatus,artifacts,task});
  if(!progress.length)return null;
  const {mode,isLive,doneCount,total,botIdx,setHoverIdx}=useWorkspaceRobot({events,active,cloudStatus,task,progress});
+ const activeStep=progress[botIdx]||progress[progress.length-1];
+ const activeSpec=getDeskItemSpec(activeStep,botIdx,total);
+ const botLeft=total===1?'50%':`${((botIdx+0.5)/total*100).toFixed(2)}%`;
+ const norm=total>1?(botIdx/(total-1))-0.5:0;
+ const turnDeg=(norm*34).toFixed(1)+'deg';
+ const eyeShift=(norm*5).toFixed(1)+'px';
  return <section className="chat-job-progress" aria-label="Tiến độ xử lý">
-  <div className={'chat-cockpit-3d is-unified-workspace is-mode-'+mode.id+(isLive?' is-live':' is-done')}
+  <div className={'chat-cockpit-3d is-exec-desk is-mode-'+mode.id+(isLive?' is-live':' is-done')}
+   style={{'--bot-left':botLeft,'--bot-turn':turnDeg,'--eye-shift':eyeShift,'--desk-cols':total}}
    onPointerLeave={()=>setHoverIdx(null)}>
-   <WorkspaceRobotArena mode={mode} isLive={isLive} doneCount={doneCount} total={total} botIdx={botIdx} progress={progress} onSelectStation={setHoverIdx}/>
-   <ol className="chat-progress-list">
-    {progress.map(step=>{
-     const idx=progress.indexOf(step);
-     const isBotHere=idx===botIdx;
-     return <li key={step.key}
-      onPointerEnter={()=>setHoverIdx(idx)}
-      className={'chat-progress-step'+
-       (step.phase==='running'?' is-running':step.phase==='failed'?' is-error':' is-done-step')+
-       (isBotHere?' is-bot-focus':'')}>
-      <span className="step-station-badge" aria-hidden="true">{String(idx+1).padStart(2,'0')}</span>
-      <span className="step-station-text">{step.label}</span>
-      <span className="step-station-bot-pill" aria-hidden="true">
-       {step.phase==='running'?'🤖 Đang xử lý':isBotHere?'🤖 Trạm '+(idx+1):'✓ Xong'}
-      </span>
-     </li>;
-    })}
-   </ol>
+   <div className="exec-office-header" aria-hidden="true">
+    <div className="cockpit-header-left">
+     <span className="cockpit-mode-badge"><i className="cockpit-live-dot"/>{mode.badge}</span>
+     <div className="cockpit-telemetry-mini">
+      <span className="t-node is-on">Cloud</span>
+      <span className="t-beam is-streaming"><i/></span>
+      <span className="t-node is-on">{mode.station}</span>
+     </div>
+    </div>
+    <div className="exec-office-props-mini">
+     <span className="office-coffee-mug" title="Cà phê văn phòng"><i className="steam s1"/><i className="steam s2"/>☕</span>
+     <span className="cockpit-step-counter">{isLive?'Đang làm · ':'Hoàn tất · '}{doneCount}/{total} khâu</span>
+    </div>
+   </div>
+   <div className="exec-desk-panorama">
+    <div className="exec-desk-backdrop" aria-hidden="true">
+     <div className="office-lamp">
+      <span className="lamp-base"/><span className="lamp-arm"/><span className="lamp-head"/>
+     </div>
+     <span className="desk-spotlight-cone"/>
+    </div>
+    <ol className="chat-progress-list exec-desk-items">
+     {progress.map(step=>{
+      const idx=progress.indexOf(step);
+      const isBotHere=idx===botIdx;
+      const spec=getDeskItemSpec(step,idx,total);
+      return <li key={step.key}
+       onPointerEnter={()=>setHoverIdx(idx)}
+       className={'chat-progress-step exec-desk-item is-prop-'+spec.kind+
+        (step.phase==='running'?' is-running':step.phase==='failed'?' is-error':' is-done-step')+
+        (isBotHere?' is-bot-focus':'')}>
+       <div className="desk-item-top" aria-hidden="true">
+        <span className="desk-zone-tag">{String(idx+1).padStart(2,'0')} · {spec.zone}</span>
+        <span className="desk-zone-state">
+         {step.phase==='running'?'Đang xử lý':step.phase==='failed'?'Cần xem':isBotHere?'🤖 Đang thao tác':'✓ Xong'}
+        </span>
+       </div>
+       <DeskPropVisual kind={spec.kind} mode={mode}/>
+       <div className="desk-item-caption">{step.label}</div>
+      </li>;
+     })}
+    </ol>
+    <div className="exec-desk-front-edge" aria-hidden="true">
+     <div className="exec-chair-track">
+      <div className={'exec-robot-seat is-acting-'+activeSpec.kind}>
+       <div className="robot-swivel-chair">
+        <span className="chair-headrest"/>
+        <span className="chair-backrest"/>
+        <span className="chair-armrest is-left"/><span className="chair-armrest is-right"/>
+       </div>
+       <div className="exec-robot-worker">
+        <span className="robot-antenna"><i/></span>
+        <div className="robot-head">
+         <div className="robot-visor"><i className="robot-eye"/><i className="robot-eye"/></div>
+        </div>
+        <div className="robot-torso">
+         <span className="robot-arm is-left"/>
+         <span className="robot-office-tie"/>
+         <span className="robot-arm is-right"/>
+        </div>
+       </div>
+       <div className="robot-desk-bubble">
+        <strong>Khâu {String(botIdx+1).padStart(2,'0')} · {activeSpec.zone}</strong>
+        <span>{activeStep?.label||activeSpec.action}</span>
+       </div>
+      </div>
+     </div>
+    </div>
+   </div>
   </div>
  </section>;
 }
