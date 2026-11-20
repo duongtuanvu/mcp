@@ -179,47 +179,91 @@ function resetWelcome3DMove(ev){
 }
 function detectCockpitMode(events,task){
  const blob=(String(task||'')+' '+(Array.isArray(events)?events.map(e=>String(e?.type||'')+' '+String(e?.message||'')+' '+String(e?.tool||'')).join(' '):'')).toLowerCase();
- if(/browser|chrome|zalo|web|tab|url|http|trình duyệt|tìm kiếm/.test(blob))return {id:'browser',badge:'TRÌNH DUYỆT PC · 3D LIVE',sub:'Tự động điều hướng & tương tác DOM'};
- if(/excel|xlsx|csv|sheet|spreadsheet|bảng tính|biểu đồ|báo cáo|doanh thu|số liệu/.test(blob))return {id:'sheet',badge:'XỬ LÝ BẢNG TÍNH · 3D ENGINE',sub:'Tính toán công thức & dựng biểu đồ'};
- if(/desktop|window|screen|click|app|màn hình|ứng dụng/.test(blob))return {id:'desktop',badge:'ĐIỀU KHIỂN WINDOWS PC',sub:'Thao tác giao diện máy tính từ xa'};
- return {id:'neural',badge:'LÕI ĐIỀU PHỐI AI · 3D CORE',sub:'Phân tích ngữ cảnh & tổng hợp kết quả'};
+ if(/browser|chrome|zalo|web|tab|url|http|trình duyệt|tìm kiếm/.test(blob))return {id:'browser',badge:'KHÔNG GIAN TRÌNH DUYỆT 3D',station:'Web DOM'};
+ if(/excel|xlsx|csv|sheet|spreadsheet|bảng tính|biểu đồ|báo cáo|doanh thu|số liệu/.test(blob))return {id:'sheet',badge:'KHÔNG GIAN BẢNG TÍNH 3D',station:'Excel Engine'};
+ if(/desktop|window|screen|click|app|màn hình|ứng dụng/.test(blob))return {id:'desktop',badge:'KHÔNG GIAN WINDOWS PC 3D',station:'Desktop GUI'};
+ return {id:'neural',badge:'KHÔNG GIAN ĐIỀU PHỐI AI 3D',station:'Neural Core'};
 }
-function ExecutionCockpit3D({events,active,cloudStatus,task,progress=[]}){
+function useWorkspaceRobot({events,active,cloudStatus,task,progress}){
+ const total=Math.max(1,progress.length);
  const mode=detectCockpitMode(events,task);
- const runningStep=progress.find(s=>s.phase==='running')||progress[progress.length-1];
  const isLive=Boolean(active||['queued','claimed','running','verifying'].includes(cloudStatus));
+ const runningIdx=progress.findIndex(s=>s.phase==='running');
+ const failedIdx=progress.findIndex(s=>s.phase==='failed');
+ const liveTargetIdx=runningIdx!==-1?runningIdx:failedIdx!==-1?failedIdx:total-1;
+ const [tourIdx,setTourIdx]=React.useState(0);
+ const [hoverIdx,setHoverIdx]=React.useState(null);
+ React.useEffect(()=>{
+  if(isLive){setTourIdx(liveTargetIdx);return}
+  if(total<=1){setTourIdx(0);return}
+  const timer=setInterval(()=>{
+   setTourIdx(prev=>(prev+1)%total);
+  },2200);
+  return()=>clearInterval(timer);
+ },[isLive,liveTargetIdx,total]);
+ const botIdx=hoverIdx!==null&&hoverIdx<total?hoverIdx:isLive?liveTargetIdx:(tourIdx%total);
  const doneCount=progress.filter(s=>s.phase!=='running'&&s.phase!=='failed').length;
- return <div className={'chat-cockpit-3d is-mode-'+mode.id+(isLive?' is-live':' is-done')} aria-hidden="true">
-  <div className="cockpit-3d-stage">
-   <div className="cockpit-3d-screen">
-    <span className="cockpit-grid-floor"/>
-    <span className="cockpit-scanline"/>
-    {mode.id==='browser'?<div className="cockpit-holo-browser">
-     <div className="cockpit-browser-bar"><i/><i/><i/><span/></div>
-     <div className="cockpit-browser-body">
-      <span className="cockpit-node n1"/><span className="cockpit-node n2"/>
-      <span className="cockpit-cursor"><i className="cockpit-click-ripple"/></span>
-     </div>
-    </div>:mode.id==='sheet'?<div className="cockpit-holo-sheet">
-     <span className="cockpit-bar b1"/><span className="cockpit-bar b2"/>
-     <span className="cockpit-bar b3"/><span className="cockpit-bar b4"/>
-     <span className="cockpit-sheet-line"/>
-    </div>:<div className="cockpit-holo-neural">
-     <span className="cockpit-hex-ring r1"/><span className="cockpit-hex-ring r2"/>
-     <span className="cockpit-hex-core"/>
-    </div>}
-   </div>
-  </div>
-  <div className="cockpit-3d-meta">
-   <div className="cockpit-3d-topline">
+ return {mode,isLive,doneCount,total,botIdx,setHoverIdx};
+}
+function WorkspaceRobotArena({mode,isLive,doneCount,total,botIdx,progress,onSelectStation}){
+ const currentStep=progress[botIdx]||progress[progress.length-1];
+ const pct=total>1?(botIdx/(total-1))*100:50;
+ const botLeft=total===1?'50%':`calc(${((botIdx+0.5)/total*100).toFixed(2)}%)`;
+ return <div className="cockpit-3d-arena" aria-hidden="true">
+  <div className="cockpit-3d-header">
+   <div className="cockpit-header-left">
     <span className="cockpit-mode-badge"><i className="cockpit-live-dot"/>{mode.badge}</span>
-    <span className="cockpit-step-counter">{doneCount}/{progress.length} bước</span>
+    <div className="cockpit-telemetry-mini">
+     <span className="t-node is-on">Cloud</span>
+     <span className="t-beam is-streaming"><i/></span>
+     <span className="t-node is-on">{mode.station}</span>
+    </div>
    </div>
-   <div className="cockpit-3d-current">{runningStep?.label||mode.sub}</div>
-   <div className="cockpit-telemetry-mini">
-    <span className="t-node is-on">Cloud</span>
-    <span className={'t-beam'+(isLive?' is-streaming':'')}><i/></span>
-    <span className="t-node is-on">PC Engine</span>
+   <span className="cockpit-step-counter">
+    {isLive?'Robot đang làm · ':'Hoàn tất · '}{doneCount}/{total} bước
+   </span>
+  </div>
+  <div className="workspace-3d-stage" style={{'--bot-left':botLeft,'--rail-pct':pct+'%'}}>
+   <span className="workspace-3d-grid"/>
+   <span className="workspace-3d-glow"/>
+   <span className="workspace-scanline"/>
+   <div className="workspace-station-rail">
+    <span className="workspace-rail-fill"/>
+    {progress.map((st,i)=>{
+     const reached=isLive?i<=botIdx:i<=botIdx;
+     const isCurrent=i===botIdx;
+     return <button type="button" tabIndex={-1} key={st.key||i}
+      onPointerEnter={()=>onSelectStation(i)}
+      className={'workspace-station-node'+(reached?' is-reached':'')+(isCurrent?' is-active':'')+(st.phase==='running'?' is-running':'')}>
+      <span className="station-pedestal"/>
+      <span className="station-index">{String(i+1).padStart(2,'0')}</span>
+     </button>;
+    })}
+   </div>
+   <div className="workspace-robot-actor">
+    <div className="robot-action-tag">
+     <span className="robot-tag-step">TRẠM {String(botIdx+1).padStart(2,'0')}</span>
+     <span className="robot-tag-text">{currentStep?.label||''}</span>
+    </div>
+    <div className="robot-3d-figure">
+     <span className="robot-antenna"><i/></span>
+     <div className="robot-head">
+      <div className="robot-visor"><i className="robot-eye"/><i className="robot-eye"/></div>
+     </div>
+     <div className="robot-torso">
+      <span className="robot-arm is-left"/>
+      <span className="robot-core-reactor"/>
+      <span className="robot-arm is-right"/>
+     </div>
+     <div className="robot-holo-console">
+      {mode.id==='sheet'?<div className="mini-holo-bars"><i/><i/><i/><i/></div>
+       :mode.id==='browser'?<div className="mini-holo-browser"><span/><i/></div>
+       :<div className="mini-holo-rings"><i/></div>}
+     </div>
+     <span className="robot-thruster-flame"/>
+     <span className="robot-floor-shadow"/>
+     <span className="robot-down-beam"/>
+    </div>
    </div>
   </div>
  </div>;
@@ -227,14 +271,29 @@ function ExecutionCockpit3D({events,active,cloudStatus,task,progress=[]}){
 function ActivitySteps({events,active,cloudStatus,artifacts=[],task=''}){
  const progress=buildUserProgress({events,active,cloudStatus,artifacts,task});
  if(!progress.length)return null;
+ const {mode,isLive,doneCount,total,botIdx,setHoverIdx}=useWorkspaceRobot({events,active,cloudStatus,task,progress});
  return <section className="chat-job-progress" aria-label="Tiến độ xử lý">
-  <ExecutionCockpit3D events={events} active={active} cloudStatus={cloudStatus} task={task} progress={progress}/>
-  <ol className="chat-progress-list">
-   {progress.map(step=><li key={step.key} className={'chat-progress-step'+
-    (step.phase==='running'?' is-running':step.phase==='failed'?' is-error':'')}>
-    {step.label}
-   </li>)}
-  </ol>
+  <div className={'chat-cockpit-3d is-unified-workspace is-mode-'+mode.id+(isLive?' is-live':' is-done')}
+   onPointerLeave={()=>setHoverIdx(null)}>
+   <WorkspaceRobotArena mode={mode} isLive={isLive} doneCount={doneCount} total={total} botIdx={botIdx} progress={progress} onSelectStation={setHoverIdx}/>
+   <ol className="chat-progress-list">
+    {progress.map(step=>{
+     const idx=progress.indexOf(step);
+     const isBotHere=idx===botIdx;
+     return <li key={step.key}
+      onPointerEnter={()=>setHoverIdx(idx)}
+      className={'chat-progress-step'+
+       (step.phase==='running'?' is-running':step.phase==='failed'?' is-error':' is-done-step')+
+       (isBotHere?' is-bot-focus':'')}>
+      <span className="step-station-badge" aria-hidden="true">{String(idx+1).padStart(2,'0')}</span>
+      <span className="step-station-text">{step.label}</span>
+      <span className="step-station-bot-pill" aria-hidden="true">
+       {step.phase==='running'?'🤖 Đang xử lý':isBotHere?'🤖 Trạm '+(idx+1):'✓ Xong'}
+      </span>
+     </li>;
+    })}
+   </ol>
+  </div>
  </section>;
 }
 function fileBadge(name=''){
