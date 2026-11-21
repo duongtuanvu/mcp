@@ -1,0 +1,31 @@
+name: Monster Math isolated validation
+on:
+  push:
+    branches:
+      - feature/monster-math-camera-web
+    paths:
+      - 'camera-learning/**'
+  workflow_dispatch:
+jobs:
+  test-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: camera-learning
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: camera-learning/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: npx wrangler deploy --dry-run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monster-math-dist
+          path: camera-learning/dist
+          retention-days: 7
