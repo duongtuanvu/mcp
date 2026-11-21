@@ -21,19 +21,19 @@ export function classifyPose(points){
 }
 export function createGestureEngine(onGesture,{holdMs=550,punchCooldown=850,now=()=>performance.now()}={}){
   let candidate=null,since=0,lastEmitted=null,neutralAt=0;
-  let previousExtension=0,previousTime=0,armed=false,lastPunch=-Infinity;
+  let previousExtension=0,previousTime=null,armed=false,lastPunch=-Infinity;
   let lastOpen=-Infinity;
   const push=(type,time)=>onGesture({type,time});
   return {
     update(points,phase){
       const time=now(),s=classifyPose(points);
-      if(!s.tracking){candidate=null;lastEmitted=null;armed=false;previousTime=0;return s}
+      if(!s.tracking){candidate=null;lastEmitted=null;armed=false;previousTime=null;return s}
       if(phase==='question'){
         if(s.answer!==candidate){candidate=s.answer;since=time;if(!candidate){lastEmitted=null;neutralAt=time}}
         if(candidate&&time-since>=holdMs&&candidate!==lastEmitted){push(candidate,time);lastEmitted=candidate}
       }else if(phase==='attack'){
         candidate=null;lastEmitted=null;
-        const speed=previousTime&&time>previousTime?(s.punchSignal-previousExtension)/((time-previousTime)/1000):0;
+        const speed=previousTime!==null&&time>previousTime?(s.punchSignal-previousExtension)/((time-previousTime)/1000):0;
         if(s.punchSignal<1.0)armed=true;
         if(armed&&s.punchSignal>1.42&&speed>1.7&&time-lastPunch>punchCooldown){
           push('PUNCH',time);lastPunch=time;armed=false;
@@ -45,10 +45,10 @@ export function createGestureEngine(onGesture,{holdMs=550,punchCooldown=850,now=
           if(time-since>=650&&time-lastOpen>1700){push('OPEN_CHEST',time);lastOpen=time}
         }else{candidate=null}
       }else{
-        candidate=null;lastEmitted=null;armed=false;previousTime=0;
+        candidate=null;lastEmitted=null;armed=false;previousTime=null;
       }
       return s;
     },
-    reset(){candidate=null;since=0;lastEmitted=null;previousExtension=0;previousTime=0;armed=false;lastOpen=-Infinity;lastPunch=-Infinity;neutralAt=0},
+    reset(){candidate=null;since=0;lastEmitted=null;previousExtension=0;previousTime=null;armed=false;lastOpen=-Infinity;lastPunch=-Infinity;neutralAt=0},
   };
 }
