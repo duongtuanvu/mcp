@@ -10,7 +10,7 @@ const initial:GameState={phase:'loading',index:0,questions:[],firstTryCorrect:0,
 const GESTURE_TO_OPTION:Record<string,number>={ANSWER_A:0,ANSWER_B:1,ANSWER_C:2,ANSWER_D:3};
 export function GameScreen({profile,onExit,onDone}:{profile:Profile;onExit:()=>void;onDone:(result:SessionResult)=>void}){
  const [state,setState]=useState<GameState>(initial);
- const [fullscreen,setFullscreen]=useState(false);
+ const [tvMode,setTvMode]=useState(false);
  const [loadError,setLoadError]=useState('');
  const stageRef=useRef<HTMLDivElement>(null);
  const mountedRef=useRef(false);
@@ -88,15 +88,17 @@ export function GameScreen({profile,onExit,onDone}:{profile:Profile;onExit:()=>v
  const subject=SUBJECTS.find((s:{id:number})=>s.id===profile.subject);
  const difficulty=LEVELS.find((l:{id:string})=>l.id===profile.difficulty);
  const progress=state.questions.length?(state.index/state.questions.length)*100:0;
- const toggleFullscreen=async()=>{
-  try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();else await document.exitFullscreen();setFullscreen(Boolean(document.fullscreenElement))}catch{}
- };
- return <main className="game-page">
+ const toggleTvMode=()=>setTvMode(value=>!value);
+ useEffect(()=>{
+   document.body.classList.toggle('monster-tv-active',tvMode);
+   return ()=>document.body.classList.remove('monster-tv-active');
+ },[tvMode]);
+ return <main className={'game-page'+(tvMode?' tv-mode':'')}>
   <div className="game-toolbar">
     <div className="game-brand"><button className="btn-plain" onClick={onExit} aria-label="Thoát trận đấu">←</button><span className="mark">M</span><strong>MONSTER MATH</strong><span className="muted mobile-hide">/ {profile.name}</span></div>
     <div className="toolbar-right">
       <span className="camera-pill" role="status"><span className={'signal '+(camera.cameraActive?'online':'')}/> {camera.status==='ready'?'AI sẵn sàng · '+camera.fps+' FPS':camera.cameraActive?'Camera đã bật · AI đang tải':camera.status==='requesting'?'Đang xin quyền camera':camera.status==='error'?'Lỗi nhận diện':'Camera chưa bật'}</span>
-      <button className="icon-button" onClick={()=>void toggleFullscreen()} aria-label="Toàn màn hình">{fullscreen?'⊟':'⛶'}</button>
+      <button className="icon-button" onClick={toggleTvMode} aria-label="Chế độ TV chỉ hiển thị game và câu hỏi" title="Chế độ TV">📺</button>
     </div>
   </div>
   <section className="game-viewport" aria-label="Màn hình trò chơi">
@@ -122,6 +124,13 @@ export function GameScreen({profile,onExit,onDone}:{profile:Profile;onExit:()=>v
    {state.phase==='loading'&&<div className="game-loading"><div className="loader"/>Đang chuẩn bị phiêu lưu…</div>}
    {loadError&&<div className="game-loading"><h2>Không tải được câu hỏi</h2><p>{loadError}</p><button className="btn" onClick={onExit}>Quay lại</button></div>}
   </section>
+  <button type="button" className="tv-mode-exit" onClick={toggleTvMode} aria-label="Thoát chế độ TV để xem bảng điều khiển">⚙ Điều khiển</button>
+  <div className="tv-rotate-guide" role="status">
+    <span className="tv-rotate-emoji" aria-hidden="true">📱</span>
+    <h2>Xoay ngang iPhone để chiếu TV</h2>
+    <p>Hãy tắt Khóa hướng dọc trong Trung tâm điều khiển, sau đó xoay ngang iPhone. Camera vẫn hoạt động.</p>
+    <button type="button" className="btn btn-soft" onClick={toggleTvMode}>← Quay lại điều khiển</button>
+  </div>
   <div className="game-controls camera-console">
     <div className="camera-monitor" aria-label="Camera xem trước để kiểm tra cử chỉ">
       <video ref={camera.videoRef} className={'camera-preview-video'+(camera.facingMode==='user'?' mirrored':'')} autoPlay muted playsInline aria-label={'Hình ảnh '+(camera.facingMode==='user'?'camera trước':'camera sau')}/>
@@ -142,6 +151,7 @@ export function GameScreen({profile,onExit,onDone}:{profile:Profile;onExit:()=>v
       {camera.lastGesture&&<span className="gesture-last">Nhận gần nhất: {camera.lastGesture.replace('ANSWER_','Đáp án ')}</span>}
     </div>
     <div className="control-actions">
+      <button type="button" className="btn btn-tv-enter" onClick={toggleTvMode} aria-label="Chiếu game và câu hỏi toàn màn hình lên TV">📺 Chế độ TV</button>
       <button type="button" role="switch" aria-checked={camera.facingMode==='environment'} aria-label="Chuyển camera trước hoặc sau" className="camera-facing-toggle" onClick={camera.switchCamera}>
         <span className={camera.facingMode==='user'?'active':''}>Trước</span>
         <span className="camera-toggle-icon" aria-hidden="true">⇄</span>
@@ -153,6 +163,6 @@ export function GameScreen({profile,onExit,onDone}:{profile:Profile;onExit:()=>v
       <button className="btn btn-soft" onClick={()=>{if(window.confirm('Thoát trận đấu? Tiến độ trận này chưa được lưu.'))onExit()}}>Kết thúc</button>
     </div>
   </div>
-  <p className="game-note">1 ngón = A · 2 ngón = B · 3 ngón = C · 4 ngón = D. Khi trả lời đúng, đấm để tấn công. Camera chỉ xử lý trên thiết bị.</p>
+  <p className="game-note">1 ngón = A · 2 ngón = B · 3 ngón = C · 4 ngón = D. Bật camera, chọn Chế độ TV và xoay ngang iPhone khi Screen Mirroring.</p>
  </main>;
 }

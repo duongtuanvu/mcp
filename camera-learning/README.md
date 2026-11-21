@@ -71,3 +71,11 @@ npx wrangler dev
 \`npm test\`: question-bank generation, validation, game rewards, gesture classification/debounce. \`npm run build\`: generate banks, prepare WASM/model, TypeScript and Vite build. Branch CI workflow: \`.github/workflows/camera-learning.yml\`.
 
 **Not yet proven on real hardware:** iPhone Safari MediaPipe performance, AirPlay delay, camera + screen mirroring running together on TCL, full-body tracking accuracy, D1 production login and recovery with Workers CPU limits. Perform device E2E tests before public release.
+
+
+## TV Display Mode (iPhone AirPlay Screen Mirroring)
+
+- In the game, enable the camera and use **📺 Chế độ TV**; the page switches to a landscape 16:9 game-only display with hero, enemy, questions, answers and progress. The camera keeps processing video locally.
+- Rotate the iPhone landscape (disable Portrait Orientation Lock). Mirroring duplicates the entire phone, so camera settings and the toolbar are **hidden on both devices** during this mode. Use the small **⚙ Điều khiển** button to return to camera controls.
+- Portrait orientation shows an explicit rotate-phone guide rather than a tiny game view. Safari's address bar may remain visible, because iOS Safari does not reliably expose fullscreen for arbitrary web content. Installing the site as a Home Screen web app can reduce browser UI.
+- This is intentionally **not a separate TV/phone display**: showing different UIs on both devices needs a TV page + a camera controller connected by WebSocket/WebRTC, not iPhone Screen Mirroring.
