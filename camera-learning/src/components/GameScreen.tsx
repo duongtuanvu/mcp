@@ -8,7 +8,6 @@ interface GameState {phase:Phase;index:number;questions:Question[];firstTryCorre
 export interface SessionResult {playId:string;correct:number;asked:number;mistakes:number;coins:number;durationMs:number;stars:number}
 const initial:GameState={phase:'loading',index:0,questions:[],firstTryCorrect:0,misses:0,missedCurrent:false,coins:0,feedback:'',selected:null};
 const GESTURE_TO_OPTION:Record<string,number>={ANSWER_A:0,ANSWER_B:1,ANSWER_C:2,ANSWER_D:3};
-const GESTURE_NAME:Record<string,string>={ANSWER_A:'Giơ tay trái',ANSWER_B:'Giơ tay phải',ANSWER_C:'Giơ cả hai tay',ANSWER_D:'Khoanh tay trước ngực'};
 export function GameScreen({profile,onExit,onDone}:{profile:Profile;onExit:()=>void;onDone:(result:SessionResult)=>void}){
  const [state,setState]=useState<GameState>(initial);
  const [fullscreen,setFullscreen]=useState(false);
@@ -96,7 +95,7 @@ export function GameScreen({profile,onExit,onDone}:{profile:Profile;onExit:()=>v
   <div className="game-toolbar">
     <div className="game-brand"><button className="btn-plain" onClick={onExit} aria-label="Thoát trận đấu">←</button><span className="mark">M</span><strong>MONSTER MATH</strong><span className="muted mobile-hide">/ {profile.name}</span></div>
     <div className="toolbar-right">
-      <span className="camera-pill"><span className={'signal '+(camera.status==='ready'&&camera.tracking?'online':'')}/> {camera.status==='ready'?camera.tracking?'Đang nhận diện · '+camera.fps+' FPS':'Chưa thấy tay':camera.status==='off'?'Camera chưa bật':camera.status==='error'?'Lỗi camera':'Đang chuẩn bị'}</span>
+      <span className="camera-pill" role="status"><span className={'signal '+(camera.cameraActive?'online':'')}/> {camera.status==='ready'?'AI sẵn sàng · '+camera.fps+' FPS':camera.cameraActive?'Camera đã bật · AI đang tải':camera.status==='requesting'?'Đang xin quyền camera':camera.status==='error'?'Lỗi nhận diện':'Camera chưa bật'}</span>
       <button className="icon-button" onClick={()=>void toggleFullscreen()} aria-label="Toàn màn hình">{fullscreen?'⊟':'⛶'}</button>
     </div>
   </div>
@@ -123,17 +122,32 @@ export function GameScreen({profile,onExit,onDone}:{profile:Profile;onExit:()=>v
    {state.phase==='loading'&&<div className="game-loading"><div className="loader"/>Đang chuẩn bị phiêu lưu…</div>}
    {loadError&&<div className="game-loading"><h2>Không tải được câu hỏi</h2><p>{loadError}</p><button className="btn" onClick={onExit}>Quay lại</button></div>}
   </section>
-  <div className="game-controls">
+  <div className="game-controls camera-console">
+    <div className="camera-monitor" aria-label="Camera xem trước để kiểm tra cử chỉ">
+      <video ref={camera.videoRef} className="camera-preview-video" autoPlay muted playsInline aria-label="Hình ảnh camera đang hoạt động"/>
+      {!camera.cameraActive&&<span className="camera-preview-placeholder">📷<small>Camera</small></span>}
+      {camera.cameraActive&&<span className="camera-preview-live">● LIVE</span>}
+    </div>
     <div className="control-copy">
-      <strong>📸 Điều khiển bằng cơ thể</strong>
-      <span>{camera.status==='ready'?(camera.tracking?'Đã nhìn thấy tay! Chọn A: tay trái · B: tay phải · C: hai tay · D: khoanh tay':camera.message):camera.message}</span>
+      <strong>📸 Camera: {camera.cameraActive?'ĐÃ BẬT':camera.status==='requesting'?'ĐANG XIN QUYỀN':'ĐANG TẮT'}</strong>
+      <span aria-live="polite">{camera.status==='ready'&&state.phase==='question'
+        ?camera.tracking
+          ?camera.handCount===null?'Đã thấy tay · Giơ 1–4 ngón để chọn đáp án.'
+          :camera.handCount===0?'Đã thấy tay · Hãy duỗi 1–4 ngón.'
+          :'Đã thấy '+camera.handCount+' ngón → đáp án '+('ABCD'[camera.handCount-1]||'?')+' (giữ 0,6 giây)'
+          :'Đưa một bàn tay rõ nét vào khung camera, các ngón hướng lên.'
+        :camera.status==='ready'&&state.phase==='attack'?'Giơ cánh tay rồi đấm nhẹ để tấn công.'
+        :camera.status==='ready'&&state.phase==='reward'?'Giơ cả hai cánh tay để mở rương.'
+        :camera.message}</span>
+      {camera.lastGesture&&<span className="gesture-last">Nhận gần nhất: {camera.lastGesture.replace('ANSWER_','Đáp án ')}</span>}
     </div>
     <div className="control-actions">
-      {camera.status==='ready'?<button className="btn btn-soft" onClick={camera.stop}>Tắt camera</button>:<button className="btn btn-primary" onClick={camera.start}>● Bật camera</button>}
+      {camera.status==='off'||camera.status==='error'
+        ?<button className="btn btn-primary" onClick={camera.start}>{camera.status==='error'?'↻ Thử lại camera':'● Bật camera'}</button>
+        :<button className="btn btn-soft" onClick={camera.stop}>■ Tắt camera</button>}
       <button className="btn btn-soft" onClick={()=>{if(window.confirm('Thoát trận đấu? Tiến độ trận này chưa được lưu.'))onExit()}}>Kết thúc</button>
     </div>
   </div>
-  <video ref={camera.videoRef} className="hidden-video" autoPlay muted playsInline aria-hidden="true"/>
-  <p className="game-note">Camera chỉ xử lý trên điện thoại, không tải ảnh của bé lên máy chủ. Có thể chạm trực tiếp vào đáp án khi thử trên điện thoại.</p>
+  <p className="game-note">1 ngón = A · 2 ngón = B · 3 ngón = C · 4 ngón = D. Khi trả lời đúng, đấm để tấn công. Camera chỉ xử lý trên thiết bị.</p>
  </main>;
 }

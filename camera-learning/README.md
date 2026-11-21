@@ -7,7 +7,7 @@ Independent web game for elementary-school learners (grades 1–5). This project
 - Parent account registration/login/logout/password change; one-time offline recovery code (shown on creation and rotated after recovery).
 - Multiple child profiles with grade 1–5, levels \`medium\`, \`hard\`, \`very-hard\` and 4 school subjects.
 - Phaser 4 animated battle: 5 verified questions per round, monster fight, treasure chest, coins and stars; touch controls when camera is off.
-- MediaPipe Pose runs on-device. Raise physical left arm for A, right arm for B, both arms for C, cross arms for D; punch to attack; raise both arms to open the chest.
+- MediaPipe Hand and Pose run on-device. In question mode hold up 1/2/3/4 fingers on one hand for A/B/C/D; use Pose for punch attack and both raised arms to open the chest. A small live camera preview stays visible for iOS reliability and diagnostics.
 - A question adapter (bundled JSON) uses a **source snapshot** of StudyTV's question generator, rather than calling StudyTV services. 5 grades × 3 levels × 4 subjects × 500 questions = **30,000 generated questions**.
 - Progress dashboard per child: number of games, first-try correct rate, coins and last 20 sessions.
 - Responsive UI and 16:9 game viewport optimized for landscape screen mirroring to TV.
@@ -28,7 +28,7 @@ npx wrangler dev
 \`\`\`
 
 - Copy \`.dev.vars.example\` to \`.dev.vars\` and set a unique random 64-character \`AUTH_PEPPER\` (or use the Cloudflare secrets workflow below).
-- The first build **downloads the official MediaPipe pose_landmarker_lite model** from Google's model repository and copies the WASM runtime from the installed package into \`public/vision/\`. These generated binaries are intentionally ignored by Git. Video frames are processed locally, not uploaded.
+- The first build **downloads the official MediaPipe pose_landmarker_lite and hand_landmarker models** from Google's model repository and copies the WASM runtime from the installed package into \`public/vision/\`. These generated binaries are intentionally ignored by Git. Video frames are processed locally, not uploaded.
 - \`npm run dev\` runs the Vite frontend; its /api proxy expects an independent Wrangler dev server on port 8787. Use \`npx wrangler dev\` after \`npm run build\` for the simpler one-process full-stack local test.
 - If no backend/database is available, choose **Chơi thử không cần tài khoản** to test the game without persistent progress.
 

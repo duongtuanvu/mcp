@@ -17,3 +17,28 @@
 .recovery-dialog .btn{margin-top:10px}.recovery-icon{font-size:50px}
 .demo-finish .summary-panel{color:#282047;display:flex;align-items:center;flex-direction:column;gap:15px}
 .demo-finish .summary-panel h1{font-size:2.4rem}
+
+/* Always keep the source video visible to prevent background camera throttling on iOS. */
+.camera-console{gap:12px;min-height:112px}
+.camera-monitor{width:132px;height:98px;min-width:132px;position:relative;border-radius:12px;overflow:hidden;background:#22284c;border:1px solid #595e85;display:flex;justify-content:center;align-items:center}
+.camera-preview-video{display:block;width:100%;height:100%;object-fit:cover;transform:scaleX(-1)}
+.camera-preview-placeholder{position:absolute;inset:0;background:#23284b;display:flex;align-items:center;justify-content:center;flex-direction:column;color:#b6bae4;font-size:24px}
+.camera-preview-placeholder small{font-size:10px;letter-spacing:.06em}
+.camera-preview-live{position:absolute;top:5px;left:6px;background:#1a1b29bb;border-radius:7px;padding:3px 6px;color:#83e9b4;font-weight:900;font-size:10px}
+.camera-console .control-copy{flex:1;min-width:130px}
+.camera-console .control-copy span{font-size:clamp(.74rem,1vw,.88rem);line-height:1.4}
+.camera-console .control-copy .gesture-last{color:#ffe7a0;font-weight:800}
+@media(max-width:640px){
+ .camera-console{display:grid;grid-template-columns:95px minmax(0,1fr);align-items:start;padding:10px 14px}
+ .camera-monitor{width:95px;min-width:95px;height:80px}
+ .camera-console .control-actions{grid-column:1/-1;margin-top:0}
+ .camera-console .control-copy strong{font-size:.81rem}
+ .camera-console .control-copy span{font-size:.75rem}
+}
+@media(orientation:landscape) and (max-height:520px){
+ .camera-console{display:flex;min-height:0;gap:8px}
+ .camera-monitor{height:43px;width:60px;min-width:60px;border-radius:6px}
+ .camera-console .control-copy span{display:block;font-size:.65rem;max-height:30px;overflow:hidden}
+ .camera-console .control-copy strong{font-size:.68rem}
+ .camera-console .control-actions{width:auto}
+}
