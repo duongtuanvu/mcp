@@ -79,3 +79,7 @@ npx wrangler dev
 - Rotate the iPhone landscape (disable Portrait Orientation Lock). Mirroring duplicates the entire phone, so camera settings and the toolbar are **hidden on both devices** during this mode. Use the small **⚙ Điều khiển** button to return to camera controls.
 - Portrait orientation shows an explicit rotate-phone guide rather than a tiny game view. Safari's address bar may remain visible, because iOS Safari does not reliably expose fullscreen for arbitrary web content. Installing the site as a Home Screen web app can reduce browser UI.
 - This is intentionally **not a separate TV/phone display**: showing different UIs on both devices needs a TV page + a camera controller connected by WebSocket/WebRTC, not iPhone Screen Mirroring.
+
+### Fullscreen button inside the game
+
+A `⛶` button is mounted inside the game viewport (questions and answers included), like a video player. It calls the native `Element.requestFullscreen()` on devices that support it. On iPhone Safari, arbitrary HTML/canvas fullscreen is not consistently supported, so the same button activates the CSS-based landscape TV game view. `⤢` returns to controls. This **does not** guarantee that Safari browser chrome is hidden on iPhone and screen mirroring still mirrors the whole phone.

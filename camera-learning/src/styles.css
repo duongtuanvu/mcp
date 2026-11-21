@@ -142,3 +142,32 @@ body.monster-tv-active{overflow:hidden;background:#070c25}
  .game-page.tv-mode .game-viewport{max-width:none!important}
  .game-page.tv-mode .question-card h2{margin-bottom:5px!important}
 }
+
+/* YouTube-style fullscreen control in the game viewport.
+ * requestFullscreen is used when supported; CSS game-only mode is the iPhone fallback. */
+.game-viewport .game-fullscreen-button{
+ position:absolute;top:14%;right:2%;z-index:12;
+ width:clamp(31px,4.4vw,48px);height:clamp(31px,4.4vw,48px);
+ border:1px solid #ffffff70;border-radius:12px;
+ background:#181b40b3;color:#fff;font-size:clamp(20px,2.6vw,29px);
+ display:flex;align-items:center;justify-content:center;
+ box-shadow:0 4px 15px #05071b55;transition:background .15s,opacity .15s
+}
+.game-viewport .game-fullscreen-button:focus-visible{
+ outline:3px solid #ffd47f;outline-offset:2px}
+.game-viewport .game-fullscreen-button:hover{background:#483892eb}
+.game-page.tv-mode .game-fullscreen-button{
+ top:2%!important;right:1.5%!important;
+ width:clamp(36px,6.2dvh,52px)!important;height:clamp(36px,6.2dvh,52px)!important;
+ font-size:clamp(21px,3.8dvh,31px)!important;
+ opacity:.55
+}
+.game-page.tv-mode .game-fullscreen-button:hover,.game-page.tv-mode .game-fullscreen-button:focus-visible{opacity:1}
+.game-page.tv-mode .game-viewport:fullscreen{
+ width:100vw!important;height:100vh!important;
+ aspect-ratio:auto!important;background:#070c25!important;
+ display:block!important;margin:0!important;max-width:none!important
+}
+@media(orientation:portrait) and (max-width:640px){
+ .game-viewport .game-fullscreen-button{top:16%;right:2%;width:29px;height:29px;font-size:20px;border-radius:7px}
+}
