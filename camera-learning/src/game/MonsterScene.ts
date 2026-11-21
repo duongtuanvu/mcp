@@ -63,7 +63,7 @@ export function mountGame(parent: HTMLElement) {
       alpha: false,
       powerPreference: 'high-performance',
     });
-    renderer.setSize(width, height);
+    renderer.setSize(width, height, false);
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
@@ -847,15 +847,25 @@ export function mountGame(parent: HTMLElement) {
   // ===================== RESIZE HANDLING =====================
   const onResize = () => {
     if (disposed || !renderer) return;
-    const w = parent.clientWidth || 1280;
-    const h = parent.clientHeight || 720;
-    camera.aspect = w / h;
+    const w = Math.max(1, parent.clientWidth || 1280);
+    const h = Math.max(1, parent.clientHeight || 720);
+    const aspect = w / h;
+    camera.aspect = aspect;
+    baseCamPos.z = 14.8 * Math.max(1, 1.65 / Math.max(0.8, aspect));
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h);
+    renderer.setSize(w, h, false);
+  };
+  const onOrientationChange = () => {
+    onResize();
+    setTimeout(onResize, 120);
+    setTimeout(onResize, 320);
   };
   const resizeObserver = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(onResize) : null;
   resizeObserver?.observe(parent);
   window.addEventListener('resize', onResize);
+  window.addEventListener('orientationchange', onOrientationChange);
+  window.visualViewport?.addEventListener('resize', onResize);
+  onResize();
 
   // ===================== MAIN 3D RENDER LOOP =====================
   let lastTime = performance.now();
@@ -1059,6 +1069,8 @@ export function mountGame(parent: HTMLElement) {
     cancelAnimationFrame(animId);
     window.removeEventListener(GAME_COMMAND, onWindowCommand);
     window.removeEventListener('resize', onResize);
+    window.removeEventListener('orientationchange', onOrientationChange);
+    window.visualViewport?.removeEventListener('resize', onResize);
     resizeObserver?.disconnect();
     if (renderer) {
       renderer.dispose();

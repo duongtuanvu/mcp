@@ -1195,6 +1195,8 @@ p {
 }
 .phaser-stage canvas {
   display: block !important;
+  width: 100% !important;
+  height: 100% !important;
 }
 .game-hud {
   position: absolute;
@@ -2101,22 +2103,31 @@ p {
   }
 }
 
-/* Screen Mirroring TV Mode
-   iPhone mirrors its WHOLE screen; reserve the viewport for game + quiz only.
-   Keep the camera <video> mounted and tiny rather than display:none to reduce
-   camera frame throttling risk on mobile Safari. */
+/* Screen Mirroring & Auto-Landscape Fullscreen TV Mode
+   - Fits 100% inside the visible screen without 100vw/aspect-ratio overflow on mobile.
+   - Uses vmin units so proportions remain identical before/during/after rotating the phone.
+   - If the phone is still in portrait orientation, auto-rotates the fullscreen view 90deg into landscape. */
+html.monster-tv-active,
 body.monster-tv-active {
-  overflow: hidden;
-  background: #070c25;
+  overflow: hidden !important;
+  width: 100% !important;
+  height: 100% !important;
+  position: fixed !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  background: #070c25 !important;
+  touch-action: manipulation;
 }
 .game-page.tv-mode {
   position: fixed !important;
   inset: 0 !important;
   z-index: 1000 !important;
-  width: 100vw !important;
-  height: 100dvh !important;
+  width: 100% !important;
+  height: 100% !important;
   min-height: 0 !important;
-  max-height: 100dvh !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
   overflow: hidden !important;
@@ -2126,7 +2137,8 @@ body.monster-tv-active {
   background: #070c25 !important;
 }
 .game-page.tv-mode .game-toolbar,
-.game-page.tv-mode .game-note {
+.game-page.tv-mode .game-note,
+.game-page.tv-mode .tv-rotate-guide {
   display: none !important;
 }
 .game-page.tv-mode:after {
@@ -2136,11 +2148,11 @@ body.monster-tv-active {
   position: relative !important;
   flex: none !important;
   display: block !important;
-  width: min(100vw, 177.7778dvh) !important;
-  height: auto !important;
-  aspect-ratio: 16 / 9 !important;
-  max-width: none !important;
-  max-height: 100dvh !important;
+  width: 100% !important;
+  height: 100% !important;
+  aspect-ratio: auto !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
   margin: 0 !important;
   padding: 0 !important;
   border: 0 !important;
@@ -2149,83 +2161,89 @@ body.monster-tv-active {
   overflow: hidden !important;
 }
 .game-page.tv-mode .game-hud {
-  top: 2% !important;
-  left: clamp(112px, 15.5vw, 178px) !important;
-  right: 8.5% !important;
-  gap: 8px !important;
+  top: 2vmin !important;
+  left: calc(clamp(72px, 21vmin, 148px) + 3.2vmin) !important;
+  right: calc(clamp(34px, 7.5vmin, 52px) + 3.2vmin) !important;
+  gap: 1.4vmin !important;
 }
 .game-page.tv-mode .hud-chip {
-  font-size: clamp(10px, 2.7dvh, 18px) !important;
-  padding: clamp(3px, 1.4dvh, 9px) clamp(7px, 2.4dvh, 16px) !important;
+  font-size: clamp(9px, 2.35vmin, 17px) !important;
+  padding: clamp(3px, 1.1vmin, 8px) clamp(6px, 2vmin, 14px) !important;
+  border-radius: clamp(7px, 1.8vmin, 13px) !important;
 }
 .game-page.tv-mode .game-progress {
-  top: 12% !important;
-  left: 29% !important;
-  right: 29% !important;
-  height: clamp(3px, 0.9dvh, 7px) !important;
+  top: clamp(32px, 10.5vmin, 58px) !important;
+  left: 30% !important;
+  right: 30% !important;
+  height: clamp(3px, 1vmin, 7px) !important;
 }
 .game-page.tv-mode .question-card {
-  width: 95% !important;
-  max-width: 1120px !important;
-  bottom: 2% !important;
-  padding: clamp(8px, 2.5dvh, 20px) !important;
-  border-radius: clamp(9px, 2.5dvh, 20px) !important;
+  width: 94% !important;
+  max-width: 1060px !important;
+  bottom: 1.8vmin !important;
+  padding: clamp(6px, 1.9vmin, 18px) clamp(8px, 2.4vmin, 22px) !important;
+  border-radius: clamp(10px, 2.5vmin, 20px) !important;
 }
 .game-page.tv-mode .question-top {
-  font-size: clamp(10px, 2.2dvh, 16px) !important;
-  margin-bottom: clamp(2px, 0.8dvh, 7px) !important;
+  font-size: clamp(9px, 2vmin, 15px) !important;
+  margin-bottom: clamp(2px, 0.7vmin, 6px) !important;
 }
 .game-page.tv-mode .question-card h2,
 .game-page.tv-mode .action-prompt h2 {
-  font-size: clamp(16px, 4.1dvh, 33px) !important;
-  line-height: 1.17 !important;
-  margin: 0 0 clamp(5px, 1.5dvh, 12px) !important;
+  font-size: clamp(13px, 3.5vmin, 28px) !important;
+  line-height: 1.16 !important;
+  margin: 0 0 clamp(4px, 1.3vmin, 10px) !important;
 }
 .game-page.tv-mode .answer-grid {
   grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
-  gap: clamp(5px, 1.6dvh, 15px) !important;
+  gap: clamp(4px, 1.4vmin, 14px) !important;
 }
 .game-page.tv-mode .answer {
-  min-height: clamp(35px, 9.2dvh, 75px) !important;
-  padding: clamp(4px, 1.4dvh, 12px) !important;
-  border-radius: clamp(7px, 2dvh, 14px) !important;
-  gap: clamp(5px, 1.7dvh, 12px) !important;
-  font-size: clamp(12px, 3.2dvh, 24px) !important;
+  min-height: clamp(30px, 8.2vmin, 66px) !important;
+  padding: clamp(3px, 1.1vmin, 10px) clamp(5px, 1.4vmin, 12px) !important;
+  border-radius: clamp(7px, 1.8vmin, 14px) !important;
+  gap: clamp(4px, 1.4vmin, 10px) !important;
+  font-size: clamp(11px, 2.7vmin, 21px) !important;
+  box-shadow: 0 3px 0 #b7a8eb !important;
 }
 .game-page.tv-mode .answer-letter {
-  width: clamp(24px, 7.4dvh, 44px) !important;
-  height: clamp(24px, 7.4dvh, 44px) !important;
-  font-size: clamp(12px, 3dvh, 23px) !important;
+  width: clamp(20px, 6.2vmin, 40px) !important;
+  height: clamp(20px, 6.2vmin, 40px) !important;
+  font-size: clamp(10px, 2.6vmin, 20px) !important;
+  border-radius: clamp(5px, 1.3vmin, 9px) !important;
 }
 .game-page.tv-mode .answer-text {
   font-size: inherit !important;
-  line-height: 1.2 !important;
+  line-height: 1.15 !important;
   overflow-wrap: anywhere !important;
 }
+.game-page.tv-mode .answer-finger-hint {
+  font-size: clamp(8px, 1.7vmin, 12px) !important;
+}
 .game-page.tv-mode .question-hint {
-  font-size: clamp(10px, 2.6dvh, 18px) !important;
-  margin-top: clamp(3px, 0.8dvh, 8px) !important;
+  font-size: clamp(9px, 2.2vmin, 16px) !important;
+  margin-top: clamp(2px, 0.7vmin, 7px) !important;
 }
 .game-page.tv-mode .action-prompt {
-  gap: clamp(4px, 2dvh, 16px) !important;
+  gap: clamp(6px, 2vmin, 16px) !important;
   flex-wrap: wrap !important;
 }
 .game-page.tv-mode .action-emoji {
-  font-size: clamp(22px, 8dvh, 58px) !important;
+  font-size: clamp(20px, 7vmin, 52px) !important;
 }
 .game-page.tv-mode .action-prompt .btn {
-  min-height: clamp(32px, 8dvh, 55px) !important;
-  font-size: clamp(11px, 2.9dvh, 21px) !important;
-  padding: 6px 16px !important;
+  min-height: clamp(30px, 7.5vmin, 50px) !important;
+  font-size: clamp(11px, 2.6vmin, 19px) !important;
+  padding: 5px 14px !important;
 }
 .game-page.tv-mode .camera-console {
-  position: fixed !important;
-  top: max(10px, env(safe-area-inset-top)) !important;
-  left: max(12px, env(safe-area-inset-left)) !important;
-  z-index: 1005 !important;
+  position: absolute !important;
+  top: 2vmin !important;
+  left: 2vmin !important;
+  z-index: 15 !important;
   display: block !important;
-  width: clamp(92px, 13.5vw, 152px) !important;
-  height: clamp(68px, 10vw, 112px) !important;
+  width: clamp(72px, 21vmin, 148px) !important;
+  height: clamp(54px, 15.5vmin, 108px) !important;
   min-height: 0 !important;
   max-height: none !important;
   padding: 0 !important;
@@ -2240,9 +2258,9 @@ body.monster-tv-active {
   width: 100% !important;
   min-width: 0 !important;
   height: 100% !important;
-  border: 2px solid rgba(0, 242, 254, 0.72) !important;
-  border-radius: clamp(10px, 1.4vw, 15px) !important;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65) !important;
+  border: 2px solid rgba(0, 242, 254, 0.75) !important;
+  border-radius: clamp(8px, 2vmin, 14px) !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.65) !important;
   cursor: pointer;
 }
 .game-page.tv-mode .camera-console .camera-preview-video {
@@ -2262,31 +2280,9 @@ body.monster-tv-active {
 }
 .tv-mode-exit {
   display: none;
-  position: fixed;
-  z-index: 1005;
-  right: max(8px, env(safe-area-inset-right));
-  top: max(7px, env(safe-area-inset-top));
-  min-width: 44px;
-  min-height: 44px;
-  padding: 8px 11px;
-  color: #fff;
-  background: #24264e9e;
-  border: 1px solid #ffffff60;
-  border-radius: 13px;
-  font-size: clamp(12px, 2.6dvh, 16px);
-  font-weight: 900;
-  opacity: 0.43;
-  transition: opacity 0.2s;
-}
-.game-page.tv-mode .tv-mode-exit {
-  display: block !important;
-}
-.game-page.tv-mode .tv-mode-exit:focus-visible,
-.game-page.tv-mode .tv-mode-exit:active {
-  opacity: 1;
 }
 .tv-rotate-guide {
-  display: none;
+  display: none !important;
 }
 @media (max-width: 640px) {
   .game-page:not(.tv-mode) .camera-console .btn-tv-enter {
@@ -2295,40 +2291,20 @@ body.monster-tv-active {
     font-size: 0.92rem;
   }
 }
+/* Auto-rotate fullscreen game 90deg into landscape if the phone is currently held in portrait */
 @media (orientation: portrait) {
-  .game-page.tv-mode .tv-rotate-guide {
-    display: flex !important;
-    position: fixed;
-    inset: 0;
-    z-index: 1006;
-    align-items: center;
-    justify-content: center;
-    flex-direction: column;
-    gap: 13px;
-    padding: 28px;
-    background: linear-gradient(145deg, #12132f, #30266b);
-    color: #fff;
-    text-align: center;
-  }
-  .game-page.tv-mode .tv-rotate-guide .tv-rotate-emoji {
-    font-size: 60px;
-  }
-  .game-page.tv-mode .tv-rotate-guide h2 {
-    font-size: clamp(22px, 5vw, 36px);
-    margin: 0;
-  }
-  .game-page.tv-mode .tv-rotate-guide p {
-    color: #e2dafa;
-    max-width: 470px;
-    margin: 0 0 8px;
-  }
-}
-@media (orientation: landscape) and (max-height: 520px) {
-  .game-page.tv-mode .game-viewport {
-    max-width: none !important;
-  }
-  .game-page.tv-mode .question-card h2 {
-    margin-bottom: 5px !important;
+  .game-page.tv-mode {
+    position: fixed !important;
+    top: 50% !important;
+    left: 50% !important;
+    right: auto !important;
+    bottom: auto !important;
+    width: 100dvh !important;
+    height: 100dvw !important;
+    max-width: 100dvh !important;
+    max-height: 100dvw !important;
+    transform: translate(-50%, -50%) rotate(90deg) !important;
+    transform-origin: center center !important;
   }
 }
 
@@ -2359,12 +2335,13 @@ body.monster-tv-active {
   background: #483892eb;
 }
 .game-page.tv-mode .game-fullscreen-button {
-  top: 2% !important;
-  right: 1.5% !important;
-  width: clamp(36px, 6.2dvh, 52px) !important;
-  height: clamp(36px, 6.2dvh, 52px) !important;
-  font-size: clamp(21px, 3.8dvh, 31px) !important;
-  opacity: 0.55;
+  top: 2vmin !important;
+  right: 2vmin !important;
+  width: clamp(32px, 7.5vmin, 48px) !important;
+  height: clamp(32px, 7.5vmin, 48px) !important;
+  font-size: clamp(18px, 4.2vmin, 28px) !important;
+  border-radius: clamp(8px, 1.8vmin, 12px) !important;
+  opacity: 0.72;
 }
 .game-page.tv-mode .game-fullscreen-button:hover,
 .game-page.tv-mode .game-fullscreen-button:focus-visible {
@@ -2372,11 +2349,12 @@ body.monster-tv-active {
 }
 .game-page.tv-mode:fullscreen,
 .game-page.tv-mode .game-viewport:fullscreen {
-  width: 100vw !important;
-  height: 100vh !important;
+  width: 100% !important;
+  height: 100% !important;
   background: #070c25 !important;
   margin: 0 !important;
-  max-width: none !important;
+  max-width: 100% !important;
+  max-height: 100% !important;
 }
 @media (orientation: portrait) and (max-width: 640px) {
   .game-viewport .game-fullscreen-button {

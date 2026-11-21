@@ -255,7 +255,15 @@ export function GameScreen({
 
   const toggleTvMode = async () => {
     sfx.playPop();
+    const orientation = (window.screen as Screen & {
+      orientation?: { lock?: (mode: string) => Promise<void>; unlock?: () => void };
+    })?.orientation;
     if (tvMode) {
+      try {
+        orientation?.unlock?.();
+      } catch {
+        /* ignore */
+      }
       if (document.fullscreenElement) {
         try {
           await document.exitFullscreen();
@@ -266,6 +274,7 @@ export function GameScreen({
       setTvMode(false);
       return;
     }
+    window.scrollTo(0, 0);
     setTvMode(true);
     const fsTarget = pageRef.current || viewportRef.current;
     if (document.fullscreenEnabled && fsTarget?.requestFullscreen) {
@@ -275,11 +284,23 @@ export function GameScreen({
         /* CSS fallback */
       }
     }
+    try {
+      await orientation?.lock?.('landscape');
+    } catch {
+      /* CSS portrait auto-rotate fallback handles devices without orientation lock */
+    }
   };
 
   useEffect(() => {
     const onFullscreenChange = () => {
-      if (!document.fullscreenElement) setTvMode(false);
+      if (!document.fullscreenElement) {
+        try {
+          (window.screen?.orientation as { unlock?: () => void })?.unlock?.();
+        } catch {
+          /* ignore */
+        }
+        setTvMode(false);
+      }
     };
     document.addEventListener('fullscreenchange', onFullscreenChange);
     return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
@@ -287,7 +308,25 @@ export function GameScreen({
 
   useEffect(() => {
     document.body.classList.toggle('monster-tv-active', tvMode);
-    return () => document.body.classList.remove('monster-tv-active');
+    document.documentElement.classList.toggle('monster-tv-active', tvMode);
+    if (!tvMode) {
+      return () => {
+        document.body.classList.remove('monster-tv-active');
+        document.documentElement.classList.remove('monster-tv-active');
+      };
+    }
+    const resetViewportScroll = () => {
+      window.scrollTo(0, 0);
+    };
+    resetViewportScroll();
+    window.addEventListener('resize', resetViewportScroll);
+    window.addEventListener('orientationchange', resetViewportScroll);
+    return () => {
+      window.removeEventListener('resize', resetViewportScroll);
+      window.removeEventListener('orientationchange', resetViewportScroll);
+      document.body.classList.remove('monster-tv-active');
+      document.documentElement.classList.remove('monster-tv-active');
+    };
   }, [tvMode]);
 
   const activeHandChoice =
