@@ -2150,8 +2150,8 @@ body.monster-tv-active {
 }
 .game-page.tv-mode .game-hud {
   top: 2% !important;
-  left: 2% !important;
-  right: 12% !important;
+  left: clamp(112px, 15.5vw, 178px) !important;
+  right: 8.5% !important;
   gap: 8px !important;
 }
 .game-page.tv-mode .hud-chip {
@@ -2220,40 +2220,39 @@ body.monster-tv-active {
 }
 .game-page.tv-mode .camera-console {
   position: fixed !important;
-  top: 0 !important;
-  left: 0 !important;
-  z-index: 1 !important;
+  top: max(10px, env(safe-area-inset-top)) !important;
+  left: max(12px, env(safe-area-inset-left)) !important;
+  z-index: 1005 !important;
   display: block !important;
-  width: 24px !important;
-  height: 24px !important;
+  width: clamp(92px, 13.5vw, 152px) !important;
+  height: clamp(68px, 10vw, 112px) !important;
   min-height: 0 !important;
-  max-height: 24px !important;
+  max-height: none !important;
   padding: 0 !important;
   margin: 0 !important;
   overflow: hidden !important;
-  pointer-events: none !important;
-  opacity: 0.008 !important;
+  pointer-events: auto !important;
+  opacity: 1 !important;
   transform: none !important;
 }
 .game-page.tv-mode .camera-console .camera-monitor {
-  display: block !important;
-  width: 24px !important;
-  min-width: 24px !important;
-  height: 24px !important;
-  border: 0 !important;
-  border-radius: 0 !important;
+  display: flex !important;
+  width: 100% !important;
+  min-width: 0 !important;
+  height: 100% !important;
+  border: 2px solid rgba(0, 242, 254, 0.72) !important;
+  border-radius: clamp(10px, 1.4vw, 15px) !important;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.65) !important;
+  cursor: pointer;
 }
 .game-page.tv-mode .camera-console .camera-preview-video {
   display: block !important;
-  width: 24px !important;
-  height: 24px !important;
+  width: 100% !important;
+  height: 100% !important;
   object-fit: cover !important;
 }
 .game-page.tv-mode .camera-console .control-copy,
-.game-page.tv-mode .camera-console .control-actions,
-.game-page.tv-mode .camera-console .camera-preview-live,
-.game-page.tv-mode .camera-console .camera-preview-badge,
-.game-page.tv-mode .camera-console .camera-preview-placeholder {
+.game-page.tv-mode .camera-console .control-actions {
   display: none !important;
 }
 .btn-tv-enter {
@@ -2371,12 +2370,11 @@ body.monster-tv-active {
 .game-page.tv-mode .game-fullscreen-button:focus-visible {
   opacity: 1;
 }
+.game-page.tv-mode:fullscreen,
 .game-page.tv-mode .game-viewport:fullscreen {
   width: 100vw !important;
   height: 100vh !important;
-  aspect-ratio: auto !important;
   background: #070c25 !important;
-  display: block !important;
   margin: 0 !important;
   max-width: none !important;
 }

@@ -66,6 +66,7 @@ export function GameScreen({
   const [muted, setMuted] = useState(() => sfx.muted);
   const [loadError, setLoadError] = useState('');
   const stageRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLElement>(null);
   const viewportRef = useRef<HTMLElement>(null);
   const mountedRef = useRef(false);
   const stateRef = useRef(state);
@@ -266,9 +267,10 @@ export function GameScreen({
       return;
     }
     setTvMode(true);
-    if (document.fullscreenEnabled && viewportRef.current?.requestFullscreen) {
+    const fsTarget = pageRef.current || viewportRef.current;
+    if (document.fullscreenEnabled && fsTarget?.requestFullscreen) {
       try {
-        await viewportRef.current.requestFullscreen();
+        await fsTarget.requestFullscreen();
       } catch {
         /* CSS fallback */
       }
@@ -299,7 +301,7 @@ export function GameScreen({
       : null;
 
   return (
-    <main className={'game-page' + (tvMode ? ' tv-mode' : '')}>
+    <main ref={pageRef} className={'game-page' + (tvMode ? ' tv-mode' : '')}>
       <div className="game-toolbar">
         <div className="game-brand">
           <button className="btn-plain" onClick={onExit} aria-label="Thoát trận đấu" title="Quay lại">
@@ -493,7 +495,12 @@ export function GameScreen({
       </div>
 
       <div className="game-controls camera-console">
-        <div className="camera-monitor" aria-label="Camera xem trước để kiểm tra cử chỉ">
+        <div
+          className="camera-monitor"
+          aria-label="Camera xem trước để kiểm tra cử chỉ"
+          onClick={!camera.cameraActive ? camera.start : undefined}
+          title={!camera.cameraActive ? 'Nhấn để bật camera' : 'Khung hình camera AI'}
+        >
           <video
             ref={camera.videoRef}
             className={'camera-preview-video' + (camera.facingMode === 'user' ? ' mirrored' : '')}
