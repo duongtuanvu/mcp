@@ -43,18 +43,16 @@ export function useCameraGestures(onGesture:(type:GestureType)=>void,phase:strin
    setEnabled(true);
  },[]);
  const switchCamera=useCallback(()=>{
-   setFacingMode(previous=>{
-     const next=flipCamera(previous) as 'user'|'environment';
-     try{window.localStorage.setItem('monster-math-camera',next)}catch{}
-     return next;
-   });
+   const next=flipCamera(facingMode) as 'user'|'environment';
+   try{window.localStorage.setItem('monster-math-camera',next)}catch{}
+   setFacingMode(next);
    setCameraActive(false);
    setTracking(false);
    setHandCount(null);
    setFps(0);
-   setStatus('requesting');
-   setMessage('Đang chuyển camera trước/sau…');
- },[]);
+   setStatus(enabled?'requesting':'off');
+   setMessage(enabled?'Đang chuyển camera trước/sau…':'Đã chọn '+(next==='user'?'camera trước':'camera sau')+'. Nhấn Bật camera để bắt đầu.');
+ },[enabled,facingMode]);
  const stop=useCallback(()=>{
    setEnabled(false);
    setCameraActive(false);
