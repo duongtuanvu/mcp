@@ -90,7 +90,7 @@ class MonsterScene extends Phaser.Scene{
    const lock=this.add.circle(0,28,20,0xffdb6b);
    obj.add([aura,base,lid,lock]);return obj;
  }
- private burst(x:number,y,color:number,count=18){
+ private burst(x:number,y:number,color:number,count=18){
    for(let i=0;i<count;i++){
      const a=(i/count)*Math.PI*2,r=70+(i%4)*28;
      const dot=this.add.circle(x,y,3+(i%3)*2,color,.9);

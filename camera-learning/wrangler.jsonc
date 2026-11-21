@@ -12,7 +12,7 @@
   "d1_databases": [{
     "binding": "DB",
     "database_name": "monster-math-db",
-    "database_id": "00000000-0000-0000-0000-000000000000",
+    "database_id": "d8270c82-b5d0-42fd-82dc-4bb831c652de",
     "migrations_dir": "migrations"
   }]
 }
