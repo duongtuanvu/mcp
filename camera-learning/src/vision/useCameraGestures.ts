@@ -1,76 +1,174 @@
 import {useCallback,useEffect,useRef,useState} from 'react';
-import {FilesetResolver,PoseLandmarker} from '@mediapipe/tasks-vision';
+import {FilesetResolver,PoseLandmarker,HandLandmarker} from '@mediapipe/tasks-vision';
 import {createGestureEngine} from './gesture-engine.mjs';
+import {createHandGestureEngine} from './hand-gesture.mjs';
+
 export type GestureType='ANSWER_A'|'ANSWER_B'|'ANSWER_C'|'ANSWER_D'|'PUNCH'|'OPEN_CHEST';
 type Status='off'|'requesting'|'loading'|'ready'|'error';
 const WASM='/vision/wasm';
-const MODEL='/vision/pose_landmarker_lite.task';
+const POSE_MODEL='/vision/pose_landmarker_lite.task';
+const HAND_MODEL='/vision/hand_landmarker.task';
+
 export function useCameraGestures(onGesture:(type:GestureType)=>void,phase:string){
  const [status,setStatus]=useState<Status>('off');
- const [message,setMessage]=useState('Nhấn bật camera để điều khiển bằng cơ thể');
- const [quality,setQuality]=useState(0);
+ const [message,setMessage]=useState('Nhấn Bật camera để bắt đầu nhận diện.');
+ const [cameraActive,setCameraActive]=useState(false);
  const [tracking,setTracking]=useState(false);
  const [fps,setFps]=useState(0);
+ const [handCount,setHandCount]=useState<number|null>(null);
+ const [lastGesture,setLastGesture]=useState('');
  const [enabled,setEnabled]=useState(false);
  const [attempt,setAttempt]=useState(0);
- const [mirror,setMirror]=useState(true);
  const videoRef=useRef<HTMLVideoElement|null>(null);
  const callbackRef=useRef(onGesture);
  const phaseRef=useRef(phase);
- const epoch=useRef(0);
- const engineRef=useRef<ReturnType<typeof createGestureEngine>|null>(null);
+ const gestureRef=useRef<ReturnType<typeof createGestureEngine>|null>(null);
+ const handGestureRef=useRef<ReturnType<typeof createHandGestureEngine>|null>(null);
  useEffect(()=>{callbackRef.current=onGesture},[onGesture]);
- useEffect(()=>{phaseRef.current=phase;engineRef.current?.reset()},[phase]);
- const start=useCallback(()=>{setAttempt(n=>n+1);setEnabled(true)},[]);
- const stop=useCallback(()=>{setEnabled(false)},[]);
  useEffect(()=>{
-  if(!enabled){setStatus('off');setTracking(false);return}
-  let disposed=false,frame=0,lastVideoTime=-1,lastTick=0,intervalCount=0,intervalStart=performance.now();
-  let landmarker:PoseLandmarker|undefined,stream:MediaStream|undefined;
-  const myEpoch=++epoch.current;
-  const engine=createGestureEngine(({type}:{type:GestureType})=>callbackRef.current(type));
-  engineRef.current=engine;
+   phaseRef.current=phase;
+   gestureRef.current?.reset();
+   handGestureRef.current?.reset();
+   setHandCount(null);
+ },[phase]);
+ const start=useCallback(()=>{
+   setMessage('Đang xin quyền camera…');
+   setStatus('requesting');
+   setLastGesture('');
+   setAttempt(n=>n+1);
+   setEnabled(true);
+ },[]);
+ const stop=useCallback(()=>{
+   setEnabled(false);
+   setCameraActive(false);
+   setTracking(false);
+   setHandCount(null);
+   setFps(0);
+   setStatus('off');
+   setMessage('Camera đã tắt.');
+ },[]);
+
+ useEffect(()=>{
+  if(!enabled)return;
+  let disposed=false,frame=0;
+  let lastVideoTime=-1,lastTick=0,intervalCount=0,intervalStart=performance.now(),lastInfoTime=0;
+  let pose:PoseLandmarker|undefined,hand:HandLandmarker|undefined,stream:MediaStream|undefined;
+  let video:HTMLVideoElement|undefined;
+  let frameErrors=0;
+  const emit=({type}:{type:GestureType})=>{
+    if(disposed)return;
+    setLastGesture(type);
+    callbackRef.current(type);
+  };
+  const poseEngine=createGestureEngine(emit);
+  const handEngine=createHandGestureEngine(emit,{holdMs:550});
+  gestureRef.current=poseEngine;
+  handGestureRef.current=handEngine;
+
   async function setup(){
    try{
-    if(!window.isSecureContext)throw Error('Camera cần HTTPS hoặc localhost');
-    if(!navigator.mediaDevices?.getUserMedia)throw Error('Trình duyệt không hỗ trợ camera');
-    setStatus('requesting');setMessage('Đang xin quyền camera…');
-    stream=await navigator.mediaDevices.getUserMedia({audio:false,video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:20,max:30}}});
+    if(!window.isSecureContext)throw Error('Camera cần truy cập qua HTTPS.');
+    if(!navigator.mediaDevices?.getUserMedia)throw Error('Trình duyệt không hỗ trợ camera.');
+    setStatus('requesting');
+    setMessage('Đang xin quyền camera…');
+    stream=await navigator.mediaDevices.getUserMedia({
+      audio:false,
+      video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:20,max:24}}
+    });
+    if(disposed){stream.getTracks().forEach(t=>t.stop());return}
+    video=videoRef.current??undefined;
+    if(!video)throw Error('Không tìm thấy khung camera.');
+    video.srcObject=stream;
+    await video.play();
     if(disposed)return;
-    const video=videoRef.current;if(!video)throw Error('Không tìm thấy camera preview');
-    video.srcObject=stream;await video.play();
-    setStatus('loading');setMessage('Đang tải AI nhận diện (chỉ chạy trên điện thoại)…');
+    setCameraActive(true);
+    setStatus('loading');
+    setMessage('Camera đã mở. Đang tải AI nhận diện bàn tay và cơ thể…');
     const resolver=await FilesetResolver.forVisionTasks(WASM);
     if(disposed)return;
+
+    // One hand is enough for 1–4 fingers; CPU first reduces competing GPU contexts on iOS.
+    hand=await HandLandmarker.createFromOptions(resolver,{
+      baseOptions:{modelAssetPath:HAND_MODEL,delegate:'CPU'},
+      runningMode:'VIDEO',numHands:1,
+      minHandDetectionConfidence:.55,minHandPresenceConfidence:.55,minTrackingConfidence:.5
+    });
+    if(disposed){hand.close();return}
+    setMessage('Đã tải nhận diện tay. Đang khởi động nhận diện cơ thể…');
     try{
-      landmarker=await PoseLandmarker.createFromOptions(resolver,{baseOptions:{modelAssetPath:MODEL,delegate:'GPU'},runningMode:'VIDEO',numPoses:1,minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5});
+      pose=await PoseLandmarker.createFromOptions(resolver,{
+        baseOptions:{modelAssetPath:POSE_MODEL,delegate:'GPU'},runningMode:'VIDEO',numPoses:1,
+        minPoseDetectionConfidence:.5,minPosePresenceConfidence:.5,minTrackingConfidence:.5
+      });
     }catch{
-      landmarker=await PoseLandmarker.createFromOptions(resolver,{baseOptions:{modelAssetPath:MODEL,delegate:'CPU'},runningMode:'VIDEO',numPoses:1});
+      pose=await PoseLandmarker.createFromOptions(resolver,{
+        baseOptions:{modelAssetPath:POSE_MODEL,delegate:'CPU'},runningMode:'VIDEO',numPoses:1
+      });
     }
-    if(disposed)return;
-    setStatus('ready');setMessage('Camera hoạt động. Đứng lùi ra để thấy vai và hai tay.');
+    if(disposed){pose.close();return}
+    setStatus('ready');
+    setMessage('AI sẵn sàng: giơ 1, 2, 3 hoặc 4 ngón trước camera, giữ 0,6 giây.');
+
     const loop=(time:number)=>{
-      if(disposed||myEpoch!==epoch.current||!landmarker)return;
+      if(disposed||!hand||!pose||!video)return;
       frame=requestAnimationFrame(loop);
-      if(time-lastTick<50)return;
+      if(time-lastTick<67)return; // ~15 inference frames / sec
       lastTick=time;
       if(video.readyState<2||video.videoWidth===0||video.currentTime===lastVideoTime)return;
       lastVideoTime=video.currentTime;
       try{
-       const result=landmarker.detectForVideo(video,time);
-       const info=engine.update(result.landmarks?.[0]||[],phaseRef.current);
-       intervalCount++;
-       if(time-intervalStart>800){
-         setFps(Math.round(intervalCount*1000/(time-intervalStart)));setQuality(info.quality);setTracking(info.tracking);
-         intervalStart=time;intervalCount=0;
-       }
-      }catch{ /* a bad frame must never end the game loop */ }
+        const currentPhase=phaseRef.current;
+        if(currentPhase==='question'){
+          const result=hand.detectForVideo(video,time);
+          const info=handEngine.update(result.landmarks?.[0]||[],currentPhase);
+          if(time-lastInfoTime>180){setTracking(info.tracking);setHandCount(info.tracking?info.count:null);lastInfoTime=time}
+        }else if(currentPhase==='attack'||currentPhase==='reward'){
+          const result=pose.detectForVideo(video,time);
+          const info=poseEngine.update(result.landmarks?.[0]||[],currentPhase);
+          if(time-lastInfoTime>180){setTracking(info.tracking);setHandCount(null);lastInfoTime=time}
+        }else{
+          handEngine.update([],'idle');
+          poseEngine.update([],'idle');
+          if(time-lastInfoTime>180){setTracking(false);setHandCount(null);lastInfoTime=time}
+        }
+        frameErrors=0;
+        intervalCount++;
+        if(time-intervalStart>1000){
+          setFps(Math.round(intervalCount*1000/(time-intervalStart)));
+          intervalStart=time;intervalCount=0;
+        }
+      }catch(error){
+        frameErrors++;
+        if(frameErrors===5){
+          setStatus('error');
+          setMessage('AI không xử lý được khung hình: '+(error instanceof Error?error.message:'Lỗi nhận diện')+'. Nhấn Thử lại camera.');
+          cancelAnimationFrame(frame);
+        }
+      }
     };
     frame=requestAnimationFrame(loop);
-   }catch(error){if(!disposed){setStatus('error');setMessage(error instanceof Error?error.message:'Không mở được camera')}}
+   }catch(error){
+     if(disposed)return;
+     setStatus('error');
+     const reason=error instanceof Error?error.message:'Không khởi động được camera hoặc AI.';
+     setMessage('Không thể nhận diện: '+reason+' Nhấn Thử lại camera.');
+     stream?.getTracks().forEach(t=>t.stop());
+     if(video&&video.srcObject===stream)video.srcObject=null;
+     setCameraActive(false);
+     setTracking(false);
+     setHandCount(null);
+   }
   }
   void setup();
-  return ()=>{disposed=true;cancelAnimationFrame(frame);landmarker?.close();stream?.getTracks().forEach(t=>t.stop());if(videoRef.current)videoRef.current.srcObject=null};
+  return ()=>{
+    disposed=true;
+    cancelAnimationFrame(frame);
+    try{pose?.close()}catch{}
+    try{hand?.close()}catch{}
+    stream?.getTracks().forEach(t=>t.stop());
+    if(video&&video.srcObject===stream)video.srcObject=null;
+  };
  },[enabled,attempt]);
- return {videoRef,status,message,quality,tracking,fps,start,stop,mirror,setMirror};
+
+ return {videoRef,status,message,cameraActive,tracking,fps,handCount,lastGesture,start,stop};
 }
