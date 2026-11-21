@@ -124,12 +124,12 @@ export function GameScreen({profile,onExit,onDone}:{profile:Profile;onExit:()=>v
   </section>
   <div className="game-controls camera-console">
     <div className="camera-monitor" aria-label="Camera xem trước để kiểm tra cử chỉ">
-      <video ref={camera.videoRef} className="camera-preview-video" autoPlay muted playsInline aria-label="Hình ảnh camera đang hoạt động"/>
+      <video ref={camera.videoRef} className={'camera-preview-video'+(camera.facingMode==='user'?' mirrored':'')} autoPlay muted playsInline aria-label={'Hình ảnh '+(camera.facingMode==='user'?'camera trước':'camera sau')}/>
       {!camera.cameraActive&&<span className="camera-preview-placeholder">📷<small>Camera</small></span>}
       {camera.cameraActive&&<span className="camera-preview-live">● LIVE</span>}
     </div>
     <div className="control-copy">
-      <strong>📸 Camera: {camera.cameraActive?'ĐÃ BẬT':camera.status==='requesting'?'ĐANG XIN QUYỀN':'ĐANG TẮT'}</strong>
+      <strong>📸 {camera.facingMode==='user'?'Camera trước':'Camera sau'}: {camera.cameraActive?'ĐÃ BẬT':camera.status==='requesting'?'ĐANG CHUYỂN / XIN QUYỀN':'ĐANG TẮT'}</strong>
       <span aria-live="polite">{camera.status==='ready'&&state.phase==='question'
         ?camera.tracking
           ?camera.handCount===null?'Đã thấy tay · Giơ 1–4 ngón để chọn đáp án.'
@@ -142,6 +142,11 @@ export function GameScreen({profile,onExit,onDone}:{profile:Profile;onExit:()=>v
       {camera.lastGesture&&<span className="gesture-last">Nhận gần nhất: {camera.lastGesture.replace('ANSWER_','Đáp án ')}</span>}
     </div>
     <div className="control-actions">
+      <button type="button" role="switch" aria-checked={camera.facingMode==='environment'} aria-label="Chuyển camera trước hoặc sau" className="camera-facing-toggle" onClick={camera.switchCamera}>
+        <span className={camera.facingMode==='user'?'active':''}>Trước</span>
+        <span className="camera-toggle-icon" aria-hidden="true">⇄</span>
+        <span className={camera.facingMode==='environment'?'active':''}>Sau</span>
+      </button>
       {camera.status==='off'||camera.status==='error'
         ?<button className="btn btn-primary" onClick={camera.start}>{camera.status==='error'?'↻ Thử lại camera':'● Bật camera'}</button>
         :<button className="btn btn-soft" onClick={camera.stop}>■ Tắt camera</button>}

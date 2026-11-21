@@ -51,6 +51,7 @@ npx wrangler dev
 
 - Place the phone securely on a stand facing the child. Keep the browser foreground and screen awake.
 - On iPhone use **Screen Mirroring/AirPlay** with a compatible TV/receiver, then turn phone landscape. An Android TV that only supports Chromecast does *not* automatically accept full iPhone AirPlay mirroring.
+- Use the **Trước ⇄ Sau** switch in the game camera panel to change the iPhone's front/rear camera. Switching restarts only the camera/MediaPipe pipeline, not the current battle. The selected camera is remembered locally. Preview is mirrored only for front camera.
 - Portrait mode still supports touch play, but wide TV mirroring works best in landscape.
 - A still webcam does not show depth reliably: the punch recognizer primarily identifies visible **extension / outward movement**. Use touch as fallback, and calibrate thresholds with real devices.
 - The app never records video; the browser needs camera permission. Existing family safety guidance, time limits and floor clearance still apply.

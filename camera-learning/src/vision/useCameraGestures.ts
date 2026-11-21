@@ -2,6 +2,7 @@ import {useCallback,useEffect,useRef,useState} from 'react';
 import {FilesetResolver,PoseLandmarker,HandLandmarker} from '@mediapipe/tasks-vision';
 import {createGestureEngine} from './gesture-engine.mjs';
 import {createHandGestureEngine} from './hand-gesture.mjs';
+import {cameraRequest,flipCamera} from './camera-facing.mjs';
 
 export type GestureType='ANSWER_A'|'ANSWER_B'|'ANSWER_C'|'ANSWER_D'|'PUNCH'|'OPEN_CHEST';
 type Status='off'|'requesting'|'loading'|'ready'|'error';
@@ -18,6 +19,9 @@ export function useCameraGestures(onGesture:(type:GestureType)=>void,phase:strin
  const [handCount,setHandCount]=useState<number|null>(null);
  const [lastGesture,setLastGesture]=useState('');
  const [enabled,setEnabled]=useState(false);
+ const [facingMode,setFacingMode]=useState<'user'|'environment'>(()=>{
+   try{return window.localStorage.getItem('monster-math-camera')==='environment'?'environment':'user'}catch{return 'user'}
+ });
  const [attempt,setAttempt]=useState(0);
  const videoRef=useRef<HTMLVideoElement|null>(null);
  const callbackRef=useRef(onGesture);
@@ -37,6 +41,19 @@ export function useCameraGestures(onGesture:(type:GestureType)=>void,phase:strin
    setLastGesture('');
    setAttempt(n=>n+1);
    setEnabled(true);
+ },[]);
+ const switchCamera=useCallback(()=>{
+   setFacingMode(previous=>{
+     const next=flipCamera(previous) as 'user'|'environment';
+     try{window.localStorage.setItem('monster-math-camera',next)}catch{}
+     return next;
+   });
+   setCameraActive(false);
+   setTracking(false);
+   setHandCount(null);
+   setFps(0);
+   setStatus('requesting');
+   setMessage('Đang chuyển camera trước/sau…');
  },[]);
  const stop=useCallback(()=>{
    setEnabled(false);
@@ -71,10 +88,14 @@ export function useCameraGestures(onGesture:(type:GestureType)=>void,phase:strin
     if(!navigator.mediaDevices?.getUserMedia)throw Error('Trình duyệt không hỗ trợ camera.');
     setStatus('requesting');
     setMessage('Đang xin quyền camera…');
-    stream=await navigator.mediaDevices.getUserMedia({
-      audio:false,
-      video:{facingMode:'user',width:{ideal:640},height:{ideal:480},frameRate:{ideal:20,max:24}}
-    });
+    try{
+      stream=await navigator.mediaDevices.getUserMedia(cameraRequest(facingMode));
+    }catch(error){
+      // Desktop cameras sometimes do not expose a facingMode; only fallback for initial front selection.
+      const unsupported=error instanceof DOMException && ['OverconstrainedError','NotFoundError'].includes(error.name);
+      if(facingMode!=='user'||!unsupported)throw error;
+      stream=await navigator.mediaDevices.getUserMedia(cameraRequest('user',true));
+    }
     if(disposed){stream.getTracks().forEach(t=>t.stop());return}
     video=videoRef.current??undefined;
     if(!video)throw Error('Không tìm thấy khung camera.');
@@ -83,7 +104,7 @@ export function useCameraGestures(onGesture:(type:GestureType)=>void,phase:strin
     if(disposed)return;
     setCameraActive(true);
     setStatus('loading');
-    setMessage('Camera đã mở. Đang tải AI nhận diện bàn tay và cơ thể…');
+    setMessage((facingMode==='user'?'Camera trước':'Camera sau')+' đã mở. Đang tải AI nhận diện…');
     const resolver=await FilesetResolver.forVisionTasks(WASM);
     if(disposed)return;
 
@@ -107,7 +128,7 @@ export function useCameraGestures(onGesture:(type:GestureType)=>void,phase:strin
     }
     if(disposed){pose.close();return}
     setStatus('ready');
-    setMessage('AI sẵn sàng: giơ 1, 2, 3 hoặc 4 ngón trước camera, giữ 0,6 giây.');
+    setMessage('AI sẵn sàng ('+(facingMode==='user'?'camera trước':'camera sau')+'): giơ 1–4 ngón, giữ 0,6 giây.');
 
     const loop=(time:number)=>{
       if(disposed||!hand||!pose||!video)return;
@@ -150,7 +171,8 @@ export function useCameraGestures(onGesture:(type:GestureType)=>void,phase:strin
    }catch(error){
      if(disposed)return;
      setStatus('error');
-     const reason=error instanceof Error?error.message:'Không khởi động được camera hoặc AI.';
+     const missing=error instanceof DOMException&&['NotFoundError','OverconstrainedError'].includes(error.name);
+     const reason=missing?'Không tìm thấy '+(facingMode==='user'?'camera trước':'camera sau')+' trên thiết bị.':error instanceof Error?error.message:'Không khởi động được camera hoặc AI.';
      setMessage('Không thể nhận diện: '+reason+' Nhấn Thử lại camera.');
      stream?.getTracks().forEach(t=>t.stop());
      if(video&&video.srcObject===stream)video.srcObject=null;
@@ -168,7 +190,7 @@ export function useCameraGestures(onGesture:(type:GestureType)=>void,phase:strin
     stream?.getTracks().forEach(t=>t.stop());
     if(video&&video.srcObject===stream)video.srcObject=null;
   };
- },[enabled,attempt]);
+ },[enabled,attempt,facingMode]);
 
- return {videoRef,status,message,cameraActive,tracking,fps,handCount,lastGesture,start,stop};
+ return {videoRef,status,message,cameraActive,tracking,fps,handCount,lastGesture,start,stop,facingMode,switchCamera};
 }

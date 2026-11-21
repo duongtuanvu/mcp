@@ -42,3 +42,14 @@
  .camera-console .control-copy strong{font-size:.68rem}
  .camera-console .control-actions{width:auto}
 }
+
+/* iPhone camera selection: mirror front preview only, back camera remains natural. */
+.camera-preview-video{transform:none}
+.camera-preview-video.mirrored{transform:scaleX(-1)}
+.camera-facing-toggle{border:1px solid #686a99;background:#24294a;padding:3px;min-height:44px;border-radius:12px;display:flex;align-items:center;gap:1px;color:#cdcdec;font-weight:900;font-size:.78rem;white-space:nowrap}
+.camera-facing-toggle span:not(.camera-toggle-icon){padding:9px 11px;border-radius:9px}
+.camera-facing-toggle .active{color:#28224b;background:#e6defe;box-shadow:0 2px 9px #0b0b2559}
+.camera-toggle-icon{color:#b6adf0;font-size:1.1rem;padding:0 3px}
+.camera-facing-toggle:focus-visible{outline:3px solid #eac777;outline-offset:2px}
+@media(max-width:640px){.camera-console .control-actions{gap:5px;flex-wrap:wrap}.camera-facing-toggle{flex:1}.camera-console .control-actions .btn{flex:1;min-width:90px}}
+@media(orientation:landscape) and (max-height:520px){.camera-facing-toggle{min-height:29px;font-size:.62rem}.camera-facing-toggle span:not(.camera-toggle-icon){padding:4px 6px}}
