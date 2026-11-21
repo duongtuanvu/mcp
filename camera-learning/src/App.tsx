@@ -4,6 +4,7 @@ import type { ParentUser, Profile, Progress, Difficulty } from './types';
 import { GRADES, LEVELS, SUBJECTS } from './game/rules.mjs';
 import { GameScreen, type SessionResult } from './components/GameScreen';
 import { sfx } from './game/soundEffects';
+import { WORLDS, getWorldForGrade } from './game/worlds';
 
 type Screen = 'home' | 'profile' | 'progress' | 'game' | 'summary' | 'security';
 type AuthMode = 'login' | 'register' | 'recover';
@@ -253,6 +254,8 @@ export default function App() {
         mode={authMode}
         setMode={setAuthMode}
         onSuccess={authComplete}
+        demoGrade={demoProfile.grade}
+        setDemoGrade={(g) => setDemoProfile((prev) => ({ ...prev, grade: g }))}
         onDemo={() => openGame(demoProfile, true)}
       />
     );
@@ -390,6 +393,7 @@ export default function App() {
                 {profiles.map((p, i) => {
                   const avatarIdx = getProfileAvatarIndex(p.id || p.name, i);
                   const avatar = HERO_AVATARS[avatarIdx];
+                  const world = getWorldForGrade(p.grade);
                   return (
                     <article className="profile-card" key={p.id}>
                       <div className="profile-portrait" style={{ background: avatar.bg }}>
@@ -397,7 +401,9 @@ export default function App() {
                         <span className="portrait-badge">{avatar.title}</span>
                       </div>
                       <div className="profile-body">
-                        <span className="tiny-label">NHÀ THÁM HIỂM #{i + 1}</span>
+                        <span className="tiny-label">
+                          {world.worldEmoji} {world.worldName.toUpperCase()}
+                        </span>
                         <h3>{p.name}</h3>
                         <div className="profile-meta">
                           <span>📘 Lớp {p.grade}</span>
@@ -407,7 +413,8 @@ export default function App() {
                           </span>
                         </div>
                         <div className="subject-line">
-                          🎯 Môn: {SUBJECTS.find((s: { id: number }) => s.id === p.subject)?.name}
+                          🎯 Môn: {SUBJECTS.find((s: { id: number }) => s.id === p.subject)?.name} ·{' '}
+                          {world.bossEmoji} {world.bossName}
                         </div>
                         <button className="btn btn-primary play-btn" onClick={() => openGame(p)}>
                           <Icon name="play" /> VÀO ĐẤU TRƯỜNG 3D
@@ -429,6 +436,41 @@ export default function App() {
                 })}
               </div>
             )}
+          </section>
+
+          <section className="container worlds-section">
+            <div className="section-heading">
+              <div>
+                <span className="eyebrow dark">BẢN ĐỒ PHIÊU LƯU 5 LỚP</span>
+                <h2>5 Thế Giới 3D · 5 Vua Quái Vật Độc Đáo</h2>
+                <p>Mỗi cấp lớp mở ra một hòn đảo 3D, cốt truyện và Boss riêng biệt!</p>
+              </div>
+            </div>
+            <div className="worlds-grid">
+              {GRADES.map((g: number) => {
+                const w = WORLDS[g];
+                return (
+                  <div
+                    key={g}
+                    className="world-card"
+                    style={{ borderColor: w.badgeColor + '80' }}
+                  >
+                    <div className="world-card-top" style={{ background: w.badgeColor + '22' }}>
+                      <span className="world-emoji">{w.worldEmoji}</span>
+                      <span className="world-boss-emoji">{w.bossEmoji}</span>
+                    </div>
+                    <div className="world-card-body">
+                      <span className="world-grade-pill" style={{ background: w.badgeColor }}>
+                        LỚP {g}
+                      </span>
+                      <h3>{w.worldName}</h3>
+                      <p className="world-boss-label">Boss: {w.bossName}</p>
+                      <small>{w.storyIntro}</small>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
           </section>
 
           <section className="container how-section">
@@ -804,13 +846,18 @@ function AuthScreen({
   mode,
   setMode,
   onSuccess,
+  demoGrade,
+  setDemoGrade,
   onDemo,
 }: {
   mode: AuthMode;
   setMode: (m: AuthMode) => void;
   onSuccess: (u: ParentUser, recoveryCode?: string) => Promise<void>;
+  demoGrade: number;
+  setDemoGrade: (g: number) => void;
   onDemo: () => void;
 }) {
+  const demoWorld = getWorldForGrade(demoGrade);
   const [email, setEmail] = useState(''),
     [password, setPassword] = useState(''),
     [confirm, setConfirm] = useState(''),
@@ -888,10 +935,24 @@ function AuthScreen({
         <div className="auth-panel">
           <div className="auth-mobile-brand">✦ MONSTER MATH 3D</div>
           <div className="auth-demo auth-demo-top">
+            <div className="demo-world-pills" aria-label="Chọn lớp chơi thử">
+              {GRADES.map((g: number) => (
+                <button
+                  key={g}
+                  type="button"
+                  onClick={() => setDemoGrade(g)}
+                  className={'demo-grade-pill' + (demoGrade === g ? ' active' : '')}
+                >
+                  {WORLDS[g].worldEmoji} Lớp {g}
+                </button>
+              ))}
+            </div>
             <button type="button" className="btn btn-gold-3d btn-wide" onClick={onDemo}>
-              🎮 Chơi thử không cần tài khoản (Vào thẳng 3D!)
+              🎮 Chơi thử {demoWorld.worldEmoji} {demoWorld.worldName}!
             </button>
-            <small>Bé có thể trải nghiệm ngay lập tức · Không lưu lịch sử</small>
+            <small>
+              Boss: {demoWorld.bossEmoji} {demoWorld.bossName} · Không cần tài khoản
+            </small>
           </div>
           <div className="auth-divider">
             <span>HOẶC ĐĂNG NHẬP PHỤ HUYNH ĐỂ LƯU TIẾN ĐỘ</span>
