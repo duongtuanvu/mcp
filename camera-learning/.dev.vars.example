@@ -1,0 +1,3 @@
+# Generate with: openssl rand -hex 32
+# Never commit your real value.
+AUTH_PEPPER=CHANGE_TO_A_RANDOM_SECRET_AT_LEAST_32_CHARS
