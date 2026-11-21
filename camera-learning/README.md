@@ -83,3 +83,13 @@ npx wrangler dev
 ### Fullscreen button inside the game
 
 A `⛶` button is mounted inside the game viewport (questions and answers included), like a video player. It calls the native `Element.requestFullscreen()` on devices that support it. On iPhone Safari, arbitrary HTML/canvas fullscreen is not consistently supported, so the same button activates the CSS-based landscape TV game view. `⤢` returns to controls. This **does not** guarantee that Safari browser chrome is hidden on iPhone and screen mirroring still mirrors the whole phone.
+
+## Cloudflare Git automatic deployment
+
+Cloudflare Worker `monster-math-web` is linked to GitHub `duongtuanvu/mcp`, production branch `feature/monster-math-camera-web`, via **Workers & Pages → monster-math-web → Settings → Builds**. The repository is a monorepo; builds must work from `camera-learning/`:
+
+- Build: `cd camera-learning && npm ci && npm run build`
+- Deploy: `cd camera-learning && npx wrangler deploy`
+- Preview: `cd camera-learning && npx wrangler preview`
+
+Only the Monster Math Worker is configured for this link. Do not reuse this Worker for LinSuMi or StudyTV. Any new push to the selected production branch should trigger Cloudflare Workers Builds automatically. Track status and verify the public site after changes.
