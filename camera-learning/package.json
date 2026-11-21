@@ -7,15 +7,16 @@
     "dev": "npm run bank:build && vite",
     "dev:worker": "npm run bank:build && wrangler dev",
     "bank:build": "node scripts/build-banks.mjs",
-    "build": "npm run bank:build && tsc --noEmit && vite build",
+    "build": "npm run bank:build && npm run vision:build && tsc --noEmit && vite build",
     "test": "node --test tests/*.test.mjs",
     "check": "npm run test && npm run build",
     "deploy": "npm run build && wrangler deploy",
     "db:local": "wrangler d1 migrations apply monster-math-db --local",
-    "db:remote": "wrangler d1 migrations apply monster-math-db --remote"
+    "db:remote": "wrangler d1 migrations apply monster-math-db --remote",
+    "vision:build": "node scripts/prepare-vision.mjs"
   },
   "dependencies": {
-    "@mediapipe/tasks-vision": "0.10.22",
+    "@mediapipe/tasks-vision": "0.10.22-rc.20250304",
     "phaser": "4.2.1",
     "react": "19.1.1",
     "react-dom": "19.1.1",
@@ -25,9 +26,10 @@
     "@types/react": "19.1.10",
     "@types/react-dom": "19.1.7",
     "@types/node": "22.18.6",
-    "@cloudflare/workers-types": "4.20261017.0",
+    "@cloudflare/workers-types": "latest",
     "typescript": "5.9.3",
-    "vite": "7.1.12",
-    "wrangler": "4.45.0"
+    "vite": "7.3.8",
+    "wrangler": "4.45.0",
+    "@vitejs/plugin-react": "5.0.4"
   }
 }
