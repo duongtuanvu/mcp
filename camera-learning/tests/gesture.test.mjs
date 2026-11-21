@@ -39,3 +39,29 @@ test('Reward gesture requires a hold',()=>{
  t=660;engine.update(pose('up','up'),'reward');
  assert.deepEqual(events,['OPEN_CHEST']);
 });
+
+test('Punch detected from distinct prepared extension, and cooldown prevents double hit',()=>{
+ const events=[];let time=0;
+ const engine=createGestureEngine(e=>events.push(e.type),{now:()=>time,punchCooldown:850});
+ const ready=pose(),hit=pose();
+ hit[15]=point(.94,.51);
+ engine.update(ready,'attack');
+ time=100;engine.update(hit,'attack');
+ assert.deepEqual(events,['PUNCH']);
+ time=110;engine.update(ready,'attack');
+ time=180;engine.update(hit,'attack');
+ assert.deepEqual(events,['PUNCH']);
+ time=1000;engine.update(ready,'attack');
+ time=1100;engine.update(hit,'attack');
+ assert.deepEqual(events,['PUNCH','PUNCH']);
+});
+test('Tracking loss re-arms a held answer',()=>{
+ const events=[];let time=0;
+ const engine=createGestureEngine(e=>events.push(e.type),{holdMs:400,now:()=>time});
+ engine.update(pose('up','down'),'question');
+ time=401;engine.update(pose('up','down'),'question');
+ engine.update([],'question');
+ time=430;engine.update(pose('up','down'),'question');
+ time=850;engine.update(pose('up','down'),'question');
+ assert.deepEqual(events,['ANSWER_A','ANSWER_A']);
+});

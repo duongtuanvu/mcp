@@ -27,7 +27,7 @@ export function createGestureEngine(onGesture,{holdMs=550,punchCooldown=850,now=
   return {
     update(points,phase){
       const time=now(),s=classifyPose(points);
-      if(!s.tracking){candidate=null;armed=false;previousTime=0;return s}
+      if(!s.tracking){candidate=null;lastEmitted=null;armed=false;previousTime=0;return s}
       if(phase==='question'){
         if(s.answer!==candidate){candidate=s.answer;since=time;if(!candidate){lastEmitted=null;neutralAt=time}}
         if(candidate&&time-since>=holdMs&&candidate!==lastEmitted){push(candidate,time);lastEmitted=candidate}

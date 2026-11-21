@@ -1,4 +1,4 @@
-import {useCallback,useEffect,useState} from 'react';
+import React, {useCallback,useEffect,useState} from 'react';
 import {account} from './api';
 import type {ParentUser,Profile,Progress,Difficulty} from './types';
 import {GRADES,LEVELS,SUBJECTS} from './game/rules.mjs';
