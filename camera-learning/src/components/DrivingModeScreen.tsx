@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Profile } from '../types';
 import { generateDrivingMissions } from '../learning/learningEngine.mjs';
 import {
@@ -6,7 +6,17 @@ import {
   type DrivingSceneController,
 } from '../game/modes/driving/DrivingScene';
 import { CAR_CATALOG, useProgressionStore } from '../progression/progressionStore';
+import { useCameraGestures, type GestureType } from '../vision/useCameraGestures';
+import { CameraConsoleBar } from './CameraConsoleBar';
+import { CameraAnswerGrid } from './CameraAnswerGrid';
 import { sfx } from '../game/soundEffects';
+
+const GESTURE_TO_OPTION: Record<string, number> = {
+  ANSWER_A: 0,
+  ANSWER_B: 1,
+  ANSWER_C: 2,
+  ANSWER_D: 3,
+};
 
 export function DrivingModeScreen({
   profile,
@@ -15,7 +25,13 @@ export function DrivingModeScreen({
 }: {
   profile: Profile;
   onBackToHub: () => void;
-  onSaveSession: (stats: { correct: number; asked: number; mistakes: number; coins: number; durationMs: number }) => void;
+  onSaveSession: (stats: {
+    correct: number;
+    asked: number;
+    mistakes: number;
+    coins: number;
+    durationMs: number;
+  }) => void;
 }) {
   const missions = useMemo(
     () => generateDrivingMissions(profile.grade, profile.difficulty),
@@ -25,6 +41,7 @@ export function DrivingModeScreen({
   const stageRef = useRef<HTMLDivElement>(null);
   const ctrlRef = useRef<DrivingSceneController | null>(null);
   const startAt = useRef(Date.now());
+  const sessionSavedRef = useRef(false);
 
   const { data, addReward, recordAttempt, selectOrBuyCar } = useProgressionStore();
   const activeCar = CAR_CATALOG.find((c) => c.id === data.selectedCar) || CAR_CATALOG[0];
@@ -43,6 +60,9 @@ export function DrivingModeScreen({
 
   const throttleRef = useRef(0);
   const steerRef = useRef(0);
+
+  const stateRef = useRef({ stopIdx, arrivedModal, completed, missedCurrent, firstTryCount, mistakes });
+  stateRef.current = { stopIdx, arrivedModal, completed, missedCurrent, firstTryCount, mistakes };
 
   useEffect(() => {
     if (!stageRef.current) return;
@@ -76,49 +96,75 @@ export function DrivingModeScreen({
 
   const currentMission = missions[stopIdx];
 
-  const handleAnswer = (idx: number) => {
-    if (!currentMission || completed) return;
-    if (idx !== currentMission.correct) {
-      sfx.playWrong();
-      setMistakes((m) => m + 1);
-      setMissedCurrent(true);
-      setWrongChoice(idx);
-      recordAttempt(currentMission.topic, false);
-      setFeedback('Chưa chính xác! ' + currentMission.explanation + ' Con chọn lại nhé!');
-      return;
-    }
+  const handleAnswer = useCallback(
+    (idx: number) => {
+      const s = stateRef.current;
+      const mission = missions[s.stopIdx];
+      if (!mission || s.completed || !s.arrivedModal) return;
 
-    sfx.playCorrect();
-    ctrlRef.current?.celebrateDelivery();
-    recordAttempt(currentMission.topic, true);
-    const nextFirstTry = firstTryCount + (missedCurrent ? 0 : 1);
-    setFirstTryCount(nextFirstTry);
-    setWrongChoice(null);
-    setMissedCurrent(false);
-    setFeedback('');
+      if (idx !== mission.correct) {
+        sfx.playWrong();
+        setMistakes((m) => m + 1);
+        setMissedCurrent(true);
+        setWrongChoice(idx);
+        recordAttempt(mission.topic, false);
+        setFeedback('Chưa chính xác! ' + mission.explanation + ' Con giơ ngón tay chọn lại nhé!');
+        return;
+      }
 
-    const nextStop = stopIdx + 1;
-    if (nextStop >= missions.length) {
-      sfx.playChest();
-      setArrivedModal(false);
-      setCompleted(true);
-      const earnedCoins = nextFirstTry * 25 + (missions.length - nextFirstTry) * 15;
-      addReward('driving', earnedCoins, 65);
-      onSaveSession({
-        correct: nextFirstTry,
-        asked: missions.length,
-        mistakes,
-        coins: earnedCoins,
-        durationMs: Date.now() - startAt.current,
-      });
-    } else {
-      setArrivedModal(false);
-      setStopIdx(nextStop);
-      ctrlRef.current?.setActiveStop(nextStop);
-      setToast(`✅ Giao hàng thành công tại ${currentMission.stopName}! Tiếp tục đi theo mũi tên vàng!`);
-      setTimeout(() => setToast(''), 2800);
-    }
-  };
+      sfx.playCorrect();
+      ctrlRef.current?.celebrateDelivery();
+      recordAttempt(mission.topic, true);
+      const nextFirstTry = s.firstTryCount + (s.missedCurrent ? 0 : 1);
+      setFirstTryCount(nextFirstTry);
+      setWrongChoice(null);
+      setMissedCurrent(false);
+      setFeedback('');
+
+      const nextStop = s.stopIdx + 1;
+      if (nextStop >= missions.length) {
+        sfx.playChest();
+        setArrivedModal(false);
+        setCompleted(true);
+        if (!sessionSavedRef.current) {
+          sessionSavedRef.current = true;
+          const earnedCoins = nextFirstTry * 25 + (missions.length - nextFirstTry) * 15;
+          addReward('driving', earnedCoins, 65);
+          onSaveSession({
+            correct: nextFirstTry,
+            asked: missions.length,
+            mistakes: s.mistakes,
+            coins: earnedCoins,
+            durationMs: Date.now() - startAt.current,
+          });
+        }
+      } else {
+        setArrivedModal(false);
+        setStopIdx(nextStop);
+        ctrlRef.current?.setActiveStop(nextStop);
+        setToast(
+          `✅ Giao hàng thành công tại ${mission.stopName}! Tiếp tục lái theo mũi tên vàng!`
+        );
+        setTimeout(() => setToast(''), 2800);
+      }
+    },
+    [missions, addReward, recordAttempt, onSaveSession]
+  );
+
+  const handleCameraGesture = useCallback(
+    (type: GestureType) => {
+      if (type in GESTURE_TO_OPTION) {
+        handleAnswer(GESTURE_TO_OPTION[type]);
+      }
+    },
+    [handleAnswer]
+  );
+
+  // Camera Answer activates automatically at delivery stops (idle while driving to save CPU!)
+  const cameraPhase = arrivedModal && !completed ? 'question' : 'idle';
+  const camera = useCameraGestures(handleCameraGesture, cameraPhase, {
+    resetKey: `${stopIdx}-${arrivedModal ? 1 : 0}`,
+  });
 
   const handleCarSelect = (carId: string) => {
     sfx.playPop();
@@ -203,31 +249,23 @@ export function DrivingModeScreen({
           </div>
         )}
 
-        {/* Delivery Math / Traffic Safety Modal on Arrival */}
+        {/* Camera-First Delivery Math / Traffic Safety Modal on Arrival */}
         {arrivedModal && currentMission && !completed && (
           <div className="question-card">
             <div className="question-top">
               <span className="badge-difficulty">
                 {currentMission.stopEmoji} ĐÃ TỚI {currentMission.stopName.toUpperCase()}!
               </span>
-              <span className="badge-phase">HOÀN THÀNH ĐƠN HÀNG</span>
+              <span className="badge-phase">🖐 GIƠ 1–4 NGÓN CHỌN THÙNG HÀNG GIAO!</span>
             </div>
             <h2>{currentMission.prompt}</h2>
-            <div className="answer-grid">
-              {currentMission.options.map((opt, idx) => (
-                <button
-                  key={idx}
-                  type="button"
-                  className={
-                    'answer answer-color-' + idx + (wrongChoice === idx ? ' answer-wrong' : '')
-                  }
-                  onClick={() => handleAnswer(idx)}
-                >
-                  <span className="answer-letter">{'ABCD'[idx]}</span>
-                  <span className="answer-text">{opt}</span>
-                </button>
-              ))}
-            </div>
+            <CameraAnswerGrid
+              options={currentMission.options}
+              camera={camera}
+              theme="crates"
+              wrongChoice={wrongChoice}
+              onSelect={handleAnswer}
+            />
             {feedback && <div className="question-hint">💡 {feedback}</div>}
           </div>
         )}
@@ -299,10 +337,13 @@ export function DrivingModeScreen({
           </div>
         )}
       </section>
-      <p className="game-note">
-        Dùng phím WASD / Mũi tên hoặc nút cảm ứng để lái xe 3D theo mũi tên vàng trên nóc xe tới 3
-        điểm giao hàng!
-      </p>
+
+      <CameraConsoleBar
+        camera={camera}
+        phase={cameraPhase}
+        onExit={onBackToHub}
+        onExitLabel="Về Thành Phố"
+      />
     </main>
   );
 }

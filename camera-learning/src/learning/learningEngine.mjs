@@ -140,12 +140,12 @@ export function generateBuilderMissions(grade = 3, difficulty = 'medium') {
 }
 
 /**
- * MODE 02 — DANCE STUDIO: English Action & Body-Part Pose Routine.
+ * MODE 02 — DANCE STUDIO: Real MediaPipe Body Pose Routine + Mid-Dance English Quiz.
  */
 export const DANCE_MOVES = Object.freeze([
   {
     id: 'left_up',
-    poseKey: 'ANSWER_A',
+    poseKey: 'LEFT_ARM_UP',
     english: 'RAISE LEFT HAND!',
     vietnamese: 'Giơ tay trái lên cao!',
     bodyPart: 'Left Hand / Arm',
@@ -154,7 +154,7 @@ export const DANCE_MOVES = Object.freeze([
   },
   {
     id: 'right_up',
-    poseKey: 'ANSWER_B',
+    poseKey: 'RIGHT_ARM_UP',
     english: 'RAISE RIGHT HAND!',
     vietnamese: 'Giơ tay phải lên cao!',
     bodyPart: 'Right Hand / Arm',
@@ -163,7 +163,7 @@ export const DANCE_MOVES = Object.freeze([
   },
   {
     id: 'both_up',
-    poseKey: 'ANSWER_C',
+    poseKey: 'HANDS_UP',
     english: 'BOTH HANDS UP!',
     vietnamese: 'Giơ cả hai tay lên trời!',
     bodyPart: 'Both Arms',
@@ -171,13 +171,31 @@ export const DANCE_MOVES = Object.freeze([
     direction: 'Trên cao (Up)',
   },
   {
-    id: 'cross_arms',
-    poseKey: 'ANSWER_D',
-    english: 'CROSS ARMS X-POSE!',
-    vietnamese: 'Bắt chéo hai tay trước ngực!',
-    bodyPart: 'Shoulders & Arms',
-    emoji: '🙅',
-    direction: 'Chéo (Cross)',
+    id: 'clap',
+    poseKey: 'CLAP',
+    english: 'CLAP YOUR HANDS!',
+    vietnamese: 'Vỗ hai tay trước ngực!',
+    bodyPart: 'Hands',
+    emoji: '👏',
+    direction: 'Giữa (Center)',
+  },
+  {
+    id: 'lean_left',
+    poseKey: 'LEAN_LEFT',
+    english: 'LEAN TO THE LEFT!',
+    vietnamese: 'Nghiêng người sang bên trái!',
+    bodyPart: 'Shoulders & Torso',
+    emoji: '↙️',
+    direction: 'Nghiêng trái',
+  },
+  {
+    id: 'lean_right',
+    poseKey: 'LEAN_RIGHT',
+    english: 'LEAN TO THE RIGHT!',
+    vietnamese: 'Nghiêng người sang bên phải!',
+    bodyPart: 'Shoulders & Torso',
+    emoji: '↘️',
+    direction: 'Nghiêng phải',
   },
   {
     id: 'power_punch',
@@ -189,6 +207,36 @@ export const DANCE_MOVES = Object.freeze([
     direction: 'Phía trước (Forward)',
   },
 ]);
+
+export function generateDanceQuiz(grade = 3) {
+  const bank = [
+    {
+      prompt: 'Từ tiếng Anh "CLAP YOUR HANDS" nghĩa là gì?',
+      options: ['Vỗ tay nào!', 'Ngồi xuống!', 'Nhắm mắt lại!', 'Chạy vòng tròn!'],
+      correct: 0,
+      explanation: '"Clap your hands" có nghĩa là vỗ tay!',
+    },
+    {
+      prompt: 'Trong tiếng Anh, "LEFT HAND" chỉ bộ phận nào?',
+      options: ['Bàn chân phải', 'Bàn tay trái', 'Đôi mắt', 'Cái đầu'],
+      correct: 1,
+      explanation: '"Left" = bên trái, "Hand" = bàn tay → Bàn tay trái!',
+    },
+    {
+      prompt: 'Khi bài hát hô "BOTH HANDS UP!", bé sẽ làm gì?',
+      options: ['Ngồi yên', 'Giơ 1 chân', 'Giơ cả hai tay lên cao', 'Quay lưng lại'],
+      correct: 2,
+      explanation: '"Both hands up" = Giơ cả hai tay lên cao!',
+    },
+    {
+      prompt: 'Từ "LEAN RIGHT" có nghĩa là gì?',
+      options: ['Nhảy lên cao', 'Cúi đầu xuống', 'Vỗ tay', 'Nghiêng người sang phải'],
+      correct: 3,
+      explanation: '"Lean right" = Nghiêng người sang bên phải!',
+    },
+  ];
+  return bank[(Math.max(1, Number(grade) || 3) - 1) % bank.length];
+}
 
 export function generateDanceRoutine(grade = 3, difficulty = 'medium') {
   const count = difficulty === 'very-hard' ? 8 : difficulty === 'hard' ? 7 : 6;

@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Profile } from '../types';
 import { generateBuilderMissions } from '../learning/learningEngine.mjs';
 import {
@@ -6,6 +6,9 @@ import {
   type BuilderSceneController,
 } from '../game/modes/builder/BuilderScene';
 import { OUTFIT_CATALOG, useProgressionStore } from '../progression/progressionStore';
+import { useCameraGestures, type GestureType } from '../vision/useCameraGestures';
+import { CameraConsoleBar } from './CameraConsoleBar';
+import { CameraAnswerGrid } from './CameraAnswerGrid';
 import { sfx } from '../game/soundEffects';
 
 const WALL_COLORS = [
@@ -22,6 +25,13 @@ const ROOF_COLORS = [
   { name: 'Cam Tươi', hex: '#ff9f1a' },
 ];
 
+const GESTURE_TO_OPTION: Record<string, number> = {
+  ANSWER_A: 0,
+  ANSWER_B: 1,
+  ANSWER_C: 2,
+  ANSWER_D: 3,
+};
+
 export function BuilderModeScreen({
   profile,
   onBackToHub,
@@ -29,7 +39,13 @@ export function BuilderModeScreen({
 }: {
   profile: Profile;
   onBackToHub: () => void;
-  onSaveSession: (stats: { correct: number; asked: number; mistakes: number; coins: number; durationMs: number }) => void;
+  onSaveSession: (stats: {
+    correct: number;
+    asked: number;
+    mistakes: number;
+    coins: number;
+    durationMs: number;
+  }) => void;
 }) {
   const missions = useMemo(
     () => generateBuilderMissions(profile.grade, profile.difficulty),
@@ -39,6 +55,7 @@ export function BuilderModeScreen({
   const stageRef = useRef<HTMLDivElement>(null);
   const ctrlRef = useRef<BuilderSceneController | null>(null);
   const startAt = useRef(Date.now());
+  const sessionSavedRef = useRef(false);
 
   const { data, addReward, recordAttempt, saveHouse } = useProgressionStore();
   const activeOutfit =
@@ -55,6 +72,10 @@ export function BuilderModeScreen({
   const [completed, setCompleted] = useState(false);
   const [houseName, setHouseName] = useState(`Ngôi nhà Lớp ${profile.grade} của ${profile.name}`);
   const [savedNotice, setSavedNotice] = useState(false);
+
+  // Refs to avoid stale closures in camera gesture callbacks
+  const stateRef = useRef({ stepIndex, completed, missedCurrent, firstTryCount, mistakes });
+  stateRef.current = { stepIndex, completed, missedCurrent, firstTryCount, mistakes };
 
   useEffect(() => {
     if (!stageRef.current) return;
@@ -73,47 +94,71 @@ export function BuilderModeScreen({
 
   const currentMission = missions[stepIndex];
 
-  const handleChoose = (idx: number) => {
-    if (completed || !currentMission) return;
-    if (idx !== currentMission.correct) {
-      sfx.playWrong();
-      setMistakes((m) => m + 1);
-      setMissedCurrent(true);
-      setWrongChoice(idx);
-      recordAttempt(currentMission.topic, false);
-      setFeedback('Chưa khớp bản vẽ rồi! ' + currentMission.explanation + ' Con chọn lại nhé!');
-      return;
-    }
+  const handleChoose = useCallback(
+    (idx: number) => {
+      const s = stateRef.current;
+      const mission = missions[s.stepIndex];
+      if (s.completed || !mission) return;
 
-    sfx.playCorrect();
-    recordAttempt(currentMission.topic, true);
-    const nextFirstTry = firstTryCount + (missedCurrent ? 0 : 1);
-    setFirstTryCount(nextFirstTry);
-    setWrongChoice(null);
-    setMissedCurrent(false);
+      if (idx !== mission.correct) {
+        sfx.playWrong();
+        setMistakes((m) => m + 1);
+        setMissedCurrent(true);
+        setWrongChoice(idx);
+        recordAttempt(mission.topic, false);
+        setFeedback('Chưa khớp bản vẽ rồi! ' + mission.explanation + ' Con giơ ngón tay chọn lại nhé!');
+        return;
+      }
 
-    const nextStageCount = stepIndex + 1;
-    ctrlRef.current?.setStageCompleted(nextStageCount);
+      sfx.playCorrect();
+      recordAttempt(mission.topic, true);
+      const nextFirstTry = s.firstTryCount + (s.missedCurrent ? 0 : 1);
+      setFirstTryCount(nextFirstTry);
+      setWrongChoice(null);
+      setMissedCurrent(false);
 
-    if (nextStageCount >= missions.length) {
-      sfx.playChest();
-      ctrlRef.current?.celebrate();
-      setCompleted(true);
-      const earnedCoins = nextFirstTry * 20 + (missions.length - nextFirstTry) * 10;
-      addReward('builder', earnedCoins, 60);
-      setFeedback(`🎉 Xuất sắc! Ngôi nhà 3D đã hoàn thiện (+${earnedCoins} xu & +60 XP Kiến Trúc Sư)!`);
-      onSaveSession({
-        correct: nextFirstTry,
-        asked: missions.length,
-        mistakes,
-        coins: earnedCoins,
-        durationMs: Date.now() - startAt.current,
-      });
-    } else {
-      setFeedback('✅ ' + currentMission.explanation);
-      setStepIndex(nextStageCount);
-    }
-  };
+      const nextStageCount = s.stepIndex + 1;
+      ctrlRef.current?.setStageCompleted(nextStageCount);
+
+      if (nextStageCount >= missions.length) {
+        sfx.playChest();
+        ctrlRef.current?.celebrate();
+        setCompleted(true);
+        if (!sessionSavedRef.current) {
+          sessionSavedRef.current = true;
+          const earnedCoins = nextFirstTry * 20 + (missions.length - nextFirstTry) * 10;
+          addReward('builder', earnedCoins, 60);
+          setFeedback(
+            `🎉 Xuất sắc! Ngôi nhà 3D đã hoàn thiện (+${earnedCoins} xu & +60 XP Kiến Trúc Sư)!`
+          );
+          onSaveSession({
+            correct: nextFirstTry,
+            asked: missions.length,
+            mistakes: s.mistakes,
+            coins: earnedCoins,
+            durationMs: Date.now() - startAt.current,
+          });
+        }
+      } else {
+        setFeedback('✅ ' + mission.explanation);
+        setStepIndex(nextStageCount);
+      }
+    },
+    [missions, addReward, recordAttempt, onSaveSession]
+  );
+
+  const handleCameraGesture = useCallback(
+    (type: GestureType) => {
+      if (type in GESTURE_TO_OPTION) {
+        handleChoose(GESTURE_TO_OPTION[type]);
+      }
+    },
+    [handleChoose]
+  );
+
+  const camera = useCameraGestures(handleCameraGesture, completed ? 'complete' : 'question', {
+    resetKey: stepIndex,
+  });
 
   const applyColors = (nextWall: string, nextRoof: string) => {
     sfx.playPop();
@@ -146,7 +191,17 @@ export function BuilderModeScreen({
         </div>
         <div className="toolbar-right">
           <span className="hud-chip gold">🪙 {data.coins} xu</span>
-          <span className="hud-chip">🏗️ Tiến độ: {Math.min(stepIndex + (completed ? 1 : 0), 5)}/5</span>
+          <span className="hud-chip">
+            🏗️ Tiến độ: {Math.min(stepIndex + (completed ? 1 : 0), 5)}/5
+          </span>
+          <span className="camera-pill" role="status">
+            <span className={'signal ' + (camera.cameraActive ? 'online' : '')} />{' '}
+            {camera.status === 'ready'
+              ? 'Camera AI · ' + camera.fps + ' FPS'
+              : camera.cameraActive
+                ? 'Đang tải AI'
+                : 'Camera chưa bật'}
+          </span>
         </div>
       </div>
 
@@ -188,24 +243,16 @@ export function BuilderModeScreen({
             <>
               <div className="question-top">
                 <span className="badge-difficulty">📐 {currentMission.stageTitle}</span>
-                <span className="badge-phase">TRẢ LỜI ĐÚNG ĐỂ THI CÔNG 3D!</span>
+                <span className="badge-phase">🖐 GIƠ 1–4 NGÓN CHỌN KHỐI VẬT LIỆU XÂY NHÀ!</span>
               </div>
               <h2>{currentMission.prompt}</h2>
-              <div className="answer-grid">
-                {currentMission.options.map((opt, idx) => (
-                  <button
-                    key={idx}
-                    type="button"
-                    className={
-                      'answer answer-color-' + idx + (wrongChoice === idx ? ' answer-wrong' : '')
-                    }
-                    onClick={() => handleChoose(idx)}
-                  >
-                    <span className="answer-letter">{'ABCD'[idx]}</span>
-                    <span className="answer-text">{opt}</span>
-                  </button>
-                ))}
-              </div>
+              <CameraAnswerGrid
+                options={currentMission.options}
+                camera={camera}
+                theme="bricks"
+                wrongChoice={wrongChoice}
+                onSelect={handleChoose}
+              />
               {feedback && <div className="question-hint">💡 {feedback}</div>}
             </>
           ) : (
@@ -237,6 +284,13 @@ export function BuilderModeScreen({
           )}
         </div>
       </section>
+
+      <CameraConsoleBar
+        camera={camera}
+        phase={completed ? 'complete' : 'question'}
+        onExit={onBackToHub}
+        onExitLabel="Về Thành Phố"
+      />
     </main>
   );
 }

@@ -49,6 +49,12 @@ export type LearningStatsMap = Record<string, TopicStat>;
 export const DANCE_MOVES: readonly DanceMove[];
 export function generateBuilderMissions(grade?: number, difficulty?: Difficulty): BuilderMission[];
 export function generateDanceRoutine(grade?: number, difficulty?: Difficulty): DanceRoutine;
+export function generateDanceQuiz(grade?: number): {
+  prompt: string;
+  options: string[];
+  correct: number;
+  explanation: string;
+};
 export function generateDrivingMissions(grade?: number, difficulty?: Difficulty): DrivingMission[];
 export function recordLearningAttempt(
   stats: LearningStatsMap,

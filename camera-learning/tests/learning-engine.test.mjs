@@ -27,7 +27,7 @@ test('Builder missions generate 5 valid construction stages for grades 1-5', () 
   }
 });
 
-test('Dance routine generates valid English action poses and scales with difficulty', () => {
+test('Dance routine generates valid real MediaPipe body pose moves and scales with difficulty', () => {
   const med = generateDanceRoutine(2, 'medium');
   const vh = generateDanceRoutine(5, 'very-hard');
   assert.equal(med.steps.length, 6);
@@ -35,7 +35,11 @@ test('Dance routine generates valid English action poses and scales with difficu
   assert.ok(vh.tempoBpm > med.tempoBpm);
   for (const step of vh.steps) {
     assert.ok(step.english.length > 3);
-    assert.ok(['ANSWER_A', 'ANSWER_B', 'ANSWER_C', 'ANSWER_D', 'PUNCH'].includes(step.poseKey));
+    assert.ok(
+      ['LEFT_ARM_UP', 'RIGHT_ARM_UP', 'HANDS_UP', 'CLAP', 'LEAN_LEFT', 'LEAN_RIGHT', 'PUNCH'].includes(
+        step.poseKey
+      )
+    );
   }
 });
 

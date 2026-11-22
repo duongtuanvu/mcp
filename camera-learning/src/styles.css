@@ -2916,3 +2916,52 @@ body.monster-tv-active {
     padding: 4px 8px;
   }
 }
+
+/* ===================== CAMERA-FIRST HOLD PROGRESS & THEMED ANSWERS ===================== */
+.camera-hold-bar {
+  width: 100%;
+  max-width: 280px;
+  height: 7px;
+  background: rgba(255, 255, 255, 0.2);
+  border-radius: 20px;
+  overflow: hidden;
+  margin-top: 4px;
+}
+.camera-hold-bar > div {
+  height: 100%;
+  background: linear-gradient(90deg, #00f2fe, #2ed573, #ffd32a);
+  border-radius: 20px;
+  transition: width 0.08s linear;
+}
+.answer-hold-track {
+  display: block;
+  width: 100%;
+  height: 5px;
+  background: rgba(90, 60, 0, 0.2);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 3px;
+}
+.answer-hold-fill {
+  display: block;
+  height: 100%;
+  background: linear-gradient(90deg, #ff9f1a, #2ed573);
+  border-radius: 10px;
+  transition: width 0.08s linear;
+}
+/* Thematic Answer Cards per World (Section 5: not generic identical buttons!) */
+.answer-theme-bricks {
+  background: linear-gradient(180deg, #fff6e5, #ffe2b3) !important;
+  border-color: #f39c12 !important;
+  box-shadow: 0 5px 0 #c87600, 0 8px 18px rgba(0, 0, 0, 0.25) !important;
+}
+.answer-theme-crates {
+  background: linear-gradient(180deg, #e8fff9, #c4f7ec) !important;
+  border-color: #00d2d3 !important;
+  box-shadow: 0 5px 0 #008b8c, 0 8px 18px rgba(0, 0, 0, 0.25) !important;
+}
+.answer-theme-dance-quiz {
+  background: linear-gradient(180deg, #fceeff, #f3d1ff) !important;
+  border-color: #ff52b9 !important;
+  box-shadow: 0 5px 0 #b8247d, 0 8px 18px rgba(0, 0, 0, 0.25) !important;
+}

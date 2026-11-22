@@ -359,7 +359,7 @@ export function GameScreen({
     [answer, attack, openChest]
   );
 
-  const camera = useCameraGestures(handleGesture, state.phase);
+  const camera = useCameraGestures(handleGesture, state.phase, { resetKey: state.index });
   const q = state.questions[state.index];
   const subject = SUBJECTS.find((s: { id: number }) => s.id === profile.subject);
   const difficulty = LEVELS.find((l: { id: string }) => l.id === profile.difficulty);
