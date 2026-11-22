@@ -1,12 +1,40 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { account } from './api';
 import type { ParentUser, Profile, Progress, Difficulty } from './types';
 import { GRADES, LEVELS, SUBJECTS } from './game/rules.mjs';
-import { GameScreen, type SessionResult } from './components/GameScreen';
+import type { SessionResult } from './components/GameScreen';
+import type { WorldZoneId } from './game/world-hub/CityHubScene';
+import { useProgressionStore } from './progression/progressionStore';
 import { sfx } from './game/soundEffects';
 import { WORLDS, getWorldForGrade } from './game/worlds';
 
-type Screen = 'home' | 'profile' | 'progress' | 'game' | 'summary' | 'security';
+const GameScreen = lazy(() =>
+  import('./components/GameScreen').then((m) => ({ default: m.GameScreen }))
+);
+const CityHubScreen = lazy(() =>
+  import('./components/CityHubScreen').then((m) => ({ default: m.CityHubScreen }))
+);
+const BuilderModeScreen = lazy(() =>
+  import('./components/BuilderModeScreen').then((m) => ({ default: m.BuilderModeScreen }))
+);
+const DanceModeScreen = lazy(() =>
+  import('./components/DanceModeScreen').then((m) => ({ default: m.DanceModeScreen }))
+);
+const DrivingModeScreen = lazy(() =>
+  import('./components/DrivingModeScreen').then((m) => ({ default: m.DrivingModeScreen }))
+);
+
+type Screen =
+  | 'home'
+  | 'hub'
+  | 'builder'
+  | 'dance'
+  | 'driving'
+  | 'profile'
+  | 'progress'
+  | 'game'
+  | 'summary'
+  | 'security';
 type AuthMode = 'login' | 'register' | 'recover';
 
 const TEMP_PROFILE: Profile = {
@@ -124,16 +152,39 @@ export default function App() {
     }
   };
 
-  const openGame = (profile: Profile, isDemo = false) => {
+  const openGame = (profile: Profile, isDemo = false, directArena = false) => {
     sfx.playPop();
+    useProgressionStore.getState().loadProfile(profile.id);
     setActive(profile);
     setDemo(isDemo);
     setResult(null);
-    setScreen('game');
+    setScreen(directArena ? 'game' : 'hub');
   };
+
+  const enterZoneMode = (zone: WorldZoneId) => {
+    if (zone === 'arena') setScreen('game');
+    else setScreen(zone);
+  };
+
+  const saveWorldSession = useCallback(
+    async (stats: { correct: number; asked: number; mistakes: number; coins: number; durationMs: number }) => {
+      if (!active || demo) return;
+      try {
+        await account.saveResult({
+          profileId: active.id,
+          playId: crypto.randomUUID(),
+          ...stats,
+        });
+      } catch (err) {
+        setError('Chưa lưu được tiến độ: ' + niceError(err));
+      }
+    },
+    [active, demo]
+  );
 
   const gameDone = useCallback(
     async (value: SessionResult) => {
+      useProgressionStore.getState().addReward('arena', value.coins, 60);
       setResult(value);
       setScreen('summary');
       if (!active || demo) return;
@@ -178,8 +229,65 @@ export default function App() {
       </div>
     );
 
+  const modeLoadingFallback = (
+    <div className="boot">
+      <div className="boot-mascot">🏙️</div>
+      <div className="loader" />
+      <h2>MONSTER WORLD 3D</h2>
+      <p>Đang tải thế giới 3D…</p>
+    </div>
+  );
+
+  if (screen === 'hub' && active)
+    return (
+      <Suspense fallback={modeLoadingFallback}>
+        <CityHubScreen
+          profile={active}
+          onEnterMode={enterZoneMode}
+          onExit={() => setScreen('home')}
+        />
+      </Suspense>
+    );
+
+  if (screen === 'builder' && active)
+    return (
+      <Suspense fallback={modeLoadingFallback}>
+        <BuilderModeScreen
+          profile={active}
+          onBackToHub={() => setScreen('hub')}
+          onSaveSession={(s) => void saveWorldSession(s)}
+        />
+      </Suspense>
+    );
+
+  if (screen === 'dance' && active)
+    return (
+      <Suspense fallback={modeLoadingFallback}>
+        <DanceModeScreen
+          profile={active}
+          onBackToHub={() => setScreen('hub')}
+          onSaveSession={(s) => void saveWorldSession(s)}
+        />
+      </Suspense>
+    );
+
+  if (screen === 'driving' && active)
+    return (
+      <Suspense fallback={modeLoadingFallback}>
+        <DrivingModeScreen
+          profile={active}
+          onBackToHub={() => setScreen('hub')}
+          onSaveSession={(s) => void saveWorldSession(s)}
+        />
+      </Suspense>
+    );
+
   if (screen === 'game' && active)
-    return <GameScreen profile={active} onExit={() => setScreen('home')} onDone={gameDone} />;
+    return (
+      <Suspense fallback={modeLoadingFallback}>
+        <GameScreen profile={active} onExit={() => setScreen('hub')} onDone={gameDone} />
+      </Suspense>
+    );
 
   if (!user && screen === 'summary' && result && active)
     return (

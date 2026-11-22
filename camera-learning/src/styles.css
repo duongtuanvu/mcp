@@ -2590,3 +2590,329 @@ body.monster-tv-active {
     display: flex !important;
   }
 }
+
+/* ===================== MONSTER WORLD 3D — CITY HUB, BUILDER, DANCE, DRIVING ===================== */
+.hub-top-bar {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 4;
+  pointer-events: none;
+}
+.world-toast {
+  position: absolute;
+  top: 62px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 20;
+  background: linear-gradient(135deg, #ffd32a, #ff9f1a);
+  color: #361900;
+  font-weight: 900;
+  padding: 8px 18px;
+  border-radius: 30px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-size: clamp(0.75rem, 1.3vw, 0.95rem);
+}
+.hub-enter-banner {
+  position: absolute;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 8;
+  background: rgba(24, 19, 62, 0.94);
+  border: 2.5px solid #ffd32a;
+  border-radius: 20px;
+  padding: 12px 20px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.55);
+}
+.hub-enter-banner strong {
+  display: block;
+  font-family: 'Baloo 2', sans-serif;
+  font-size: 1.25rem;
+  color: #ffeaa7;
+}
+.hub-enter-banner small {
+  color: #d7d2ff;
+  font-weight: 700;
+}
+.touch-dpad {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  z-index: 7;
+  display: grid;
+  grid-template-columns: repeat(3, 44px);
+  grid-template-rows: repeat(3, 44px);
+  gap: 4px;
+}
+.dpad-btn {
+  border: 1.5px solid rgba(255, 255, 255, 0.45);
+  background: rgba(24, 20, 62, 0.78);
+  color: #fff;
+  border-radius: 12px;
+  font-size: 18px;
+  font-weight: 900;
+  touch-action: none;
+  user-select: none;
+}
+.dpad-btn:active {
+  background: #ffd32a;
+  color: #2c1800;
+}
+.dpad-up { grid-column: 2; grid-row: 1; }
+.dpad-left { grid-column: 1; grid-row: 2; }
+.dpad-right { grid-column: 3; grid-row: 2; }
+.dpad-down { grid-column: 2; grid-row: 3; }
+
+.hub-zones-dock {
+  width: min(1600px, 100%);
+  margin: 10px auto 14px;
+  padding: 0 16px;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px;
+}
+.hub-zone-card {
+  background: rgba(28, 24, 68, 0.92);
+  border: 2px solid #5c50a8;
+  border-radius: 16px;
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.hub-zone-info {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.hub-zone-emoji {
+  font-size: 28px;
+  flex: none;
+}
+.hub-zone-info strong {
+  display: block;
+  font-size: 0.92rem;
+  color: #fff;
+}
+.hub-zone-info small {
+  display: block;
+  font-size: 0.73rem;
+  color: #bdb8e6;
+}
+.hub-zone-btns {
+  display: flex;
+  gap: 6px;
+}
+.btn-sm {
+  min-height: 34px;
+  padding: 6px 10px;
+  font-size: 0.78rem;
+  border-radius: 11px;
+  flex: 1;
+}
+
+/* Wardrobe & Garage Modal */
+.wardrobe-modal {
+  position: absolute;
+  top: 56px;
+  right: 16px;
+  width: min(360px, calc(100% - 32px));
+  z-index: 15;
+  background: rgba(22, 18, 56, 0.96);
+  border: 2px solid #ffd32a;
+  border-radius: 20px;
+  padding: 14px;
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.65);
+}
+.wardrobe-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 10px;
+  color: #ffeaa7;
+}
+.wardrobe-head button {
+  border: 0;
+  background: rgba(255, 255, 255, 0.14);
+  color: #fff;
+  width: 28px;
+  height: 28px;
+  border-radius: 8px;
+  font-weight: 900;
+}
+.wardrobe-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 8px;
+}
+.wardrobe-item {
+  border: 1.5px solid rgba(255, 255, 255, 0.25);
+  background: rgba(255, 255, 255, 0.08);
+  color: #fff;
+  border-radius: 14px;
+  padding: 10px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+}
+.wardrobe-item.selected {
+  border-color: #ffd32a;
+  background: rgba(255, 211, 42, 0.2);
+}
+.wardrobe-emoji {
+  font-size: 28px;
+}
+.wardrobe-item strong {
+  font-size: 0.8rem;
+}
+.wardrobe-item small {
+  font-size: 0.72rem;
+  color: #ffeaa7;
+}
+
+/* Builder Painter Bar */
+.builder-painter-bar {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  right: 16px;
+  z-index: 5;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  justify-content: space-between;
+}
+.painter-group {
+  background: rgba(22, 18, 56, 0.86);
+  border: 1.5px solid rgba(255, 255, 255, 0.28);
+  border-radius: 30px;
+  padding: 6px 12px;
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 0.8rem;
+  font-weight: 900;
+}
+.color-dot {
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  border: 2px solid rgba(255, 255, 255, 0.65);
+  padding: 0;
+}
+.color-dot.active {
+  transform: scale(1.2);
+  border-color: #ffd32a;
+  box-shadow: 0 0 0 2px #1a1238;
+}
+.builder-save-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  margin-top: 8px;
+}
+.builder-name-input {
+  background: rgba(255, 255, 255, 0.14);
+  border: 1.5px solid rgba(255, 255, 255, 0.35);
+  color: #fff;
+  border-radius: 12px;
+  padding: 8px 12px;
+  min-width: 190px;
+  font-weight: 700;
+}
+
+/* Dance Studio */
+.dance-tempo-bar {
+  position: absolute;
+  top: 12px;
+  left: 16px;
+  z-index: 5;
+  display: flex;
+  gap: 6px;
+}
+.dance-pad-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+}
+
+/* Driving City Controls */
+.driving-controls-overlay {
+  position: absolute;
+  bottom: 16px;
+  left: 16px;
+  right: 16px;
+  z-index: 7;
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  pointer-events: none;
+}
+.steer-group,
+.pedal-group {
+  display: flex;
+  gap: 10px;
+  pointer-events: auto;
+}
+.drive-btn {
+  border: 2px solid rgba(255, 255, 255, 0.55);
+  background: rgba(22, 18, 56, 0.85);
+  color: #fff;
+  border-radius: 16px;
+  min-width: 78px;
+  min-height: 54px;
+  padding: 8px 12px;
+  font-weight: 900;
+  font-size: 0.86rem;
+  touch-action: none;
+  user-select: none;
+  box-shadow: 0 5px 0 rgba(0, 0, 0, 0.45);
+}
+.drive-btn:active {
+  transform: translateY(3px);
+  box-shadow: 0 2px 0 rgba(0, 0, 0, 0.45);
+}
+.drive-btn.gas {
+  background: linear-gradient(135deg, #2ed573, #10ac84);
+  border-color: #a8ff78;
+}
+.drive-btn.brake {
+  background: linear-gradient(135deg, #ff6b6b, #ee5253);
+  border-color: #ffb8b8;
+}
+
+@media (max-width: 900px) {
+  .hub-zones-dock {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .dance-pad-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-width: 640px) {
+  .hub-zones-dock {
+    grid-template-columns: 1fr;
+  }
+  .touch-dpad {
+    grid-template-columns: repeat(3, 36px);
+    grid-template-rows: repeat(3, 36px);
+  }
+  .drive-btn {
+    min-width: 60px;
+    min-height: 42px;
+    font-size: 0.72rem;
+    padding: 4px 8px;
+  }
+}
