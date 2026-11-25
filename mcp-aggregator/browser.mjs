@@ -275,6 +275,20 @@ export class RemoteBrowser {
       // Do not close() a personal Chrome process as a recovery action.
       throw Error('Personal browser CDP did not expose a browser context');
     }
+    // Playwright CDP attach can name downloads by GUID and redirect their path.
+    // Restore only the default browser context's native download behavior.
+    if(typeof connection.newBrowserCDPSession==='function'){
+      let session;
+      try{
+        session=await connection.newBrowserCDPSession();
+        await session.send('Browser.setDownloadBehavior',{behavior:'default'});
+      }catch{
+        // A download-policy reset failure must not break the existing CDP flow.
+        console.warn('[mcp-browser] Could not restore personal browser download behavior');
+      }finally{
+        if(session)await session.detach().catch(()=>{});
+      }
+    }
     this.personalConnection=connection;
     connection.on('disconnected',()=>{
       // The verified profile can belong to a different CDP context from

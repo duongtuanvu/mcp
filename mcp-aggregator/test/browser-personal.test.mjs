@@ -12,23 +12,37 @@ test('personal browser attaches over CDP without launching isolated Chrome and n
   await fs.mkdir(userDataDir,{recursive:true});
   await fs.writeFile(path.join(userDataDir,'DevToolsActivePort'),'43579\n/devtools/browser/fake\n');
   let endpoint='', launched=0, contextClosed=0, cdpClosed=0;
+  let connectOptions;
+  const downloadCalls=[];
   const page={
     on(){},url(){return 'https://example.org/'},title:async()=> 'Personal tab',
     isClosed:()=>false,mainFrame:()=>{},bringToFront:async()=>{},
     locator:()=>({ariaSnapshot:async()=>'- heading "Personal tab"'}),
   };
   const context={pages:()=>[page],on(){},close:async()=>{contextClosed++;},newPage:async()=>page};
-  const fakeCDP={contexts:()=>[context],on(){},close:async()=>{cdpClosed++;}};
+  const fakeCDP={
+    contexts:()=>[context],on(){},close:async()=>{cdpClosed++;},
+    newBrowserCDPSession:async()=>({
+      send:async(method,params)=>{downloadCalls.push([method,params]);},
+      detach:async()=>{downloadCalls.push(['detach']);}
+    })
+  };
   const browser=new RemoteBrowser({root,mode:'personal',personalUserDataDir:userDataDir,
     openPersonalChrome:()=>{launched++;},
     loadChromium:async()=>({
-      connectOverCDP:async url=>{endpoint=url;return fakeCDP;},
+      connectOverCDP:async(url,options)=>{endpoint=url;connectOptions=options;return fakeCDP;},
       launchPersistentContext:async()=>{throw Error('must not launch isolated profile');}
     })
   });
   try{
     const tabs=await browser.tabsList();
     assert.equal(endpoint,'ws://127.0.0.1:43579/devtools/browser/fake');
+    assert.deepEqual(connectOptions,{timeout:60000},'keep existing CDP connection options');
+    assert.deepEqual(downloadCalls,[
+      ['Browser.setDownloadBehavior',{behavior:'default'}],['detach']
+    ]);
+    await browser.tabsList();
+    assert.equal(downloadCalls.length,2,'do not reset downloads again on a reused connection');
     assert.equal(launched,0);
     // CDP exposes tabs across Chrome profiles; do not adopt unverified tabs.
     assert.equal(tabs.length,0);
@@ -36,6 +50,31 @@ test('personal browser attaches over CDP without launching isolated Chrome and n
     assert.equal(contextClosed,0);
     assert.equal(cdpClosed,0);
   }finally{await rm(root,{recursive:true,force:true});}
+});
+
+test('personal CDP remains usable when native download reset fails',async()=>{
+  const root=await mkdtemp(path.join(tmpdir(),'mcp-personal-download-failure-'));
+  const userDataDir=path.join(root,'Chrome','User Data');
+  await fs.mkdir(userDataDir,{recursive:true});
+  await fs.writeFile(path.join(userDataDir,'DevToolsActivePort'),'43579\n/devtools/browser/fake\n');
+  let detached=0;
+  const context={pages:()=>[],on(){}};
+  const connection={
+    contexts:()=>[context],on(){},
+    newBrowserCDPSession:async()=>({
+      send:async()=>{throw Error('Unsupported download command');},
+      detach:async()=>{detached++;}
+    })
+  };
+  const browser=new RemoteBrowser({root,mode:'personal',personalUserDataDir:userDataDir,
+    loadChromium:async()=>({connectOverCDP:async()=>connection})
+  });
+  try{
+    assert.deepEqual(await browser.tabsList(),[]);
+    assert.equal(browser.context,context);
+    assert.equal(browser.personalConnection,connection);
+    assert.equal(detached,1);
+  }finally{await browser.shutdown();await rm(root,{recursive:true,force:true});}
 });
 
 test('personal browser without consent never falls back to isolated profile',async()=>{
