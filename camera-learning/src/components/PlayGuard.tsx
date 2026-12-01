@@ -8,6 +8,18 @@ import { stopSpeaking } from '../game/speech';
 import { setPlayPaused, useProximity } from '../settings/playPause';
 import { speak } from '../game/speech';
 import { useSettingsStore } from '../settings/settingsStore';
+import {
+  Button,
+  IconCheck,
+  IconDrop,
+  IconKey,
+  IconMoon,
+  IconShield,
+  IconTrophy,
+  IconWarning,
+  Sheet,
+  Toast,
+} from '../ui';
 
 const BREAK_SECONDS = 30;
 const EXTRA_MINUTES = 10;
@@ -191,98 +203,122 @@ export function PlayGuard({
   let overlay: ReactNode = null;
   if (!safetyOk) {
     overlay = (
-      <div className="guard-overlay" role="dialog" aria-modal="true" aria-label="Kiểm tra an toàn">
-        <div className="guard-card">
-          <div className="guard-emoji">🤸</div>
-          <h2>Sẵn sàng vận động an toàn nào!</h2>
-          <ul className="guard-list">
-            <li>🧹 Dọn trống khoảng sàn 2 mét quanh bé, không có bàn ghế, đồ chơi.</li>
-            <li>📱 Đặt điện thoại / máy tính bảng chắc chắn trên giá, ngang tầm ngực.</li>
-            <li>📏 Bé đứng cách màn hình khoảng 1,5 – 2 mét để camera thấy cả hai tay.</li>
-            <li>👟 Đi chân trần hoặc giày đế bám, sàn không trơn ướt.</li>
-            <li>👨‍👩‍👧 Người lớn ở gần khi bé chơi.</li>
-          </ul>
-          <div className="guard-actions">
-            <button type="button" className="btn btn-gold-3d" onClick={acceptSafety}>
-              ✅ Đã sẵn sàng, chơi thôi!
-            </button>
-            <button type="button" className="btn btn-soft" onClick={onExit}>
+      <Sheet
+        title="Sẵn sàng vận động an toàn nào!"
+        icon={<IconShield />}
+        placement="center"
+        className="guard-card guard-safety"
+        footer={
+          <>
+            <Button variant="ghost" onClick={onExit}>
               Để sau
-            </button>
-          </div>
-        </div>
-      </div>
+            </Button>
+            <Button onClick={acceptSafety} data-autofocus>
+              Đã sẵn sàng, chơi thôi!
+            </Button>
+          </>
+        }
+      >
+        <ul className="guard-list">
+          {[
+            'Dọn trống khoảng sàn 2 mét quanh bé, không có bàn ghế, đồ chơi.',
+            'Đặt điện thoại / máy tính bảng chắc chắn trên giá, ngang tầm ngực.',
+            'Bé đứng cách màn hình khoảng 1,5 – 2 mét để camera thấy cả hai tay.',
+            'Đi chân trần hoặc giày đế bám, sàn không trơn ướt.',
+            'Người lớn ở gần khi bé chơi.',
+          ].map((line) => (
+            <li key={line}>
+              <span className="guard-check">
+                <IconCheck size={16} />
+              </span>
+              {line}
+            </li>
+          ))}
+        </ul>
+      </Sheet>
     );
   } else if (limitReached) {
     overlay = (
-      <div className="guard-overlay" role="dialog" aria-modal="true" aria-label="Hết giờ chơi hôm nay">
-        <div className="guard-card">
-          <div className="guard-emoji">🌙</div>
-          <h2>Hôm nay {profile.name} đã chơi đủ rồi!</h2>
-          <p>
-            Con đã vận động và học được <strong>{Math.round(playedSeconds / 60)} phút</strong> hôm nay.
-            Các siêu anh hùng cũng cần nghỉ ngơi để mai khoẻ hơn nhé!
-          </p>
-          {gate ? (
-            <div className="guard-gate">
-              <label htmlFor="guard-gate-input">
-                Dành cho phụ huynh — nhập kết quả <strong>{gate.text}</strong> để cho bé chơi thêm{' '}
-                {EXTRA_MINUTES} phút:
-              </label>
-              <div className="guard-gate-row">
-                <input
-                  id="guard-gate-input"
-                  inputMode="numeric"
-                  autoComplete="off"
-                  value={gateInput}
-                  onChange={(e) => setGateInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
-                  onKeyDown={(e) => e.key === 'Enter' && submitGate()}
-                />
-                <button type="button" className="btn btn-primary" onClick={submitGate}>
-                  Xác nhận
-                </button>
-              </div>
-              {gateError && <small className="guard-error">Chưa đúng, thử phép tính mới nhé.</small>}
+      <Sheet
+        title={`Hôm nay ${profile.name} đã chơi đủ rồi!`}
+        icon={<IconMoon />}
+        placement="center"
+        className="guard-card guard-limit"
+        footer={
+          gate ? undefined : (
+            <>
+              <Button variant="ghost" icon={<IconKey size={20} />} onClick={openGate}>
+                Phụ huynh: thêm {EXTRA_MINUTES} phút
+              </Button>
+              <Button onClick={onExit} data-autofocus>
+                Tạm biệt, hẹn mai nhé
+              </Button>
+            </>
+          )
+        }
+      >
+        <p>
+          Con đã vận động và học được <strong>{Math.round(playedSeconds / 60)} phút</strong> hôm nay. Các
+          siêu anh hùng cũng cần nghỉ ngơi để mai khoẻ hơn nhé!
+        </p>
+        {gate && (
+          <div className="guard-gate">
+            <label className="ui-field" htmlFor="guard-gate-input">
+              <span className="ui-field-label">
+                Dành cho phụ huynh — nhập kết quả {gate.text} để cho bé chơi thêm {EXTRA_MINUTES} phút
+              </span>
+            </label>
+            <div className="guard-gate-row">
+              <input
+                id="guard-gate-input"
+                className="ui-input"
+                inputMode="numeric"
+                autoComplete="off"
+                value={gateInput}
+                onChange={(e) => setGateInput(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                onKeyDown={(e) => e.key === 'Enter' && submitGate()}
+              />
+              <Button onClick={submitGate}>Xác nhận</Button>
             </div>
-          ) : (
-            <div className="guard-actions">
-              <button type="button" className="btn btn-primary" onClick={onExit}>
-                👋 Tạm biệt, hẹn mai nhé
-              </button>
-              <button type="button" className="btn btn-soft" onClick={openGate}>
-                🔑 Phụ huynh: thêm {EXTRA_MINUTES} phút
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+            {gateError && (
+              <p className="guard-error" role="alert">
+                Chưa đúng, thử phép tính mới nhé.
+              </p>
+            )}
+          </div>
+        )}
+      </Sheet>
     );
   } else if (breakLeft !== null) {
     overlay = (
-      <div className="guard-overlay" role="dialog" aria-modal="true" aria-label="Giờ nghỉ giải lao">
-        <div className="guard-card">
-          <div className="guard-emoji">💧</div>
-          <h2>Giải lao một chút nào!</h2>
-          <p>
-            Con đã chơi liên tục {profile.breakEveryMin} phút. Uống một ngụm nước, nhìn ra xa qua cửa sổ
-            và hít thở thật sâu nhé.
-          </p>
-          {breakLeft > 0 ? (
-            <div className="guard-countdown" aria-live="polite">
-              {breakLeft}
-            </div>
-          ) : (
-            <div className="guard-actions">
-              <button type="button" className="btn btn-gold-3d" onClick={endBreak}>
-                💪 Con khoẻ rồi, chơi tiếp!
-              </button>
-              <button type="button" className="btn btn-soft" onClick={onExit}>
+      <Sheet
+        title="Giải lao một chút nào!"
+        icon={<IconDrop />}
+        placement="center"
+        className="guard-card guard-break"
+        footer={
+          breakLeft > 0 ? undefined : (
+            <>
+              <Button variant="ghost" onClick={onExit}>
                 Nghỉ hẳn
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
+              </Button>
+              <Button onClick={endBreak} data-autofocus>
+                Khoẻ rồi, chơi tiếp!
+              </Button>
+            </>
+          )
+        }
+      >
+        <p>
+          Con đã chơi liên tục {profile.breakEveryMin} phút. Uống một ngụm nước, nhìn ra xa qua cửa sổ và
+          hít thở thật sâu nhé.
+        </p>
+        {breakLeft > 0 && (
+          <div className="guard-countdown" aria-live="polite" aria-label={`Còn ${breakLeft} giây`}>
+            {breakLeft}
+          </div>
+        )}
+      </Sheet>
     );
   }
 
@@ -293,22 +329,22 @@ export function PlayGuard({
       {notice &&
         !overlay &&
         createPortal(
-          <div className="guard-toast" role="status">
-            {notice}
+          <div className="guard-float">
+            <Toast tone="reward" icon={<IconTrophy size={26} />}>
+              {notice}
+            </Toast>
           </div>,
           portalTarget
         )}
       {tooClose &&
         !overlay &&
         createPortal(
-          <div className="proximity-banner" role="alert">
-            <span className="proximity-emoji" aria-hidden="true">
-              👣
-            </span>
-            <span>
+          <div className="guard-float guard-float-low">
+            <Toast tone="bad" role="alert" icon={<IconWarning size={26} />} className="proximity-banner">
               <strong>Con đứng gần màn hình quá!</strong>
-              <small>Lùi lại 2 bước để bảo vệ mắt — camera sẽ nhận cử chỉ tiếp ngay.</small>
-            </span>
+              <br />
+              Lùi lại 2 bước để bảo vệ mắt — camera sẽ nhận cử chỉ tiếp ngay.
+            </Toast>
           </div>,
           portalTarget
         )}

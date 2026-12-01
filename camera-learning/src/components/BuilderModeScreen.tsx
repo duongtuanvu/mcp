@@ -9,10 +9,12 @@ import {
 import { OUTFIT_CATALOG, useProgressionStore } from '../progression/progressionStore';
 import { useCameraGestures, type GestureType } from '../vision/useCameraGestures';
 import { useSettingsStore } from '../settings/settingsStore';
-import { CameraConsoleBar } from './CameraConsoleBar';
-import { CameraAnswerGrid } from './CameraAnswerGrid';
 import { useSpeakPrompt } from './useSpeakPrompt';
 import { sfx } from '../game/soundEffects';
+import { speakQuestion } from '../game/speech';
+import { Banner, Button, Chip, ChipButton, IconCheck, IconHouse, IconPalette } from '../ui';
+import { PlayShell } from './play/PlayShell';
+import { ActionSheet, QuestionSheet } from './play/QuestionSheet';
 
 const WALL_COLORS = [
   { name: 'Vàng Kem', hex: '#ffeaa7' },
@@ -68,6 +70,9 @@ export function BuilderModeScreen({
   const [eliminated, setEliminated] = useState<number[]>([]);
   const [firstTryCount, setFirstTryCount] = useState(0);
   const [feedback, setFeedback] = useState('');
+  /** Whether `feedback` praises a right answer (green) or explains a wrong one (red). */
+  const [feedbackGood, setFeedbackGood] = useState(false);
+  const [paintOpen, setPaintOpen] = useState(false);
   const [wrongChoice, setWrongChoice] = useState<number | null>(null);
   const [completed, setCompleted] = useState(false);
   const [houseName, setHouseName] = useState(`Ngôi nhà Lớp ${profile.grade} của ${profile.name}`);
@@ -112,6 +117,7 @@ export function BuilderModeScreen({
         setEliminated([...s.eliminated, idx]);
         setWrongChoice(idx);
         if (firstAttempt) recordAttempt(mission.topic, false);
+        setFeedbackGood(false);
         setFeedback(wrongFeedback({ ...mission, subject: 0 }, s.missesCurrent + 1));
         return;
       }
@@ -123,6 +129,7 @@ export function BuilderModeScreen({
       setWrongChoice(null);
       setMissesCurrent(0);
       setEliminated([]);
+      setFeedbackGood(true);
 
       const nextStageCount = s.stepIndex + 1;
       ctrlRef.current?.setStageCompleted(nextStageCount);
@@ -136,7 +143,7 @@ export function BuilderModeScreen({
           const earnedCoins = nextFirstTry * 20 + (missions.length - nextFirstTry) * 10;
           addReward('builder', earnedCoins, 60);
           setFeedback(
-            `🎉 Xuất sắc! Ngôi nhà 3D đã hoàn thiện (+${earnedCoins} xu & +60 XP Kiến Trúc Sư)!`
+            `Xuất sắc! Ngôi nhà đã hoàn thiện: +${earnedCoins} xu và +60 XP kiến trúc sư.`
           );
           onSaveSession({
             mode: 'builder',
@@ -150,7 +157,7 @@ export function BuilderModeScreen({
           });
         }
       } else {
-        setFeedback('✅ ' + mission.explanation);
+        setFeedback('Chính xác! ' + mission.explanation);
         setStepIndex(nextStageCount);
       }
     },
@@ -189,127 +196,141 @@ export function BuilderModeScreen({
     setSavedNotice(true);
   };
 
-  return (
-    <main className="game-page">
-      <div className="game-toolbar">
-        <div className="game-brand">
-          <button className="btn-plain" onClick={onBackToHub} aria-label="Về thành phố">
-            ←
+  const done = Math.min(stepIndex + (completed ? 1 : 0), missions.length);
+
+  const swatches = (
+    <div className="paint-swatches">
+      <div className="paint-row" role="radiogroup" aria-label="Màu tường">
+        <span className="paint-label">Tường</span>
+        {WALL_COLORS.map((c) => (
+          <button
+            key={c.hex}
+            type="button"
+            role="radio"
+            aria-checked={wallHex === c.hex}
+            className="color-dot"
+            title={c.name}
+            aria-label={'Sơn tường màu ' + c.name}
+            onClick={() => applyColors(c.hex, roofHex)}
+          >
+            <span style={{ background: c.hex }} />
           </button>
-          <span className="mark">🏗️</span>
-          <strong>BUILDER WORLD · BÉ LÀM KIẾN TRÚC SƯ</strong>
-          <span className="muted mobile-hide">/ Lớp {profile.grade}</span>
-        </div>
-        <div className="toolbar-right">
-          <span className="hud-chip gold">💰 {data.coins} xu</span>
-          <span className="hud-chip">
-            🏗️ Tiến độ: {Math.min(stepIndex + (completed ? 1 : 0), missions.length)}/{missions.length}
-          </span>
-          <span className="camera-pill" role="status">
-            <span className={'signal ' + (camera.cameraActive ? 'online' : '')} />{' '}
-            {camera.status === 'ready'
-              ? 'Camera AI · ' + camera.fps + ' FPS'
-              : camera.cameraActive
-                ? 'Đang tải AI'
-                : 'Camera chưa bật'}
-          </span>
-        </div>
+        ))}
       </div>
+      <div className="paint-row" role="radiogroup" aria-label="Màu mái">
+        <span className="paint-label">Mái</span>
+        {ROOF_COLORS.map((c) => (
+          <button
+            key={c.hex}
+            type="button"
+            role="radio"
+            aria-checked={roofHex === c.hex}
+            className="color-dot"
+            title={c.name}
+            aria-label={'Sơn mái màu ' + c.name}
+            onClick={() => applyColors(wallHex, c.hex)}
+          >
+            <span style={{ background: c.hex }} />
+          </button>
+        ))}
+      </div>
+    </div>
+  );
 
-      <section className="game-viewport" aria-label="Công trường xây dựng 3D">
-        <div className="phaser-stage" ref={stageRef} />
-
-        {/* Live Color Painter Strip */}
-        <div className="builder-painter-bar">
-          <div className="painter-group">
-            <span>🎨 Tường:</span>
-            {WALL_COLORS.map((c) => (
-              <button
-                key={c.hex}
-                type="button"
-                className={'color-dot' + (wallHex === c.hex ? ' active' : '')}
-                style={{ background: c.hex }}
-                title={c.name}
-                aria-label={'Sơn tường màu ' + c.name}
-                onClick={() => applyColors(c.hex, roofHex)}
-              />
-            ))}
-          </div>
-          <div className="painter-group">
-            <span>🏠 Mái:</span>
-            {ROOF_COLORS.map((c) => (
-              <button
-                key={c.hex}
-                type="button"
-                className={'color-dot' + (roofHex === c.hex ? ' active' : '')}
-                style={{ background: c.hex }}
-                title={c.name}
-                aria-label={'Sơn mái màu ' + c.name}
-                onClick={() => applyColors(wallHex, c.hex)}
-              />
-            ))}
-          </div>
-        </div>
-
-        <div className="question-card">
-          {!completed && currentMission ? (
-            <>
-              <div className="question-top">
-                <span className="badge-difficulty">📐 {currentMission.stageTitle}</span>
-                <span className="badge-phase">
-                  {camera.answerMode === 'body'
-                    ? '🙆 DÙNG TAY CHỌN KHỐI VẬT LIỆU XÂY NHÀ!'
-                    : '🖐 GIƠ 1–4 NGÓN CHỌN KHỐI VẬT LIỆU XÂY NHÀ!'}
-                </span>
-              </div>
-              <h2>{currentMission.prompt}</h2>
-              <CameraAnswerGrid
-                options={currentMission.options}
-                camera={camera}
-                theme="bricks"
-                wrongChoice={wrongChoice}
-                eliminated={eliminated}
-                onSelect={handleChoose}
-              />
-              {feedback && <div className="question-hint">{feedback}</div>}
-            </>
-          ) : (
-            <div className="action-prompt builder-complete-box">
-              <div className="action-emoji">🏡</div>
-              <div className="action-copy">
-                <h2>{feedback}</h2>
-                <div className="builder-save-row">
+  return (
+    <PlayShell
+      className="builder-page"
+      label="Công trường xây dựng 3D"
+      stageRef={stageRef}
+      leave={{ kind: 'close', label: 'Về thành phố', onClick: onBackToHub }}
+      progress={{ value: done, max: missions.length, label: `Bước ${Math.min(stepIndex + 1, missions.length)} trên ${missions.length}` }}
+      coins={data.coins}
+      camera={camera}
+      cameraPhase={completed ? 'complete' : 'question'}
+      hud={
+        !completed ? (
+          <>
+            <ChipButton
+              icon={<IconPalette size={20} />}
+              aria-expanded={paintOpen}
+              onClick={() => {
+                sfx.playPop();
+                setPaintOpen((v) => !v);
+              }}
+            >
+              Màu sơn
+            </ChipButton>
+            {paintOpen && (
+              <>
+                <span className="hud-break" />
+                <div className="paint-pop">{swatches}</div>
+              </>
+            )}
+          </>
+        ) : undefined
+      }
+      sheet={
+        !completed && currentMission ? (
+          <QuestionSheet
+            tags={
+              <Chip tone="info" icon={<IconHouse size={16} />}>
+                {currentMission.stageTitle}
+              </Chip>
+            }
+            question={currentMission.prompt}
+            onSpeak={() => speakQuestion(currentMission.prompt, [...currentMission.options])}
+            options={currentMission.options}
+            camera={camera}
+            wrongChoice={wrongChoice}
+            eliminated={eliminated}
+            onSelect={handleChoose}
+            feedback={feedback ? { tone: feedbackGood ? 'good' : 'bad', text: feedback } : null}
+          />
+        ) : (
+          <ActionSheet
+            className="builder-complete-box"
+            tone="reward"
+            icon={<IconHouse size={40} />}
+            title={feedback}
+            actions={
+              savedNotice ? (
+                <Button size="lg" onClick={onBackToHub}>
+                  Về thành phố
+                </Button>
+              ) : (
+                <>
+                  <Button variant="ghost" onClick={onBackToHub}>
+                    Về thành phố
+                  </Button>
+                  <Button size="lg" onClick={handleSaveHouse}>
+                    Lưu công trình
+                  </Button>
+                </>
+              )
+            }
+          >
+            {savedNotice ? (
+              <Banner tone="good" icon={<IconCheck />}>
+                Đã lưu vào thành phố!
+              </Banner>
+            ) : (
+              <div className="builder-save-row">
+                <label className="ui-field builder-name">
+                  <span className="ui-field-label">Tên ngôi nhà</span>
                   <input
-                    className="builder-name-input"
+                    className="ui-input"
                     value={houseName}
                     maxLength={40}
                     onChange={(e) => setHouseName(e.target.value)}
                     placeholder="Đặt tên ngôi nhà của bé…"
-                    aria-label="Tên ngôi nhà"
                   />
-                  {!savedNotice ? (
-                    <button type="button" className="btn btn-gold" onClick={handleSaveHouse}>
-                      💾 Lưu công trình
-                    </button>
-                  ) : (
-                    <span className="hud-chip gold">✅ Đã lưu vào Thành Phố!</span>
-                  )}
-                  <button type="button" className="btn btn-primary" onClick={onBackToHub}>
-                    🏙️ Về Thành Phố
-                  </button>
-                </div>
+                </label>
+                {swatches}
               </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <CameraConsoleBar
-        camera={camera}
-        phase={completed ? 'complete' : 'question'}
-        onExit={onBackToHub}
-        onExitLabel="Về Thành Phố"
-      />
-    </main>
+            )}
+          </ActionSheet>
+        )
+      }
+    />
   );
 }

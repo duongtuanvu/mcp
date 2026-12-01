@@ -1,0 +1,1387 @@
+/* Play screens: the shared lesson shell (top bar, 3D viewport, HUD, camera tile, bottom sheet)
+   plus the pieces each game mode adds to it. */
+
+.lesson {
+  --pip-w: clamp(104px, 13vw, 176px);
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+  overflow: hidden;
+  background: var(--ink-900);
+  color: var(--ink-700);
+  font-family: var(--font);
+}
+
+/* ───────────── Top bar ───────────── */
+.lesson-top {
+  position: relative;
+  z-index: 10;
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  height: var(--topbar-h);
+  padding: 0 max(var(--sp-3), env(safe-area-inset-right)) 0 max(var(--sp-3), env(safe-area-inset-left));
+  background: var(--surface);
+  border-bottom: var(--bw) solid var(--line);
+}
+.lesson-top-mid {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  align-items: center;
+}
+.lesson-top-mid .ui-progress {
+  flex: 1;
+  max-width: 760px;
+  margin: 0 auto;
+}
+.lesson-top-end {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  flex: none;
+}
+.coin-counter {
+  border-color: transparent;
+  padding: 0 var(--sp-1);
+  font-size: var(--fs-lg);
+}
+.coin-counter.is-bump .icon {
+  animation: ui-bump 0.4s var(--ease);
+}
+
+/* ───────────── Viewport ───────────── */
+.lesson-body {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.lesson .game-viewport {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+  width: auto;
+  max-width: none;
+  margin: 0;
+  aspect-ratio: auto;
+  border: 0;
+  border-radius: 0;
+  box-shadow: none;
+  overflow: hidden;
+  background: var(--ink-900);
+}
+.phaser-stage {
+  position: absolute;
+  inset: 0;
+}
+.phaser-stage canvas {
+  display: block !important;
+  width: 100% !important;
+  height: 100% !important;
+}
+
+/* ───────────── HUD chips + speech bubble ───────────── */
+.lesson-hud {
+  position: absolute;
+  z-index: 4;
+  top: var(--sp-3);
+  left: var(--sp-3);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  max-width: calc(100% - var(--pip-w) - var(--sp-3) * 3);
+  pointer-events: none;
+}
+.lesson-hud > * {
+  pointer-events: auto;
+}
+.hud-break {
+  flex-basis: 100%;
+  height: 0;
+}
+.boss-hearts {
+  display: inline-flex;
+  gap: 2px;
+}
+.speech-bubble {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  max-width: min(100%, 460px);
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--surface);
+  border: var(--bw) solid var(--line);
+  border-radius: 4px var(--r-lg) var(--r-lg) var(--r-lg);
+  color: var(--ink-900);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.35;
+}
+.speech-bubble > span {
+  align-self: center;
+}
+
+/* ───────────── Camera picture-in-picture ───────────── */
+.cam-pip {
+  --ring: var(--line-strong);
+  position: absolute;
+  z-index: 5;
+  top: var(--sp-3);
+  right: var(--sp-3);
+  width: var(--pip-w);
+  aspect-ratio: 4 / 3;
+  border-radius: var(--r-lg);
+  border: 4px solid var(--ring);
+  background: var(--ink-900);
+  overflow: hidden;
+  transition: border-color 0.2s;
+}
+.cam-pip.is-starting {
+  --ring: var(--yellow-500);
+}
+.cam-pip.is-ready {
+  --ring: var(--blue-500);
+}
+.cam-pip.is-tracking {
+  --ring: var(--green-500);
+}
+.cam-pip.is-error {
+  --ring: var(--red-500);
+}
+.cam-pip-video {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+/* Camera not running yet: the tile shrinks to a button. The <video> stays mounted underneath. */
+.cam-pip.is-idle {
+  width: auto;
+  aspect-ratio: auto;
+  border-width: var(--bw);
+  border-bottom-width: calc(var(--bw) + 2px);
+  border-radius: var(--r-md);
+}
+.cam-pip.is-idle .cam-pip-video {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+}
+.cam-pip.is-idle .cam-pip-off {
+  position: relative;
+  flex-direction: row;
+  gap: var(--sp-2);
+  min-height: var(--tap);
+  padding: 0 var(--sp-3);
+  font-size: var(--fs-sm);
+  white-space: nowrap;
+}
+.cam-pip-video.mirrored {
+  transform: scaleX(-1);
+}
+.cam-pip-off {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  width: 100%;
+  background: var(--surface);
+  color: var(--ink-700);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  line-height: 1.2;
+}
+.cam-pip-off:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.cam-pip-off:focus-visible {
+  box-shadow: inset 0 0 0 3px var(--blue-600);
+}
+.cam-pip.is-error .cam-pip-off {
+  color: var(--red-700);
+}
+.cam-pip-loader {
+  width: 24px;
+  height: 24px;
+  border-width: 4px;
+}
+.cam-pip-badge {
+  position: absolute;
+  left: 6px;
+  bottom: 6px;
+  max-width: calc(100% - 12px);
+  padding: 2px var(--sp-2);
+  border-radius: var(--r-sm);
+  background: var(--green-500);
+  color: var(--green-ink);
+  font-size: var(--fs-sm);
+  font-weight: 900;
+  line-height: 1.3;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ───────────── Coach line ───────────── */
+.coach-line {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin: 0 0 var(--sp-3);
+  padding: 6px var(--sp-3);
+  border-radius: var(--r-md);
+  background: var(--blue-100);
+  color: var(--blue-800);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+  line-height: 1.3;
+}
+.coach-good {
+  background: var(--green-100);
+  color: var(--green-800);
+}
+.coach-warn {
+  background: var(--yellow-100);
+  color: var(--yellow-800);
+}
+.coach-bad {
+  background: var(--red-100);
+  color: var(--red-800);
+}
+.coach-float {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: var(--sp-3);
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: min(100% - var(--sp-5), 640px);
+  margin: 0;
+  border: var(--bw) solid var(--surface);
+}
+
+/* ───────────── Bottom sheet ───────────── */
+.lesson-sheet {
+  position: absolute;
+  z-index: 6;
+  left: 50%;
+  bottom: var(--sp-3);
+  transform: translateX(-50%);
+  width: min(100% - var(--sp-3) * 2, 1040px);
+  max-height: calc(100% - var(--sp-3) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--sp-4) var(--sp-5);
+  background: var(--surface);
+  border: var(--bw) solid var(--line);
+  border-bottom-width: 6px;
+  border-radius: var(--r-lg);
+}
+
+.qsheet,
+.asheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.qsheet-tags {
+  grid-area: tags;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.qsheet-tags .ui-chip {
+  min-height: 30px;
+  white-space: normal;
+  line-height: 1.2;
+}
+.qsheet-top {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'speak q tools';
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+}
+.qsheet-top.has-tags {
+  grid-template-areas: 'tags tags tags' 'speak q tools';
+}
+.qsheet-speak {
+  grid-area: speak;
+}
+.qsheet-question {
+  grid-area: q;
+  min-width: 0;
+  font-size: var(--fs-question);
+  font-weight: 800;
+  line-height: 1.25;
+  color: var(--ink-900);
+  overflow-wrap: anywhere;
+  text-wrap: balance;
+}
+.qsheet-tools {
+  grid-area: tools;
+  display: flex;
+  gap: var(--sp-2);
+  flex: none;
+}
+.qsheet-banner {
+  font-size: var(--fs-md);
+}
+
+/* Answer cards */
+.answer-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.answer {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 64px;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw) solid var(--line-strong);
+  border-bottom-width: 6px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-900);
+  font-size: clamp(1rem, 0.8rem + 0.7vw, 1.375rem);
+  font-weight: 800;
+  line-height: 1.2;
+  text-align: left;
+  overflow: hidden;
+  transition: background 0.12s, border-color 0.12s;
+}
+.answer:hover:not(:disabled) {
+  background: var(--surface-2);
+}
+.answer:active:not(:disabled) {
+  transform: translateY(4px);
+  border-bottom-width: var(--bw);
+  margin-bottom: 4px;
+}
+.answer:focus-visible {
+  border-color: var(--blue-600);
+  box-shadow: inset 0 0 0 2px var(--blue-600);
+}
+.answer-letter {
+  position: relative;
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border-radius: var(--r-sm);
+  border: var(--bw) solid var(--line-strong);
+  background: var(--surface);
+  color: var(--ink-500);
+  font-size: var(--fs-md);
+  font-weight: 900;
+}
+.answer-text {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.answer-gesture {
+  position: relative;
+  flex: none;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-width: 44px;
+  color: var(--ink-500);
+  font-size: 0.75rem;
+  font-weight: 800;
+  line-height: 1.2;
+  white-space: nowrap;
+}
+.answer-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: var(--blue-300);
+  transition: width 0.1s linear;
+}
+.answer-aiming {
+  background: var(--blue-100);
+  border-color: var(--blue-500);
+  color: var(--blue-800);
+}
+.answer-aiming .answer-letter {
+  border-color: var(--blue-500);
+  color: var(--blue-800);
+}
+.answer-aiming .answer-gesture {
+  color: var(--blue-800);
+}
+.answer-eliminated {
+  background: var(--surface-2);
+  border-color: var(--line);
+  border-bottom-width: var(--bw);
+  margin-bottom: 4px;
+  color: var(--ink-500);
+}
+.answer-eliminated .answer-text {
+  text-decoration: line-through;
+}
+.answer-eliminated .answer-letter {
+  border-color: var(--line);
+  background: var(--surface-2);
+}
+.answer-wrong {
+  background: var(--red-100);
+  border-color: var(--red-500);
+  color: var(--red-800);
+}
+.answer-wrong .answer-letter {
+  border-color: var(--red-500);
+  background: var(--surface);
+  color: var(--red-700);
+}
+
+/* Action sheet: one instruction, one button */
+.asheet-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-3) var(--sp-4);
+}
+.asheet-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  color: var(--ink-700);
+}
+.asheet-good .asheet-icon {
+  background: var(--green-100);
+  color: var(--green-700);
+}
+.asheet-reward .asheet-icon {
+  background: var(--yellow-100);
+  color: var(--yellow-800);
+}
+.asheet-copy {
+  flex: 1 1 280px;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-1);
+}
+.asheet-title {
+  font-size: var(--fs-question);
+  font-weight: 800;
+  line-height: 1.25;
+  text-wrap: balance;
+}
+.asheet-text {
+  color: var(--ink-500);
+  font-weight: 700;
+  line-height: 1.4;
+}
+.asheet-actions {
+  flex: 0 1 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: var(--sp-3);
+  margin-left: auto;
+}
+
+/* Loading / load-error card in the middle of the viewport */
+.lesson-notice {
+  position: absolute;
+  z-index: 7;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-3);
+  width: min(100% - var(--sp-5), 440px);
+  padding: var(--sp-5);
+  background: var(--surface);
+  border: var(--bw) solid var(--line);
+  border-radius: var(--r-lg);
+  text-align: center;
+  color: var(--ink-900);
+}
+.lesson-notice-actions {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+
+/* ───────────── Settings sheet ───────────── */
+.settings-group + .settings-group {
+  margin-top: var(--sp-4);
+}
+.settings-fields {
+  display: grid;
+  gap: var(--sp-4);
+}
+.settings-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-5);
+}
+
+/* ───────────── Portrait: viewport on top, sheet below ───────────── */
+@media (orientation: portrait) {
+  .lesson:is(:not(.tv-mode), :fullscreen) {
+    --pip-w: clamp(96px, 26vw, 150px);
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .has-sheet .game-viewport {
+    flex: 0 0 42dvh;
+  }
+  /* Chips stay top-left beside the camera tile; the speech bubble drops to the bottom edge so
+     the characters stay visible in the short viewport. */
+  .lesson:is(:not(.tv-mode), :fullscreen) .lesson-hud {
+    inset: var(--sp-2);
+    max-width: none;
+    align-content: flex-start;
+    padding-right: calc(var(--pip-w) + var(--sp-5));
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .cam-pip {
+    top: var(--sp-2);
+    right: var(--sp-2);
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen).arena-page .speech-bubble {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    max-width: none;
+    border-radius: var(--r-lg);
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .qsheet-question,
+  .lesson:is(:not(.tv-mode), :fullscreen) .asheet-title {
+    text-wrap: pretty;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .lesson-sheet {
+    position: static;
+    transform: none;
+    flex: 1 1 0;
+    width: 100%;
+    max-height: none;
+    padding: var(--sp-4) var(--sp-4) max(var(--sp-4), env(safe-area-inset-bottom));
+    border-width: var(--bw) 0 0;
+    border-radius: 0;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .qsheet {
+    min-height: 100%;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .qsheet-top {
+    grid-template-areas: 'speak q q';
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .qsheet-top.has-tags,
+  .lesson:is(:not(.tv-mode), :fullscreen) .qsheet-top.has-tools {
+    grid-template-areas: 'tags tags tools' 'speak q q';
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .answer-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: auto;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .answer-grid.answers-long {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .asheet-main {
+    flex-wrap: wrap;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .asheet-copy {
+    flex-basis: calc(100% - 72px - var(--sp-4));
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .asheet-actions {
+    flex: 1 1 100%;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .asheet-actions > .ui-btn {
+    flex: 1 1 auto;
+  }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  .lesson:is(:not(.tv-mode), :fullscreen) .answer-gesture-label {
+    display: none;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .answer-gesture {
+    min-width: 0;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .lesson-top {
+    gap: var(--sp-2);
+  }
+}
+
+/* ───────────── Short landscape (phones on their side, the main play orientation) ───────────── */
+@media (orientation: landscape) and (max-height: 480px) {
+  .lesson {
+    --topbar-h: 52px;
+    --pip-w: clamp(92px, 13vw, 124px);
+  }
+  .lesson-hud,
+  .cam-pip {
+    top: var(--sp-2);
+  }
+  .lesson-hud {
+    left: var(--sp-2);
+  }
+  .cam-pip {
+    right: var(--sp-2);
+    border-width: 3px;
+  }
+  .lesson-hud .ui-chip {
+    min-height: 32px;
+    padding: 0 var(--sp-2);
+  }
+  .speech-bubble {
+    padding: 4px var(--sp-2);
+    font-size: var(--fs-xs);
+    max-width: min(100%, 360px);
+  }
+  .lesson-sheet {
+    bottom: var(--sp-2);
+    width: calc(100% - var(--sp-2) * 2);
+    max-height: calc(100% - var(--sp-2) * 2);
+    padding: var(--sp-2) var(--sp-3);
+  }
+  .qsheet,
+  .asheet {
+    gap: var(--sp-2);
+  }
+  .coach-line {
+    margin-bottom: var(--sp-2);
+    padding: 4px var(--sp-2);
+    font-size: var(--fs-xs);
+  }
+  .qsheet-question,
+  .asheet-title {
+    font-size: 1.25rem;
+    line-height: 1.2;
+  }
+  .qsheet-tags .ui-chip {
+    min-height: 24px;
+    font-size: var(--fs-xs);
+  }
+  .answer-grid {
+    gap: var(--sp-2);
+  }
+  .answer {
+    min-height: 48px;
+    padding: 4px var(--sp-2);
+    gap: var(--sp-2);
+    border-bottom-width: 4px;
+    font-size: 1rem;
+    line-height: 1.15;
+  }
+  .answer:active:not(:disabled) {
+    transform: translateY(2px);
+    margin-bottom: 2px;
+  }
+  .answer-eliminated {
+    margin-bottom: 2px;
+  }
+  .answer-letter {
+    width: 30px;
+    height: 30px;
+  }
+  .answer-gesture {
+    min-width: 0;
+  }
+  .answer-gesture-label {
+    display: none;
+  }
+  .qsheet-banner {
+    padding: 6px var(--sp-3);
+    font-size: var(--fs-sm);
+    line-height: 1.3;
+  }
+  .asheet-icon {
+    width: 52px;
+    height: 52px;
+  }
+  .asheet-icon .icon {
+    width: 32px;
+    height: 32px;
+  }
+  .asheet-main {
+    gap: var(--sp-3);
+  }
+  .lesson .ui-btn-lg {
+    min-height: 52px;
+    font-size: var(--fs-md);
+    padding: 0 var(--sp-5);
+  }
+  .settings-sheet {
+    width: min(100%, 780px);
+  }
+  .settings-sheet .ui-sheet-body {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0 var(--sp-5);
+    align-items: start;
+  }
+  .settings-sheet .settings-group:first-child {
+    grid-row: span 2;
+  }
+  .settings-group + .settings-group {
+    margin-top: 0;
+  }
+  .settings-actions {
+    margin-top: var(--sp-3);
+  }
+  .settings-sheet .ui-row {
+    min-height: 50px;
+    padding: 2px 0;
+  }
+  .settings-sheet .ui-row-hint {
+    display: none;
+  }
+}
+
+/* ───────────── Fullscreen / TV mode ─────────────
+   Real fullscreen where the browser has it; this block is the CSS fallback and the
+   "rotate a portrait phone into landscape" trick for devices without orientation lock. */
+html.monster-tv-active,
+body.monster-tv-active {
+  overflow: hidden !important;
+  width: 100% !important;
+  height: 100% !important;
+  position: fixed !important;
+  inset: 0 !important;
+  margin: 0 !important;
+  touch-action: manipulation;
+}
+.lesson.tv-mode {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  width: 100%;
+  height: 100%;
+}
+.lesson.tv-mode:fullscreen {
+  width: 100%;
+  height: 100%;
+}
+/* Portrait phone without real fullscreen (iPhone): turn the whole screen on its side. In real
+   fullscreen the browser forbids transforms, so the normal portrait layout is used instead. */
+@media (orientation: portrait) {
+  .lesson.tv-mode:not(:fullscreen) {
+    top: 50%;
+    left: 50%;
+    right: auto;
+    bottom: auto;
+    width: 100vh;
+    width: 100dvh;
+    height: 100vw;
+    height: 100dvw;
+    transform: translate(-50%, -50%) rotate(90deg);
+    transform-origin: center center;
+  }
+}
+
+/* ───────────── Toast slot (under the top bar; sheets show their own status line) ───────────── */
+.lesson-toast {
+  position: absolute;
+  z-index: 20;
+  top: calc(var(--topbar-h) + var(--sp-3));
+  left: 50%;
+  transform: translateX(-50%);
+  width: max-content;
+  max-width: calc(100% - var(--sp-5));
+  pointer-events: none;
+}
+
+/* ───────────── Shared bits: hold bar, shop grid ───────────── */
+.hold-bar {
+  height: 12px;
+}
+.hold-bar .ui-progress-fill {
+  transition: width 0.1s linear;
+}
+.hold-bar .ui-progress-fill::after {
+  display: none;
+}
+.shop-wallet {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--ink-700);
+  font-weight: 700;
+}
+.shop-status {
+  min-height: 1.5em;
+  margin: 2px 0 var(--sp-2);
+  color: var(--blue-800);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+.shop-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: var(--sp-3);
+}
+.shop-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: var(--sp-1);
+  padding: var(--sp-3);
+  border: var(--bw) solid var(--line-strong);
+  border-bottom-width: 6px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink-900);
+  text-align: center;
+  line-height: 1.25;
+}
+.shop-item:hover {
+  background: var(--surface-2);
+}
+.shop-item:active {
+  transform: translateY(4px);
+  border-bottom-width: var(--bw);
+  margin-bottom: 4px;
+}
+.shop-item.is-selected {
+  background: var(--blue-100);
+  border-color: var(--blue-500);
+}
+.shop-state {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 24px;
+  color: var(--ink-500);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+.shop-item.is-selected .shop-state {
+  color: var(--blue-800);
+}
+
+/* ───────────── Builder ───────────── */
+.paint-pop {
+  padding: var(--sp-2) var(--sp-3);
+  background: var(--surface);
+  border: var(--bw) solid var(--line);
+  border-radius: var(--r-lg);
+}
+.paint-swatches {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.paint-row {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+}
+.paint-label {
+  min-width: 52px;
+  color: var(--ink-900);
+  font-size: var(--fs-sm);
+  font-weight: 800;
+}
+.color-dot {
+  display: grid;
+  place-items: center;
+  width: var(--tap);
+  height: var(--tap);
+  border-radius: 50%;
+}
+.color-dot > span {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: var(--bw) solid var(--swatch-edge);
+}
+.color-dot[aria-checked='true'] > span {
+  box-shadow: 0 0 0 3px var(--surface), 0 0 0 6px var(--blue-600);
+}
+.builder-save-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: var(--sp-3) var(--sp-5);
+}
+.builder-name {
+  flex: 1 1 260px;
+}
+
+/* ───────────── Driving ───────────── */
+.dest-line {
+  color: var(--ink-700);
+}
+.dest-line .icon {
+  color: var(--red-600);
+}
+.driving-controls-overlay {
+  position: absolute;
+  z-index: 4;
+  left: var(--sp-4);
+  right: var(--sp-4);
+  bottom: max(var(--sp-4), env(safe-area-inset-bottom));
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  pointer-events: none;
+}
+.drive-group {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--sp-3);
+  pointer-events: auto;
+}
+.drive-btn {
+  display: grid;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  border: var(--bw) solid var(--line-strong);
+  border-bottom-width: 6px;
+  background: var(--surface);
+  color: var(--ink-900);
+  touch-action: none;
+  user-select: none;
+}
+.drive-btn:active {
+  transform: translateY(4px);
+  border-bottom-width: var(--bw);
+  margin-bottom: 4px;
+}
+.drive-btn.gas {
+  width: 88px;
+  height: 88px;
+  background: var(--green-500);
+  border-color: var(--green-600);
+  color: var(--green-ink);
+}
+.driving-page .coach-float {
+  bottom: calc(var(--sp-4) + 104px);
+}
+
+/* ───────────── Dance ───────────── */
+.dance-sheet {
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-3);
+}
+.dance-head {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+}
+.dance-pad-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.dance-pad-grid.pads-7 {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.pose-pad {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 64px;
+  padding: var(--sp-1);
+  border: var(--bw) solid var(--line-strong);
+  border-bottom-width: 5px;
+  border-radius: var(--r-md);
+  background: var(--surface);
+  color: var(--ink-700);
+  font-size: var(--fs-xs);
+  font-weight: 800;
+  line-height: 1.15;
+  text-align: center;
+}
+.pose-pad > span::first-letter {
+  text-transform: uppercase;
+}
+.pose-pad:hover {
+  background: var(--surface-2);
+}
+.pose-pad:active {
+  transform: translateY(3px);
+  border-bottom-width: var(--bw);
+  margin-bottom: 3px;
+}
+.pose-pad.is-current {
+  background: var(--blue-100);
+  border-color: var(--blue-500);
+  color: var(--blue-800);
+}
+.dance-status {
+  min-height: 1.4em;
+  color: var(--ink-500);
+  font-size: var(--fs-sm);
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+/* ───────────── Tutorial ───────────── */
+.tutorial-checks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.tutorial-hint {
+  margin: 0;
+}
+
+/* ───────────── City hub ───────────── */
+.goal-streak {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  margin-left: 4px;
+}
+.mode-dock {
+  position: absolute;
+  z-index: 4;
+  left: 50%;
+  bottom: max(var(--sp-3), env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  width: min(100% - var(--sp-3) * 2, 1040px);
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.mode-card {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  min-height: 72px;
+  padding: var(--sp-2) var(--sp-3);
+  border: var(--bw) solid var(--line-strong);
+  border-bottom-width: 6px;
+  border-radius: var(--r-lg);
+  background: var(--surface);
+  color: var(--ink-900);
+  text-align: left;
+  transition: background 0.12s;
+}
+.mode-card:hover {
+  background: var(--surface-2);
+}
+.mode-card:active {
+  transform: translateY(4px);
+  border-bottom-width: var(--bw);
+  margin-bottom: 4px;
+}
+.mode-card-icon {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--r-md);
+  color: var(--ink-900);
+}
+.mode-card-text {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  line-height: 1.25;
+}
+.mode-card-text strong {
+  font-size: var(--fs-md);
+}
+.mode-card-text small {
+  color: var(--ink-500);
+  font-size: var(--fs-xs);
+  font-weight: 700;
+}
+.hub-enter {
+  position: absolute;
+  z-index: 5;
+  left: 50%;
+  bottom: calc(max(var(--sp-3), env(safe-area-inset-bottom)) + 96px);
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  width: max-content;
+  max-width: calc(100% - var(--sp-5));
+  padding: var(--sp-2) var(--sp-2) var(--sp-2) var(--sp-4);
+  background: var(--surface);
+  border: var(--bw) solid var(--line);
+  border-radius: var(--r-lg);
+}
+.hub-enter-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  line-height: 1.25;
+  color: var(--ink-900);
+}
+.hub-enter-text small {
+  color: var(--ink-500);
+  font-weight: 700;
+}
+.touch-dpad {
+  display: none;
+}
+@media (hover: none) {
+  .touch-dpad {
+    position: absolute;
+    z-index: 4;
+    left: var(--sp-4);
+    bottom: calc(max(var(--sp-3), env(safe-area-inset-bottom)) + 100px);
+    display: grid;
+    grid-template-columns: repeat(3, 52px);
+    grid-template-rows: repeat(3, 52px);
+    grid-template-areas: '. up .' 'left . right' '. down .';
+  }
+  .dpad-btn {
+    display: grid;
+    place-items: center;
+    border-radius: var(--r-md);
+    border: var(--bw) solid var(--line-strong);
+    border-bottom-width: 4px;
+    background: var(--surface);
+    color: var(--ink-900);
+    touch-action: none;
+    user-select: none;
+  }
+  .dpad-btn:active {
+    background: var(--blue-100);
+    border-color: var(--blue-500);
+  }
+  .dpad-up {
+    grid-area: up;
+  }
+  .dpad-left {
+    grid-area: left;
+  }
+  .dpad-right {
+    grid-area: right;
+  }
+  .dpad-down {
+    grid-area: down;
+  }
+}
+.goal-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+  margin: var(--sp-3) 0 var(--sp-2);
+}
+.sticker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+.sticker {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  padding: var(--sp-3) var(--sp-2);
+  border: var(--bw) dashed var(--line-strong);
+  border-radius: var(--r-lg);
+  background: var(--surface-2);
+  color: var(--ink-500);
+  text-align: center;
+  line-height: 1.25;
+}
+.sticker small {
+  font-size: var(--fs-xs);
+}
+.sticker-art {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border-radius: 50%;
+  background: var(--line);
+  color: var(--ink-500);
+  font-size: 30px;
+  line-height: 1;
+}
+.sticker.is-owned {
+  border-style: solid;
+  border-color: var(--yellow-300);
+  background: var(--yellow-100);
+  color: var(--yellow-800);
+}
+.sticker.is-owned strong {
+  color: var(--ink-900);
+}
+.sticker.is-owned .sticker-art {
+  background: var(--surface);
+}
+
+@media (orientation: portrait) {
+  .lesson:is(:not(.tv-mode), :fullscreen) .mode-dock {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: var(--sp-2);
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .mode-card {
+    min-height: 64px;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .mode-card-text small {
+    display: none;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .hub-enter {
+    bottom: calc(max(var(--sp-3), env(safe-area-inset-bottom)) + 160px);
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .touch-dpad {
+    bottom: calc(max(var(--sp-3), env(safe-area-inset-bottom)) + 230px);
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .dance-pad-grid.pads-7 {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .dance-head {
+    flex-wrap: wrap;
+  }
+}
+@media (orientation: portrait) and (max-width: 560px) {
+  .lesson:is(:not(.tv-mode), :fullscreen).hub-page .lesson-top {
+    gap: var(--sp-1);
+    padding-left: var(--sp-1);
+    padding-right: var(--sp-1);
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen).hub-page .lesson-top-end {
+    gap: var(--sp-1);
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen).hub-page .ui-chip {
+    padding: 0 var(--sp-2);
+    gap: 4px;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen).hub-page .coin-counter {
+    font-size: var(--fs-md);
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen).hub-page .level-chip .icon {
+    display: none;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .mode-card {
+    padding: var(--sp-2);
+    gap: var(--sp-2);
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .mode-card-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .lesson:is(:not(.tv-mode), :fullscreen) .mode-card-text strong {
+    font-size: var(--fs-sm);
+  }
+  .drive-btn {
+    width: 60px;
+    height: 60px;
+  }
+  .drive-btn.gas {
+    width: 72px;
+    height: 72px;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .mode-dock {
+    gap: var(--sp-2);
+    bottom: var(--sp-2);
+    width: calc(100% - var(--sp-2) * 2);
+  }
+  .mode-card {
+    min-height: 56px;
+    padding: 4px var(--sp-2);
+    gap: var(--sp-2);
+    border-bottom-width: 4px;
+  }
+  .mode-card-icon {
+    width: 40px;
+    height: 40px;
+  }
+  .mode-card-text strong {
+    font-size: var(--fs-sm);
+  }
+  .mode-card-text small {
+    display: none;
+  }
+  .hub-enter {
+    bottom: calc(var(--sp-2) + 68px);
+  }
+  .touch-dpad {
+    bottom: calc(var(--sp-2) + 68px);
+    grid-template-columns: repeat(3, 46px);
+    grid-template-rows: repeat(3, 46px);
+  }
+  .drive-btn {
+    width: 60px;
+    height: 60px;
+  }
+  .drive-btn.gas {
+    width: 76px;
+    height: 76px;
+  }
+  .driving-controls-overlay {
+    left: var(--sp-3);
+    right: var(--sp-3);
+    bottom: var(--sp-2);
+  }
+  .driving-page .coach-float {
+    bottom: var(--sp-2);
+    max-width: calc(100% - 340px);
+  }
+  .dance-head {
+    gap: var(--sp-3);
+  }
+  .dance-head .asheet-copy {
+    flex-direction: row;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: 0 var(--sp-3);
+  }
+  .dance-beat-bar {
+    height: 12px;
+  }
+  .pose-pad {
+    flex-direction: row;
+    gap: var(--sp-2);
+    min-height: 48px;
+    border-bottom-width: 4px;
+  }
+  /* Seven pads in one row: the pose picture carries the meaning, the name stays for screen readers. */
+  .pads-7 .pose-pad > span {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0 0 0 0);
+    white-space: nowrap;
+  }
+  .dance-sheet {
+    gap: var(--sp-2);
+  }
+  .dance-status {
+    display: none;
+  }
+  .paint-pop {
+    padding: 2px var(--sp-2);
+  }
+  .shop-item > .icon-art {
+    width: 44px;
+    height: 44px;
+  }
+}

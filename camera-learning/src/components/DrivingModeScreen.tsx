@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Profile, SessionStats } from '../types';
 import { generateDrivingMissions } from '../learning/learningEngine.mjs';
 import { wrongFeedback } from '../learning/hints.mjs';
@@ -13,10 +13,33 @@ import {
   type GestureType,
 } from '../vision/useCameraGestures';
 import { useSettingsStore } from '../settings/settingsStore';
-import { CameraConsoleBar } from './CameraConsoleBar';
-import { CameraAnswerGrid } from './CameraAnswerGrid';
 import { useSpeakPrompt } from './useSpeakPrompt';
 import { sfx } from '../game/soundEffects';
+import { speakQuestion } from '../game/speech';
+import {
+  Button,
+  Chip,
+  ChipButton,
+  IconArrowDown,
+  IconArrowLeft,
+  IconArrowRight,
+  IconArrowUp,
+  IconCar,
+  IconCarArt,
+  IconCheck,
+  IconCoin,
+  IconGauge,
+  IconPin,
+  IconTrophy,
+  IconWheel,
+  Sheet,
+  Toast,
+  cleanText,
+} from '../ui';
+import { PlayShell } from './play/PlayShell';
+import { ActionSheet, QuestionSheet } from './play/QuestionSheet';
+
+const hex = (color: number) => '#' + color.toString(16).padStart(6, '0');
 
 const GESTURE_TO_OPTION: Record<string, number> = {
   ANSWER_A: 0,
@@ -65,6 +88,8 @@ export function DrivingModeScreen({
   const [completed, setCompleted] = useState(false);
   const [showGarage, setShowGarage] = useState(false);
   const [toast, setToast] = useState('');
+  /** Result of the last tap in the garage (chosen, bought, not enough coins). */
+  const [shopNote, setShopNote] = useState('');
   const [bodyDriving, setBodyDriving] = useState(false);
 
   // Touch pedals and body steering feed the same car; a pressed button always wins.
@@ -204,7 +229,7 @@ export function DrivingModeScreen({
         setArrivedModal(false);
         setStopIdx(nextStop);
         ctrlRef.current?.setActiveStop(nextStop);
-        showToast(`✅ Giao hàng thành công tại ${mission.stopName}! ${mission.explanation}`, 3600);
+        showToast(`Giao hàng thành công tại ${mission.stopName}! ${mission.explanation}`, 3600);
       }
     },
     [missions, addReward, recordAttempt, onSaveSession]
@@ -237,7 +262,7 @@ export function DrivingModeScreen({
 
   const handleCarSelect = (carId: string) => {
     sfx.playPop();
-    showToast(selectOrBuyCar(carId).message, 2400);
+    setShopNote(selectOrBuyCar(carId).message);
   };
 
   const startNewRun = () => {
@@ -259,198 +284,184 @@ export function DrivingModeScreen({
   };
 
   const cameraDriving = camera.status === 'ready' && cameraPhase === 'drive';
+  const delivered = Math.min(stopIdx + (completed ? 1 : 0), missions.length);
+  const onRoad = !arrivedModal && !completed;
+
+  // Keyboard players get the arrow-key tip once per device instead of a permanent hint chip.
+  useEffect(() => {
+    if (!window.matchMedia?.('(hover: hover)').matches) return;
+    try {
+      if (window.localStorage.getItem('mm-hint-drive-keys') === '1') return;
+      window.localStorage.setItem('mm-hint-drive-keys', '1');
+    } catch {
+      return;
+    }
+    showToast('Dùng phím mũi tên hoặc W A S D để lái xe.', 6000);
+    // Shown once when the screen opens.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const hold = (throttle: number | undefined, steer: number | undefined) => ({
+    onPointerDown: () => updateTouch(throttle, steer),
+    onPointerUp: () => updateTouch(throttle === undefined ? undefined : 0, steer === undefined ? undefined : 0),
+    onPointerLeave: () => updateTouch(throttle === undefined ? undefined : 0, steer === undefined ? undefined : 0),
+    onPointerCancel: () => updateTouch(throttle === undefined ? undefined : 0, steer === undefined ? undefined : 0),
+  });
+
+  let sheet: ReactNode = null;
+  if (arrivedModal && currentMission && !completed) {
+    sheet = (
+      <QuestionSheet
+        tags={
+          <Chip tone="info" icon={<IconPin size={16} />}>
+            Đã tới {currentMission.stopName}
+          </Chip>
+        }
+        question={currentMission.prompt}
+        onSpeak={() => speakQuestion(currentMission.prompt, [...currentMission.options])}
+        options={currentMission.options}
+        camera={camera}
+        wrongChoice={wrongChoice}
+        eliminated={eliminated}
+        onSelect={handleAnswer}
+        feedback={feedback ? { tone: 'bad', text: feedback } : null}
+      />
+    );
+  } else if (completed) {
+    sheet = (
+      <ActionSheet
+        tone="reward"
+        icon={<IconTrophy size={44} />}
+        title="Tài xế siêu hạng!"
+        text={`Đã giao xong ${missions.length}/${missions.length} điểm an toàn, ${firstTryCount} câu đúng ngay lần đầu.`}
+        actions={
+          <>
+            <Button variant="secondary" onClick={onBackToHub}>
+              Về thành phố
+            </Button>
+            <Button size="lg" onClick={startNewRun}>
+              Giao chuyến mới
+            </Button>
+          </>
+        }
+      />
+    );
+  }
 
   return (
-    <main className="game-page">
-      <div className="game-toolbar">
-        <div className="game-brand">
-          <button className="btn-plain" onClick={onBackToHub} aria-label="Về thành phố">
-            ←
-          </button>
-          <span className="mark">🚗</span>
-          <strong>DRIVING CITY 3D · BÉ LÁI XE GIAO HÀNG</strong>
-        </div>
-        <div className="toolbar-right">
-          <span className="hud-chip gold">💰 {data.coins} xu</span>
-          <span className="hud-chip">⚡ {speedKmh} km/h</span>
-          <span className="hud-chip">
-            📦 Chuyến {Math.min(stopIdx + (completed ? 1 : 0), missions.length)}/{missions.length}
-          </span>
-          <button
-            type="button"
-            className="sound-pill"
+    <PlayShell
+      className="driving-page"
+      label="Thành phố lái xe 3D"
+      stageRef={stageRef}
+      leave={{ kind: 'close', label: 'Về thành phố', onClick: onBackToHub }}
+      progress={{
+        value: delivered,
+        max: missions.length,
+        label: `Chuyến ${Math.min(stopIdx + 1, missions.length)} trên ${missions.length}`,
+      }}
+      coins={data.coins}
+      camera={camera}
+      cameraPhase={cameraPhase}
+      toast={toast ? <Toast>{cleanText(toast)}</Toast> : undefined}
+      hud={
+        <>
+          <Chip icon={<IconGauge size={20} />} aria-label={'Tốc độ ' + speedKmh + ' ki-lô-mét trên giờ'}>
+            {speedKmh} km/h
+          </Chip>
+          <ChipButton
+            icon={<IconCarArt size={22} body={hex(activeCar.bodyColor)} accent={hex(activeCar.accentColor)} />}
+            aria-haspopup="dialog"
             onClick={() => {
               sfx.playPop();
-              setShowGarage((v) => !v);
+              setShopNote('');
+              setShowGarage(true);
             }}
           >
-            🚘 Gara Xe
-          </button>
-        </div>
-      </div>
-
-      <section className="game-viewport" aria-label="Thành phố lái xe 3D">
-        <div className="phaser-stage" ref={stageRef} />
-
-        {/* Active Navigation GPS Banner */}
-        {!completed && currentMission && (
-          <div className="hub-top-bar">
-            <span className="hud-chip">
-              🧭 Đích đến: {currentMission.stopEmoji} {currentMission.stopName} —{' '}
-              {currentMission.directionHint}
-            </span>
-            {cameraDriving && !arrivedModal && (
-              <span className={'hud-chip' + (bodyDriving ? ' gold' : '')}>
-                {bodyDriving
-                  ? '🙌 Đang lái bằng tay! Nghiêng vô lăng để rẽ'
-                  : '🙌 Giơ hai tay như cầm vô lăng để xe chạy'}
-              </span>
-            )}
-          </div>
-        )}
-
-        {toast && <div className="world-toast">{toast}</div>}
-
-        {/* Garage Car Upgrade Shop */}
-        {showGarage && (
-          <div className="wardrobe-modal" role="dialog" aria-label="Gara nâng cấp xe 3D">
-            <div className="wardrobe-head">
-              <strong>🚘 Gara Xe Thành Phố (💰 {data.coins} xu)</strong>
-              <button type="button" onClick={() => setShowGarage(false)} aria-label="Đóng gara">
-                ✕
-              </button>
-            </div>
-            <div className="wardrobe-grid">
-              {CAR_CATALOG.map((car) => {
-                const owned = data.unlockedCars.includes(car.id);
-                const selected = data.selectedCar === car.id;
-                return (
-                  <button
-                    key={car.id}
-                    type="button"
-                    className={'wardrobe-item' + (selected ? ' selected' : '')}
-                    onClick={() => handleCarSelect(car.id)}
-                  >
-                    <span className="wardrobe-emoji">{car.emoji}</span>
-                    <strong>{car.name}</strong>
-                    <small>
-                      {selected ? '✅ Đang lái' : owned ? 'Chọn xe' : `💰 ${car.price} xu`}
-                    </small>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
-
-        {/* Camera-First Delivery Math / Traffic Safety Modal on Arrival */}
-        {arrivedModal && currentMission && !completed && (
-          <div className="question-card">
-            <div className="question-top">
-              <span className="badge-difficulty">
-                {currentMission.stopEmoji} ĐÃ TỚI {currentMission.stopName.toUpperCase()}!
-              </span>
-              <span className="badge-phase">
-                {camera.answerMode === 'body'
-                  ? '🙆 DÙNG TAY CHỌN THÙNG HÀNG GIAO!'
-                  : '🖐 GIƠ 1–4 NGÓN CHỌN THÙNG HÀNG GIAO!'}
-              </span>
-            </div>
-            <h2>{currentMission.prompt}</h2>
-            <CameraAnswerGrid
-              options={currentMission.options}
-              camera={camera}
-              theme="crates"
-              wrongChoice={wrongChoice}
-              eliminated={eliminated}
-              onSelect={handleAnswer}
-            />
-            {feedback && <div className="question-hint">{feedback}</div>}
-          </div>
-        )}
-
-        {/* Completion Celebration */}
-        {completed && (
-          <div className="question-card">
-            <div className="action-prompt">
-              <div className="action-emoji">🏆</div>
-              <div className="action-copy">
-                <h2>
-                  Tài xế siêu hạng! Đã giao xong {missions.length}/{missions.length} điểm an toàn (
-                  {firstTryCount} câu đúng ngay lần đầu)!
-                </h2>
+            Gara
+          </ChipButton>
+          {cameraDriving && onRoad && bodyDriving && (
+            <Chip tone="good" icon={<IconWheel size={18} />}>
+              Đang lái bằng tay
+            </Chip>
+          )}
+          {!completed && currentMission && onRoad && (
+            <>
+              <span className="hud-break" />
+              <div className="speech-bubble dest-line">
+                <IconPin size={22} />
+                <span>
+                  <strong>{currentMission.stopName}</strong> — {currentMission.directionHint}
+                </span>
               </div>
-              <button type="button" className="btn btn-gold" onClick={startNewRun}>
-                🚚 Giao chuyến mới
-              </button>
-              <button type="button" className="btn btn-primary" onClick={onBackToHub}>
-                🏙️ Về Thành Phố
-              </button>
-            </div>
+            </>
+          )}
+        </>
+      }
+      sheet={sheet}
+    >
+      {/* Touch steering and pedals while on the road */}
+      {onRoad && (
+        <div className="driving-controls-overlay">
+          <div className="drive-group">
+            <button type="button" className="drive-btn" aria-label="Rẽ trái" {...hold(undefined, 1)}>
+              <IconArrowLeft size={32} />
+            </button>
+            <button type="button" className="drive-btn" aria-label="Rẽ phải" {...hold(undefined, -1)}>
+              <IconArrowRight size={32} />
+            </button>
           </div>
-        )}
-
-        {/* On-Screen Touch Steering & Pedals when driving */}
-        {!arrivedModal && !completed && (
-          <div className="driving-controls-overlay">
-            <div className="steer-group">
-              <button
-                type="button"
-                className="drive-btn"
-                onPointerDown={() => updateTouch(undefined, 1)}
-                onPointerUp={() => updateTouch(undefined, 0)}
-                onPointerLeave={() => updateTouch(undefined, 0)}
-                onPointerCancel={() => updateTouch(undefined, 0)}
-                aria-label="Rẽ trái"
-              >
-                ◀ TRÁI
-              </button>
-              <button
-                type="button"
-                className="drive-btn"
-                onPointerDown={() => updateTouch(undefined, -1)}
-                onPointerUp={() => updateTouch(undefined, 0)}
-                onPointerLeave={() => updateTouch(undefined, 0)}
-                onPointerCancel={() => updateTouch(undefined, 0)}
-                aria-label="Rẽ phải"
-              >
-                PHẢI ▶
-              </button>
-            </div>
-            <div className="pedal-group">
-              <button
-                type="button"
-                className="drive-btn brake"
-                onPointerDown={() => updateTouch(-1, undefined)}
-                onPointerUp={() => updateTouch(0, undefined)}
-                onPointerLeave={() => updateTouch(0, undefined)}
-                onPointerCancel={() => updateTouch(0, undefined)}
-                aria-label="Lùi xe"
-              >
-                ⬇ LÙI
-              </button>
-              <button
-                type="button"
-                className="drive-btn gas"
-                onPointerDown={() => updateTouch(1, undefined)}
-                onPointerUp={() => updateTouch(0, undefined)}
-                onPointerLeave={() => updateTouch(0, undefined)}
-                onPointerCancel={() => updateTouch(0, undefined)}
-                aria-label="Đạp ga tiến tới"
-              >
-                ⬆ GA TIẾN
-              </button>
-            </div>
+          <div className="drive-group">
+            <button type="button" className="drive-btn" aria-label="Lùi xe" {...hold(-1, undefined)}>
+              <IconArrowDown size={32} />
+            </button>
+            <button type="button" className="drive-btn gas" aria-label="Đạp ga tiến tới" {...hold(1, undefined)}>
+              <IconArrowUp size={36} />
+            </button>
           </div>
-        )}
-      </section>
+        </div>
+      )}
 
-      <CameraConsoleBar
-        camera={camera}
-        phase={cameraPhase}
-        onExit={onBackToHub}
-        onExitLabel="Về Thành Phố"
-      />
-    </main>
+      {showGarage && (
+        <Sheet title="Gara xe" icon={<IconCar />} size="lg" onClose={() => setShowGarage(false)}>
+          <p className="shop-wallet">
+            <IconCoin size={22} /> Con đang có <strong>{data.coins} xu</strong>
+          </p>
+          <p className="shop-status" role="status">
+            {shopNote}
+          </p>
+          <div className="shop-grid">
+            {CAR_CATALOG.map((car) => {
+              const owned = data.unlockedCars.includes(car.id);
+              const selected = data.selectedCar === car.id;
+              return (
+                <button
+                  key={car.id}
+                  type="button"
+                  className={'shop-item' + (selected ? ' is-selected' : '')}
+                  aria-pressed={selected}
+                  onClick={() => handleCarSelect(car.id)}
+                >
+                  <IconCarArt size={56} body={hex(car.bodyColor)} accent={hex(car.accentColor)} />
+                  <strong>{car.name}</strong>
+                  <span className="shop-state">
+                    {selected ? (
+                      <>
+                        <IconCheck size={16} /> Đang lái
+                      </>
+                    ) : owned ? (
+                      'Chọn xe'
+                    ) : (
+                      <>
+                        <IconCoin size={18} /> {car.price} xu
+                      </>
+                    )}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </Sheet>
+      )}
+    </PlayShell>
   );
 }

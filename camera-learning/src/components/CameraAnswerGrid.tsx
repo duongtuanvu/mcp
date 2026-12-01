@@ -1,75 +1,69 @@
 import type { CameraGesturesHandle } from '../vision/useCameraGestures';
+import { IconClose, IconFingers, IconPose, cx, type PoseName } from '../ui';
 
-const FINGER_HINTS = ['☝️ 1 ngón', '✌️ 2 ngón', '🤟 3 ngón', '🖖 4 ngón'];
-const BODY_HINTS = ['🙋 Giơ tay trái', '🙋‍♀️ Giơ tay phải', '🙌 Giơ hai tay', '🙅 Bắt chéo tay'];
+const FINGER_HINTS = ['1 ngón', '2 ngón', '3 ngón', '4 ngón'];
+const BODY_HINTS = ['Tay trái', 'Tay phải', 'Hai tay', 'Bắt chéo'];
+const BODY_POSES: PoseName[] = ['left', 'right', 'both', 'cross'];
 
-export type AnswerTheme = 'bricks' | 'crates' | 'dance-quiz' | 'arena';
-
-const THEME_PREFIX: Record<AnswerTheme, string> = {
-  bricks: '🧱',
-  crates: '📦',
-  'dance-quiz': '🎵',
-  arena: '',
-};
-
+/**
+ * The four answer cards. Each shows its letter key, the answer text and — while the camera is on —
+ * the gesture that picks it. The card being aimed at fills up as the child holds the gesture.
+ */
 export function CameraAnswerGrid({
   options,
   camera,
-  theme = 'arena',
   wrongChoice = null,
   eliminated = [],
   onSelect,
 }: {
   options: string[];
   camera: CameraGesturesHandle;
-  theme?: AnswerTheme;
   wrongChoice?: number | null;
   eliminated?: number[];
   onSelect: (index: number) => void;
 }) {
   const aim = camera.status === 'ready' && camera.tracking ? camera.aimIndex : null;
-  const hints = camera.answerMode === 'body' ? BODY_HINTS : FINGER_HINTS;
-  const prefix = THEME_PREFIX[theme];
+  const body = camera.answerMode === 'body';
+  const showGesture = camera.status !== 'off';
+  const longest = options.reduce((max, o) => Math.max(max, o.length), 0);
 
   return (
-    <div className={'answer-grid theme-' + theme}>
+    <div className={cx('answer-grid', longest > 26 && 'answers-long')} role="group" aria-label="Các đáp án">
       {options.map((option, index) => {
-        const isWrong = wrongChoice === index;
         const isEliminated = eliminated.includes(index);
+        const isWrong = isEliminated && wrongChoice === index;
         const isAiming = !isEliminated && aim === index;
         const holdPct = isAiming ? Math.round((camera.holdProgress || 0) * 100) : 0;
+        const hint = body ? BODY_HINTS[index] : FINGER_HINTS[index];
 
         return (
           <button
             key={index}
             type="button"
             disabled={isEliminated}
-            className={
-              'answer answer-color-' +
-              index +
-              ' answer-theme-' +
-              theme +
-              (isWrong ? ' answer-wrong' : '') +
-              (isAiming ? ' answer-aiming' : '') +
-              (isEliminated ? ' answer-eliminated' : '')
-            }
+            className={cx(
+              'answer',
+              isWrong && 'answer-wrong',
+              isAiming && 'answer-aiming',
+              isEliminated && 'answer-eliminated'
+            )}
             onClick={() => onSelect(index)}
           >
-            <span className="answer-letter">{'ABCD'[index]}</span>
-            <span className="answer-content">
-              <span className="answer-text">
-                {prefix ? `${prefix} ` : ''}
-                {option}
-              </span>
-              <span className="answer-finger-hint">
-                {isEliminated ? '✕ Đã loại' : isAiming ? `✨ Giữ yên… ${holdPct}%` : hints[index]}
-              </span>
-              {isAiming && (
-                <span className="answer-hold-track" aria-hidden="true">
-                  <span className="answer-hold-fill" style={{ width: holdPct + '%' }} />
-                </span>
-              )}
+            {isAiming && <span className="answer-fill" style={{ width: holdPct + '%' }} aria-hidden="true" />}
+            <span className="answer-letter" aria-hidden="true">
+              {isEliminated ? <IconClose size={18} /> : 'ABCD'[index]}
             </span>
+            <span className="answer-text">
+              <span className="sr-only">{'ABCD'[index]}. </span>
+              {option}
+              {isEliminated && <span className="sr-only"> (đã loại)</span>}
+            </span>
+            {showGesture && !isEliminated && (
+              <span className="answer-gesture" title={hint}>
+                {body ? <IconPose pose={BODY_POSES[index]} size={26} /> : <IconFingers count={index + 1} size={26} />}
+                <span className="answer-gesture-label">{isAiming ? holdPct + '%' : hint}</span>
+              </span>
+            )}
           </button>
         );
       })}

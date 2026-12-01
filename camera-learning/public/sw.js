@@ -2,17 +2,17 @@
  *
  * What is cached:
  *   - the app shell (index.html) so the page opens offline,
- *   - hashed build assets, MediaPipe models/WASM, question banks and icons (cache-first: these URLs
- *     are immutable — hashed, or versioned with ?v=),
+ *   - hashed build assets, MediaPipe models/WASM, 3D models, question banks and icons (cache-first:
+ *     these URLs are immutable — hashed, versioned with ?v=, or replaced only together with VERSION),
  *   - Google Fonts (stale-while-revalidate).
  * What is never cached: /api/* (accounts, progress) — those always go to the network.
  *
  * Bump VERSION to drop every old cache on the next visit.
  */
-const VERSION = 'monster-math-v3';
+const VERSION = 'monster-math-v4';
 const SHELL = VERSION + '-shell';
 const STATIC = VERSION + '-static';
-const IMMUTABLE = /^\/(assets|vision|banks|icons)\//;
+const IMMUTABLE = /^\/(assets|vision|banks|icons|models)\//;
 const FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 self.addEventListener('install', (event) => {

@@ -1,0 +1,130 @@
+import type { ReactNode } from 'react';
+import type { CameraGesturesHandle } from '../../vision/useCameraGestures';
+import { speechSupported } from '../../game/speech';
+import { Banner, IconBulb, IconButton, IconCheck, IconClose, IconSpeaker, cleanText, cx } from '../../ui';
+import { CameraAnswerGrid } from '../CameraAnswerGrid';
+
+export interface SheetFeedback {
+  tone: 'good' | 'bad';
+  text: string;
+}
+
+/**
+ * The question sheet shared by the arena, the building site, delivery stops and the dance quiz:
+ * tags, a large question with a "read it again" button, answer cards and a feedback banner.
+ */
+export function QuestionSheet({
+  tags,
+  question,
+  onSpeak,
+  tools,
+  hint,
+  options,
+  camera,
+  wrongChoice,
+  eliminated,
+  onSelect,
+  feedback,
+}: {
+  /** Small chips above the question (scene context, "Ôn lại", step name). */
+  tags?: ReactNode;
+  question: string;
+  /** Replay the question aloud; the speaker button is hidden when speech is unavailable. */
+  onSpeak?: () => void;
+  /** Lifeline buttons (arena only). */
+  tools?: ReactNode;
+  /** Strategy hint revealed by the hint lifeline. */
+  hint?: string | null;
+  options: string[];
+  camera: CameraGesturesHandle;
+  wrongChoice?: number | null;
+  eliminated?: number[];
+  onSelect: (index: number) => void;
+  feedback?: SheetFeedback | null;
+}) {
+  return (
+    <div className="qsheet">
+      <div className={cx('qsheet-top', tags ? 'has-tags' : null, tools ? 'has-tools' : null)}>
+        {tags && <div className="qsheet-tags">{tags}</div>}
+        {onSpeak && speechSupported() && (
+          <IconButton label="Nghe lại câu hỏi" variant="solid" onClick={onSpeak} className="qsheet-speak">
+            <IconSpeaker />
+          </IconButton>
+        )}
+        <h2 className="qsheet-question">{question}</h2>
+        {tools && <div className="qsheet-tools">{tools}</div>}
+      </div>
+      {hint && !feedback?.text && (
+        <Banner tone="reward" icon={<IconBulb />} className="qsheet-banner">
+          <strong>Gợi ý:</strong> {cleanText(hint)}
+        </Banner>
+      )}
+      {feedback && feedback.text && (
+        <Banner
+          tone={feedback.tone}
+          icon={feedback.tone === 'good' ? <IconCheck /> : <IconClose />}
+          className="qsheet-banner"
+        >
+          {cleanText(feedback.text)}
+        </Banner>
+      )}
+      {/* Answers come last so they never move when a banner appears above them. */}
+      <CameraAnswerGrid
+        options={options}
+        camera={camera}
+        wrongChoice={wrongChoice}
+        eliminated={eliminated}
+        onSelect={onSelect}
+      />
+    </div>
+  );
+}
+
+/**
+ * One big instruction and (at most) one big button: attack, open the chest, start a song,
+ * "lesson complete". `banner` carries the right-answer explanation above the instruction.
+ */
+export function ActionSheet({
+  icon,
+  title,
+  text,
+  banner,
+  actions,
+  tone = 'plain',
+  children,
+  className,
+}: {
+  icon?: ReactNode;
+  title: string;
+  text?: ReactNode;
+  banner?: SheetFeedback | null;
+  actions?: ReactNode;
+  tone?: 'plain' | 'good' | 'reward';
+  children?: ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={cx('asheet', 'asheet-' + tone, className)}>
+      {banner && banner.text && (
+        <Banner
+          tone={banner.tone}
+          icon={banner.tone === 'good' ? <IconCheck /> : <IconClose />}
+          className="qsheet-banner"
+        >
+          {cleanText(banner.text)}
+        </Banner>
+      )}
+      <div className="asheet-main">
+        {icon && <span className="asheet-icon">{icon}</span>}
+        <div className="asheet-copy">
+          <h2 className="asheet-title" role="status">
+            {title}
+          </h2>
+          {text && <p className="asheet-text">{text}</p>}
+        </div>
+        {actions && <div className="asheet-actions">{actions}</div>}
+      </div>
+      {children}
+    </div>
+  );
+}

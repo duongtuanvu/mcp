@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Difficulty, Profile, SessionStats } from '../types';
 import {
   DANCE_MOVES,
@@ -13,11 +13,35 @@ import { OUTFIT_CATALOG, useProgressionStore } from '../progression/progressionS
 import { useCameraGestures, type GestureType } from '../vision/useCameraGestures';
 import { useSettingsStore } from '../settings/settingsStore';
 import { usePlayPause } from '../settings/playPause';
-import { CameraConsoleBar } from './CameraConsoleBar';
-import { CameraAnswerGrid } from './CameraAnswerGrid';
 import { useSpeakPrompt } from './useSpeakPrompt';
 import { sfx } from '../game/soundEffects';
-import { speak } from '../game/speech';
+import { speak, speakQuestion } from '../game/speech';
+import {
+  Button,
+  Chip,
+  IconFlame,
+  IconMusic,
+  IconPlay,
+  IconPose,
+  IconSkip,
+  IconStar,
+  ProgressBar,
+  Segmented,
+  cleanText,
+  type PoseName,
+} from '../ui';
+import { PlayShell } from './play/PlayShell';
+import { ActionSheet, QuestionSheet } from './play/QuestionSheet';
+
+const MOVE_TO_POSE: Record<string, PoseName> = {
+  left_up: 'left',
+  right_up: 'right',
+  both_up: 'both',
+  clap: 'clap',
+  lean_left: 'leanLeft',
+  lean_right: 'leanRight',
+  power_punch: 'punch',
+};
 
 const MOVE_TO_ANIM: Record<string, HeroAnimState> = {
   left_up: 'dance_left',
@@ -37,9 +61,9 @@ const GESTURE_TO_OPTION: Record<string, number> = {
 };
 
 const TEMPO_LABELS: Record<Difficulty, string> = {
-  medium: '🎵 Nhẹ nhàng',
-  hard: '🎶 Sôi động',
-  'very-hard': '⚡ Siêu tốc',
+  medium: 'Nhẹ nhàng',
+  hard: 'Sôi động',
+  'very-hard': 'Siêu tốc',
 };
 
 export function DanceModeScreen({
@@ -76,7 +100,6 @@ export function DanceModeScreen({
   const { data, addReward, recordAttempt } = useProgressionStore();
   const musicOn = useSettingsStore((s) => s.music);
   const guardPaused = usePlayPause((s) => s.paused);
-  const toggleMusic = useSettingsStore((s) => s.toggleMusic);
   const activeOutfit =
     OUTFIT_CATALOG.find((o) => o.id === data.selectedOutfit) || OUTFIT_CATALOG[0];
 
@@ -184,17 +207,17 @@ export function DanceModeScreen({
         sfx.playCorrect();
         ctrlRef.current?.triggerSuccessBurst();
         setScore((sc) => sc + pts);
-        setStatusMsg(`✨ TUYỆT VỜI! "${move.english}" +${pts} điểm (Combo x${nextCombo})`);
+        setStatusMsg(`Tuyệt vời! "${move.english}" +${pts} điểm (combo x${nextCombo})`);
       } else {
         setMisses(s.misses + 1);
-        setStatusMsg(`⏰ Lỡ nhịp "${move.english}" rồi — không sao, làm động tác tiếp theo nào!`);
+        setStatusMsg(`Lỡ nhịp "${move.english}" rồi — không sao, làm động tác tiếp theo nào!`);
       }
 
       const nextIdx = s.stepIdx + 1;
       if (nextIdx === midPoint && !s.quizDone) {
         setStepIdx(nextIdx);
         setQuizActive(true);
-        setStatusMsg('🌟 Thử thách tiếng Anh giữa bài! Chọn đáp án đúng để mở nửa sau bài nhảy.');
+        setStatusMsg('Thử thách tiếng Anh giữa bài! Chọn đáp án đúng để mở nửa sau bài nhảy.');
         return;
       }
       if (nextIdx >= routine.steps.length) finish(nextHits);
@@ -225,7 +248,7 @@ export function DanceModeScreen({
       setQuizActive(false);
       setQuizDone(true);
       setScore((sc) => sc + 150);
-      setStatusMsg('🎉 Chuẩn xác! ' + midQuiz.explanation + ' Mở khóa nửa sau bài nhảy nào!');
+      setStatusMsg('Chuẩn xác! ' + midQuiz.explanation + ' Mở khóa nửa sau bài nhảy nào!');
     },
     [midQuiz, recordAttempt]
   );
@@ -301,179 +324,165 @@ export function DanceModeScreen({
     setCompleted(false);
     setStarted(autoStart);
     startAt.current = Date.now();
-    setStatusMsg(autoStart ? 'Bắt đầu bài nhảy mới nào! 🎶' : 'Chọn nhịp rồi nhấn Bắt đầu nhảy!');
+    setStatusMsg(autoStart ? 'Bắt đầu bài nhảy mới nào!' : 'Chọn nhịp rồi nhấn Bắt đầu nhảy!');
   };
 
   const startSong = () => {
     sfx.playPop();
     startAt.current = Date.now();
     setStarted(true);
-    setStatusMsg('🎶 Nghe tên động tác bằng tiếng Anh và làm theo anh hùng 3D nào!');
+    setStatusMsg('Nghe tên động tác bằng tiếng Anh và làm theo siêu anh hùng nào!');
   };
 
-  return (
-    <main className="game-page">
-      <div className="game-toolbar">
-        <div className="game-brand">
-          <button className="btn-plain" onClick={onBackToHub} aria-label="Về thành phố">
-            ←
-          </button>
-          <span className="mark">💃</span>
-          <strong>DANCE STUDIO 3D · POSE AI & TIẾNG ANH</strong>
-        </div>
-        <div className="toolbar-right">
-          <span className="hud-chip gold">🎵 {score} điểm</span>
-          <span className="hud-chip">🔥 Combo x{combo}</span>
-          <span className="hud-chip">
-            Nhịp {Math.min(stepIdx + 1, routine.steps.length)}/{routine.steps.length}
+  const total = routine.steps.length;
+  const tempoPicker = (
+    <Segmented<Difficulty>
+      label="Nhịp bài nhảy"
+      hideLabel
+      size="sm"
+      value={tempoMode}
+      onChange={(lv) => resetSong(lv, false)}
+      options={(['medium', 'hard', 'very-hard'] as const).map((lv) => ({ value: lv, label: TEMPO_LABELS[lv] }))}
+    />
+  );
+
+  let sheet: ReactNode;
+  if (!started && !completed) {
+    sheet = (
+      <ActionSheet
+        icon={<IconMusic size={40} />}
+        title={`Bài nhảy ${TEMPO_LABELS[tempoMode].toLowerCase()}: ${total} động tác + 1 câu hỏi tiếng Anh`}
+        text={`Mỗi động tác có ${routine.moveSeconds} giây. Làm đúng tư thế và giữ yên nửa giây để ghi điểm — lỡ nhịp cũng không sao!`}
+        actions={
+          <Button size="lg" pulse icon={<IconPlay size={22} />} onClick={startSong} className="dance-start">
+            Bắt đầu nhảy
+          </Button>
+        }
+      >
+        {tempoPicker}
+      </ActionSheet>
+    );
+  } else if (!completed && quizActive) {
+    sheet = (
+      <QuestionSheet
+        tags={
+          <Chip tone="info" icon={<IconStar size={16} />}>
+            Thử thách tiếng Anh giữa bài
+          </Chip>
+        }
+        question={midQuiz.prompt}
+        onSpeak={() => speakQuestion(midQuiz.prompt, [...midQuiz.options])}
+        options={midQuiz.options}
+        camera={camera}
+        wrongChoice={quizWrong}
+        eliminated={quizEliminated}
+        onSelect={handleQuizAnswer}
+        feedback={quizWrong !== null ? { tone: 'bad', text: statusMsg } : null}
+      />
+    );
+  } else if (!completed && currentMove) {
+    const holding = camera.cameraActive && camera.detectedPose === currentMove.poseKey;
+    sheet = (
+      <div className="dance-sheet">
+        <div className="dance-head">
+          <span className="asheet-icon">
+            <IconPose size={44} pose={MOVE_TO_POSE[currentMove.id] || 'stand'} />
           </span>
-          <button
-            type="button"
-            className="sound-pill"
-            onClick={() => void toggleMusic()}
-            aria-pressed={musicOn}
-          >
-            {musicOn ? '🎧 Nhạc: Bật' : '🔕 Nhạc: Tắt'}
-          </button>
+          <div className="asheet-copy">
+            <h2 className="asheet-title" lang="en">
+              {currentMove.english}
+            </h2>
+            <p className="asheet-text">{currentMove.vietnamese}</p>
+          </div>
+          <Button variant="ghost" size="sm" icon={<IconSkip size={18} />} onClick={() => advance(false)}>
+            Bỏ qua
+          </Button>
         </div>
-      </div>
-
-      <section className="game-viewport" aria-label="Sân khấu âm nhạc 3D">
-        <div className="phaser-stage" ref={stageRef} />
-
-        {/* Tempo Selector */}
-        <div className="dance-tempo-bar">
-          {(['medium', 'hard', 'very-hard'] as const).map((lv) => (
+        <ProgressBar
+          className="dance-beat-bar"
+          tone={timeLeft < 0.3 ? 'red' : 'yellow'}
+          value={Math.round(timeLeft * 100)}
+          label="Thời gian còn lại của động tác"
+        />
+        {holding && (
+          <ProgressBar
+            className="hold-bar"
+            tone="blue"
+            value={Math.round((camera.holdProgress || 0) * 100)}
+            label="Đang giữ tư thế"
+          />
+        )}
+        <div className={'dance-pad-grid pads-' + padMoves.length}>
+          {padMoves.map((m) => (
             <button
-              key={lv}
+              key={m.id}
               type="button"
-              className={'power-chip' + (tempoMode === lv ? ' active-shield' : '')}
-              onClick={() => resetSong(lv, false)}
+              className={'pose-pad' + (currentMove.id === m.id ? ' is-current' : '')}
+              onClick={() => performMove(m.poseKey, true)}
             >
-              {TEMPO_LABELS[lv]}
+              <IconPose size={30} pose={MOVE_TO_POSE[m.id] || 'stand'} />
+              <span lang="en">{m.english.replace('!', '').toLowerCase()}</span>
             </button>
           ))}
         </div>
+        <p className="dance-status" role="status">
+          {cleanText(statusMsg)}
+        </p>
+      </div>
+    );
+  } else {
+    sheet = (
+      <ActionSheet
+        tone="reward"
+        icon={<IconStar size={44} />}
+        title={hits === total ? 'Màn trình diễn hoàn hảo!' : 'Hoàn thành bài nhảy!'}
+        text={`${score} điểm · ${hits}/${total} động tác đúng nhịp${misses > 0 ? ` · lỡ ${misses} nhịp` : ''}`}
+        actions={
+          <>
+            <Button variant="secondary" onClick={onBackToHub}>
+              Về thành phố
+            </Button>
+            <Button size="lg" onClick={() => resetSong(tempoMode, true)} className="dance-again">
+              Nhảy bài nữa
+            </Button>
+          </>
+        }
+      >
+        {tempoPicker}
+      </ActionSheet>
+    );
+  }
 
-        <div className="question-card">
-          {!started && !completed ? (
-            <div className="action-prompt">
-              <div className="action-emoji">🎤</div>
-              <div className="action-copy">
-                <h2>
-                  Bài nhảy {TEMPO_LABELS[tempoMode].replace(/^\S+\s/, '')}: {routine.steps.length} động
-                  tác + 1 câu hỏi tiếng Anh
-                </h2>
-                <p className="action-explain">
-                  Mỗi động tác có {routine.moveSeconds} giây. Làm đúng tư thế và giữ yên nửa giây để ghi
-                  điểm — lỡ nhịp cũng không sao!
-                </p>
-              </div>
-              <button type="button" className="btn btn-gold btn-3d-pulse" onClick={startSong}>
-                ▶ Bắt đầu nhảy
-              </button>
-            </div>
-          ) : !completed && quizActive ? (
-            <>
-              <div className="question-top">
-                <span className="badge-difficulty">🇬🇧 THỬ THÁCH KIẾN THỨC GIỮA BÀI</span>
-                <span className="badge-phase">
-                  {camera.answerMode === 'body'
-                    ? '🙆 DÙNG TAY CHỌN ĐÁP ÁN MỞ KHÓA NHỊP TIẾP!'
-                    : '🖐 GIƠ 1–4 NGÓN CHỌN ĐÁP ÁN MỞ KHÓA NHỊP TIẾP!'}
-                </span>
-              </div>
-              <h2>{midQuiz.prompt}</h2>
-              <CameraAnswerGrid
-                options={midQuiz.options}
-                camera={camera}
-                theme="dance-quiz"
-                wrongChoice={quizWrong}
-                eliminated={quizEliminated}
-                onSelect={handleQuizAnswer}
-              />
-              <div className="question-hint">{statusMsg}</div>
-            </>
-          ) : !completed && currentMove ? (
-            <>
-              <div className="question-top">
-                <span className="badge-difficulty">
-                  🕺 POSE AI · {currentMove.bodyPart} ({currentMove.direction})
-                </span>
-                <button type="button" className="power-chip" onClick={() => advance(false)}>
-                  ⏭ Bỏ qua động tác khó
-                </button>
-              </div>
-              <h2>
-                {currentMove.emoji} {currentMove.english}{' '}
-                <small className="dance-translation">— {currentMove.vietnamese}</small>
-              </h2>
-              <div
-                className={'dance-beat-bar' + (timeLeft < 0.3 ? ' hurry' : '')}
-                role="progressbar"
-                aria-label="Thời gian còn lại của động tác"
-                aria-valuemin={0}
-                aria-valuemax={100}
-                aria-valuenow={Math.round(timeLeft * 100)}
-              >
-                <div style={{ width: Math.round(timeLeft * 100) + '%' }} />
-              </div>
-              {camera.cameraActive && camera.detectedPose === currentMove.poseKey && (
-                <div className="camera-hold-bar dance-hold">
-                  <div style={{ width: Math.round((camera.holdProgress || 0) * 100) + '%' }} />
-                </div>
-              )}
-              <div className="dance-pad-grid">
-                {padMoves.map((m, idx) => (
-                  <button
-                    key={m.id}
-                    type="button"
-                    className={
-                      'answer answer-color-' +
-                      (idx % 4) +
-                      (currentMove.id === m.id ? ' answer-aiming' : '')
-                    }
-                    onClick={() => performMove(m.poseKey, true)}
-                  >
-                    <span className="answer-letter">{m.emoji}</span>
-                    <span className="answer-content">
-                      <span className="answer-text">{m.english.replace('!', '')}</span>
-                      <span className="answer-finger-hint">
-                        {camera.cameraActive ? 'Pose AI / Chạm' : m.direction}
-                      </span>
-                    </span>
-                  </button>
-                ))}
-              </div>
-              <div className="question-hint">🎵 {statusMsg}</div>
-            </>
-          ) : (
-            <div className="action-prompt">
-              <div className="action-emoji">🌟</div>
-              <div className="action-copy">
-                <h2>
-                  {hits === routine.steps.length ? 'Màn trình diễn hoàn hảo!' : 'Hoàn thành bài nhảy!'}{' '}
-                  {score} điểm · {hits}/{routine.steps.length} động tác đúng nhịp
-                  {misses > 0 ? ` · lỡ ${misses} nhịp` : ''}
-                </h2>
-              </div>
-              <button type="button" className="btn btn-gold" onClick={() => resetSong(tempoMode, true)}>
-                🎶 Nhảy bài nữa
-              </button>
-              <button type="button" className="btn btn-primary" onClick={onBackToHub}>
-                🏙️ Về Thành Phố
-              </button>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <CameraConsoleBar
-        camera={camera}
-        phase={cameraPhase}
-        onExit={onBackToHub}
-        onExitLabel="Về Thành Phố"
-      />
-    </main>
+  return (
+    <PlayShell
+      className="dance-page"
+      label="Sân khấu âm nhạc 3D"
+      stageRef={stageRef}
+      leave={{ kind: 'close', label: 'Về thành phố', onClick: onBackToHub }}
+      progress={{
+        value: completed ? total : stepIdx,
+        max: total,
+        label: `Nhịp ${Math.min(stepIdx + 1, total)} trên ${total}`,
+      }}
+      coins={data.coins}
+      camera={camera}
+      cameraPhase={cameraPhase}
+      hud={
+        started ? (
+          <>
+            <Chip tone="reward" icon={<IconStar size={18} />}>
+              {score}
+              <span className="sr-only"> điểm</span>
+            </Chip>
+            {combo > 0 && (
+              <Chip tone="reward" icon={<IconFlame size={18} />}>
+                <span className="sr-only">Combo </span>x{combo}
+              </Chip>
+            )}
+          </>
+        ) : undefined
+      }
+      sheet={sheet}
+    />
   );
 }

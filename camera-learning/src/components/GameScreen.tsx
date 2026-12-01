@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Profile, Question, QuestionBank, SessionStats } from '../types';
 import { dispatchGameCommand, mountGame } from '../game/MonsterScene';
 import {
@@ -9,18 +9,32 @@ import {
   shuffleOptions,
   subjectLang,
   validateBank,
-  SUBJECTS,
   LEVELS,
 } from '../game/rules.mjs';
 import { hintFor, wrongFeedback } from '../learning/hints.mjs';
 import { useCameraGestures, type GestureType } from '../vision/useCameraGestures';
 import { sfx } from '../game/soundEffects';
-import { speakQuestion, speechSupported, stopSpeaking } from '../game/speech';
-import { ELEMENTAL_SKILLS, getWorldForGrade, type SkillId } from '../game/worlds';
+import { speakQuestion, stopSpeaking } from '../game/speech';
+import { ELEMENTAL_SKILLS, getWorldForGrade } from '../game/worlds';
 import { OUTFIT_CATALOG, useProgressionStore } from '../progression/progressionStore';
 import { useSettingsStore } from '../settings/settingsStore';
-import { CameraAnswerGrid } from './CameraAnswerGrid';
-import { CameraConsoleBar } from './CameraConsoleBar';
+import {
+  Button,
+  Chip,
+  IconBolt,
+  IconBulb,
+  IconButton,
+  IconChest,
+  IconFiftyFifty,
+  IconFlame,
+  IconHeart,
+  IconLevel,
+  IconMonster,
+  IconPin,
+  IconRefresh,
+} from '../ui';
+import { PlayShell } from './play/PlayShell';
+import { ActionSheet, QuestionSheet } from './play/QuestionSheet';
 
 type Phase = 'loading' | 'question' | 'attack' | 'animating' | 'reward' | 'opening' | 'complete';
 
@@ -38,9 +52,7 @@ interface GameState {
   feedback: string;
   selected: number | null;
   eliminated: number[];
-  shieldActive: boolean;
   used5050: boolean;
-  usedShield: boolean;
   usedHint: boolean;
   hintVisible: boolean;
   bossSpeech: string;
@@ -64,9 +76,7 @@ const initial: GameState = {
   feedback: '',
   selected: null,
   eliminated: [],
-  shieldActive: false,
   used5050: false,
-  usedShield: false,
   usedHint: false,
   hintVisible: false,
   bossSpeech: '',
@@ -80,6 +90,10 @@ const GESTURE_TO_OPTION: Record<string, number> = {
 };
 
 const QUESTIONS_PER_BATTLE = 5;
+const LEVEL_RANK: Record<string, number> = { medium: 1, hard: 2, 'very-hard': 3 };
+
+/** The elemental skill is no longer picked by hand: it rotates with the question (fire, ice, thunder…). */
+const skillForQuestion = (index: number) => ELEMENTAL_SKILLS[index % ELEMENTAL_SKILLS.length];
 
 export function GameScreen({
   profile,
@@ -92,23 +106,16 @@ export function GameScreen({
 }) {
   const world = getWorldForGrade(profile.grade);
   const [state, setState] = useState<GameState>(initial);
-  const [selectedSkill, setSelectedSkill] = useState<SkillId>('fire');
-  const [tvMode, setTvMode] = useState(false);
-  const [muted, setMuted] = useState(() => sfx.muted);
   const [loadError, setLoadError] = useState('');
   const [reloadKey, setReloadKey] = useState(0);
   const speakOn = useSettingsStore((s) => s.speakQuestions);
-  const toggleSpeak = useSettingsStore((s) => s.toggleSpeak);
+  const walletCoins = useProgressionStore((s) => s.data.coins);
   const selectedOutfit = useProgressionStore((s) => s.data.selectedOutfit);
   const outfit = OUTFIT_CATALOG.find((o) => o.id === selectedOutfit) || OUTFIT_CATALOG[0];
 
   const stageRef = useRef<HTMLDivElement>(null);
-  const pageRef = useRef<HTMLElement>(null);
-  const viewportRef = useRef<HTMLElement>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
-  const skillRef = useRef<SkillId>(selectedSkill);
-  skillRef.current = selectedSkill;
   const questionStartRef = useRef<number>(Date.now());
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const startAt = useRef(Date.now());
@@ -205,20 +212,7 @@ export function GameScreen({
       ...prev,
       used5050: true,
       eliminated: [...prev.eliminated, ...remove.slice(0, 2)],
-      bossSpeech: 'Ái! Bạn nhỏ dùng phép 50/50 loại bỏ đáp án sai rồi! 🔮',
-    }));
-  };
-
-  const usePowerShield = () => {
-    const s = stateRef.current;
-    if (s.phase !== 'question' || s.usedShield) return;
-    sfx.playPop();
-    dispatchGameCommand('SHIELD_ON');
-    setState((prev) => ({
-      ...prev,
-      usedShield: true,
-      shieldActive: true,
-      bossSpeech: 'Khiên Phép Thuật đã bật! Chuỗi Combo của con được bảo vệ! 🛡️',
+      bossSpeech: 'Ái! Bạn nhỏ dùng phép 50/50 loại bỏ đáp án sai rồi!',
     }));
   };
 
@@ -230,7 +224,7 @@ export function GameScreen({
       ...prev,
       usedHint: true,
       hintVisible: true,
-      bossSpeech: 'Tinh Linh Sao đã thì thầm gợi ý cho con kìa! ✨',
+      bossSpeech: 'Tinh Linh Sao đã thì thầm gợi ý cho con kìa!',
     }));
   };
 
@@ -246,8 +240,7 @@ export function GameScreen({
       if (choice !== question.correct) {
         sfx.playWrong();
         stopSpeaking();
-        const shieldSaved = s.shieldActive;
-        dispatchGameCommand(shieldSaved ? 'SHIELD_BREAK' : 'WRONG');
+        dispatchGameCommand('WRONG');
         if (firstAttempt) {
           useProgressionStore.getState().recordAttempt(topic, false);
           if (Number.isInteger(question.id)) missedIdsRef.current.add(question.id as number);
@@ -259,14 +252,11 @@ export function GameScreen({
                 ...prev,
                 misses: prev.misses + 1,
                 missesCurrent: prev.missesCurrent + 1,
-                streak: shieldSaved ? prev.streak : 0,
-                shieldActive: false,
+                streak: 0,
                 selected: choice,
                 // A wrong pick is crossed out, so guessing through A-B-C-D is visible and finite.
                 eliminated: [...prev.eliminated, choice],
-                bossSpeech: shieldSaved
-                  ? '🛡️ Khiên Phép Thuật đã đỡ đòn giúp con! Giữ nguyên Combo!'
-                  : taunt,
+                bossSpeech: taunt,
                 feedback: wrongFeedback(question, prev.missesCurrent + 1),
               }
             : prev
@@ -295,15 +285,15 @@ export function GameScreen({
               streak: nextStreak,
               bossSpeech:
                 nextStreak >= 2
-                  ? `💥 COMBO x${nextStreak}! Tuyệt chiêu đã nâng cấp SIÊU CẤP!`
+                  ? `Combo x${nextStreak}! Tuyệt chiêu đã nâng cấp siêu cấp!`
                   : fastAnswer
-                    ? '⚡ Trả lời siêu tốc (+5 xu)! Mau tung tuyệt chiêu!'
-                    : 'Chính xác rồi! Chọn tuyệt chiêu và đấm ra trước nào! 🥊',
+                    ? 'Trả lời siêu tốc (+5 xu)! Mau tung tuyệt chiêu!'
+                    : 'Chính xác rồi! Đấm ra trước để tung tuyệt chiêu nào!',
               feedback:
                 'Chính xác! ' +
                 question.explanation +
-                (fastAnswer ? ' ⚡ Siêu tốc +5 xu!' : '') +
-                (comboBonus ? ` 🔥 Combo x${nextStreak} +5 xu!` : ''),
+                (fastAnswer ? ' Siêu tốc +5 xu!' : '') +
+                (comboBonus ? ` Combo x${nextStreak} +5 xu!` : ''),
             }
           : prev
       );
@@ -316,8 +306,7 @@ export function GameScreen({
     if (s.phase !== 'attack') return;
     sfx.playAttack();
     const isSuper = s.streak >= 2;
-    const activeSkill =
-      ELEMENTAL_SKILLS.find((sk) => sk.id === skillRef.current) || ELEMENTAL_SKILLS[0];
+    const activeSkill = skillForQuestion(s.index);
     dispatchGameCommand('ATTACK', { skill: activeSkill.id, superCombo: isSuper });
     const remainingAfterHit = s.questions.length - 1 - s.index;
     const hurtLine =
@@ -332,8 +321,8 @@ export function GameScreen({
             phase: 'animating',
             bossSpeech: hurtLine,
             feedback: isSuper
-              ? `💥 SIÊU ${activeSkill.name.toUpperCase()} TRÚNG ĐÍCH!`
-              : `${activeSkill.icon} ${activeSkill.name} trúng quái vật!`,
+              ? `Siêu ${activeSkill.name} trúng đích!`
+              : `${activeSkill.name} trúng quái vật!`,
           }
         : prev
     );
@@ -345,8 +334,8 @@ export function GameScreen({
           return {
             ...prev,
             phase: 'reward',
-            bossSpeech: '🏆 Rương kho báu đã xuất hiện! Giơ 2 tay mở ngay nào!',
-            feedback: `${world.bossName} đã bị đánh bại! Giơ cả hai tay để mở rương kho báu 3D!`,
+            bossSpeech: 'Rương kho báu đã xuất hiện! Giơ 2 tay mở ngay nào!',
+            feedback: `${world.bossName} đã bị đánh bại!`,
           };
         return {
           ...prev,
@@ -372,8 +361,8 @@ export function GameScreen({
         ? {
             ...prev,
             phase: 'opening',
-            bossSpeech: '✨ Mưa vàng 3D đang tuôn trào! Tuyệt vời quá!',
-            feedback: 'Rương kho báu thần kỳ đang mở… ✨',
+            bossSpeech: 'Mưa vàng đang tuôn trào! Tuyệt vời quá!',
+            feedback: 'Rương kho báu thần kỳ đang mở…',
           }
         : prev
     );
@@ -430,408 +419,196 @@ export function GameScreen({
   );
 
   const camera = useCameraGestures(handleGesture, state.phase, { resetKey: state.index });
-  const subject = SUBJECTS.find((s: { id: number }) => s.id === profile.subject);
   const difficulty = LEVELS.find((l: { id: string }) => l.id === profile.difficulty);
   const totalQuestions = state.questions.length || QUESTIONS_PER_BATTLE;
   const monsterHpLeft =
     state.phase === 'reward' || state.phase === 'opening' || state.phase === 'complete'
       ? 0
       : Math.max(0, totalQuestions - state.index - (state.phase === 'animating' ? 1 : 0));
-  const progress = state.questions.length
-    ? ((totalQuestions - monsterHpLeft) / totalQuestions) * 100
-    : 0;
   const isReview = Boolean(q && Number.isInteger(q.id) && reviewIdsRef.current.has(q.id as number));
-
-  const toggleSound = () => {
-    setMuted(sfx.toggleMute());
-  };
-
-  const toggleTvMode = async () => {
-    sfx.playPop();
-    const orientation = (
-      window.screen as Screen & {
-        orientation?: { lock?: (mode: string) => Promise<void>; unlock?: () => void };
-      }
-    )?.orientation;
-    if (tvMode) {
-      try {
-        orientation?.unlock?.();
-      } catch {
-        /* ignore */
-      }
-      if (document.fullscreenElement) {
-        try {
-          await document.exitFullscreen();
-        } catch {
-          /* fallback to CSS */
-        }
-      }
-      setTvMode(false);
-      return;
-    }
-    window.scrollTo(0, 0);
-    setTvMode(true);
-    const fsTarget = pageRef.current || viewportRef.current;
-    if (document.fullscreenEnabled && fsTarget?.requestFullscreen) {
-      try {
-        await fsTarget.requestFullscreen();
-      } catch {
-        /* CSS fallback */
-      }
-    }
-    try {
-      await orientation?.lock?.('landscape');
-    } catch {
-      /* CSS portrait auto-rotate fallback handles devices without orientation lock */
-    }
-  };
-
-  useEffect(() => {
-    const onFullscreenChange = () => {
-      if (!document.fullscreenElement) {
-        try {
-          (window.screen?.orientation as { unlock?: () => void })?.unlock?.();
-        } catch {
-          /* ignore */
-        }
-        setTvMode(false);
-      }
-    };
-    document.addEventListener('fullscreenchange', onFullscreenChange);
-    return () => document.removeEventListener('fullscreenchange', onFullscreenChange);
-  }, []);
-
-  useEffect(() => {
-    document.body.classList.toggle('monster-tv-active', tvMode);
-    document.documentElement.classList.toggle('monster-tv-active', tvMode);
-    if (!tvMode) {
-      return () => {
-        document.body.classList.remove('monster-tv-active');
-        document.documentElement.classList.remove('monster-tv-active');
-      };
-    }
-    const resetViewportScroll = () => {
-      window.scrollTo(0, 0);
-    };
-    resetViewportScroll();
-    window.addEventListener('resize', resetViewportScroll);
-    window.addEventListener('orientationchange', resetViewportScroll);
-    return () => {
-      window.removeEventListener('resize', resetViewportScroll);
-      window.removeEventListener('orientationchange', resetViewportScroll);
-      document.body.classList.remove('monster-tv-active');
-      document.documentElement.classList.remove('monster-tv-active');
-    };
-  }, [tvMode]);
+  const superCombo = state.streak >= 2;
+  const playing = state.phase !== 'loading' && state.phase !== 'complete';
 
   const confirmExit = () => {
     const midBattle = state.phase !== 'loading' && state.phase !== 'complete';
     if (!midBattle || window.confirm('Thoát trận đấu? Tiến độ trận này chưa được lưu.')) onExit();
   };
 
-  return (
-    <main ref={pageRef} className={'game-page' + (tvMode ? ' tv-mode' : '')}>
-      <div className="game-toolbar">
-        <div className="game-brand">
-          <button className="btn-plain" onClick={confirmExit} aria-label="Thoát trận đấu" title="Quay lại">
-            ←
-          </button>
-          <span className="mark">M</span>
-          <strong>
-            {world.worldEmoji} {world.worldName}
-          </strong>
-          <span className="muted mobile-hide">/ 🦸 {profile.name}</span>
-        </div>
-        <div className="toolbar-right">
-          {speechSupported() && (
-            <button
-              type="button"
-              className="sound-pill"
-              onClick={() => {
-                if (!toggleSpeak()) stopSpeaking();
-              }}
-              aria-pressed={speakOn}
-              title="Tự động đọc to câu hỏi và các đáp án"
-            >
-              {speakOn ? '🗣 Đọc câu hỏi: Bật' : '🤐 Đọc câu hỏi: Tắt'}
-            </button>
-          )}
-          <button
-            type="button"
-            className="sound-pill"
-            onClick={toggleSound}
-            aria-label={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
-            title={muted ? 'Bật âm thanh' : 'Tắt âm thanh'}
-          >
-            {muted ? '🔇 Tắt tiếng' : '🔊 Âm thanh'}
-          </button>
-          <span className="camera-pill" role="status">
-            <span className={'signal ' + (camera.cameraActive ? 'online' : '')} />{' '}
-            {camera.status === 'ready'
-              ? 'AI sẵn sàng · ' + camera.fps + ' FPS'
-              : camera.cameraActive
-                ? 'Camera đã bật · AI đang tải'
-                : camera.status === 'requesting'
-                  ? 'Đang xin quyền camera'
-                  : camera.status === 'error'
-                    ? 'Lỗi nhận diện'
-                    : 'Camera chưa bật'}
-          </span>
-        </div>
-      </div>
-
-      <section ref={viewportRef} className="game-viewport" aria-label="Màn hình trò chơi 3D">
-        <button
-          type="button"
-          className="game-fullscreen-button"
-          onClick={() => void toggleTvMode()}
-          aria-label={tvMode ? 'Thoát toàn màn hình' : 'Toàn màn hình game và câu hỏi'}
-          title={tvMode ? 'Thu nhỏ' : 'Toàn màn hình'}
-        >
-          {tvMode ? '⤢' : '⛶'}
-        </button>
-
-        <div className="phaser-stage" ref={stageRef} />
-
-        <div className="game-hud">
-          <span className="hud-chip">
-            {world.worldEmoji} {subject?.name} · Lớp {profile.grade}
-          </span>
-          <span className="hud-chip boss-hp-chip" aria-label={'Máu quái vật còn ' + monsterHpLeft}>
-            {world.bossEmoji} {world.bossName.split(' ').slice(0, 2).join(' ')}:{' '}
-            {monsterHpLeft > 0
-              ? Array.from({ length: totalQuestions }, (_, i) => (
-                  <span key={i} className={i < monsterHpLeft ? 'hp-heart active' : 'hp-heart lost'}>
-                    ❤️
-                  </span>
-                ))
-              : '💫 HẠ GỤC!'}
-          </span>
-          <span className="hud-chip gold">
-            💰 {state.coins} xu {state.streak >= 2 ? `· 🔥x${state.streak}` : ''}
-          </span>
-          <span className="hud-chip">
-            ⚔ Ải {Math.min(state.index + 1, totalQuestions)}/{totalQuestions}
-          </span>
-        </div>
-
-        <div className="game-progress">
-          <div style={{ width: progress + '%' }} />
-        </div>
-
-        {state.bossSpeech && state.phase !== 'loading' && state.phase !== 'complete' && (
-          <div className="boss-speech-bubble" role="status">
-            <span className="speech-avatar">{world.bossEmoji}</span>
-            <span className="speech-text">{state.bossSpeech}</span>
-          </div>
-        )}
-
-        {q && state.phase !== 'loading' && state.phase !== 'complete' && (
-          <div className={'question-card phase-' + state.phase}>
-            <div className="question-top">
-              <span className="badge-difficulty">
-                {difficulty?.icon} {difficulty?.name}
-                {isReview ? ' · 🔁 Ôn lại' : ''}
-                {state.shieldActive ? ' · 🛡️ Đang có Khiên' : ''}
-              </span>
-
-              {state.phase === 'question' ? (
-                <div className="powerup-bar" aria-label="Trợ giúp phép thuật">
-                  {speechSupported() && (
-                    <button
-                      type="button"
-                      className="power-chip"
-                      onClick={() => speakQuestion(q.text, q.options, lang)}
-                      title="Đọc lại câu hỏi"
-                    >
-                      🔊 Nghe lại
-                    </button>
-                  )}
-                  <button
-                    type="button"
-                    className={'power-chip' + (state.used5050 ? ' used' : '')}
-                    disabled={state.used5050}
-                    onClick={usePower5050}
-                    title="Loại bỏ 2 đáp án sai (1 lần/trận)"
-                  >
-                    🔮 50/50
-                  </button>
-                  <button
-                    type="button"
-                    className={
-                      'power-chip' +
-                      (state.shieldActive ? ' active-shield' : state.usedShield ? ' used' : '')
-                    }
-                    disabled={state.usedShield}
-                    onClick={usePowerShield}
-                    title="Bảo vệ chuỗi Combo nếu chọn nhầm (1 lần/trận)"
-                  >
-                    🛡️ Khiên
-                  </button>
-                  <button
-                    type="button"
-                    className={'power-chip' + (state.usedHint ? ' used' : '')}
-                    disabled={state.usedHint}
-                    onClick={usePowerHint}
-                    title="Xem gợi ý cách làm từ Tinh Linh Sao (1 lần/trận)"
-                  >
-                    💡 Gợi ý
-                  </button>
-                </div>
-              ) : (
-                <span className="badge-phase">
-                  {state.phase === 'attack'
-                    ? state.streak >= 2
-                      ? `💥 SIÊU COMBO x${state.streak} ĐÃ SẴN SÀNG!`
-                      : '🥊 TỚI LƯỢT TUNG TUYỆT CHIÊU!'
-                    : state.phase === 'reward'
-                      ? '🎁 MỞ KHO BÁU CHIẾN THẮNG!'
-                      : '✨ ĐANG THI TRIỂN PHÉP THUẬT…'}
-                </span>
-              )}
-            </div>
-
-            {state.phase === 'question' ? (
+  let sheet: ReactNode = null;
+  if (q && playing) {
+    if (state.phase === 'question') {
+      sheet = (
+        <QuestionSheet
+          tags={
+            q.context || isReview ? (
               <>
-                {q.context && <span className="question-context">📍 {q.context}</span>}
-                <h2>{q.text}</h2>
-                {state.hintVisible && (
-                  <div className="star-hint-banner">
-                    ⭐ <strong>Tinh Linh Sao gợi ý:</strong> {hintFor(q)}
-                  </div>
+                {q.context && (
+                  <Chip tone="info" icon={<IconPin size={16} />}>
+                    {q.context}
+                  </Chip>
                 )}
-                <CameraAnswerGrid
-                  options={q.options}
-                  camera={camera}
-                  theme="arena"
-                  wrongChoice={state.selected}
-                  eliminated={state.eliminated}
-                  onSelect={answer}
-                />
+                {isReview && (
+                  <Chip tone="brand" icon={<IconRefresh size={16} />}>
+                    Ôn lại
+                  </Chip>
+                )}
               </>
-            ) : (
-              <div className="action-prompt">
-                <div className="action-emoji">
-                  {state.phase === 'attack'
-                    ? ELEMENTAL_SKILLS.find((s) => s.id === selectedSkill)?.icon || '🥊'
-                    : state.phase === 'reward'
-                      ? '🎁'
-                      : state.phase === 'opening'
-                        ? '✨'
-                        : '⚡'}
-                </div>
-                <div className="action-copy">
-                  <h2>
-                    {state.phase === 'attack'
-                      ? state.streak >= 2
-                        ? 'Đấm mạnh ra trước để tung SIÊU TUYỆT CHIÊU!'
-                        : 'Đấm mạnh ra phía trước để bắn chưởng 3D!'
-                      : state.phase === 'reward'
-                        ? 'Giơ cao cả hai tay để mở rương kho báu!'
-                        : state.feedback}
-                  </h2>
-                  {state.phase === 'attack' && state.feedback && (
-                    <p className="action-explain">✅ {state.feedback}</p>
-                  )}
-                  {state.phase === 'attack' && (
-                    <div className="skill-picker" role="radiogroup" aria-label="Chọn hệ tuyệt chiêu">
-                      {ELEMENTAL_SKILLS.map((sk) => (
-                        <button
-                          key={sk.id}
-                          type="button"
-                          className={'skill-pill' + (selectedSkill === sk.id ? ' selected' : '')}
-                          onClick={() => {
-                            sfx.playPop();
-                            setSelectedSkill(sk.id);
-                          }}
-                        >
-                          {sk.icon} {sk.name}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-                {state.phase === 'attack' && (
-                  <button className="btn btn-gold btn-3d-pulse" onClick={attack}>
-                    {state.streak >= 2 ? '💥 SIÊU CHƯỞNG!' : '⚡ TUNG CHƯỞNG'}
-                  </button>
-                )}
-                {state.phase === 'reward' && (
-                  <button className="btn btn-gold btn-3d-pulse" onClick={openChest}>
-                    🎁 MỞ RƯƠNG (chạm)
-                  </button>
-                )}
-              </div>
+            ) : undefined
+          }
+          question={q.text}
+          onSpeak={() => speakQuestion(q.text, q.options, lang)}
+          tools={
+            <>
+              <IconButton
+                variant="outline"
+                label={state.used5050 ? '50/50 (đã dùng)' : '50/50: loại hai đáp án sai'}
+                disabled={state.used5050}
+                onClick={usePower5050}
+                className="lifeline"
+              >
+                <IconFiftyFifty />
+              </IconButton>
+              <IconButton
+                variant="outline"
+                label={state.usedHint ? 'Gợi ý (đã dùng)' : 'Gợi ý cách làm'}
+                disabled={state.usedHint}
+                onClick={usePowerHint}
+                className="lifeline"
+              >
+                <IconBulb />
+              </IconButton>
+            </>
+          }
+          hint={state.hintVisible ? hintFor(q) : null}
+          options={q.options}
+          camera={camera}
+          wrongChoice={state.selected}
+          eliminated={state.eliminated}
+          onSelect={answer}
+          feedback={state.feedback ? { tone: 'bad', text: state.feedback } : null}
+        />
+      );
+    } else if (state.phase === 'attack') {
+      sheet = (
+        <ActionSheet
+          tone="good"
+          icon={<IconBolt size={44} />}
+          banner={state.feedback ? { tone: 'good', text: state.feedback } : null}
+          title={
+            superCombo
+              ? 'Đấm mạnh ra trước để tung siêu chưởng!'
+              : 'Đấm mạnh ra phía trước để bắn chưởng!'
+          }
+          actions={
+            <Button size="lg" pulse onClick={attack} className="attack-button">
+              {superCombo ? 'Siêu chưởng' : 'Tung chưởng'}
+            </Button>
+          }
+        />
+      );
+    } else if (state.phase === 'reward') {
+      sheet = (
+        <ActionSheet
+          tone="reward"
+          icon={<IconChest size={44} />}
+          title="Giơ cao cả hai tay để mở rương kho báu!"
+          text={state.feedback}
+          actions={
+            <Button size="lg" variant="reward" pulse onClick={openChest} className="chest-button">
+              Mở rương
+            </Button>
+          }
+        />
+      );
+    } else {
+      sheet = (
+        <ActionSheet
+          tone={state.phase === 'opening' ? 'reward' : 'good'}
+          icon={state.phase === 'opening' ? <IconChest size={44} /> : <IconBolt size={44} />}
+          title={state.feedback}
+        />
+      );
+    }
+  }
+
+  return (
+    <PlayShell
+      className="arena-page"
+      label="Đấu trường quái vật 3D"
+      stageRef={stageRef}
+      leave={{ kind: 'close', label: 'Thoát trận đấu', onClick: confirmExit }}
+      progress={{
+        value: state.questions.length ? totalQuestions - monsterHpLeft : 0,
+        max: totalQuestions,
+        label: `Câu ${Math.min(state.index + 1, totalQuestions)} trên ${totalQuestions}`,
+      }}
+      coins={walletCoins + (state.phase === 'complete' ? 0 : state.coins)}
+      camera={camera}
+      cameraPhase={state.phase}
+      hud={
+        playing ? (
+          <>
+            <Chip
+              className="boss-chip"
+              icon={<IconMonster size={22} color={world.badgeColor} />}
+              role="img"
+              aria-label={'Máu quái vật còn ' + monsterHpLeft + ' trên ' + totalQuestions}
+            >
+              {monsterHpLeft > 0 ? (
+                <span className="boss-hearts">
+                  {Array.from({ length: totalQuestions }, (_, i) => (
+                    <IconHeart key={i} size={18} lost={i >= monsterHpLeft} />
+                  ))}
+                </span>
+              ) : (
+                'Hạ gục!'
+              )}
+            </Chip>
+            <Chip
+              className="level-chip"
+              icon={<IconLevel size={18} level={LEVEL_RANK[profile.difficulty] || 1} />}
+            >
+              {difficulty?.name}
+            </Chip>
+            {superCombo && (
+              <Chip tone="reward" className="combo-chip" icon={<IconFlame size={18} />}>
+                x{state.streak}
+              </Chip>
             )}
-
-            {state.feedback && state.phase === 'question' && (
-              <div className="question-hint" role="status">
-                {state.feedback}
-              </div>
+            {state.bossSpeech && (
+              <>
+                <span className="hud-break" />
+                <div className="speech-bubble" role="status">
+                  <IconMonster size={28} color={world.badgeColor} />
+                  <span>{state.bossSpeech}</span>
+                </div>
+              </>
             )}
+          </>
+        ) : undefined
+      }
+      sheet={sheet}
+    >
+      {state.phase === 'loading' && !loadError && (
+        <div className="lesson-notice" role="status">
+          <span className="ui-loader" />
+          <strong>Đang mở cổng {world.worldName}…</strong>
+        </div>
+      )}
+      {loadError && (
+        <div className="lesson-notice" role="alert">
+          <h2>Không tải được câu hỏi</h2>
+          <p>{loadError}</p>
+          <div className="lesson-notice-actions">
+            <Button icon={<IconRefresh size={20} />} onClick={() => setReloadKey((n) => n + 1)}>
+              Thử lại
+            </Button>
+            <Button variant="secondary" onClick={onExit}>
+              Quay lại
+            </Button>
           </div>
-        )}
-
-        {state.phase === 'loading' && !loadError && (
-          <div className="game-loading">
-            <div className="loader" />
-            <strong>
-              Đang mở cổng {world.worldEmoji} {world.worldName}…
-            </strong>
-          </div>
-        )}
-        {loadError && (
-          <div className="game-loading">
-            <h2>Không tải được câu hỏi</h2>
-            <p>{loadError}</p>
-            <div className="guard-actions">
-              <button className="btn btn-primary" onClick={() => setReloadKey((n) => n + 1)}>
-                ↻ Thử lại
-              </button>
-              <button className="btn btn-soft" onClick={onExit}>
-                Quay lại
-              </button>
-            </div>
-          </div>
-        )}
-      </section>
-
-      <div className="tv-rotate-guide" role="status">
-        <span className="tv-rotate-emoji" aria-hidden="true">
-          📱
-        </span>
-        <h2>Xoay ngang iPhone để chiếu TV</h2>
-        <p>
-          Hãy tắt Khóa hướng dọc trong Trung tâm điều khiển, sau đó xoay ngang iPhone. Camera vẫn
-          hoạt động.
-        </p>
-        <button type="button" className="btn btn-soft" onClick={() => void toggleTvMode()}>
-          ← Quay lại điều khiển
-        </button>
-      </div>
-
-      <CameraConsoleBar
-        camera={camera}
-        phase={state.phase}
-        onExit={confirmExit}
-        onExitLabel="Kết thúc"
-        extraButton={
-          <button
-            type="button"
-            className="btn btn-tv-enter"
-            onClick={() => void toggleTvMode()}
-            aria-label="Chiếu game và câu hỏi toàn màn hình lên TV"
-          >
-            📺 Chế độ TV
-          </button>
-        }
-      />
-      <p className="game-note">
-        {camera.answerMode === 'body'
-          ? '🙋 Tay trái = A · 🙋‍♀️ Tay phải = B · 🙌 Hai tay = C · 🙅 Bắt chéo = D.'
-          : '☝️ 1 ngón = A · ✌️ 2 ngón = B · 🤟 3 ngón = C · 🖖 4 ngón = D.'}{' '}
-        Chọn tuyệt chiêu 🔥❄️⚡, dùng trợ giúp 🔮🛡️💡 và đấm để đánh bại {world.bossName}!
-      </p>
-    </main>
+        </div>
+      )}
+    </PlayShell>
   );
 }

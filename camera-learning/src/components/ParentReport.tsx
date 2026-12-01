@@ -1,10 +1,24 @@
-import { useMemo } from 'react';
+import { useMemo, type ReactNode } from 'react';
 import type { Profile, Progress } from '../types';
 import { LEVELS, MODE_LABELS, SUBJECTS, effectiveLevel } from '../game/rules.mjs';
 import { DAILY_GOAL_CHOICES, movementToday, STICKERS } from '../progression/goals.mjs';
 import { rankTopics } from '../learning/learningEngine.mjs';
 import { TOPIC_LABELS } from '../learning/types';
 import { useProgressionStore } from '../progression/progressionStore';
+import {
+  Button,
+  Card,
+  IconBack,
+  IconCheck,
+  IconClock,
+  IconPencil,
+  IconPlay,
+  IconRunner,
+  IconTarget,
+  IconWarning,
+  MODE_ICONS,
+  Segmented,
+} from '../ui';
 
 const WEEKDAYS = ['CN', 'T2', 'T3', 'T4', 'T5', 'T6', 'T7'];
 const DAY_MS = 86400000;
@@ -28,10 +42,11 @@ function topicLabel(key: string) {
   return TOPIC_LABELS[key] || key;
 }
 
-function Stat({ icon, value, name }: { icon: string; value: string | number; name: string }) {
+/** Stat tile: label, value, and a quiet icon. */
+function Stat({ icon, value, name }: { icon: ReactNode; value: string | number; name: string }) {
   return (
     <div className="stat-card">
-      <span>{icon}</span>
+      <span className="stat-icon">{icon}</span>
       <strong>{value}</strong>
       <small>{name}</small>
     </div>
@@ -104,15 +119,15 @@ export function ParentReport({
   const overall = summary ? percent(summary.correct, summary.asked) : null;
 
   return (
-    <main className="container inner-page">
-      <button className="back-link" onClick={onBack}>
-        ← Quay lại đội quân
+    <main className="page report-page">
+      <button type="button" className="ui-link back-link" onClick={onBack}>
+        <IconBack size={20} /> Quay lại
       </button>
-      <div className="section-heading">
+      <div className="page-head">
         <div>
-          <span className="eyebrow dark">BÁO CÁO DÀNH CHO PHỤ HUYNH</span>
-          <h2>Học tập & vận động của {profile.name}</h2>
-          <p>
+          <span className="eyebrow">Báo cáo dành cho phụ huynh</span>
+          <h1>Học tập và vận động của {profile.name}</h1>
+          <p className="muted report-facts">
             Lớp {profile.grade} ·{' '}
             {SUBJECTS.find((x: { id: number }) => x.id === profile.subject)?.name} ·{' '}
             {profile.dailyLimitMin > 0
@@ -120,7 +135,7 @@ export function ParentReport({
               : 'Chưa đặt giới hạn thời gian'}
             {profile.breakEveryMin > 0 ? ` · Nhắc nghỉ mỗi ${profile.breakEveryMin} phút` : ''}
           </p>
-          <p>
+          <p className="muted report-facts">
             Độ khó: <strong>{levelName(playedLevel)}</strong>
             {profile.autoLevel
               ? playedLevel !== profile.difficulty
@@ -130,40 +145,47 @@ export function ParentReport({
           </p>
         </div>
         <div className="report-actions">
-          <button className="btn btn-soft" onClick={onEdit}>
-            ⚙ Cài đặt hồ sơ
-          </button>
-          <button className="btn btn-primary" onClick={onPlay}>
-            ⚔ Vào chơi
-          </button>
+          <Button variant="secondary" icon={<IconPencil size={20} />} onClick={onEdit}>
+            Sửa hồ sơ
+          </Button>
+          <Button icon={<IconPlay size={20} />} onClick={onPlay}>
+            Chơi
+          </Button>
         </div>
       </div>
 
       {!progress || !summary ? (
-        <div className="panel">Đang tải báo cáo…</div>
+        <Card className="report-loading" role="status">
+          <span className="ui-loader" /> Đang tải báo cáo…
+        </Card>
       ) : (
         <>
           <div className="stat-grid report-stats">
-            <Stat icon="⏱️" value={duration(summary.durationMs)} name="Tổng thời gian chơi" />
-            <Stat icon="🎯" value={overall === null ? '—' : overall + '%'} name="Đúng ngay lần đầu" />
-            <Stat icon="🤸" value={summary.moves || 0} name="Động tác vận động" />
-            <Stat icon="⚔️" value={summary.sessions || 0} name="Lượt chơi hoàn thành" />
+            <Stat icon={<IconClock size={24} />} value={duration(summary.durationMs)} name="Tổng thời gian chơi" />
+            <Stat icon={<IconTarget size={24} />} value={overall === null ? '—' : overall + '%'} name="Đúng ngay lần đầu" />
+            <Stat icon={<IconRunner size={24} />} value={summary.moves || 0} name="Động tác vận động" />
+            <Stat icon={<IconCheck size={24} />} value={summary.sessions || 0} name="Lượt chơi hoàn thành" />
           </div>
 
           {ownState && (
-            <section className="panel report-panel" aria-labelledby="report-move-title">
-              <h3 id="report-move-title">🤸 Mục tiêu vận động mỗi ngày</h3>
+            <Card as="section" className="report-panel" aria-labelledby="report-move-title">
+              <h2 id="report-move-title">Mục tiêu vận động mỗi ngày</h2>
               <div className="meter-row goal-row">
                 <span className="meter-name">Hôm nay</span>
                 <span className="meter-track" aria-hidden="true">
                   <span className="meter-fill" style={{ width: goalPct + '%' }} />
                 </span>
                 <span className="meter-value">
-                  {movement.moves}/{dailyGoal} {movement.goalMet ? '✅' : ''}
+                  {movement.moves}/{dailyGoal}
+                  {movement.goalMet && (
+                    <span className="meter-done">
+                      <IconCheck size={16} /> Đạt
+                    </span>
+                  )}
                 </span>
               </div>
               <p className="report-sub">
-                🔥 Chuỗi hiện tại: <strong>{movement.streak} ngày</strong> · Kỷ lục:{' '}
+                Chuỗi hiện tại: <strong>{movement.streak} ngày</strong> · Kỷ lục:{' '}
                 <strong>{movement.bestStreak} ngày</strong> · Tổng cộng:{' '}
                 <strong>{movement.totalMoves} động tác</strong> · Sticker:{' '}
                 <strong>
@@ -171,30 +193,25 @@ export function ParentReport({
                 </strong>
               </p>
               <div className="goal-picker">
-                <span className="tiny-label">MỤC TIÊU MỖI NGÀY</span>
-                {DAILY_GOAL_CHOICES.map((goal: number) => (
-                  <button
-                    key={goal}
-                    type="button"
-                    aria-pressed={dailyGoal === goal}
-                    className={'choose ' + (dailyGoal === goal ? 'selected' : '')}
-                    onClick={() => setDailyGoal(goal)}
-                  >
-                    {goal} động tác
-                  </button>
-                ))}
+                <Segmented<number>
+                  label="Mục tiêu mỗi ngày"
+                  wrap
+                  value={dailyGoal}
+                  onChange={setDailyGoal}
+                  options={DAILY_GOAL_CHOICES.map((goal: number) => ({ value: goal, label: goal + ' động tác' }))}
+                />
               </div>
               <p className="report-sub">
                 Một động tác là một cú đấm, một lần giơ tay, một tư thế nhảy, một lần rẽ vô lăng hoặc một
                 câu trả lời bằng cả người (đếm ngón tay không tính). Đạt mục tiêu được +30 xu và giữ chuỗi
                 ngày.
               </p>
-            </section>
+            </Card>
           )}
 
           <div className="report-grid">
-            <section className="panel report-panel" aria-labelledby="report-week-title">
-              <h3 id="report-week-title">⏱️ Thời gian chơi 7 ngày qua (phút)</h3>
+            <Card as="section" className="report-panel" aria-labelledby="report-week-title">
+              <h2 id="report-week-title">Thời gian chơi 7 ngày qua (phút)</h2>
               <p className="report-sub">
                 Hôm nay: <strong>{today?.minutes || 0} phút</strong>
                 {profile.dailyLimitMin > 0 ? ` / ${profile.dailyLimitMin} phút cho phép` : ''} · Cả tuần:{' '}
@@ -256,10 +273,10 @@ export function ParentReport({
                   </tbody>
                 </table>
               </details>
-            </section>
+            </Card>
 
-            <section className="panel report-panel" aria-labelledby="report-subject-title">
-              <h3 id="report-subject-title">📚 Tỉ lệ đúng ngay lần đầu theo môn</h3>
+            <Card as="section" className="report-panel" aria-labelledby="report-subject-title">
+              <h2 id="report-subject-title">Tỉ lệ đúng ngay lần đầu theo môn</h2>
               {progress.bySubject.length === 0 ? (
                 <p className="report-sub">Chưa có dữ liệu. Hãy chơi trận đầu tiên nhé!</p>
               ) : (
@@ -285,14 +302,15 @@ export function ParentReport({
                 </div>
               )}
 
-              <h3 className="report-h3-gap">🎮 Theo chế độ chơi</h3>
+              <h3 className="report-h3-gap">Theo chế độ chơi</h3>
               <div className="mode-tiles">
                 {progress.byMode.map((row) => {
-                  const mode = MODE_LABELS[row.mode] || { name: row.mode, icon: '🎮' };
+                  const mode = MODE_LABELS[row.mode] || { name: row.mode };
+                  const ModeIcon = MODE_ICONS[row.mode] || IconPlay;
                   return (
                     <div className="mode-tile" key={row.mode}>
                       <strong>
-                        {mode.icon} {mode.name}
+                        <ModeIcon size={20} /> {mode.name}
                       </strong>
                       <small>
                         {row.sessions} lượt · {minutes(row.durationMs)} phút
@@ -302,11 +320,11 @@ export function ParentReport({
                   );
                 })}
               </div>
-            </section>
+            </Card>
           </div>
 
-          <section className="panel report-panel" aria-labelledby="report-topic-title">
-            <h3 id="report-topic-title">🧭 Điểm mạnh & phần cần luyện thêm</h3>
+          <Card as="section" className="report-panel" aria-labelledby="report-topic-title">
+            <h2 id="report-topic-title">Điểm mạnh và phần cần luyện thêm</h2>
             {!ownState || ranked.length === 0 ? (
               <p className="report-sub">
                 Cần thêm vài lượt chơi để nhận xét theo từng dạng bài (tối thiểu 3 câu mỗi dạng).
@@ -314,14 +332,16 @@ export function ParentReport({
             ) : (
               <div className="topic-columns">
                 <div>
-                  <span className="tiny-label">⚠️ CẦN LUYỆN THÊM</span>
+                  <h3 className="topic-head topic-weak">
+                    <IconWarning size={18} /> Cần luyện thêm
+                  </h3>
                   {weak.length === 0 ? (
                     <p className="report-sub">Chưa có dạng bài nào dưới 80%. Tuyệt vời!</p>
                   ) : (
                     <ul className="topic-list">
                       {weak.map((t) => (
                         <li key={t.topic}>
-                          <span>⚠️ {topicLabel(t.topic)}</span>
+                          <span>{topicLabel(t.topic)}</span>
                           <strong>
                             {t.accuracy}% <small>({t.total} câu)</small>
                           </strong>
@@ -331,14 +351,16 @@ export function ParentReport({
                   )}
                 </div>
                 <div>
-                  <span className="tiny-label">✅ LÀM TỐT</span>
+                  <h3 className="topic-head topic-strong">
+                    <IconCheck size={18} /> Làm tốt
+                  </h3>
                   {strong.length === 0 ? (
                     <p className="report-sub">Chưa có dạng bài nào đạt 80% trở lên.</p>
                   ) : (
                     <ul className="topic-list">
                       {strong.map((t) => (
                         <li key={t.topic}>
-                          <span>✅ {topicLabel(t.topic)}</span>
+                          <span>{topicLabel(t.topic)}</span>
                           <strong>
                             {t.accuracy}% <small>({t.total} câu)</small>
                           </strong>
@@ -351,25 +373,29 @@ export function ParentReport({
             )}
             {reviewCount > 0 && (
               <p className="report-sub">
-                🔁 Có <strong>{reviewCount} câu trả lời sai</strong> đang chờ ôn lại — chúng sẽ tự xuất hiện
+                Có <strong>{reviewCount} câu trả lời sai</strong> đang chờ ôn lại — chúng sẽ tự xuất hiện
                 trong các trận Đấu trường tiếp theo cho tới khi bé làm đúng ngay lần đầu.
               </p>
             )}
-          </section>
+          </Card>
 
-          <section className="panel report-panel">
-            <h3>📜 Nhật ký 30 lượt chơi gần nhất</h3>
+          <Card as="section" className="report-panel" aria-labelledby="report-history-title">
+            <h2 id="report-history-title">Nhật ký 30 lượt chơi gần nhất</h2>
             {progress.history.length === 0 ? (
-              <p>Chưa có lượt chơi nào. Hãy bắt đầu trò chơi đầu tiên nhé!</p>
+              <p className="report-sub">Chưa có lượt chơi nào. Hãy bắt đầu trò chơi đầu tiên nhé!</p>
             ) : (
-              <div className="history-list">
+              <ul className="history-list">
                 {progress.history.map((h) => {
                   const mode = MODE_LABELS[h.mode] || MODE_LABELS.arena;
+                  const ModeIcon = MODE_ICONS[h.mode] || MODE_ICONS.arena;
                   return (
-                    <div className="history-item" key={h.play_id}>
-                      <div>
+                    <li className="history-item" key={h.play_id}>
+                      <span className="history-icon">
+                        <ModeIcon size={20} />
+                      </span>
+                      <div className="history-main">
                         <strong>
-                          {mode.icon} {mode.name} · Lớp {h.grade} ·{' '}
+                          {mode.name} · Lớp {h.grade} ·{' '}
                           {SUBJECTS.find((s: { id: number }) => s.id === h.subject)?.name || 'Toán'}
                         </strong>
                         <small>
@@ -377,15 +403,15 @@ export function ParentReport({
                           phút
                         </small>
                       </div>
-                      <span className="history-reward-pill">
-                        ✅ {h.correct}/{h.asked} đúng{h.moves ? ` · 🤸 ${h.moves}` : ''} · 💰 +{h.coins}
+                      <span className="history-result">
+                        {h.correct}/{h.asked} đúng{h.moves ? ` · ${h.moves} động tác` : ''} · +{h.coins} xu
                       </span>
-                    </div>
+                    </li>
                   );
                 })}
-              </div>
+              </ul>
             )}
-          </section>
+          </Card>
         </>
       )}
     </main>

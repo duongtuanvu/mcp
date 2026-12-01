@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Profile } from '../types';
 import { mountDanceScene, type DanceSceneController } from '../game/modes/dance/DanceScene';
 import type { HeroAnimState } from '../game/character/HeroRig';
@@ -10,14 +10,29 @@ import {
 } from '../vision/useCameraGestures';
 import { useSettingsStore, type AnswerMode } from '../settings/settingsStore';
 import { useProximity } from '../settings/playPause';
-import { CameraConsoleBar } from './CameraConsoleBar';
 import { sfx } from '../game/soundEffects';
 import { speak, stopSpeaking } from '../game/speech';
+import {
+  Button,
+  Chip,
+  IconBody,
+  IconCamera,
+  IconCheck,
+  IconFingers,
+  IconHand,
+  IconInfo,
+  IconPose,
+  IconSkip,
+  IconTrophy,
+  IconWheel,
+  ProgressBar,
+} from '../ui';
+import { PlayShell } from './play/PlayShell';
+import { ActionSheet } from './play/QuestionSheet';
 
 interface Step {
   id: string;
   kind: 'position' | 'gesture' | 'wheel';
-  emoji: string;
   title: string;
   instruction: string;
   tip: string;
@@ -34,7 +49,6 @@ const STEPS: Step[] = [
   {
     id: 'position',
     kind: 'position',
-    emoji: '🧍',
     title: 'Đứng vào khung hình',
     instruction: 'Lùi lại cho tới khi camera thấy rõ hai vai và hai cánh tay của con.',
     tip: 'Đặt máy ngang ngực, đứng cách khoảng 1,5 – 2 mét, bật đèn cho phòng đủ sáng.',
@@ -44,7 +58,6 @@ const STEPS: Step[] = [
   {
     id: 'fingers',
     kind: 'gesture',
-    emoji: '✌️',
     title: 'Giơ 2 ngón tay',
     instruction: 'Đưa một bàn tay ra trước camera, giơ 2 ngón và giữ yên nửa giây. Đó là đáp án B!',
     tip: 'Xoè rõ từng ngón, lòng bàn tay hướng về camera, bàn tay nằm trọn trong khung hình.',
@@ -56,7 +69,6 @@ const STEPS: Step[] = [
   {
     id: 'left-arm',
     kind: 'gesture',
-    emoji: '🙋',
     title: 'Giơ tay trái lên cao',
     instruction: 'Giơ thẳng tay trái lên trời và giữ yên. Đứng xa cũng chọn được đáp án A!',
     tip: 'Giơ cao hơn vai, tay kia thả lỏng. Camera cần thấy cả hai vai.',
@@ -69,7 +81,6 @@ const STEPS: Step[] = [
   {
     id: 'cross',
     kind: 'gesture',
-    emoji: '🙅',
     title: 'Bắt chéo hai tay trước ngực',
     instruction: 'Bắt chéo hai cánh tay thành chữ X trước ngực và giữ yên. Đó là đáp án D!',
     tip: 'Hai bàn tay đổi bên cho nhau: tay trái sang phải, tay phải sang trái.',
@@ -82,7 +93,6 @@ const STEPS: Step[] = [
   {
     id: 'punch',
     kind: 'gesture',
-    emoji: '🥊',
     title: 'Tung cú đấm',
     instruction: 'Co tay sát ngực rồi đấm thật nhanh sang ngang. Cú đấm này sẽ bắn chưởng vào quái vật!',
     tip: 'Phải co tay lại trước rồi mới đấm. Đấm sang ngang dễ nhận hơn đấm thẳng vào camera.',
@@ -94,7 +104,6 @@ const STEPS: Step[] = [
   {
     id: 'chest',
     kind: 'gesture',
-    emoji: '🙌',
     title: 'Giơ cao cả hai tay',
     instruction: 'Giơ cả hai tay lên trời và giữ yên một chút để mở rương kho báu!',
     tip: 'Hai tay đều cao hơn vai. Nếu tay vượt khỏi khung hình cũng không sao.',
@@ -106,7 +115,6 @@ const STEPS: Step[] = [
   {
     id: 'wheel',
     kind: 'wheel',
-    emoji: '🚗',
     title: 'Cầm vô lăng lái xe',
     instruction: 'Giơ hai tay ngang ngực như cầm vô lăng, rồi nghiêng vô lăng sang trái và sang phải.',
     tip: 'Hai tay cách nhau một khoảng. Hạ một tay xuống, nâng tay kia lên để rẽ.',
@@ -115,6 +123,26 @@ const STEPS: Step[] = [
     move: true,
   },
 ];
+
+/** Picture of the gesture each step teaches. */
+function stepIcon(id: string) {
+  switch (id) {
+    case 'fingers':
+      return <IconFingers size={40} count={2} />;
+    case 'left-arm':
+      return <IconPose size={40} pose="left" />;
+    case 'cross':
+      return <IconPose size={40} pose="cross" />;
+    case 'punch':
+      return <IconPose size={40} pose="punch" />;
+    case 'chest':
+      return <IconPose size={40} pose="both" />;
+    case 'wheel':
+      return <IconWheel size={40} />;
+    default:
+      return <IconPose size={40} pose="stand" />;
+  }
+}
 
 const TIP_AFTER_MS = 12000;
 const REWARD_COINS = 20;
@@ -309,134 +337,146 @@ export function TutorialScreen({
   const passedFingers = passedRef.current['fingers'];
   const recommended: AnswerMode = passedBody && !passedFingers ? 'body' : 'fingers';
 
-  return (
-    <main className="game-page tutorial-page">
-      <div className="game-toolbar">
-        <div className="game-brand">
-          <span className="mark">🎓</span>
-          <strong>TẬP CỬ CHỈ CÙNG {profile.name.toUpperCase()}</strong>
-        </div>
-        <div className="toolbar-right">
-          <span className="hud-chip">
-            Bước {Math.min(index + 1, STEPS.length)}/{STEPS.length}
-          </span>
-          <button type="button" className="sound-pill" onClick={() => finish(null)}>
-            ⏭ Bỏ qua hướng dẫn
-          </button>
-        </div>
-      </div>
+  const coins = useProgressionStore((s) => s.data.coins);
 
-      <section className="game-viewport" aria-label="Màn tập cử chỉ">
-        <div className="phaser-stage" ref={stageRef} />
-
-        <div className="tutorial-dots" aria-hidden="true">
-          {STEPS.map((s, i) => (
-            <span
-              key={s.id}
-              className={
-                'tutorial-dot' +
-                (i < index ? (passedRef.current[s.id] ? ' done' : ' skipped') : i === index ? ' current' : '')
-              }
+  let sheet: ReactNode;
+  if (finished) {
+    sheet = (
+      <ActionSheet
+        className="tutorial-finish"
+        tone="reward"
+        icon={<IconTrophy size={44} />}
+        title={`Con đã sẵn sàng!${earnedReward ? ` +${REWARD_COINS} xu thưởng` : ''}`}
+        text="Con muốn chọn đáp án bằng cách nào? Đổi lại được bất cứ lúc nào trong Cài đặt."
+        actions={
+          <>
+            <Button
+              variant={recommended === 'fingers' ? 'primary' : 'secondary'}
+              icon={<IconHand size={22} />}
+              onClick={() => finish('fingers')}
             >
-              {s.emoji}
+              Ngón tay — đứng gần máy
+            </Button>
+            <Button
+              variant={recommended === 'body' ? 'primary' : 'secondary'}
+              icon={<IconBody size={22} />}
+              onClick={() => finish('body')}
+            >
+              Cả người — đứng xa
+            </Button>
+          </>
+        }
+      />
+    );
+  } else if (!camera.cameraActive && camera.status !== 'requesting') {
+    sheet = (
+      <ActionSheet
+        icon={<IconCamera size={40} />}
+        title="Bật camera để tập cử chỉ nhé!"
+        text={
+          'Hình ảnh chỉ được xử lý ngay trên máy này, không gửi đi đâu.' +
+          (camera.status === 'error' ? ' ' + camera.message : '')
+        }
+        actions={
+          <>
+            <Button variant="secondary" onClick={() => finish(null)}>
+              Chơi bằng chạm
+            </Button>
+            <Button size="lg" pulse icon={<IconCamera size={22} />} onClick={camera.start} className="tutorial-camera">
+              Bật camera
+            </Button>
+          </>
+        }
+      />
+    );
+  } else {
+    const hint = !cameraReady
+      ? 'Đang khởi động camera và AI…'
+      : dark
+        ? 'Phòng hơi tối — bật thêm đèn để camera nhìn rõ con hơn.'
+        : tooClose
+          ? 'Con đứng gần quá, lùi lại 2 bước nhé.'
+          : showTip
+            ? 'Mẹo: ' + step.tip
+            : step.kind === 'position' && camera.tracking
+              ? 'Camera thấy con rồi, đứng yên một chút…'
+              : 'Làm theo siêu anh hùng nào!';
+    sheet = (
+      <div className={'tutorial-sheet asheet' + (success ? ' asheet-good' : '')}>
+        <div className="asheet-main">
+          <span className="asheet-icon">{success ? <IconCheck size={40} /> : stepIcon(step.id)}</span>
+          <div className="asheet-copy">
+            <span className="eyebrow">
+              Bước {index + 1} / {STEPS.length}
             </span>
-          ))}
-        </div>
-
-        <div className={'question-card' + (success ? ' phase-attack' : '')}>
-          {finished ? (
-            <div className="action-prompt tutorial-finish">
-              <div className="action-emoji">🎉</div>
-              <div className="action-copy">
-                <h2>Con đã sẵn sàng!{earnedReward ? ` +${REWARD_COINS} xu thưởng` : ''}</h2>
-                <p className="action-explain">
-                  Con muốn chọn đáp án bằng cách nào? (Đổi lại được bất cứ lúc nào ở thanh camera.)
-                </p>
-                <div className="tutorial-choice">
-                  <button
-                    type="button"
-                    className={'btn ' + (recommended === 'fingers' ? 'btn-gold' : 'btn-soft')}
-                    onClick={() => finish('fingers')}
-                  >
-                    🖐 Ngón tay — đứng gần máy
-                  </button>
-                  <button
-                    type="button"
-                    className={'btn ' + (recommended === 'body' ? 'btn-gold' : 'btn-soft')}
-                    onClick={() => finish('body')}
-                  >
-                    🙆 Cả người — đứng xa, hợp chiếu TV
-                  </button>
-                </div>
-              </div>
+            <h2 className="asheet-title tutorial-title" role="status">
+              {success ? 'Tuyệt vời! Camera đã nhận ra rồi!' : step.title}
+            </h2>
+            {!success && <p className="asheet-text tutorial-instruction">{step.instruction}</p>}
+          </div>
+          {!success && (
+            <div className="asheet-actions">
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<IconSkip size={18} />}
+                onClick={() => complete(false)}
+                className="tutorial-skip"
+              >
+                Bỏ qua bước này
+              </Button>
             </div>
-          ) : !camera.cameraActive && camera.status !== 'requesting' ? (
-            <div className="action-prompt">
-              <div className="action-emoji">📷</div>
-              <div className="action-copy">
-                <h2>Bật camera để tập cử chỉ nhé!</h2>
-                <p className="action-explain">
-                  Hình ảnh chỉ được xử lý ngay trên máy này, không gửi đi đâu.
-                  {camera.status === 'error' ? ' ' + camera.message : ''}
-                </p>
-              </div>
-              <button type="button" className="btn btn-gold btn-3d-pulse" onClick={camera.start}>
-                ● Bật Camera AI
-              </button>
-              <button type="button" className="btn btn-soft" onClick={() => finish(null)}>
-                Chơi bằng chạm
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="question-top">
-                <span className="badge-difficulty">
-                  {step.emoji} BƯỚC {index + 1}
-                </span>
-                <button type="button" className="power-chip" onClick={() => complete(false)}>
-                  ⏭ Bỏ qua bước này
-                </button>
-              </div>
-              <h2>{success ? '🌟 Tuyệt vời! Camera đã nhận ra rồi!' : step.title}</h2>
-              {!success && <p className="tutorial-instruction">{step.instruction}</p>}
-              {!success && step.kind === 'wheel' && (
-                <div className="tutorial-checks">
-                  <span className={wheel.grip ? 'ok' : ''}>{wheel.grip ? '✅' : '⬜'} Cầm vô lăng</span>
-                  <span className={wheel.left ? 'ok' : ''}>{wheel.left ? '✅' : '⬜'} Rẽ trái</span>
-                  <span className={wheel.right ? 'ok' : ''}>{wheel.right ? '✅' : '⬜'} Rẽ phải</span>
-                </div>
-              )}
-              {!success && camera.holdProgress > 0 && (
-                <div className="camera-hold-bar dance-hold">
-                  <div style={{ width: Math.round(camera.holdProgress * 100) + '%' }} />
-                </div>
-              )}
-              {!success && (
-                <div className="question-hint" role="status">
-                  {!cameraReady
-                    ? '⏳ Đang khởi động camera và AI…'
-                    : dark
-                      ? '💡 Phòng hơi tối — bật thêm đèn để camera nhìn rõ con hơn.'
-                      : tooClose
-                        ? '👣 Con đứng gần quá, lùi lại 2 bước nhé.'
-                        : showTip
-                          ? '💡 Mẹo: ' + step.tip
-                          : step.kind === 'position' && camera.tracking
-                            ? '👍 Camera thấy con rồi, đứng yên một chút…'
-                            : '👀 Làm theo siêu anh hùng nào!'}
-                </div>
-              )}
-            </>
           )}
         </div>
-      </section>
+        {!success && step.kind === 'wheel' && (
+          <div className="tutorial-checks">
+            {(
+              [
+                ['grip', 'Cầm vô lăng'],
+                ['left', 'Rẽ trái'],
+                ['right', 'Rẽ phải'],
+              ] as const
+            ).map(([key, label]) => (
+              <Chip key={key} tone={wheel[key] ? 'good' : 'neutral'} icon={wheel[key] ? <IconCheck size={16} /> : undefined}>
+                {label}
+              </Chip>
+            ))}
+          </div>
+        )}
+        {!success && camera.holdProgress > 0 && (
+          <ProgressBar
+            className="hold-bar"
+            tone="blue"
+            value={Math.round(camera.holdProgress * 100)}
+            label="Đang giữ cử chỉ"
+          />
+        )}
+        {!success && (
+          <p className={'coach-line tutorial-hint' + (dark || tooClose ? ' coach-warn' : '')} role="status">
+            <IconInfo size={18} />
+            <span>{hint}</span>
+          </p>
+        )}
+      </div>
+    );
+  }
 
-      <CameraConsoleBar
-        camera={camera}
-        phase={finished ? 'complete' : step.phase}
-        onExit={() => finish(null)}
-        onExitLabel="Bỏ qua"
-      />
-    </main>
+  return (
+    <PlayShell
+      className="tutorial-page"
+      label="Màn tập cử chỉ"
+      stageRef={stageRef}
+      leave={{ kind: 'close', label: 'Bỏ qua hướng dẫn', onClick: () => finish(null) }}
+      progress={{
+        value: Math.min(index, STEPS.length),
+        max: STEPS.length,
+        label: `Bước ${Math.min(index + 1, STEPS.length)} trên ${STEPS.length}`,
+      }}
+      coins={coins}
+      camera={camera}
+      cameraPhase={finished ? 'complete' : step.phase}
+      showCoach={false}
+      sheet={sheet}
+    />
   );
 }
