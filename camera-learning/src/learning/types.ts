@@ -21,6 +21,8 @@ export interface DanceMove {
 
 export interface DanceRoutine {
   tempoBpm: number;
+  /** Seconds the child has to strike each pose before the song moves on. */
+  moveSeconds: number;
   steps: DanceMove[];
 }
 
@@ -43,3 +45,38 @@ export interface TopicStat {
 }
 
 export type LearningStatsMap = Record<string, TopicStat>;
+
+/** Vietnamese labels for the topic/category keys stored in learningStats. */
+export const TOPIC_LABELS: Record<string, string> = {
+  'word-problem': 'Toán có lời văn',
+  reasoning: 'Quy luật & suy luận',
+  geometry: 'Hình học',
+  arithmetic: 'Tính toán',
+  measurement: 'Đo lường',
+  logic: 'Tư duy logic',
+  road_safety: 'An toàn giao thông',
+  vocabulary: 'Từ vựng tiếng Anh',
+  grammar: 'Ngữ pháp',
+  'contextual-vocabulary': 'Từ vựng theo ngữ cảnh',
+  'subject-verb-agreement': 'Chia động từ',
+  'reading-inference': 'Đọc hiểu tiếng Anh',
+  'event-order': 'Thứ tự sự việc',
+  questions: 'Câu hỏi tiếng Anh',
+  'reading-reasoning': 'Đọc & so sánh',
+  'timeline-inference': 'Trình tự thời gian',
+  'grammar-in-context': 'Ngữ pháp trong câu',
+  'multi-sentence-reading': 'Đọc nhiều câu',
+  'cause-effect-reading': 'Nguyên nhân – kết quả (Anh)',
+  english_actions: 'Tiếng Anh vận động',
+  punctuation: 'Dấu câu',
+  'nguyên-nhân-kết-quả': 'Nguyên nhân – kết quả',
+  'trình-tự': 'Trình tự',
+  'đồng-nghĩa': 'Từ đồng nghĩa',
+  'đọc-hiểu-so-sánh': 'Đọc hiểu so sánh',
+  'điều-kiện-kết-quả': 'Điều kiện – kết quả',
+  'quan-hệ-tương-phản': 'Quan hệ tương phản',
+  'sắp-xếp-sự-việc': 'Sắp xếp sự việc',
+  'đọc-hiểu-thông-tin': 'Đọc hiểu thông tin',
+  'suy-luận-phẩm-chất': 'Suy luận',
+  'dấu-câu-trong-hội-thoại': 'Dấu câu hội thoại',
+};

@@ -18,9 +18,8 @@ class SoundManager {
     } catch {
       /* ignore */
     }
-    if (!this.muted) {
-      this.playPop();
-    }
+    if (this.muted) this.stopBeat();
+    else this.playPop();
     return this.muted;
   }
 
@@ -88,6 +87,47 @@ class SoundManager {
     this.tone(240, 0.0, 0.22, 'sine', 0.16, 880);
     this.tone(680, 0.22, 0.15, 'square', 0.14, 120);
     this.tone(140, 0.25, 0.3, 'triangle', 0.22, 55);
+  }
+
+  private beatTimer: ReturnType<typeof setInterval> | null = null;
+  private beatStep = 0;
+
+  /**
+   * Procedural dance loop: kick on every beat, hi-hat on the off-beat and a simple pentatonic
+   * melody, all scheduled against the audio clock so the tempo stays steady. No audio files.
+   */
+  public startBeat(bpm: number) {
+    this.stopBeat();
+    const ctx = this.getContext();
+    if (!ctx) return;
+    const half = 60 / Math.max(60, Math.min(180, bpm)) / 2;
+    const melody = [523.25, 659.25, 783.99, 659.25, 587.33, 783.99, 880, 783.99];
+    let next = ctx.currentTime + 0.08;
+    this.beatStep = 0;
+    const schedule = () => {
+      const live = this.getContext();
+      if (!live) return;
+      // Keep ~0.4 s scheduled ahead; setInterval jitter then never reaches the speakers.
+      while (next < live.currentTime + 0.4) {
+        const offset = Math.max(0, next - live.currentTime);
+        const step = this.beatStep++;
+        if (step % 2 === 0) {
+          this.tone(150, offset, 0.16, 'sine', 0.2, 48);
+          this.tone(melody[(step / 2) % melody.length], offset, half * 1.6, 'triangle', 0.055);
+        } else {
+          this.tone(6200, offset, 0.035, 'square', 0.018);
+        }
+        if (step % 8 === 4) this.tone(196, offset, 0.2, 'triangle', 0.07);
+        next += half;
+      }
+    };
+    schedule();
+    this.beatTimer = setInterval(schedule, 120);
+  }
+
+  public stopBeat() {
+    if (this.beatTimer) clearInterval(this.beatTimer);
+    this.beatTimer = null;
   }
 
   public playChest() {

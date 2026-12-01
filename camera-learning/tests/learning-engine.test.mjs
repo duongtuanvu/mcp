@@ -2,10 +2,12 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   generateBuilderMissions,
+  generateDanceQuiz,
   generateDanceRoutine,
   generateDrivingMissions,
   recordLearningAttempt,
   getWeakestTopic,
+  rankTopics,
 } from '../src/learning/learningEngine.mjs';
 
 test('Builder missions generate 5 valid construction stages for grades 1-5', () => {
@@ -64,4 +66,71 @@ test('Adaptive learning tracker records accuracy and finds weakest topic', () =>
   stats = recordLearningAttempt(stats, 'arithmetic', true);
   const weak = getWeakestTopic(stats);
   assert.deepEqual(weak, { topic: 'geometry', accuracy: 50, total: 2 });
+});
+
+/** mulberry32: well mixed even for consecutive seeds. */
+function seeded(seed = 1) {
+  let a = seed >>> 0;
+  return () => {
+    a = (a + 0x6d2b79f5) >>> 0;
+    let t = a;
+    t = Math.imul(t ^ (t >>> 15), t | 1);
+    t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+test('Mode content changes from game to game but is reproducible with a seed', () => {
+  const prompts = (list) => list.map((m) => m.prompt + '|' + m.options.join(',')).join('\n');
+  for (const make of [generateBuilderMissions, generateDrivingMissions]) {
+    assert.equal(prompts(make(4, 'hard', seeded(7))), prompts(make(4, 'hard', seeded(7))));
+    const variants = new Set();
+    for (let seed = 1; seed <= 25; seed++) variants.add(prompts(make(4, 'hard', seeded(seed))));
+    assert.ok(variants.size >= 20, 'expected fresh numbers nearly every game, got ' + variants.size);
+  }
+  const quizzes = new Set();
+  for (let seed = 1; seed <= 60; seed++) quizzes.add(generateDanceQuiz(3, seeded(seed)).prompt);
+  assert.ok(quizzes.size >= 8, 'the dance quiz must rotate through its question bank');
+});
+
+test('Generated answers are always correct for the numbers shown', () => {
+  for (let seed = 1; seed <= 200; seed++) {
+    const grade = 1 + (seed % 5);
+    for (const m of [
+      ...generateBuilderMissions(grade, 'very-hard', seeded(seed)),
+      ...generateDrivingMissions(grade, 'very-hard', seeded(seed)),
+    ]) {
+      assert.equal(new Set(m.options).size, 4);
+      // The explanation ends its calculation with "= <answer>"; the keyed option must match it.
+      const stated = m.explanation.match(/=\s*(\d+)[^=]*$/);
+      if (stated) assert.equal(parseInt(m.options[m.correct], 10), Number(stated[1]), m.prompt);
+      assert.ok(!/NaN|undefined/.test(m.prompt + m.options.join(' ') + m.explanation));
+    }
+  }
+});
+
+test('Dance routines never repeat a pose back to back and give every move a time budget', () => {
+  for (let seed = 1; seed <= 100; seed++) {
+    const routine = generateDanceRoutine(1 + (seed % 5), 'hard', seeded(seed));
+    assert.ok(routine.moveSeconds >= 4);
+    for (let i = 1; i < routine.steps.length; i++)
+      assert.notEqual(routine.steps[i].id, routine.steps[i - 1].id);
+  }
+  // Grades 1-2 only get the four simplest arm poses.
+  for (const step of generateDanceRoutine(1, 'very-hard', seeded(5)).steps)
+    assert.ok(['LEFT_ARM_UP', 'RIGHT_ARM_UP', 'HANDS_UP', 'CLAP'].includes(step.poseKey));
+});
+
+test('Topic ranking lists the weakest topics first and ignores topics with too little data', () => {
+  let stats = {};
+  for (const [topic, results] of [
+    ['geometry', [false, false, true]],
+    ['arithmetic', [true, true, true, true]],
+    ['logic', [false]],
+  ])
+    for (const ok of results) stats = recordLearningAttempt(stats, topic, ok);
+  assert.deepEqual(
+    rankTopics(stats, 3).map((t) => t.topic),
+    ['geometry', 'arithmetic']
+  );
 });

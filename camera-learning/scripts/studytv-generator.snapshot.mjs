@@ -16,18 +16,29 @@ export function generateGradeBank(grade,level="medium") {
   const difficulty=["medium","hard","very-hard"].indexOf(level);
   const out=[];
   let contextK=0;
+  // Deterministic PRNG (mulberry32) so every build produces the same bank, while answer positions
+  // and distractors are spread evenly instead of following a pattern a child could learn.
+  let seed=(grade*7919+(difficulty+1)*104729)>>>0;
+  const rnd=()=>{seed=(seed+0x6D2B79F5)>>>0;let t=seed;t=Math.imul(t^(t>>>15),t|1);t^=t+Math.imul(t^(t>>>7),t|61);return((t^(t>>>14))>>>0)/4294967296;};
+  const perSubject=[0,0,0,0];
   const add=(subject,text,choices,correct,explanation,category)=>{
     const j=Math.floor(contextK/5), day=["Monday","Tuesday","Wednesday","Thursday","Friday","Saturday","Sunday"][j%7];
     const place=["classroom","library","garden","school hall","club room","playground","reading corner","music room","science room"][Math.floor(j/7)%9];
-    if(subject===1)text="During a "+day+" lesson in the "+place+", "+text;
-    if(subject===3)text="Trong buổi học ở "+["lớp học","thư viện","sân trường","phòng đọc","câu lạc bộ","vườn trường","nhà văn hóa","góc học tập","phòng sinh hoạt"][Math.floor(j/7)%9]+" vào "+["thứ Hai","thứ Ba","thứ Tư","thứ Năm","thứ Sáu","thứ Bảy","Chủ nhật"][j%7]+", "+text;
-    if(grade===1&&category==="geometry"&&(subject===0||subject===2))text=(subject===0?"Bài hình học của ":"Geometry task for ")+["An","Bình","Chi","Dung","Hà","Lan","Mai","Minh","Nam","Phúc","Quân","Trang","Tuấn","Vy","Yến"][j%15]+": "+text;
+    // The scene label keeps template questions distinguishable without lengthening the sentence
+    // the child has to read: the game shows it as a small chip and never reads it aloud.
+    let context="";
+    if(subject===1)context=day+" · "+place;
+    if(subject===3)context=["Thứ Hai","Thứ Ba","Thứ Tư","Thứ Năm","Thứ Sáu","Thứ Bảy","Chủ nhật"][j%7]+" · "+["Lớp học","Thư viện","Sân trường","Phòng đọc","Câu lạc bộ","Vườn trường","Nhà văn hóa","Góc học tập","Phòng sinh hoạt"][Math.floor(j/7)%9];
+    if(grade===1&&category==="geometry"&&(subject===0||subject===2))context=(subject===0?"Bài hình học của ":"Geometry task for ")+["An","Bình","Chi","Dung","Hà","Lan","Mai","Minh","Nam","Phúc","Quân","Trang","Tuấn","Vy","Yến"][j%15];
     if(!Number.isInteger(subject)||subject<0||subject>3||choices.length!==4||new Set(choices).size!==4||correct<0||correct>3)
       throw Error("Invalid choices: "+text);
-    // Rotate options; correct is NOT always A.
-    const shift=out.length%4;
-    out.push({subject,text,options:[0,1,2,3].map(i=>choices[(i+shift)%4]),
-      correct:(correct-shift+4)%4,explanation,category});
+    // Seeded Fisher–Yates: the correct answer lands on A/B/C/D about equally often in every subject.
+    const order=[0,1,2,3];
+    for(let i=3;i>0;i--){const k=Math.floor(rnd()*(i+1));[order[i],order[k]]=[order[k],order[i]];}
+    const q={id:perSubject[subject]++,subject,text,options:order.map(i=>choices[i]),
+      correct:order.indexOf(correct),explanation,category};
+    if(context)q.context=context;
+    out.push(q);
   };
   const numeric=(subject,text,result,explanation,category)=>{
     if(difficulty>0){
@@ -49,7 +60,23 @@ export function generateGradeBank(grade,level="medium") {
     }
 
     if(!Number.isInteger(result)||result<0)throw Error("Invalid numeric answer");
-    add(subject,text,[result,result+2,result+5,result+9].map(String),0,explanation,category);
+    // Distractors sit on both sides of the answer (near misses), so "pick the smallest" never works.
+    const offsets=result<20?[1,2,3,4]:result<100?[1,2,3,5,10]:[1,2,5,10,20];
+    const floor=result>0?1:0, used=new Set([result]);
+    const take=(sign)=>{
+      for(let tries=0;tries<40;tries++){
+        const v=result+sign*offsets[Math.floor(rnd()*offsets.length)];
+        if(v>=floor&&!used.has(v)){used.add(v);return true;}
+      }
+      return false;
+    };
+    let need=3;
+    for(let below=Math.floor(rnd()*4);below>0&&need>0;below--)if(take(-1))need--;
+    while(need>0){
+      if(!take(1)){let v=result+1;while(used.has(v))v++;used.add(v);}
+      need--;
+    }
+    add(subject,text,[...used].map(String),0,explanation,category);
   };
   for(let k=0;k<500;k++){
     contextK=k;
@@ -292,11 +319,11 @@ export function generateGradeBank(grade,level="medium") {
   for(const q of out){
     counts[q.subject]++;
     if(new Set(q.options).size!==4)throw Error("Duplicate choices: "+q.text);
-    const key=q.subject+"|"+q.text;
+    const key=q.subject+"|"+(q.context||"")+"|"+q.text;
     if(unique.has(key))throw Error("Duplicate question: "+key);
     unique.add(key);
     if(q.correct<0||q.correct>3)throw Error("Invalid correct index");
   }
   if(counts.some(n=>n!==500))throw Error("Each subject must have 500 questions");
-  return {grade,level,version:2,source:"offline-templates",subjects:SUBJECTS,counts,questions:out};
+  return {grade,level,version:3,source:"offline-templates",subjects:SUBJECTS,counts,questions:out};
 }

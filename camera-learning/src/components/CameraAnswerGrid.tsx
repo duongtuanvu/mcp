@@ -1,6 +1,7 @@
 import type { CameraGesturesHandle } from '../vision/useCameraGestures';
 
-const FINGER_ICONS = ['☝️ 1 ngón', '✌️ 2 ngón', '🤟 3 ngón', '🖖 4 ngón'];
+const FINGER_HINTS = ['☝️ 1 ngón', '✌️ 2 ngón', '🤟 3 ngón', '🖖 4 ngón'];
+const BODY_HINTS = ['🙋 Giơ tay trái', '🙋‍♀️ Giơ tay phải', '🙌 Giơ hai tay', '🙅 Bắt chéo tay'];
 
 export type AnswerTheme = 'bricks' | 'crates' | 'dance-quiz' | 'arena';
 
@@ -26,16 +27,8 @@ export function CameraAnswerGrid({
   eliminated?: number[];
   onSelect: (index: number) => void;
 }) {
-  const activeHandChoice =
-    camera.status === 'ready' &&
-    camera.tracking &&
-    !camera.waitingRelease &&
-    camera.handCount &&
-    camera.handCount >= 1 &&
-    camera.handCount <= 4
-      ? camera.handCount - 1
-      : null;
-
+  const aim = camera.status === 'ready' && camera.tracking ? camera.aimIndex : null;
+  const hints = camera.answerMode === 'body' ? BODY_HINTS : FINGER_HINTS;
   const prefix = THEME_PREFIX[theme];
 
   return (
@@ -43,7 +36,7 @@ export function CameraAnswerGrid({
       {options.map((option, index) => {
         const isWrong = wrongChoice === index;
         const isEliminated = eliminated.includes(index);
-        const isAiming = !isEliminated && activeHandChoice === index;
+        const isAiming = !isEliminated && aim === index;
         const holdPct = isAiming ? Math.round((camera.holdProgress || 0) * 100) : 0;
 
         return (
@@ -69,11 +62,7 @@ export function CameraAnswerGrid({
                 {option}
               </span>
               <span className="answer-finger-hint">
-                {isEliminated
-                  ? '✕ Đã loại'
-                  : isAiming
-                    ? `✨ Đang chọn ${holdPct}%…`
-                    : FINGER_ICONS[index]}
+                {isEliminated ? '✕ Đã loại' : isAiming ? `✨ Giữ yên… ${holdPct}%` : hints[index]}
               </span>
               {isAiming && (
                 <span className="answer-hold-track" aria-hidden="true">

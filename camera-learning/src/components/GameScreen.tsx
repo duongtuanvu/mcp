@@ -1,10 +1,26 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import type { Profile, Question, QuestionBank } from '../types';
+import type { Profile, Question, QuestionBank, SessionStats } from '../types';
 import { dispatchGameCommand, mountGame } from '../game/MonsterScene';
-import { chooseQuestions, validateBank, calculateRewards, SUBJECTS, LEVELS } from '../game/rules.mjs';
+import {
+  bankKey,
+  bankUrl,
+  calculateRewards,
+  chooseQuestions,
+  shuffleOptions,
+  subjectLang,
+  validateBank,
+  SUBJECTS,
+  LEVELS,
+} from '../game/rules.mjs';
+import { hintFor, wrongFeedback } from '../learning/hints.mjs';
 import { useCameraGestures, type GestureType } from '../vision/useCameraGestures';
 import { sfx } from '../game/soundEffects';
+import { speakQuestion, speechSupported, stopSpeaking } from '../game/speech';
 import { ELEMENTAL_SKILLS, getWorldForGrade, type SkillId } from '../game/worlds';
+import { OUTFIT_CATALOG, useProgressionStore } from '../progression/progressionStore';
+import { useSettingsStore } from '../settings/settingsStore';
+import { CameraAnswerGrid } from './CameraAnswerGrid';
+import { CameraConsoleBar } from './CameraConsoleBar';
 
 type Phase = 'loading' | 'question' | 'attack' | 'animating' | 'reward' | 'opening' | 'complete';
 
@@ -14,7 +30,8 @@ interface GameState {
   questions: Question[];
   firstTryCorrect: number;
   misses: number;
-  missedCurrent: boolean;
+  /** Wrong picks on the current question: 1 → strategy hint, 2+ → worked explanation. */
+  missesCurrent: number;
   coins: number;
   bonusCoins: number;
   streak: number;
@@ -29,13 +46,8 @@ interface GameState {
   bossSpeech: string;
 }
 
-export interface SessionResult {
+export interface SessionResult extends SessionStats {
   playId: string;
-  correct: number;
-  asked: number;
-  mistakes: number;
-  coins: number;
-  durationMs: number;
   stars: number;
 }
 
@@ -45,7 +57,7 @@ const initial: GameState = {
   questions: [],
   firstTryCorrect: 0,
   misses: 0,
-  missedCurrent: false,
+  missesCurrent: 0,
   coins: 0,
   bonusCoins: 0,
   streak: 0,
@@ -67,7 +79,7 @@ const GESTURE_TO_OPTION: Record<string, number> = {
   ANSWER_D: 3,
 };
 
-const FINGER_ICONS = ['☝️ 1 ngón', '✌️ 2 ngón', '🤟 3 ngón', '🖖 4 ngón'];
+const QUESTIONS_PER_BATTLE = 5;
 
 export function GameScreen({
   profile,
@@ -84,10 +96,15 @@ export function GameScreen({
   const [tvMode, setTvMode] = useState(false);
   const [muted, setMuted] = useState(() => sfx.muted);
   const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
+  const speakOn = useSettingsStore((s) => s.speakQuestions);
+  const toggleSpeak = useSettingsStore((s) => s.toggleSpeak);
+  const selectedOutfit = useProgressionStore((s) => s.data.selectedOutfit);
+  const outfit = OUTFIT_CATALOG.find((o) => o.id === selectedOutfit) || OUTFIT_CATALOG[0];
+
   const stageRef = useRef<HTMLDivElement>(null);
   const pageRef = useRef<HTMLElement>(null);
   const viewportRef = useRef<HTMLElement>(null);
-  const mountedRef = useRef(false);
   const stateRef = useRef(state);
   stateRef.current = state;
   const skillRef = useRef<SkillId>(selectedSkill);
@@ -97,6 +114,11 @@ export function GameScreen({
   const startAt = useRef(Date.now());
   const playId = useRef(crypto.randomUUID());
   const handled = useRef(false);
+  const movesRef = useRef(0);
+  const missedIdsRef = useRef<Set<number>>(new Set());
+  const reviewIdsRef = useRef<Set<number>>(new Set());
+  const key = bankKey(profile.grade, profile.difficulty, profile.subject);
+  const lang = subjectLang(profile.subject);
 
   const timer = (fn: () => void, delay: number) => {
     timersRef.current.push(setTimeout(fn, delay));
@@ -104,69 +126,86 @@ export function GameScreen({
 
   useEffect(() => {
     if (!stageRef.current) return;
-    const destroy = mountGame(stageRef.current, { grade: profile.grade });
-    mountedRef.current = true;
-    return () => {
-      mountedRef.current = false;
-      destroy();
-    };
-  }, [profile.grade]);
+    return mountGame(stageRef.current, {
+      grade: profile.grade,
+      gender: profile.gender,
+      suitColor: outfit.suitColor,
+      capeColor: outfit.capeColor,
+    });
+  }, [profile.grade, profile.gender, outfit.suitColor, outfit.capeColor]);
 
   useEffect(() => {
     const controller = new AbortController();
     const run = async () => {
       try {
-        const path =
-          '/banks/grade-' +
-          profile.grade +
-          '-' +
-          profile.difficulty +
-          '-subject-' +
-          profile.subject +
-          '.json';
-        const response = await fetch(path, { signal: controller.signal, cache: 'force-cache' });
+        setLoadError('');
+        const response = await fetch(bankUrl(profile.grade, profile.difficulty, profile.subject), {
+          signal: controller.signal,
+        });
         if (!response.ok) throw Error('Không tải được câu hỏi. Hãy thử lại khi có mạng.');
         const bank = (await response.json()) as QuestionBank;
-        const questions = chooseQuestions(
-          validateBank(bank, profile.grade, profile.difficulty, profile.subject),
-          5
-        );
-        if (!controller.signal.aborted) {
-          questionStartRef.current = Date.now();
-          setState({
-            ...initial,
-            questions,
-            phase: 'question',
-            bossSpeech: world.storyIntro,
-          });
-          dispatchGameCommand('READY');
-        }
+        const all = validateBank(bank, profile.grade, profile.difficulty, profile.subject);
+        const { reviewQueue, recentIds } = useProgressionStore.getState().data;
+        const review = reviewQueue[key] || [];
+        const questions = (
+          chooseQuestions(all, QUESTIONS_PER_BATTLE, Math.random, {
+            reviewIds: review,
+            avoidIds: recentIds[key] || [],
+          }) as Question[]
+        ).map((q) => shuffleOptions(q) as Question);
+        if (controller.signal.aborted) return;
+        reviewIdsRef.current = new Set(review);
+        missedIdsRef.current = new Set();
+        questionStartRef.current = Date.now();
+        setState({ ...initial, questions, phase: 'question', bossSpeech: world.storyIntro });
+        dispatchGameCommand('READY');
       } catch (error) {
         if (!controller.signal.aborted)
-          setLoadError(error instanceof Error ? error.message : 'Không tải được câu hỏi');
+          setLoadError(
+            error instanceof TypeError
+              ? 'Không có kết nối mạng. Hãy kiểm tra Wi-Fi rồi thử lại.'
+              : error instanceof Error
+                ? error.message
+                : 'Không tải được câu hỏi'
+          );
       }
     };
     void run();
     return () => controller.abort();
-  }, [profile.grade, profile.difficulty, profile.subject, world.storyIntro]);
+  }, [profile.grade, profile.difficulty, profile.subject, world.storyIntro, key, reloadKey]);
 
-  useEffect(() => () => {
-    timersRef.current.forEach(clearTimeout);
-  }, []);
+  useEffect(
+    () => () => {
+      timersRef.current.forEach(clearTimeout);
+      stopSpeaking();
+    },
+    []
+  );
+
+  const q = state.questions[state.index];
+
+  // Read every new question aloud (question, then A–D). Young readers cannot manage it from TV distance.
+  useEffect(() => {
+    if (state.phase !== 'question' || !q || !speakOn) return;
+    speakQuestion(q.text, q.options, lang);
+    return stopSpeaking;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.index, state.phase === 'question', speakOn, lang, q?.text]);
 
   const usePower5050 = () => {
     const s = stateRef.current;
-    if (s.phase !== 'question' || s.used5050 || !s.questions[s.index]) return;
-    const q = s.questions[s.index];
-    const wrongIndices = [0, 1, 2, 3].filter((i) => i !== q.correct);
-    // Pick 2 wrong indices to eliminate
-    const eliminated = wrongIndices.slice(0, 2);
+    const question = s.questions[s.index];
+    if (s.phase !== 'question' || s.used5050 || !question) return;
+    const wrong = [0, 1, 2, 3].filter((i) => i !== question.correct && !s.eliminated.includes(i));
+    // Remove two wrong answers at random — never in a predictable order.
+    wrong.sort(() => Math.random() - 0.5);
+    const remove = wrong.slice(0, Math.max(0, wrong.length - 1));
     sfx.playPop();
     setState((prev) => ({
       ...prev,
       used5050: true,
-      eliminated,
-      bossSpeech: 'Ái! Bạn nhỏ dùng phép 50/50 loại bỏ 2 đáp án sai rồi! 🔮',
+      eliminated: [...prev.eliminated, ...remove.slice(0, 2)],
+      bossSpeech: 'Ái! Bạn nhỏ dùng phép 50/50 loại bỏ đáp án sai rồi! 🔮',
     }));
   };
 
@@ -198,16 +237,20 @@ export function GameScreen({
   const answer = useCallback(
     (choice: number) => {
       const s = stateRef.current;
-      if (s.phase !== 'question' || !s.questions[s.index]) return;
-      if (s.eliminated.includes(choice)) return;
       const question = s.questions[s.index];
+      if (s.phase !== 'question' || !question) return;
+      if (s.eliminated.includes(choice)) return;
+      const topic = 's' + profile.subject + ':' + (question.category || 'general');
+      const firstAttempt = s.missesCurrent === 0;
+
       if (choice !== question.correct) {
         sfx.playWrong();
+        stopSpeaking();
         const shieldSaved = s.shieldActive;
-        if (shieldSaved) {
-          dispatchGameCommand('SHIELD_BREAK');
-        } else {
-          dispatchGameCommand('WRONG');
+        dispatchGameCommand(shieldSaved ? 'SHIELD_BREAK' : 'WRONG');
+        if (firstAttempt) {
+          useProgressionStore.getState().recordAttempt(topic, false);
+          if (Number.isInteger(question.id)) missedIdsRef.current.add(question.id as number);
         }
         const taunt = world.bossTaunts[(s.misses + s.index) % world.bossTaunts.length];
         setState((prev) =>
@@ -215,33 +258,38 @@ export function GameScreen({
             ? {
                 ...prev,
                 misses: prev.misses + 1,
-                missedCurrent: true,
+                missesCurrent: prev.missesCurrent + 1,
                 streak: shieldSaved ? prev.streak : 0,
                 shieldActive: false,
                 selected: choice,
+                // A wrong pick is crossed out, so guessing through A-B-C-D is visible and finite.
+                eliminated: [...prev.eliminated, choice],
                 bossSpeech: shieldSaved
                   ? '🛡️ Khiên Phép Thuật đã đỡ đòn giúp con! Giữ nguyên Combo!'
                   : taunt,
-                feedback: 'Chưa đúng rồi! ' + question.explanation + ' Con thử lại nhé!',
+                feedback: wrongFeedback(question, prev.missesCurrent + 1),
               }
             : prev
         );
         return;
       }
+
       sfx.playCorrect();
+      stopSpeaking();
       dispatchGameCommand('CORRECT');
-      const fastAnswer = !s.missedCurrent && Date.now() - questionStartRef.current <= 12000;
+      if (firstAttempt) useProgressionStore.getState().recordAttempt(topic, true);
+      const fastAnswer = firstAttempt && Date.now() - questionStartRef.current <= 12000;
       const speedBonus = fastAnswer ? 5 : 0;
-      const nextStreak = s.missedCurrent ? 1 : s.streak + 1;
+      const nextStreak = firstAttempt ? s.streak + 1 : 1;
       const comboBonus = nextStreak >= 2 ? 5 : 0;
-      const baseCoins = s.missedCurrent ? 10 : 20;
+      const baseCoins = firstAttempt ? 20 : 10;
       setState((prev) =>
         prev.phase === 'question'
           ? {
               ...prev,
               phase: 'attack',
               selected: choice,
-              firstTryCorrect: prev.firstTryCorrect + (prev.missedCurrent ? 0 : 1),
+              firstTryCorrect: prev.firstTryCorrect + (firstAttempt ? 1 : 0),
               coins: prev.coins + baseCoins + speedBonus + comboBonus,
               bonusCoins: prev.bonusCoins + speedBonus + comboBonus,
               streak: nextStreak,
@@ -260,7 +308,7 @@ export function GameScreen({
           : prev
       );
     },
-    [world.bossTaunts]
+    [world.bossTaunts, profile.subject]
   );
 
   const attack = useCallback(() => {
@@ -268,7 +316,8 @@ export function GameScreen({
     if (s.phase !== 'attack') return;
     sfx.playAttack();
     const isSuper = s.streak >= 2;
-    const activeSkill = ELEMENTAL_SKILLS.find((sk) => sk.id === skillRef.current) || ELEMENTAL_SKILLS[0];
+    const activeSkill =
+      ELEMENTAL_SKILLS.find((sk) => sk.id === skillRef.current) || ELEMENTAL_SKILLS[0];
     dispatchGameCommand('ATTACK', { skill: activeSkill.id, superCombo: isSuper });
     const remainingAfterHit = s.questions.length - 1 - s.index;
     const hurtLine =
@@ -303,7 +352,7 @@ export function GameScreen({
           ...prev,
           phase: 'question',
           index: prev.index + 1,
-          missedCurrent: false,
+          missesCurrent: 0,
           selected: null,
           eliminated: [],
           hintVisible: false,
@@ -332,38 +381,58 @@ export function GameScreen({
       if (handled.current) return;
       handled.current = true;
       const current = stateRef.current;
+      // Same formula the HUD used during play: base coins + speed/combo bonuses.
       const rewards = calculateRewards(
         current.firstTryCorrect,
         current.questions.length,
-        current.misses
+        current.misses,
+        current.bonusCoins
       );
+      const asked = current.questions
+        .map((item) => item.id)
+        .filter((id): id is number => Number.isInteger(id));
+      const missed = [...missedIdsRef.current];
+      const mastered = asked.filter(
+        (id) => reviewIdsRef.current.has(id) && !missedIdsRef.current.has(id)
+      );
+      useProgressionStore.getState().recordQuestions(key, asked, missed, mastered);
       setState((prev) => ({ ...prev, phase: 'complete' }));
       onDone({
         playId: playId.current,
+        mode: 'arena',
+        subject: profile.subject,
         correct: current.firstTryCorrect,
         asked: current.questions.length,
         mistakes: current.misses,
         coins: rewards.coins,
-        durationMs: Date.now() - startAt.current,
+        moves: movesRef.current,
+        durationMs: Math.min(3600000, Date.now() - startAt.current),
         stars: rewards.stars,
       });
     }, 1550);
-  }, [onDone]);
+  }, [onDone, key, profile.subject]);
 
   const handleGesture = useCallback(
     (type: GestureType) => {
-      if (type in GESTURE_TO_OPTION) answer(GESTURE_TO_OPTION[type]);
-      else if (type === 'PUNCH') attack();
-      else if (type === 'OPEN_CHEST') openChest();
+      if (type in GESTURE_TO_OPTION) {
+        // Whole-body answers are real movement; finger counting is not.
+        if (useSettingsStore.getState().answerMode === 'body') movesRef.current += 1;
+        answer(GESTURE_TO_OPTION[type]);
+      } else if (type === 'PUNCH') {
+        if (stateRef.current.phase === 'attack') movesRef.current += 1;
+        attack();
+      } else if (type === 'OPEN_CHEST') {
+        if (stateRef.current.phase === 'reward') movesRef.current += 1;
+        openChest();
+      }
     },
     [answer, attack, openChest]
   );
 
   const camera = useCameraGestures(handleGesture, state.phase, { resetKey: state.index });
-  const q = state.questions[state.index];
   const subject = SUBJECTS.find((s: { id: number }) => s.id === profile.subject);
   const difficulty = LEVELS.find((l: { id: string }) => l.id === profile.difficulty);
-  const totalQuestions = state.questions.length || 5;
+  const totalQuestions = state.questions.length || QUESTIONS_PER_BATTLE;
   const monsterHpLeft =
     state.phase === 'reward' || state.phase === 'opening' || state.phase === 'complete'
       ? 0
@@ -371,6 +440,7 @@ export function GameScreen({
   const progress = state.questions.length
     ? ((totalQuestions - monsterHpLeft) / totalQuestions) * 100
     : 0;
+  const isReview = Boolean(q && Number.isInteger(q.id) && reviewIdsRef.current.has(q.id as number));
 
   const toggleSound = () => {
     setMuted(sfx.toggleMute());
@@ -454,26 +524,16 @@ export function GameScreen({
     };
   }, [tvMode]);
 
-  const activeHandChoice =
-    camera.status === 'ready' &&
-    state.phase === 'question' &&
-    camera.tracking &&
-    camera.handCount &&
-    camera.handCount >= 1 &&
-    camera.handCount <= 4
-      ? camera.handCount - 1
-      : null;
+  const confirmExit = () => {
+    const midBattle = state.phase !== 'loading' && state.phase !== 'complete';
+    if (!midBattle || window.confirm('Thoát trận đấu? Tiến độ trận này chưa được lưu.')) onExit();
+  };
 
   return (
     <main ref={pageRef} className={'game-page' + (tvMode ? ' tv-mode' : '')}>
       <div className="game-toolbar">
         <div className="game-brand">
-          <button
-            className="btn-plain"
-            onClick={onExit}
-            aria-label="Thoát trận đấu"
-            title="Quay lại"
-          >
+          <button className="btn-plain" onClick={confirmExit} aria-label="Thoát trận đấu" title="Quay lại">
             ←
           </button>
           <span className="mark">M</span>
@@ -483,6 +543,19 @@ export function GameScreen({
           <span className="muted mobile-hide">/ 🦸 {profile.name}</span>
         </div>
         <div className="toolbar-right">
+          {speechSupported() && (
+            <button
+              type="button"
+              className="sound-pill"
+              onClick={() => {
+                if (!toggleSpeak()) stopSpeaking();
+              }}
+              aria-pressed={speakOn}
+              title="Tự động đọc to câu hỏi và các đáp án"
+            >
+              {speakOn ? '🗣 Đọc câu hỏi: Bật' : '🤐 Đọc câu hỏi: Tắt'}
+            </button>
+          )}
           <button
             type="button"
             className="sound-pill"
@@ -535,7 +608,7 @@ export function GameScreen({
               : '💫 HẠ GỤC!'}
           </span>
           <span className="hud-chip gold">
-            🪙 {state.coins} xu {state.streak >= 2 ? `· 🔥x${state.streak}` : ''}
+            💰 {state.coins} xu {state.streak >= 2 ? `· 🔥x${state.streak}` : ''}
           </span>
           <span className="hud-chip">
             ⚔ Ải {Math.min(state.index + 1, totalQuestions)}/{totalQuestions}
@@ -558,11 +631,22 @@ export function GameScreen({
             <div className="question-top">
               <span className="badge-difficulty">
                 {difficulty?.icon} {difficulty?.name}
+                {isReview ? ' · 🔁 Ôn lại' : ''}
                 {state.shieldActive ? ' · 🛡️ Đang có Khiên' : ''}
               </span>
 
               {state.phase === 'question' ? (
                 <div className="powerup-bar" aria-label="Trợ giúp phép thuật">
+                  {speechSupported() && (
+                    <button
+                      type="button"
+                      className="power-chip"
+                      onClick={() => speakQuestion(q.text, q.options, lang)}
+                      title="Đọc lại câu hỏi"
+                    >
+                      🔊 Nghe lại
+                    </button>
+                  )}
                   <button
                     type="button"
                     className={'power-chip' + (state.used5050 ? ' used' : '')}
@@ -589,7 +673,7 @@ export function GameScreen({
                     className={'power-chip' + (state.usedHint ? ' used' : '')}
                     disabled={state.usedHint}
                     onClick={usePowerHint}
-                    title="Xem gợi ý từ Tinh Linh Sao (1 lần/trận)"
+                    title="Xem gợi ý cách làm từ Tinh Linh Sao (1 lần/trận)"
                   >
                     💡 Gợi ý
                   </button>
@@ -609,45 +693,21 @@ export function GameScreen({
 
             {state.phase === 'question' ? (
               <>
+                {q.context && <span className="question-context">📍 {q.context}</span>}
                 <h2>{q.text}</h2>
                 {state.hintVisible && (
                   <div className="star-hint-banner">
-                    ⭐ <strong>Tinh Linh Sao gợi ý:</strong> {q.explanation}
+                    ⭐ <strong>Tinh Linh Sao gợi ý:</strong> {hintFor(q)}
                   </div>
                 )}
-                <div className="answer-grid">
-                  {q.options.map((option, index) => {
-                    const isWrong = state.selected === index;
-                    const isEliminated = state.eliminated.includes(index);
-                    const isAiming = !isEliminated && activeHandChoice === index;
-                    return (
-                      <button
-                        key={index}
-                        disabled={isEliminated}
-                        className={
-                          'answer answer-color-' +
-                          index +
-                          (isWrong ? ' answer-wrong' : '') +
-                          (isAiming ? ' answer-aiming' : '') +
-                          (isEliminated ? ' answer-eliminated' : '')
-                        }
-                        onClick={() => answer(index)}
-                      >
-                        <span className="answer-letter">{'ABCD'[index]}</span>
-                        <span className="answer-content">
-                          <span className="answer-text">{option}</span>
-                          <span className="answer-finger-hint">
-                            {isEliminated
-                              ? '✕ Đã loại'
-                              : isAiming
-                                ? '✨ Giữ yên tay…'
-                                : FINGER_ICONS[index]}
-                          </span>
-                        </span>
-                      </button>
-                    );
-                  })}
-                </div>
+                <CameraAnswerGrid
+                  options={q.options}
+                  camera={camera}
+                  theme="arena"
+                  wrongChoice={state.selected}
+                  eliminated={state.eliminated}
+                  onSelect={answer}
+                />
               </>
             ) : (
               <div className="action-prompt">
@@ -670,6 +730,9 @@ export function GameScreen({
                         ? 'Giơ cao cả hai tay để mở rương kho báu!'
                         : state.feedback}
                   </h2>
+                  {state.phase === 'attack' && state.feedback && (
+                    <p className="action-explain">✅ {state.feedback}</p>
+                  )}
                   {state.phase === 'attack' && (
                     <div className="skill-picker" role="radiogroup" aria-label="Chọn hệ tuyệt chiêu">
                       {ELEMENTAL_SKILLS.map((sk) => (
@@ -703,13 +766,13 @@ export function GameScreen({
 
             {state.feedback && state.phase === 'question' && (
               <div className="question-hint" role="status">
-                💡 {state.feedback}
+                {state.feedback}
               </div>
             )}
           </div>
         )}
 
-        {state.phase === 'loading' && (
+        {state.phase === 'loading' && !loadError && (
           <div className="game-loading">
             <div className="loader" />
             <strong>
@@ -721,9 +784,14 @@ export function GameScreen({
           <div className="game-loading">
             <h2>Không tải được câu hỏi</h2>
             <p>{loadError}</p>
-            <button className="btn btn-primary" onClick={onExit}>
-              Quay lại
-            </button>
+            <div className="guard-actions">
+              <button className="btn btn-primary" onClick={() => setReloadKey((n) => n + 1)}>
+                ↻ Thử lại
+              </button>
+              <button className="btn btn-soft" onClick={onExit}>
+                Quay lại
+              </button>
+            </div>
           </div>
         )}
       </section>
@@ -742,69 +810,12 @@ export function GameScreen({
         </button>
       </div>
 
-      <div className="game-controls camera-console">
-        <div
-          className="camera-monitor"
-          aria-label="Camera xem trước để kiểm tra cử chỉ"
-          onClick={!camera.cameraActive ? camera.start : undefined}
-          title={!camera.cameraActive ? 'Nhấn để bật camera' : 'Khung hình camera AI'}
-        >
-          <video
-            ref={camera.videoRef}
-            className={'camera-preview-video' + (camera.facingMode === 'user' ? ' mirrored' : '')}
-            autoPlay
-            muted
-            playsInline
-            aria-label={'Hình ảnh ' + (camera.facingMode === 'user' ? 'camera trước' : 'camera sau')}
-          />
-          {!camera.cameraActive && (
-            <span className="camera-preview-placeholder">
-              📷
-              <small>Camera AI</small>
-            </span>
-          )}
-          {camera.cameraActive && <span className="camera-preview-live">● LIVE</span>}
-          {camera.cameraActive && camera.handCount !== null && camera.handCount > 0 && (
-            <span className="camera-preview-badge">
-              🖐 {camera.handCount} → {'ABCD'[camera.handCount - 1] || '?'}
-            </span>
-          )}
-        </div>
-        <div className="control-copy">
-          <strong>
-            📸 {camera.facingMode === 'user' ? 'Camera trước' : 'Camera sau'}:{' '}
-            {camera.cameraActive
-              ? 'ĐÃ BẬT'
-              : camera.status === 'requesting'
-                ? 'ĐANG CHUYỂN / XIN QUYỀN'
-                : 'ĐANG TẮT'}
-          </strong>
-          <span aria-live="polite">
-            {camera.status === 'ready' && state.phase === 'question'
-              ? camera.tracking
-                ? camera.handCount === null
-                  ? 'Đã thấy tay · Giơ 1–4 ngón để chọn đáp án.'
-                  : camera.handCount === 0
-                    ? 'Đã thấy tay · Hãy duỗi 1–4 ngón.'
-                    : 'Đã thấy ' +
-                      camera.handCount +
-                      ' ngón → đáp án ' +
-                      ('ABCD'[camera.handCount - 1] || '?') +
-                      ' (giữ 0,6 giây)'
-                : 'Đưa một bàn tay rõ nét vào khung camera, các ngón hướng lên.'
-              : camera.status === 'ready' && state.phase === 'attack'
-                ? 'Giơ cánh tay rồi đấm nhẹ để tấn công.'
-                : camera.status === 'ready' && state.phase === 'reward'
-                  ? 'Giơ cả hai cánh tay để mở rương.'
-                  : camera.message}
-          </span>
-          {camera.lastGesture && (
-            <span className="gesture-last">
-              ✨ Nhận gần nhất: {camera.lastGesture.replace('ANSWER_', 'Đáp án ')}
-            </span>
-          )}
-        </div>
-        <div className="control-actions">
+      <CameraConsoleBar
+        camera={camera}
+        phase={state.phase}
+        onExit={confirmExit}
+        onExitLabel="Kết thúc"
+        extraButton={
           <button
             type="button"
             className="btn btn-tv-enter"
@@ -813,42 +824,13 @@ export function GameScreen({
           >
             📺 Chế độ TV
           </button>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={camera.facingMode === 'environment'}
-            aria-label="Chuyển camera trước hoặc sau"
-            className="camera-facing-toggle"
-            onClick={camera.switchCamera}
-          >
-            <span className={camera.facingMode === 'user' ? 'active' : ''}>Trước</span>
-            <span className="camera-toggle-icon" aria-hidden="true">
-              ⇄
-            </span>
-            <span className={camera.facingMode === 'environment' ? 'active' : ''}>Sau</span>
-          </button>
-          {camera.status === 'off' || camera.status === 'error' ? (
-            <button className="btn btn-primary" onClick={camera.start}>
-              {camera.status === 'error' ? '↻ Thử lại camera' : '● Bật camera'}
-            </button>
-          ) : (
-            <button className="btn btn-soft" onClick={camera.stop}>
-              ■ Tắt camera
-            </button>
-          )}
-          <button
-            className="btn btn-soft"
-            onClick={() => {
-              if (window.confirm('Thoát trận đấu? Tiến độ trận này chưa được lưu.')) onExit();
-            }}
-          >
-            Kết thúc
-          </button>
-        </div>
-      </div>
+        }
+      />
       <p className="game-note">
-        ☝️ 1 ngón = A · ✌️ 2 ngón = B · 🤟 3 ngón = C · 🖖 4 ngón = D. Chọn tuyệt chiêu 🔥❄️⚡, dùng
-        trợ giúp 🔮🛡️💡 và đấm để đánh bại {world.bossName}!
+        {camera.answerMode === 'body'
+          ? '🙋 Tay trái = A · 🙋‍♀️ Tay phải = B · 🙌 Hai tay = C · 🙅 Bắt chéo = D.'
+          : '☝️ 1 ngón = A · ✌️ 2 ngón = B · 🤟 3 ngón = C · 🖖 4 ngón = D.'}{' '}
+        Chọn tuyệt chiêu 🔥❄️⚡, dùng trợ giúp 🔮🛡️💡 và đấm để đánh bại {world.bossName}!
       </p>
     </main>
   );

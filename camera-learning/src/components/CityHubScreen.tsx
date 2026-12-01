@@ -13,33 +13,41 @@ import {
   useProgressionStore,
 } from '../progression/progressionStore';
 import { sfx } from '../game/soundEffects';
+import { movementToday, STICKERS } from '../progression/goals.mjs';
 
 export function CityHubScreen({
   profile,
   onEnterMode,
   onExit,
+  onOpenTutorial,
 }: {
   profile: Profile;
   onEnterMode: (mode: WorldZoneId) => void;
   onExit: () => void;
+  onOpenTutorial: () => void;
 }) {
   const stageRef = useRef<HTMLDivElement>(null);
   const ctrlRef = useRef<CityHubController | null>(null);
   const [nearZone, setNearZone] = useState<CityZoneDef | null>(null);
   const [fps, setFps] = useState(60);
   const [showWardrobe, setShowWardrobe] = useState(false);
+  const [showStickers, setShowStickers] = useState(false);
   const [toast, setToast] = useState('');
 
   const { data, selectOrBuyOutfit } = useProgressionStore();
   const activeOutfit =
     OUTFIT_CATALOG.find((o) => o.id === data.selectedOutfit) || OUTFIT_CATALOG[0];
   const level = getHeroLevel(data.xp);
+  // Today's movement counter and the live day streak (yesterday's count is not today's progress).
+  const today = movementToday(data.movement);
+  const goalPct = Math.min(100, Math.round((today.moves / Math.max(1, data.dailyGoal)) * 100));
 
   useEffect(() => {
     if (!stageRef.current) return;
     const ctrl = mountCityHub(stageRef.current, {
       suitColor: activeOutfit.suitColor,
       capeColor: activeOutfit.capeColor,
+      gender: profile.gender,
       onNearZone: setNearZone,
       onFps: setFps,
     });
@@ -80,17 +88,41 @@ export function CityHubScreen({
           <span className="muted mobile-hide">/ 🦸 {profile.name} · Lớp {profile.grade}</span>
         </div>
         <div className="toolbar-right">
-          <span className="hud-chip gold">🪙 {data.coins} xu</span>
+          <span className="hud-chip gold">💰 {data.coins} xu</span>
           <span className="hud-chip">⭐ Lv.{level} ({data.xp} XP)</span>
+          <button
+            type="button"
+            className={'hud-chip goal-chip' + (today.goalMet ? ' gold' : '')}
+            onClick={() => {
+              sfx.playPop();
+              setShowWardrobe(false);
+              setShowStickers((v) => !v);
+            }}
+            title="Mục tiêu vận động hôm nay và sổ sticker"
+          >
+            🤸 {today.moves}/{data.dailyGoal}
+            {today.streak > 0 ? ` · 🔥${today.streak}` : ''}
+          </button>
           <button
             type="button"
             className="sound-pill"
             onClick={() => {
               sfx.playPop();
+              setShowStickers(false);
               setShowWardrobe((v) => !v);
             }}
           >
             👕 Tủ Đồ
+          </button>
+          <button
+            type="button"
+            className="sound-pill"
+            onClick={() => {
+              sfx.playPop();
+              onOpenTutorial();
+            }}
+          >
+            🎓 Tập cử chỉ
           </button>
           <span className="camera-pill mobile-hide">{fps} FPS</span>
         </div>
@@ -113,7 +145,7 @@ export function CityHubScreen({
         {showWardrobe && (
           <div className="wardrobe-modal" role="dialog" aria-label="Tủ đồ siêu anh hùng">
             <div className="wardrobe-head">
-              <strong>👕 Tủ Đồ Siêu Anh Hùng (🪙 {data.coins} xu)</strong>
+              <strong>👕 Tủ Đồ Siêu Anh Hùng (💰 {data.coins} xu)</strong>
               <button type="button" onClick={() => setShowWardrobe(false)}>
                 ✕
               </button>
@@ -132,9 +164,42 @@ export function CityHubScreen({
                     <span className="wardrobe-emoji">{o.emoji}</span>
                     <strong>{o.name}</strong>
                     <small>
-                      {selected ? '✅ Đang mặc' : owned ? 'Mặc ngay' : `🪙 ${o.price} xu`}
+                      {selected ? '✅ Đang mặc' : owned ? 'Mặc ngay' : `💰 ${o.price} xu`}
                     </small>
                   </button>
+                );
+              })}
+            </div>
+          </div>
+        )}
+
+        {showStickers && (
+          <div className="wardrobe-modal sticker-modal" role="dialog" aria-label="Mục tiêu vận động và sổ sticker">
+            <div className="wardrobe-head">
+              <strong>
+                🤸 Hôm nay: {today.moves}/{data.dailyGoal} động tác
+                {today.goalMet ? ' — ĐẠT MỤC TIÊU! 🎉' : ''}
+              </strong>
+              <button type="button" onClick={() => setShowStickers(false)} aria-label="Đóng sổ sticker">
+                ✕
+              </button>
+            </div>
+            <div className="goal-meter" aria-hidden="true">
+              <div style={{ width: goalPct + '%' }} />
+            </div>
+            <p className="goal-line">
+              🔥 Chuỗi {today.streak} ngày · Kỷ lục {today.bestStreak} ngày · Tổng cộng {today.totalMoves}{' '}
+              động tác. Đấm, giơ tay, nhảy và lái xe bằng tay đều được tính!
+            </p>
+            <div className="sticker-grid">
+              {STICKERS.map((s: { id: string; emoji: string; name: string; hint: string }) => {
+                const owned = today.stickers.includes(s.id);
+                return (
+                  <div key={s.id} className={'sticker' + (owned ? ' owned' : '')} title={s.hint}>
+                    <span className="sticker-emoji">{owned ? s.emoji : '🔒'}</span>
+                    <strong>{s.name}</strong>
+                    <small>{s.hint}</small>
+                  </div>
                 );
               })}
             </div>

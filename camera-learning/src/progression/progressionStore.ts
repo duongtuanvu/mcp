@@ -1,6 +1,39 @@
 import { create } from 'zustand';
+import { account } from '../api';
 import { recordLearningAttempt } from '../learning/learningEngine.mjs';
 import type { LearningStatsMap } from '../learning/types';
+import type { Difficulty } from '../types';
+import { adaptLevel, LEVEL_ORDER } from '../game/rules.mjs';
+import {
+  applyMoves,
+  dayKey,
+  normalizeMovement,
+  DAILY_GOAL_CHOICES,
+  DEFAULT_DAILY_GOAL,
+} from './goals.mjs';
+
+export interface MovementRecord {
+  day: string;
+  moves: number;
+  goalMet: boolean;
+  streak: number;
+  lastGoalDay: string;
+  bestStreak: number;
+  totalMoves: number;
+  stickers: string[];
+}
+
+export interface LevelState {
+  base: Difficulty;
+  level: Difficulty;
+  recent: number[];
+}
+
+export interface MoveEvents {
+  goalReached: boolean;
+  bonusCoins: number;
+  newStickers: Array<{ id: string; emoji: string; name: string; hint: string }>;
+}
 
 export interface BuiltHouseRecord {
   id: string;
@@ -38,11 +71,21 @@ export interface OutfitCatalogItem {
 }
 
 export const OUTFIT_CATALOG: OutfitCatalogItem[] = [
-  { id: 'classic', name: 'Anh Hùng Xanh', emoji: '🦸', suitColor: 0x3742fa, capeColor: 0xff4757, price: 0 },
+  { id: 'classic', name: 'Siêu Nhân Xanh', emoji: '🦸', suitColor: 0x3742fa, capeColor: 0xff4757, price: 0 },
+  { id: 'rose', name: 'Siêu Nhân Hoa Hồng', emoji: '🌸', suitColor: 0xff5fa2, capeColor: 0x7d5fff, price: 0 },
   { id: 'gold', name: 'Ngôi Sao Vàng', emoji: '🌟', suitColor: 0xff9f1a, capeColor: 0x8e44ad, price: 60 },
+  { id: 'ocean', name: 'Chiến Binh Đại Dương', emoji: '🌊', suitColor: 0x00a8ff, capeColor: 0x00d2d3, price: 90 },
   { id: 'cyber', name: 'Chiến Binh Neon', emoji: '🤖', suitColor: 0x00d2d3, capeColor: 0xff52b9, price: 120 },
   { id: 'emerald', name: 'Hiệp Sĩ Rừng Xanh', emoji: '🍀', suitColor: 0x2ed573, capeColor: 0xffd32a, price: 160 },
 ];
+
+/** Both starter outfits are free; a new profile starts in the one that matches the chosen gender. */
+const FREE_OUTFITS = ['classic', 'rose'];
+export const starterOutfitFor = (gender: 'boy' | 'girl') => (gender === 'girl' ? 'rose' : 'classic');
+
+const REVIEW_PER_BANK = 30;
+const RECENT_PER_BANK = 60;
+const MAX_BANKS = 24;
 
 export interface ProfileWorldData {
   coins: number;
@@ -59,19 +102,111 @@ export interface ProfileWorldData {
     arena: number;
   };
   learningStats: LearningStatsMap;
+  /** bankKey → ids of questions the child missed and should meet again. */
+  reviewQueue: Record<string, number[]>;
+  /** bankKey → ids asked most recently, so consecutive sessions feel different. */
+  recentIds: Record<string, number[]>;
+  /** Daily movement counter, day streak and sticker album. */
+  movement: MovementRecord;
+  /** Moves per day the parent wants the child to reach. */
+  dailyGoal: number;
+  /** Auto-adapted question level per subject id. */
+  levels: Record<string, LevelState>;
+  /** The child finished (or skipped) the gesture tutorial. */
+  tutorialDone: boolean;
+  /** Client clock at the last change; the newer copy wins when syncing between devices. */
+  updatedAt: number;
 }
 
-const DEFAULT_DATA: ProfileWorldData = {
-  coins: 40,
-  xp: 0,
-  selectedOutfit: 'classic',
-  unlockedOutfits: ['classic'],
-  selectedCar: 'starter',
-  unlockedCars: ['starter'],
-  builtHouses: [],
-  careerXp: { builder: 0, dance: 0, driving: 0, arena: 0 },
-  learningStats: {},
-};
+function defaults(): ProfileWorldData {
+  return {
+    coins: 40,
+    xp: 0,
+    selectedOutfit: 'classic',
+    unlockedOutfits: [...FREE_OUTFITS],
+    selectedCar: 'starter',
+    unlockedCars: ['starter'],
+    builtHouses: [],
+    careerXp: { builder: 0, dance: 0, driving: 0, arena: 0 },
+    learningStats: {},
+    reviewQueue: {},
+    recentIds: {},
+    movement: normalizeMovement(null) as MovementRecord,
+    dailyGoal: DEFAULT_DAILY_GOAL,
+    levels: {},
+    tutorialDone: false,
+    updatedAt: 0,
+  };
+}
+
+function levelMap(value: unknown): Record<string, LevelState> {
+  if (!value || typeof value !== 'object') return {};
+  const out: Record<string, LevelState> = {};
+  for (const [subject, raw] of Object.entries(value as Record<string, Partial<LevelState>>)) {
+    if (!/^[0-3]$/.test(subject) || !raw) continue;
+    if (!LEVEL_ORDER.includes(raw.base as string) || !LEVEL_ORDER.includes(raw.level as string)) continue;
+    out[subject] = {
+      base: raw.base as Difficulty,
+      level: raw.level as Difficulty,
+      recent: Array.isArray(raw.recent)
+        ? raw.recent.filter((n): n is number => typeof n === 'number' && n >= 0 && n <= 1).slice(-2)
+        : [],
+    };
+  }
+  return out;
+}
+
+const num = (v: unknown, fallback = 0) =>
+  typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : fallback;
+
+function idMap(value: unknown, perBank: number): Record<string, number[]> {
+  if (!value || typeof value !== 'object') return {};
+  const out: Record<string, number[]> = {};
+  for (const [key, list] of Object.entries(value as Record<string, unknown>).slice(0, MAX_BANKS)) {
+    if (Array.isArray(list))
+      out[key] = list.filter((n): n is number => Number.isInteger(n)).slice(0, perBank);
+  }
+  return out;
+}
+
+/** Accepts anything (old localStorage shapes, server JSON) and returns a well-formed record. */
+function sanitize(input: unknown): ProfileWorldData {
+  const base = defaults();
+  if (!input || typeof input !== 'object') return base;
+  const p = input as Partial<ProfileWorldData>;
+  const strings = (v: unknown, fallback: string[]) =>
+    Array.isArray(v) && v.length ? v.filter((x): x is string => typeof x === 'string') : fallback;
+  const stats: LearningStatsMap = {};
+  if (p.learningStats && typeof p.learningStats === 'object') {
+    for (const [topic, rec] of Object.entries(p.learningStats).slice(0, 80)) {
+      if (rec && typeof rec === 'object')
+        stats[topic] = { correct: num(rec.correct), total: num(rec.total) };
+    }
+  }
+  return {
+    coins: num(p.coins, base.coins),
+    xp: num(p.xp),
+    selectedOutfit: typeof p.selectedOutfit === 'string' ? p.selectedOutfit : base.selectedOutfit,
+    unlockedOutfits: Array.from(new Set([...FREE_OUTFITS, ...strings(p.unlockedOutfits, [])])),
+    selectedCar: typeof p.selectedCar === 'string' ? p.selectedCar : base.selectedCar,
+    unlockedCars: Array.from(new Set(['starter', ...strings(p.unlockedCars, [])])),
+    builtHouses: Array.isArray(p.builtHouses) ? p.builtHouses.slice(0, 12) : [],
+    careerXp: {
+      builder: num(p.careerXp?.builder),
+      dance: num(p.careerXp?.dance),
+      driving: num(p.careerXp?.driving),
+      arena: num(p.careerXp?.arena),
+    },
+    learningStats: stats,
+    reviewQueue: idMap(p.reviewQueue, REVIEW_PER_BANK),
+    recentIds: idMap(p.recentIds, RECENT_PER_BANK),
+    movement: normalizeMovement(p.movement) as MovementRecord,
+    dailyGoal: DAILY_GOAL_CHOICES.includes(p.dailyGoal as number) ? (p.dailyGoal as number) : DEFAULT_DAILY_GOAL,
+    levels: levelMap(p.levels),
+    tutorialDone: Boolean(p.tutorialDone),
+    updatedAt: num(p.updatedAt),
+  };
+}
 
 function storageKey(profileId: string) {
   return 'monster-world-3d-v1:' + (profileId || 'demo');
@@ -80,26 +215,9 @@ function storageKey(profileId: string) {
 function loadProfileData(profileId: string): ProfileWorldData {
   try {
     const raw = window.localStorage.getItem(storageKey(profileId));
-    if (!raw) return { ...DEFAULT_DATA, careerXp: { ...DEFAULT_DATA.careerXp }, builtHouses: [], learningStats: {} };
-    const parsed = JSON.parse(raw) as Partial<ProfileWorldData>;
-    return {
-      coins: typeof parsed.coins === 'number' ? parsed.coins : DEFAULT_DATA.coins,
-      xp: typeof parsed.xp === 'number' ? parsed.xp : 0,
-      selectedOutfit: parsed.selectedOutfit || 'classic',
-      unlockedOutfits: Array.isArray(parsed.unlockedOutfits) && parsed.unlockedOutfits.length ? parsed.unlockedOutfits : ['classic'],
-      selectedCar: parsed.selectedCar || 'starter',
-      unlockedCars: Array.isArray(parsed.unlockedCars) && parsed.unlockedCars.length ? parsed.unlockedCars : ['starter'],
-      builtHouses: Array.isArray(parsed.builtHouses) ? parsed.builtHouses : [],
-      careerXp: {
-        builder: parsed.careerXp?.builder || 0,
-        dance: parsed.careerXp?.dance || 0,
-        driving: parsed.careerXp?.driving || 0,
-        arena: parsed.careerXp?.arena || 0,
-      },
-      learningStats: parsed.learningStats && typeof parsed.learningStats === 'object' ? parsed.learningStats : {},
-    };
+    return raw ? sanitize(JSON.parse(raw)) : defaults();
   } catch {
-    return { ...DEFAULT_DATA, careerXp: { ...DEFAULT_DATA.careerXp }, builtHouses: [], learningStats: {} };
+    return defaults();
   }
 }
 
@@ -114,111 +232,237 @@ function saveProfileData(profileId: string, data: ProfileWorldData) {
 interface ProgressionStoreState {
   profileId: string;
   data: ProfileWorldData;
-  loadProfile: (profileId: string) => void;
+  /** True for signed-in families: the state is mirrored to the server (D1). */
+  syncEnabled: boolean;
+  /** Play time today according to results stored on the server (covers other devices). */
+  playedTodayServerMs: number;
+  loadProfile: (profileId: string, options?: { sync?: boolean; gender?: 'boy' | 'girl' }) => void;
+  flushSync: (keepalive?: boolean) => void;
   addReward: (career: keyof ProfileWorldData['careerXp'], coins: number, xp: number) => void;
   recordAttempt: (topic: string, isCorrect: boolean) => void;
+  /** Remember which questions were asked, which were missed and which review items were cleared. */
+  recordQuestions: (bankKey: string, asked: number[], missed: number[], mastered: number[]) => void;
+  /** Count body movements towards today's goal; returns what was just achieved. */
+  addMoves: (moves: number) => MoveEvents;
+  setDailyGoal: (goal: number) => void;
+  /** Feed one finished battle into auto-level; returns 'up' / 'down' when the level changed. */
+  recordBattle: (
+    subject: number,
+    base: Difficulty,
+    firstTryCorrect: number,
+    asked: number
+  ) => { change: 'up' | 'down' | null; level: Difficulty };
+  completeTutorial: () => void;
   saveHouse: (house: Omit<BuiltHouseRecord, 'id' | 'createdAt'>) => void;
   selectOrBuyCar: (carId: string) => { ok: boolean; message: string };
   selectOrBuyOutfit: (outfitId: string) => { ok: boolean; message: string };
 }
 
-export const useProgressionStore = create<ProgressionStoreState>((set, get) => ({
-  profileId: 'demo',
-  data: DEFAULT_DATA,
+let pushTimer: ReturnType<typeof setTimeout> | null = null;
 
-  loadProfile: (profileId: string) => {
-    const loaded = loadProfileData(profileId);
-    set({ profileId, data: loaded });
-  },
+export const useProgressionStore = create<ProgressionStoreState>((set, get) => {
+  const push = (keepalive = false) => {
+    if (pushTimer) clearTimeout(pushTimer);
+    pushTimer = null;
+    const { profileId, data, syncEnabled } = get();
+    if (!syncEnabled) return;
+    // Offline or signed out: the local copy stays newer and is pushed on the next change/load.
+    account.saveState(profileId, data, keepalive).catch(() => {});
+  };
 
-  addReward: (career, coins, xp) => {
-    const { profileId, data } = get();
-    const next: ProfileWorldData = {
-      ...data,
-      coins: data.coins + Math.max(0, coins),
-      xp: data.xp + Math.max(0, xp),
-      careerXp: {
-        ...data.careerXp,
-        [career]: (data.careerXp[career] || 0) + Math.max(0, xp),
-      },
-    };
-    saveProfileData(profileId, next);
-    set({ data: next });
-  },
+  const schedulePush = () => {
+    if (!get().syncEnabled) return;
+    if (pushTimer) clearTimeout(pushTimer);
+    // One D1 write per burst of changes (a whole question, a purchase), not one per answer.
+    pushTimer = setTimeout(() => push(), 4000);
+  };
 
-  recordAttempt: (topic, isCorrect) => {
-    const { profileId, data } = get();
-    const next: ProfileWorldData = {
-      ...data,
-      learningStats: recordLearningAttempt(data.learningStats, topic, isCorrect),
-    };
-    saveProfileData(profileId, next);
-    set({ data: next });
-  },
+  /** Every mutation goes through here: stamp, persist locally at once, sync to the server soon. */
+  const commit = (next: ProfileWorldData) => {
+    const stamped = { ...next, updatedAt: Date.now() };
+    saveProfileData(get().profileId, stamped);
+    set({ data: stamped });
+    schedulePush();
+  };
 
-  saveHouse: (house) => {
-    const { profileId, data } = get();
-    const rec: BuiltHouseRecord = {
-      ...house,
-      id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
-      createdAt: Date.now(),
-    };
-    const next: ProfileWorldData = {
-      ...data,
-      builtHouses: [rec, ...data.builtHouses].slice(0, 12),
-    };
-    saveProfileData(profileId, next);
-    set({ data: next });
-  },
+  return {
+    profileId: 'demo',
+    data: defaults(),
+    syncEnabled: false,
+    playedTodayServerMs: 0,
 
-  selectOrBuyCar: (carId) => {
-    const { profileId, data } = get();
-    const item = CAR_CATALOG.find((c) => c.id === carId);
-    if (!item) return { ok: false, message: 'Không tìm thấy xe.' };
-    if (data.unlockedCars.includes(carId)) {
-      const next = { ...data, selectedCar: carId };
-      saveProfileData(profileId, next);
-      set({ data: next });
-      return { ok: true, message: `Đã chọn ${item.name}!` };
-    }
-    if (data.coins < item.price) {
-      return { ok: false, message: `Cần thêm ${item.price - data.coins} xu để mở khóa ${item.name}!` };
-    }
-    const next: ProfileWorldData = {
-      ...data,
-      coins: data.coins - item.price,
-      unlockedCars: [...data.unlockedCars, carId],
-      selectedCar: carId,
-    };
-    saveProfileData(profileId, next);
-    set({ data: next });
-    return { ok: true, message: `Chúc mừng! Đã mở khóa ${item.name}!` };
-  },
+    loadProfile: (profileId, options) => {
+      // Finish any pending write for the profile we are leaving.
+      if (pushTimer) push();
+      const local = loadProfileData(profileId);
+      const fresh = local.updatedAt === 0 && local.xp === 0;
+      if (fresh && options?.gender) local.selectedOutfit = starterOutfitFor(options.gender);
+      const sync = Boolean(options?.sync);
+      set({ profileId, data: local, syncEnabled: sync, playedTodayServerMs: 0 });
+      if (!sync) return;
+      account
+        .loadState(profileId)
+        .then((res) => {
+          if (get().profileId !== profileId) return;
+          set({ playedTodayServerMs: res.playedTodayMs || 0 });
+          const current = get().data;
+          const remote = res.data ? sanitize(res.data) : null;
+          if (remote && remote.updatedAt > current.updatedAt) {
+            saveProfileData(profileId, remote);
+            set({ data: remote });
+          } else if (!remote || current.updatedAt > remote.updatedAt) {
+            // Progress made on this device (e.g. before sync existed, or offline) goes up.
+            if (current.updatedAt > 0 || !remote) push();
+          }
+        })
+        .catch(() => {
+          /* offline: keep playing on the local copy */
+        });
+    },
 
-  selectOrBuyOutfit: (outfitId) => {
-    const { profileId, data } = get();
-    const item = OUTFIT_CATALOG.find((o) => o.id === outfitId);
-    if (!item) return { ok: false, message: 'Không tìm thấy trang phục.' };
-    if (data.unlockedOutfits.includes(outfitId)) {
-      const next = { ...data, selectedOutfit: outfitId };
-      saveProfileData(profileId, next);
-      set({ data: next });
-      return { ok: true, message: `Đã mặc ${item.name}!` };
-    }
-    if (data.coins < item.price) {
-      return { ok: false, message: `Cần thêm ${item.price - data.coins} xu để mở khóa ${item.name}!` };
-    }
-    const next: ProfileWorldData = {
-      ...data,
-      coins: data.coins - item.price,
-      unlockedOutfits: [...data.unlockedOutfits, outfitId],
-      selectedOutfit: outfitId,
-    };
-    saveProfileData(profileId, next);
-    set({ data: next });
-    return { ok: true, message: `Chúc mừng! Đã mở khóa ${item.name}!` };
-  },
-}));
+    flushSync: (keepalive = false) => {
+      if (pushTimer) push(keepalive);
+    },
+
+    addReward: (career, coins, xp) => {
+      const { data } = get();
+      commit({
+        ...data,
+        coins: data.coins + Math.max(0, coins),
+        xp: data.xp + Math.max(0, xp),
+        careerXp: {
+          ...data.careerXp,
+          [career]: (data.careerXp[career] || 0) + Math.max(0, xp),
+        },
+      });
+    },
+
+    recordAttempt: (topic, isCorrect) => {
+      const { data } = get();
+      commit({
+        ...data,
+        learningStats: recordLearningAttempt(data.learningStats, topic, isCorrect),
+      });
+    },
+
+    recordQuestions: (bankKey, asked, missed, mastered) => {
+      const { data } = get();
+      const cleared = new Set(mastered);
+      const review = [
+        ...missed,
+        ...(data.reviewQueue[bankKey] || []).filter((id) => !cleared.has(id) && !missed.includes(id)),
+      ].slice(0, REVIEW_PER_BANK);
+      const recent = [
+        ...asked,
+        ...(data.recentIds[bankKey] || []).filter((id) => !asked.includes(id)),
+      ].slice(0, RECENT_PER_BANK);
+      const keep = (map: Record<string, number[]>, list: number[]) => {
+        const next = { ...map };
+        delete next[bankKey];
+        // Re-inserting moves this bank to the end; the oldest banks drop off first.
+        const entries = [...Object.entries(next), [bankKey, list] as [string, number[]]].slice(-MAX_BANKS);
+        return Object.fromEntries(entries);
+      };
+      commit({
+        ...data,
+        reviewQueue: keep(data.reviewQueue, review),
+        recentIds: keep(data.recentIds, recent),
+      });
+    },
+
+    addMoves: (moves) => {
+      const { data } = get();
+      const result = applyMoves(data.movement, moves, dayKey(), data.dailyGoal) as {
+        movement: MovementRecord;
+        events: MoveEvents;
+      };
+      if (moves > 0 || result.events.goalReached)
+        commit({
+          ...data,
+          movement: result.movement,
+          coins: data.coins + result.events.bonusCoins,
+        });
+      return result.events;
+    },
+
+    setDailyGoal: (goal) => {
+      if (!DAILY_GOAL_CHOICES.includes(goal)) return;
+      commit({ ...get().data, dailyGoal: goal });
+    },
+
+    recordBattle: (subject, base, firstTryCorrect, asked) => {
+      const { data } = get();
+      const result = adaptLevel(data.levels[String(subject)], base, firstTryCorrect, asked) as {
+        state: LevelState;
+        change: 'up' | 'down' | null;
+      };
+      commit({ ...data, levels: { ...data.levels, [String(subject)]: result.state } });
+      return { change: result.change, level: result.state.level };
+    },
+
+    completeTutorial: () => {
+      const { data } = get();
+      if (!data.tutorialDone) commit({ ...data, tutorialDone: true });
+    },
+
+    saveHouse: (house) => {
+      const { data } = get();
+      const rec: BuiltHouseRecord = {
+        ...house,
+        id: typeof crypto !== 'undefined' && crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
+        createdAt: Date.now(),
+      };
+      commit({ ...data, builtHouses: [rec, ...data.builtHouses].slice(0, 12) });
+    },
+
+    selectOrBuyCar: (carId) => {
+      const { data } = get();
+      const item = CAR_CATALOG.find((c) => c.id === carId);
+      if (!item) return { ok: false, message: 'Không tìm thấy xe.' };
+      if (data.unlockedCars.includes(carId)) {
+        commit({ ...data, selectedCar: carId });
+        return { ok: true, message: `Đã chọn ${item.name}!` };
+      }
+      if (data.coins < item.price) {
+        return { ok: false, message: `Cần thêm ${item.price - data.coins} xu để mở khóa ${item.name}!` };
+      }
+      commit({
+        ...data,
+        coins: data.coins - item.price,
+        unlockedCars: [...data.unlockedCars, carId],
+        selectedCar: carId,
+      });
+      return { ok: true, message: `Chúc mừng! Đã mở khóa ${item.name}!` };
+    },
+
+    selectOrBuyOutfit: (outfitId) => {
+      const { data } = get();
+      const item = OUTFIT_CATALOG.find((o) => o.id === outfitId);
+      if (!item) return { ok: false, message: 'Không tìm thấy trang phục.' };
+      if (data.unlockedOutfits.includes(outfitId)) {
+        commit({ ...data, selectedOutfit: outfitId });
+        return { ok: true, message: `Đã mặc ${item.name}!` };
+      }
+      if (data.coins < item.price) {
+        return { ok: false, message: `Cần thêm ${item.price - data.coins} xu để mở khóa ${item.name}!` };
+      }
+      commit({
+        ...data,
+        coins: data.coins - item.price,
+        unlockedOutfits: [...data.unlockedOutfits, outfitId],
+        selectedOutfit: outfitId,
+      });
+      return { ok: true, message: `Chúc mừng! Đã mở khóa ${item.name}!` };
+    },
+  };
+});
+
+// Leaving the page (or locking the phone) must not lose the last few seconds of progress.
+if (typeof document !== 'undefined') {
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') useProgressionStore.getState().flushSync(true);
+  });
+}
 
 export function getHeroLevel(xp: number): number {
   return Math.floor(Math.max(0, xp) / 100) + 1;

@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react';
 import type { CameraGesturesHandle } from '../vision/useCameraGestures';
 
 const POSE_LABELS: Record<string, string> = {
@@ -8,7 +9,10 @@ const POSE_LABELS: Record<string, string> = {
   LEAN_LEFT: '↙️ Nghiêng trái',
   LEAN_RIGHT: '↘️ Nghiêng phải',
   PUNCH: '🥊 Đấm thẳng',
+  OPEN_CHEST: '🎁 Mở rương',
 };
+
+const BODY_ANSWER_LABELS = ['tay trái', 'tay phải', 'hai tay', 'bắt chéo tay'];
 
 export function CameraConsoleBar({
   camera,
@@ -21,20 +25,33 @@ export function CameraConsoleBar({
   phase: string;
   onExitLabel?: string;
   onExit?: () => void;
-  extraButton?: React.ReactNode;
+  extraButton?: ReactNode;
 }) {
-  const isPoseMode = phase === 'dance' || phase === 'attack' || phase === 'reward';
+  const body = camera.answerMode === 'body';
+  const isPoseMode =
+    phase === 'dance' || phase === 'attack' || phase === 'reward' || phase === 'drive' || body;
 
   const statusText = () => {
     if (camera.status !== 'ready') return camera.message;
     if (phase === 'question') {
+      if (body) {
+        if (!camera.tracking)
+          return 'Đứng lùi lại ~1,5–2m để camera thấy rõ vai và hai cánh tay.';
+        if (camera.waitingRelease)
+          return 'Đã ghi nhận! Hạ tay xuống, rồi làm động tác của đáp án con muốn chọn.';
+        if (camera.aimIndex === null)
+          return 'A: giơ tay trái · B: giơ tay phải · C: giơ hai tay · D: bắt chéo tay trước ngực.';
+        const pct = Math.round((camera.holdProgress || 0) * 100);
+        return `Đang chọn ${'ABCD'[camera.aimIndex]} (${BODY_ANSWER_LABELS[camera.aimIndex]}) — giữ yên ${pct}%`;
+      }
       if (!camera.tracking) return 'Đưa 1 bàn tay rõ nét vào khung camera, các ngón hướng lên.';
-      if (camera.waitingRelease) return 'Hãy hạ tay / nắm tay nhẹ rồi giơ lại để chọn câu mới.';
+      if (camera.waitingRelease)
+        return 'Đáp án này vừa chọn rồi. Đổi số ngón tay để chọn đáp án khác, hoặc nắm tay rồi giơ lại.';
       if (camera.handCount === null || camera.handCount === 0)
         return 'Đã thấy tay · Hãy duỗi 1–4 ngón để chọn A/B/C/D.';
       const letter = 'ABCD'[camera.handCount - 1] || '?';
       const pct = Math.round((camera.holdProgress || 0) * 100);
-      return `Đã thấy ${camera.handCount} ngón → Đáp án ${letter} (${pct}% xác nhận)`;
+      return `Đã thấy ${camera.handCount} ngón → Đáp án ${letter} (giữ yên ${pct}%)`;
     }
     if (phase === 'dance') {
       if (!camera.tracking)
@@ -46,7 +63,11 @@ export function CameraConsoleBar({
       }
       return 'Đã thấy cơ thể · Hãy làm theo động tác của anh hùng 3D!';
     }
-    if (phase === 'attack') return 'Giơ cánh tay rồi đấm mạnh ra trước để tung tuyệt chiêu!';
+    if (phase === 'drive') {
+      if (!camera.tracking) return 'Đứng lùi lại để camera thấy vai và hai tay, rồi cầm vô lăng tưởng tượng.';
+      return 'Giơ hai tay như cầm vô lăng để xe chạy · nghiêng vô lăng để rẽ · hạ tay để dừng.';
+    }
+    if (phase === 'attack') return 'Co tay lại rồi đấm mạnh ra trước để tung tuyệt chiêu!';
     if (phase === 'reward') return 'Giơ cao cả hai tay để mở rương kho báu!';
     return 'Camera AI đang chờ tới lượt câu hỏi tiếp theo.';
   };
@@ -78,6 +99,9 @@ export function CameraConsoleBar({
           <span className="camera-preview-badge">
             🖐 {camera.handCount} → {'ABCD'[camera.handCount - 1] || '?'}
           </span>
+        )}
+        {camera.cameraActive && body && phase === 'question' && camera.aimIndex !== null && (
+          <span className="camera-preview-badge">🙆 → {'ABCD'[camera.aimIndex]}</span>
         )}
         {camera.cameraActive && camera.detectedPose && (
           <span className="camera-preview-badge">
@@ -115,6 +139,21 @@ export function CameraConsoleBar({
 
       <div className="control-actions">
         {extraButton}
+        <button
+          type="button"
+          role="switch"
+          aria-checked={body}
+          aria-label="Chọn cách trả lời: ngón tay hoặc cả người"
+          title="Ngón tay: đứng gần máy · Cả người: đứng xa, vận động nhiều hơn (hợp chiếu TV)"
+          className="camera-facing-toggle answer-mode-toggle"
+          onClick={camera.toggleAnswerMode}
+        >
+          <span className={!body ? 'active' : ''}>🖐 Ngón tay</span>
+          <span className="camera-toggle-icon" aria-hidden="true">
+            ⇄
+          </span>
+          <span className={body ? 'active' : ''}>🙆 Cả người</span>
+        </button>
         <button
           type="button"
           role="switch"

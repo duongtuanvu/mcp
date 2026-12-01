@@ -4,12 +4,22 @@ Independent web game for elementary-school learners (grades 1–5). This project
 
 ## Features
 
-- Parent account registration/login/logout/password change; one-time offline recovery code (shown on creation and rotated after recovery).
-- Multiple child profiles with grade 1–5, levels \`medium\`, \`hard\`, \`very-hard\` and 4 school subjects.
-- Phaser 4 animated battle: 5 verified questions per round, monster fight, treasure chest, coins and stars; touch controls when camera is off.
-- MediaPipe Hand and Pose run on-device. In question mode hold up 1/2/3/4 fingers on one hand for A/B/C/D; use Pose for punch attack and both raised arms to open the chest. A small live camera preview stays visible for iOS reliability and diagnostics.
-- A question adapter (bundled JSON) uses a **source snapshot** of StudyTV's question generator, rather than calling StudyTV services. 5 grades × 3 levels × 4 subjects × 500 questions = **30,000 generated questions**.
-- Progress dashboard per child: number of games, first-try correct rate, coins and last 20 sessions.
+- **Parent account** (email + password, PBKDF2, HttpOnly session cookie): register/login/logout, password change, one-time offline recovery code, and self-service **account deletion** that erases every child's data.
+- **Child profiles** (up to 8): name, **boy/girl** (drives the 3D hero in every scene), avatar, grade 1–5, level, subject, plus parent controls — **daily play limit** and **rest-break reminder**.
+- **Four 3D game modes** (three.js, procedural, no external assets) reached from a 3D city hub: Battle Arena (question bank), Builder World, Dance Studio, Driving City.
+- **Camera control, on-device only** (MediaPipe Hand + Pose):
+  - *Fingers* answer mode: 1/2/3/4 fingers = A/B/C/D (for playing close to the phone).
+  - *Whole-body* answer mode: left arm = A, right arm = B, both arms = C, crossed arms = D (for TV distance; counts as movement).
+  - Punch to attack, both arms up to open the chest, dance poses, and **body steering** in Driving City (hold an imaginary wheel to accelerate, tilt it to steer).
+  - Touch works everywhere as a fallback.
+- **Gesture tutorial** on a child's first play (and any time from the city hub): seven short steps — stand in frame, fingers, left arm, crossed arms, punch, both arms up, steering wheel — with a lighting check, tips after 12 s, per-step skip, and a choice of answer style at the end.
+- **"Too close" warning**: shoulder width (or palm size in finger mode) from the models already running is used to estimate distance; staying too close for 2.5 s shows a "step back" banner, says it once, and ignores gestures until the child backs off. Thresholds are heuristics — see `src/vision/proximity.mjs`.
+- **Daily movement goal, day streak and sticker album**: every recognised body movement counts towards a parent-set goal (20/40/60/80 per day); reaching it pays a coin bonus, extends the streak and unlocks stickers (12 in total, by streak and by lifetime movements).
+- **Auto level** (per profile, on by default): two battles in a row at 80%+ first-try move the subject up a level, two at 40% or less (or one at 20% or less) move it down; the parent's chosen level is the starting point and the report shows the level actually played.
+- **Learning design**: answers are evenly spread over A–D and options are reshuffled every play; a wrong pick is crossed out; the first miss shows a *strategy hint*, the worked explanation only appears after the second miss; missed questions return in later battles until answered first-try; questions are **read aloud** (Web Speech, vi-VN / en-US).
+- **Parent report** per child: play time per day (7-day chart + table), first-try accuracy by subject, sessions by mode, movement count, strongest/weakest topics, review backlog, last 30 sessions.
+- **Sync & resilience**: coins, outfits, cars, houses, learning stats and the review queue sync to D1 (`profile_state`); finished sessions go through a local retry queue, so a dropped connection never loses a result; the camera pipeline restarts itself after interruptions; the screen is kept awake while playing.
+- **Installable PWA**: manifest, icons and a service worker that caches the shell, AI models and question banks for offline play (API calls are never cached).
 - Responsive UI and 16:9 game viewport optimized for landscape screen mirroring to TV.
 
 ## Local development
@@ -32,24 +42,47 @@ npx wrangler dev
 - \`npm run dev\` runs the Vite frontend; its /api proxy expects an independent Wrangler dev server on port 8787. Use \`npx wrangler dev\` after \`npm run build\` for the simpler one-process full-stack local test.
 - If no backend/database is available, choose **Chơi thử không cần tài khoản** to test the game without persistent progress.
 
-## Cloudflare deployment (separate new service)
+## Cloudflare deployment (Worker + D1)
 
-1. Create a **new** D1 database called \`monster-math-db\`: \`npx wrangler d1 create monster-math-db\`.
-2. Replace placeholder \`database_id\` in \`wrangler.jsonc\` with the returned ID. Do not copy any StudyTV or LinSuMi database ID.
-3. Run \`npm run db:remote\` to apply \`migrations/0001_init.sql\`.
-4. Set a new secret: \`npx wrangler secret put AUTH_PEPPER\`. Use a long, random key (e.g. \`openssl rand -hex 32\`). Never put this secret into Git, D1 or web code.
-5. \`npm run deploy\`; then configure a **new** custom domain only after verifying login, database and game in a test environment.
-6. Camera access requires HTTPS. Worker public registration is rate-limited but a production launch should additionally apply Cloudflare Turnstile or WAF abuse protection and privacy/legal reviews for children's data.
+Production runs as the Worker `monster-math-web` with the D1 database `monster-math-db` (binding `DB`, see `wrangler.jsonc`), served at <https://hoc.linhsumi.io.vn/>.
 
-**Do not deploy over** \`study.linhsumi.io.vn\` or \`ai.linhsumi.io.vn\`, and do not re-use existing Workers, DBs, signing keys or sessions.
+First-time setup:
+
+1. `npx wrangler d1 create monster-math-db` and put the returned ID into `wrangler.jsonc`.
+2. `npx wrangler secret put AUTH_PEPPER` — a long random value (e.g. `openssl rand -hex 32`). Never commit it.
+3. `npm run db:remote` to apply every file in `migrations/`.
+4. `npm run deploy`.
+
+**Releasing a version that adds a migration — order matters:**
+
+1. `npm run db:remote` **first**. Migrations are additive (new columns with defaults, new tables), so the Worker that is still live keeps working on the new schema.
+2. Then deploy (push to the production branch, or `npm run deploy`). The new Worker requires the new columns; deploying it before the migration makes `/api/profiles` and `/api/results` fail.
+
+| Migration | Adds |
+|---|---|
+| `0001_init.sql` | users, sessions, profiles, play_results, auth_limits |
+| `0002_profiles_modes_state.sql` | `profiles.gender / avatar / daily_limit_min / break_every_min / auto_level`, `play_results.mode / moves`, table `profile_state` |
+
+Static files get cache/security headers from `public/_headers` (hashed assets immutable, `sw.js` never cached). Camera access requires HTTPS. Registration is rate-limited per IP; for a wide public launch also add Cloudflare Turnstile or WAF rules.
+
+**Do not deploy over** `study.linhsumi.io.vn` or `ai.linhsumi.io.vn`, and do not re-use other Workers, DBs, signing keys or sessions.
 
 ## Question-bank provenance
 
-\`scripts/studytv-generator.snapshot.mjs\` is a detached data-generator snapshot copied from the repo branch \`studytv-poc-native\` (\`studytv-gateway/src/question-generator.mjs\`, blob SHA \`9a2500151df554a676c9355738bdbec600ccebda\`). This snapshot is a **temporary content source**, not a code dependency on StudyTV. No StudyTV runtime or existing service is called. Each generated bank is validated for count, 4 distinct options and correct index; this is structural validation, **not a professional curriculum review**. Before a commercial launch, audit pedagogy, uniqueness across templates, grade fit, answer correctness and Vietnamese wording.
+`scripts/studytv-generator.snapshot.mjs` started as a detached snapshot of StudyTV's generator (`studytv-gateway/src/question-generator.mjs`, blob `9a2500151df554a676c9355738bdbec600ccebda`) and has since diverged; it is a local content source, not a dependency. Changes made here (bank `version: 3`):
+
+- The correct option is placed with a seeded shuffle. Before, every maths answer was **A**, English **C**, Maths-in-English **D** and Vietnamese **B**.
+- Numeric distractors sit on both sides of the answer. Before, the answer was always the smallest number.
+- The filler prefix ("During a Monday lesson in the classroom, …") moved out of the sentence into a `context` chip, and each question has a stable `id` (used by review and "recently asked").
+
+5 grades × 3 levels × 4 subjects × 500 = 30,000 generated items, of which about **24,000 have distinct wording** (the rest differ only by scene label); a session never contains two items with the same sentence. Validation is structural (count, 4 distinct options, answer index, balance of answer positions) — **not a curriculum review**. Have a teacher audit grade fit and wording before marketing it as curriculum-aligned.
+
+Builder, Driving and Dance draw their questions from `src/learning/learningEngine.mjs`, with fresh numbers every game.
 
 ## Camera and TV limitations
 
-- Place the phone securely on a stand facing the child. Keep the browser foreground and screen awake.
+- **Best TV setup: a laptop with a webcam, connected to the TV by HDMI.** No mirroring latency, more processing power, and the camera sits right under the screen. Phone → TV mirroring (AirPlay / Miracast) works and needs no extra setup, but adds a few hundred milliseconds of delay (noticeable in Dance and Driving), heats the phone, and iPhones only mirror to AirPlay-capable TVs.
+- Place the phone securely on a stand facing the child. Keep the browser foreground; the app keeps the screen awake while a child is playing.
 - On iPhone use **Screen Mirroring/AirPlay** with a compatible TV/receiver, then turn phone landscape. An Android TV that only supports Chromecast does *not* automatically accept full iPhone AirPlay mirroring.
 - Use the **Trước ⇄ Sau** switch in the game camera panel to change the iPhone's front/rear camera. Switching restarts only the camera/MediaPipe pipeline, not the current battle. The selected camera is remembered locally. Preview is mirrored only for front camera.
 - Portrait mode still supports touch play, but wide TV mirroring works best in landscape.
@@ -59,19 +92,30 @@ npx wrangler dev
 
 ## Security / data model
 
-- Parent email login; passwords hashed with PBKDF2-SHA256 (salt + 240k iterations); server-side session token SHA-256 hash stored in D1; 14-day HttpOnly/SameSite cookie (Secure on HTTPS).
-- Login/register/recovery rate-limited by purpose and IP-derived hash. New user can recover with the **32-character recovery code**, which is shown exactly once and replaced when used.
-- Parent profiles and progress queries are user-scoped. Session IDs are idempotent at the DB level.
-- The game client sends summary counts; **these are not independently authoritative server scores**. Before adding competitions, paid prize points or public leaderboards, validate individual question answers server-side.
-- Only parent email and child nickname/grade are stored. Avoid real names and sensitive details. No camera images or body landmarks are uploaded.
-- Accounts are not email-verified. For a public launch add email verification, safe parental consent flows, and account deletion/export tools.
+- Parent email login; passwords hashed with PBKDF2-SHA256 (salt + 240k iterations); server-side session token SHA-256 hash stored in D1; 14-day HttpOnly/SameSite cookie (Secure on HTTPS). Expired sessions and rate-limit rows are swept on login.
+- Login/register/recovery rate-limited by purpose and IP-derived hash. The **32-character recovery code** is shown exactly once and replaced when used.
+- Every profile, result, progress and state query is scoped to the signed-in parent; writes require a same-origin JSON request.
+- Stored per child: nickname, boy/girl, grade/level/subject, avatar index, time-limit settings, session summaries (counts, coins, duration, mode, movement count) and the world-state JSON. **No camera images, landmarks or audio ever leave the device**; speech output uses the browser's own voices.
+- Parents can delete a child profile (removes its results and state) or the whole account (`POST /api/auth/delete-account`, password required).
+- The client sends summary counts; **these are not authoritative scores**. Before adding competitions, prizes or public leaderboards, validate answers server-side.
+- Accounts are not email-verified. For a wide public launch add email verification and a parental-consent flow suited to your jurisdiction.
 
 ## Tests & constraints
 
-\`npm test\`: question-bank generation, validation, game rewards, gesture classification/debounce. \`npm run build\`: generate banks, prepare WASM/model, TypeScript and Vite build. Branch CI workflow: \`.github/workflows/camera-learning.yml\`.
+`npm test` (Node test runner, no browser needed):
 
-**Not yet proven on real hardware:** iPhone Safari MediaPipe performance, AirPlay delay, camera + screen mirroring running together on TCL, full-body tracking accuracy, D1 production login and recovery with Workers CPU limits. Perform device E2E tests before public release.
+- question bank: counts, uniqueness, **answer-position balance**, numeric distractors, determinism;
+- game rules: review/avoid selection, option shuffling, rewards incl. bonuses, hint-before-answer;
+- finger engine: hold, debounce of misread frames, switching fingers after a wrong pick, release across questions;
+- body engine: answers, arms out of frame, release across questions, steering signal, dance poses;
+- mode content: randomised but valid Builder/Driving/Dance questions;
+- progression: auto-level rules, daily goal, streak across days, sticker unlocks;
+- proximity: sustained-reading and hysteresis behaviour of the too-close detector;
+- **Worker + D1 integration** (`tests/worker-api.test.mjs`, via Miniflare): migration 0002 on a database that already has rows, profiles with gender, results by mode, progress report, state sync, cross-family isolation, CSRF refusal, profile and account deletion.
 
+`npm run build`: generate banks, prepare WASM/models, TypeScript and Vite build. CI: `.github/workflows/camera-learning.yml`.
+
+**Not covered by automated tests — verify on real devices before relying on it:** gesture accuracy with real children at real distances (finger counting beyond ~1.5 m, whole-body answers, body steering feel), the too-close thresholds on each camera (field of view differs between phones, tablets and webcams), whether the tutorial steps are easy enough for 6-year-olds, MediaPipe performance/heat on iPhone Safari and low-end Android, AirPlay latency, speech voices available on each device (vi-VN voice quality varies), Wake Lock behaviour in iOS standalone mode, and service-worker update behaviour after a deploy.
 
 ## TV Display Mode (iPhone AirPlay Screen Mirroring)
 

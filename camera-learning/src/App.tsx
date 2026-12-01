@@ -1,12 +1,23 @@
 import React, { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { account } from './api';
-import type { ParentUser, Profile, Progress, Difficulty } from './types';
-import { GRADES, LEVELS, SUBJECTS } from './game/rules.mjs';
+import type {
+  ParentUser,
+  Profile,
+  ProfileFields,
+  Progress,
+  Difficulty,
+  Gender,
+  SessionStats,
+} from './types';
+import { GRADES, LEVELS, SUBJECTS, effectiveLevel } from './game/rules.mjs';
 import type { SessionResult } from './components/GameScreen';
 import type { WorldZoneId } from './game/world-hub/CityHubScene';
-import { useProgressionStore } from './progression/progressionStore';
+import { useProgressionStore, type MoveEvents } from './progression/progressionStore';
 import { sfx } from './game/soundEffects';
 import { WORLDS, getWorldForGrade } from './game/worlds';
+import { PlayGuard } from './components/PlayGuard';
+import { ParentReport } from './components/ParentReport';
+import { enqueueResult, flushResults } from './sync/resultQueue';
 
 const GameScreen = lazy(() =>
   import('./components/GameScreen').then((m) => ({ default: m.GameScreen }))
@@ -20,6 +31,9 @@ const BuilderModeScreen = lazy(() =>
 const DanceModeScreen = lazy(() =>
   import('./components/DanceModeScreen').then((m) => ({ default: m.DanceModeScreen }))
 );
+const TutorialScreen = lazy(() =>
+  import('./components/TutorialScreen').then((m) => ({ default: m.TutorialScreen }))
+);
 const DrivingModeScreen = lazy(() =>
   import('./components/DrivingModeScreen').then((m) => ({ default: m.DrivingModeScreen }))
 );
@@ -27,6 +41,7 @@ const DrivingModeScreen = lazy(() =>
 type Screen =
   | 'home'
   | 'hub'
+  | 'tutorial'
   | 'builder'
   | 'dance'
   | 'driving'
@@ -43,7 +58,20 @@ const TEMP_PROFILE: Profile = {
   grade: 3,
   difficulty: 'medium',
   subject: 0,
+  gender: 'boy',
+  avatar: -1,
+  dailyLimitMin: 0,
+  breakEveryMin: 15,
+  autoLevel: true,
 };
+
+const GENDERS: Array<{ id: Gender; name: string; icon: string }> = [
+  { id: 'boy', name: 'Bé trai', icon: '👦' },
+  { id: 'girl', name: 'Bé gái', icon: '👧' },
+];
+
+const DAILY_LIMITS = [0, 15, 20, 30, 45, 60];
+const BREAK_INTERVALS = [0, 10, 15, 20, 30];
 
 const HERO_AVATARS = [
   { emoji: '🦊', title: 'Cáo Siêu Đẳng', bg: 'linear-gradient(135deg, #ffeaa7, #fab1a0)' },
@@ -55,6 +83,12 @@ const HERO_AVATARS = [
   { emoji: '🐰', title: 'Thỏ Tên Lửa', bg: 'linear-gradient(135deg, #ffecd2, #fcb69f)' },
   { emoji: '🐯', title: 'Hổ Sấm Sét', bg: 'linear-gradient(135deg, #fddb92, #d1fdff)' },
 ];
+
+/** The avatar now lives on the profile (synced); older profiles fall back to this device's choice. */
+function avatarIndexOf(profile: Profile, fallbackIndex = 0): number {
+  if (profile.avatar >= 0 && profile.avatar < HERO_AVATARS.length) return profile.avatar;
+  return getProfileAvatarIndex(profile.id || profile.name, fallbackIndex);
+}
 
 function getProfileAvatarIndex(key: string, fallbackIndex = 0): number {
   try {
@@ -75,6 +109,42 @@ function setProfileAvatarIndex(key: string, index: number) {
   } catch {
     /* ignore */
   }
+}
+
+interface AfterGame {
+  events: MoveEvents | null;
+  level: { change: 'up' | 'down'; level: Difficulty } | null;
+}
+
+/** Shown on the battle summary: level moved up/down, movement goal reached, stickers unlocked. */
+function AfterGameNotes({ info }: { info: AfterGame | null }) {
+  if (!info) return null;
+  const levelName = info.level
+    ? LEVELS.find((l: { id: string }) => l.id === info.level?.level)?.name
+    : '';
+  const events = info.events;
+  if (!info.level && !(events && (events.goalReached || events.newStickers.length))) return null;
+  return (
+    <div className="summary-notes">
+      {info.level && (
+        <div className={'summary-note ' + info.level.change}>
+          {info.level.change === 'up'
+            ? `📈 Con làm rất tốt! Trận sau sẽ lên cấp độ ${levelName}.`
+            : `🌱 Trận sau sẽ chơi ở cấp độ ${levelName} để con luyện cho thật vững.`}
+        </div>
+      )}
+      {events?.goalReached && (
+        <div className="summary-note goal">
+          🎉 Đạt mục tiêu vận động hôm nay! +{events.bonusCoins} xu thưởng
+        </div>
+      )}
+      {events?.newStickers.map((s) => (
+        <div className="summary-note goal" key={s.id}>
+          {s.emoji} Sticker mới: <strong>{s.name}</strong>
+        </div>
+      ))}
+    </div>
+  );
 }
 
 function niceError(error: unknown) {
@@ -108,6 +178,30 @@ export default function App() {
   const [editProfile, setEditProfile] = useState<Profile | null>(null);
   const [demo, setDemo] = useState(false);
   const [demoProfile, setDemoProfile] = useState<Profile>(TEMP_PROFILE);
+  /** What the last finished battle changed: movement goal / stickers and the auto level. */
+  const [afterGame, setAfterGame] = useState<AfterGame | null>(null);
+  const [toast, setToast] = useState('');
+  const levels = useProgressionStore((s) => s.data.levels);
+
+  useEffect(() => {
+    if (!toast) return;
+    const timer = setTimeout(() => setToast(''), 7000);
+    return () => clearTimeout(timer);
+  }, [toast]);
+
+  /** Count body movements towards today's goal and announce a reached goal / new stickers. */
+  const trackMoves = useCallback((moves: number): MoveEvents => {
+    const events = useProgressionStore.getState().addMoves(moves);
+    const parts: string[] = [];
+    if (events.goalReached)
+      parts.push(`🎉 Đạt mục tiêu vận động hôm nay! +${events.bonusCoins} xu`);
+    for (const sticker of events.newStickers) parts.push(`${sticker.emoji} Sticker mới: ${sticker.name}`);
+    if (parts.length) {
+      sfx.playChest();
+      setToast(parts.join(' · '));
+    }
+    return events;
+  }, []);
 
   const refreshProfiles = useCallback(async () => {
     const d = await account.profiles();
@@ -121,6 +215,11 @@ export default function App() {
         const r = await account.me();
         setUser(r.user);
         await refreshProfiles();
+        // Results that could not be saved last time (offline, closed tab) go up now.
+        void flushResults().then((left) => {
+          if (left > 0)
+            setError(`Còn ${left} kết quả chưa gửi được lên máy chủ. Ứng dụng sẽ tự gửi lại khi có mạng.`);
+        });
       } catch {
         /* anonymous */
       } finally {
@@ -128,6 +227,16 @@ export default function App() {
       }
     })();
   }, [refreshProfiles]);
+
+  /** Queue first, send second: a finished game is never lost to a dropped connection. */
+  const saveSession = useCallback(async (profileId: string, playId: string, stats: SessionStats) => {
+    const left = await enqueueResult({ profileId, playId, ...stats });
+    setError(
+      left > 0
+        ? `Đang chờ mạng để lưu ${left} kết quả. Kết quả vẫn được giữ trên máy và sẽ tự gửi lại.`
+        : ''
+    );
+  }, []);
 
   const authComplete = async (u: ParentUser, code?: string) => {
     setUser(u);
@@ -154,11 +263,16 @@ export default function App() {
 
   const openGame = (profile: Profile, isDemo = false, directArena = false) => {
     sfx.playPop();
-    useProgressionStore.getState().loadProfile(profile.id);
+    useProgressionStore
+      .getState()
+      .loadProfile(profile.id, { sync: !isDemo && Boolean(user), gender: profile.gender });
     setActive(profile);
     setDemo(isDemo);
     setResult(null);
-    setScreen(directArena ? 'game' : 'hub');
+    setAfterGame(null);
+    // First time for this child on this device: practise the gestures before anything is scored.
+    const practised = useProgressionStore.getState().data.tutorialDone;
+    setScreen(directArena ? 'game' : practised ? 'hub' : 'tutorial');
   };
 
   const enterZoneMode = (zone: WorldZoneId) => {
@@ -167,43 +281,43 @@ export default function App() {
   };
 
   const saveWorldSession = useCallback(
-    async (stats: { correct: number; asked: number; mistakes: number; coins: number; durationMs: number }) => {
+    (stats: SessionStats) => {
+      trackMoves(stats.moves);
       if (!active || demo) return;
-      try {
-        await account.saveResult({
-          profileId: active.id,
-          playId: crypto.randomUUID(),
-          ...stats,
-        });
-      } catch (err) {
-        setError('Chưa lưu được tiến độ: ' + niceError(err));
-      }
+      const difficulty =
+        stats.mode === 'dance'
+          ? active.difficulty
+          : effectiveLevel(active, useProgressionStore.getState().data.levels, stats.subject);
+      void saveSession(active.id, crypto.randomUUID(), { ...stats, difficulty });
     },
-    [active, demo]
+    [active, demo, saveSession, trackMoves]
   );
 
   const gameDone = useCallback(
-    async (value: SessionResult) => {
-      useProgressionStore.getState().addReward('arena', value.coins, 60);
+    (value: SessionResult) => {
+      const store = useProgressionStore.getState();
+      const played = active ? effectiveLevel(active, store.data.levels, active.subject) : undefined;
+      store.addReward('arena', value.coins, 60);
+      const events = trackMoves(value.moves);
+      // Auto level: this battle may move the next one up or down a level.
+      const level = active?.autoLevel
+        ? store.recordBattle(active.subject, active.difficulty, value.correct, value.asked)
+        : null;
+      setAfterGame({ events, level: level?.change ? { change: level.change, level: level.level } : null });
+      setToast('');
       setResult(value);
       setScreen('summary');
       if (!active || demo) return;
-      try {
-        await account.saveResult({
-          profileId: active.id,
-          playId: value.playId,
-          correct: value.correct,
-          asked: value.asked,
-          mistakes: value.mistakes,
-          coins: value.coins,
-          durationMs: value.durationMs,
-        });
-      } catch (error) {
-        setError('Chưa lưu được tiến độ: ' + niceError(error));
-      }
+      const { playId, stars: _stars, ...stats } = value;
+      void saveSession(active.id, playId, { ...stats, difficulty: played });
     },
-    [active, demo]
+    [active, demo, saveSession, trackMoves]
   );
+
+  const leavePlay = () => {
+    useProgressionStore.getState().flushSync();
+    setScreen('home');
+  };
 
   const viewProgress = async (profile: Profile) => {
     sfx.playPop();
@@ -211,7 +325,10 @@ export default function App() {
     setError('');
     setProgress(null);
     setScreen('progress');
+    // Weak-topic stats and the review queue live in the child's synced world state.
+    useProgressionStore.getState().loadProfile(profile.id, { sync: true, gender: profile.gender });
     try {
+      await flushResults();
       const d = await account.progress(profile.id);
       setProgress(d);
     } catch (err) {
@@ -238,56 +355,68 @@ export default function App() {
     </div>
   );
 
-  if (screen === 'hub' && active)
+  // Every play screen for a child sits inside one PlayGuard, so the wake lock, the rest reminder
+  // and the daily limit keep counting while the child moves between the city and the game modes.
+  const playing =
+    active &&
+    (screen === 'hub' ||
+      screen === 'tutorial' ||
+      screen === 'builder' ||
+      screen === 'dance' ||
+      screen === 'driving' ||
+      screen === 'game');
+  if (playing && active) {
+    // With auto level on, each mode plays at the level the child has earned in that subject.
+    const arenaProfile = { ...active, difficulty: effectiveLevel(active, levels, active.subject) };
+    const mathProfile = { ...active, difficulty: effectiveLevel(active, levels, 0) };
     return (
-      <Suspense fallback={modeLoadingFallback}>
-        <CityHubScreen
-          profile={active}
-          onEnterMode={enterZoneMode}
-          onExit={() => setScreen('home')}
-        />
-      </Suspense>
+      <PlayGuard profile={active} onExit={leavePlay} notice={toast}>
+        <Suspense fallback={modeLoadingFallback}>
+          {screen === 'hub' && (
+            <CityHubScreen
+              profile={active}
+              onEnterMode={enterZoneMode}
+              onExit={leavePlay}
+              onOpenTutorial={() => setScreen('tutorial')}
+            />
+          )}
+          {screen === 'tutorial' && (
+            <TutorialScreen
+              profile={active}
+              onFinish={() => {
+                useProgressionStore.getState().completeTutorial();
+                setScreen('hub');
+              }}
+            />
+          )}
+          {screen === 'builder' && (
+            <BuilderModeScreen
+              profile={mathProfile}
+              onBackToHub={() => setScreen('hub')}
+              onSaveSession={saveWorldSession}
+            />
+          )}
+          {screen === 'dance' && (
+            <DanceModeScreen
+              profile={active}
+              onBackToHub={() => setScreen('hub')}
+              onSaveSession={saveWorldSession}
+            />
+          )}
+          {screen === 'driving' && (
+            <DrivingModeScreen
+              profile={mathProfile}
+              onBackToHub={() => setScreen('hub')}
+              onSaveSession={saveWorldSession}
+            />
+          )}
+          {screen === 'game' && (
+            <GameScreen profile={arenaProfile} onExit={() => setScreen('hub')} onDone={gameDone} />
+          )}
+        </Suspense>
+      </PlayGuard>
     );
-
-  if (screen === 'builder' && active)
-    return (
-      <Suspense fallback={modeLoadingFallback}>
-        <BuilderModeScreen
-          profile={active}
-          onBackToHub={() => setScreen('hub')}
-          onSaveSession={(s) => void saveWorldSession(s)}
-        />
-      </Suspense>
-    );
-
-  if (screen === 'dance' && active)
-    return (
-      <Suspense fallback={modeLoadingFallback}>
-        <DanceModeScreen
-          profile={active}
-          onBackToHub={() => setScreen('hub')}
-          onSaveSession={(s) => void saveWorldSession(s)}
-        />
-      </Suspense>
-    );
-
-  if (screen === 'driving' && active)
-    return (
-      <Suspense fallback={modeLoadingFallback}>
-        <DrivingModeScreen
-          profile={active}
-          onBackToHub={() => setScreen('hub')}
-          onSaveSession={(s) => void saveWorldSession(s)}
-        />
-      </Suspense>
-    );
-
-  if (screen === 'game' && active)
-    return (
-      <Suspense fallback={modeLoadingFallback}>
-        <GameScreen profile={active} onExit={() => setScreen('hub')} onDone={gameDone} />
-      </Suspense>
-    );
+  }
 
   if (!user && screen === 'summary' && result && active)
     return (
@@ -307,11 +436,25 @@ export default function App() {
             <strong>
               {result.correct}/{result.asked}
             </strong>{' '}
-            câu đúng từ lần đầu · <strong>{result.coins} xu 🪙</strong> ·{' '}
+            câu đúng từ lần đầu · <strong>{result.coins} xu 💰</strong> ·{' '}
             <strong>{result.stars} sao ⭐</strong>
           </p>
+          <AfterGameNotes info={afterGame} />
           <div className="demo-picker-box">
-            <span className="tiny-label">CHỌN LỚP & MÔN HỌC CHO TRẬN TIẾP THEO</span>
+            <span className="tiny-label">CHỌN NHÂN VẬT, LỚP & MÔN HỌC CHO TRẬN TIẾP THEO</span>
+            <div className="choose-grid gender-choices">
+              {GENDERS.map((g) => (
+                <button
+                  type="button"
+                  key={g.id}
+                  onClick={() => setDemoProfile((prev) => ({ ...prev, gender: g.id }))}
+                  className={'choose ' + (demoProfile.gender === g.id ? 'selected' : '')}
+                >
+                  <b>{g.icon}</b>
+                  {g.name}
+                </button>
+              ))}
+            </div>
             <div className="choose-grid grade-choices">
               {GRADES.map((g: number) => (
                 <button
@@ -364,6 +507,8 @@ export default function App() {
         onSuccess={authComplete}
         demoGrade={demoProfile.grade}
         setDemoGrade={(g) => setDemoProfile((prev) => ({ ...prev, grade: g }))}
+        demoGender={demoProfile.gender}
+        setDemoGender={(g) => setDemoProfile((prev) => ({ ...prev, gender: g }))}
         onDemo={() => openGame(demoProfile, true)}
       />
     );
@@ -441,10 +586,10 @@ export default function App() {
                   lấp lánh. Mỗi câu trả lời đúng là một siêu năng lực mới!
                 </p>
                 <div className="hero-tags">
-                  <span>🖐 Camera AI Nhận Diện Tay</span>
+                  <span>🖐 Camera AI Nhận Diện Tay & Cơ Thể</span>
                   <span>🎮 Đồ Họa 3D Sống Động</span>
                   <span>📺 Chiếu Lên TV</span>
-                  <span>🧠 4 Môn Học · 30.000 Câu Hỏi</span>
+                  <span>🧠 4 Môn Học · Hơn 24.000 Câu Hỏi</span>
                 </div>
               </div>
               <div className="hero-art">
@@ -456,7 +601,7 @@ export default function App() {
                   <span className="hero-chest">🎁</span>
                 </div>
                 <span className="hero-card">
-                  <strong>+20 XU 🪙</strong>
+                  <strong>+20 XU 💰</strong>
                   <small>Bắn chưởng 3D cực đỉnh!</small>
                 </span>
               </div>
@@ -499,8 +644,7 @@ export default function App() {
             ) : (
               <div className="profile-grid">
                 {profiles.map((p, i) => {
-                  const avatarIdx = getProfileAvatarIndex(p.id || p.name, i);
-                  const avatar = HERO_AVATARS[avatarIdx];
+                  const avatar = HERO_AVATARS[avatarIndexOf(p, i)];
                   const world = getWorldForGrade(p.grade);
                   return (
                     <article className="profile-card" key={p.id}>
@@ -514,6 +658,7 @@ export default function App() {
                         </span>
                         <h3>{p.name}</h3>
                         <div className="profile-meta">
+                          <span>{p.gender === 'girl' ? '👧 Bé gái' : '👦 Bé trai'}</span>
                           <span>📘 Lớp {p.grade}</span>
                           <span>
                             {LEVELS.find((l: { id: string }) => l.id === p.difficulty)?.icon}{' '}
@@ -528,7 +673,7 @@ export default function App() {
                           <Icon name="play" /> VÀO ĐẤU TRƯỜNG 3D
                         </button>
                         <div className="profile-links">
-                          <button onClick={() => void viewProgress(p)}>🏆 Thành tích</button>
+                          <button onClick={() => void viewProgress(p)}>📊 Báo cáo học tập</button>
                           <button
                             onClick={() => {
                               setEditProfile(p);
@@ -625,18 +770,16 @@ export default function App() {
         <ProfileEditor
           initial={editProfile}
           onCancel={() => setScreen('home')}
-          onSave={async (fields, avatarIdx) => {
+          onSave={async (fields) => {
             setBusy(true);
             setError('');
             try {
               if (editProfile) {
                 await account.updateProfile(editProfile.id, fields);
-                setProfileAvatarIndex(editProfile.id, avatarIdx);
-                setProfileAvatarIndex(fields.name, avatarIdx);
+                setProfileAvatarIndex(editProfile.id, fields.avatar);
               } else {
                 const res = await account.addProfile(fields);
-                if (res?.profile?.id) setProfileAvatarIndex(res.profile.id, avatarIdx);
-                setProfileAvatarIndex(fields.name, avatarIdx);
+                if (res?.profile?.id) setProfileAvatarIndex(res.profile.id, fields.avatar);
               }
               await refreshProfiles();
               setScreen('home');
@@ -668,71 +811,16 @@ export default function App() {
       )}
 
       {screen === 'progress' && active && (
-        <main className="container inner-page">
-          <button className="back-link" onClick={() => setScreen('home')}>
-            ← Quay lại đội quân
-          </button>
-          <div className="section-heading">
-            <div>
-              <span className="eyebrow dark">BẢNG VÀNG DANH DỰ</span>
-              <h2>Kho báu & Thành tích của {active.name}</h2>
-              <p>
-                Lớp {active.grade} ·{' '}
-                {SUBJECTS.find((x: { id: number }) => x.id === active.subject)?.name}
-              </p>
-            </div>
-            <button className="btn btn-primary" onClick={() => openGame(active)}>
-              ⚔ Chơi trận mới
-            </button>
-          </div>
-          {progress ? (
-            <>
-              <div className="stat-grid">
-                <Stat icon="⚔️" value={progress.summary.sessions || 0} name="Trận đã thắng" />
-                <Stat
-                  icon="🎯"
-                  value={
-                    progress.summary.asked
-                      ? Math.round((progress.summary.correct / progress.summary.asked) * 100) + '%'
-                      : '—'
-                  }
-                  name="Tỉ lệ đúng lần đầu"
-                />
-                <Stat icon="🪙" value={progress.summary.coins || 0} name="Xu kho báu" />
-                <Stat
-                  icon="🌟"
-                  value={(progress.summary.correct || 0) + '/' + (progress.summary.asked || 0)}
-                  name="Câu đúng / Tổng câu"
-                />
-              </div>
-              <div className="panel">
-                <h3>📜 Nhật ký chinh phục Đảo Quái Vật</h3>
-                {progress.history.length === 0 ? (
-                  <p>Chưa có trận đấu nào. Hãy bắt đầu trò chơi đầu tiên nhé!</p>
-                ) : (
-                  <div className="history-list">
-                    {progress.history.map((h) => (
-                      <div className="history-item" key={h.play_id}>
-                        <div>
-                          <strong>
-                            ⚔ Đấu trường 3D · Lớp {h.grade} ·{' '}
-                            {SUBJECTS.find((s: { id: number }) => s.id === h.subject)?.name || 'Toán'}
-                          </strong>
-                          <small>{new Date(h.created_at).toLocaleString('vi-VN')}</small>
-                        </div>
-                        <span className="history-reward-pill">
-                          ✅ {h.correct}/{h.asked} đúng · 🪙 +{h.coins} xu
-                        </span>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </>
-          ) : (
-            <div className="panel">Đang tải kho báu…</div>
-          )}
-        </main>
+        <ParentReport
+          profile={active}
+          progress={progress}
+          onBack={() => setScreen('home')}
+          onPlay={() => openGame(active)}
+          onEdit={() => {
+            setEditProfile(active);
+            setScreen('profile');
+          }}
+        />
       )}
 
       {screen === 'summary' && active && result && (
@@ -754,6 +842,7 @@ export default function App() {
               <span className="kid-medal">🥊 Dũng Sĩ Diệt Quái 3D</span>
               <span className="kid-medal">💎 Thợ Săn Kho Báu</span>
             </div>
+            <AfterGameNotes info={afterGame} />
             <div className="summary-stats">
               <div>
                 <strong>
@@ -762,13 +851,19 @@ export default function App() {
                 <small>Đúng lần đầu</small>
               </div>
               <div>
-                <strong>+{result.coins} 🪙</strong>
+                <strong>+{result.coins} 💰</strong>
                 <small>Xu nhận được</small>
               </div>
               <div>
                 <strong>{Math.max(1, Math.ceil(result.durationMs / 60000))} phút</strong>
                 <small>Thời gian</small>
               </div>
+              {result.moves > 0 && (
+                <div>
+                  <strong>{result.moves} 🤸</strong>
+                  <small>Động tác vận động</small>
+                </div>
+              )}
             </div>
             <div className="summary-actions">
               <button className="btn btn-primary" onClick={() => openGame(active, demo)}>
@@ -782,22 +877,24 @@ export default function App() {
         </main>
       )}
 
-      {screen === 'security' && <SecurityPanel user={user} onBack={() => setScreen('home')} />}
+      {screen === 'security' && (
+        <SecurityPanel
+          user={user}
+          onBack={() => setScreen('home')}
+          onDeleted={() => {
+            setUser(null);
+            setProfiles([]);
+            setActive(null);
+            setProgress(null);
+            setScreen('home');
+          }}
+        />
+      )}
 
       <footer className="site-footer">
         MONSTER MATH 3D · Thế giới học tập vận động vui vẻ và an toàn cho trẻ em · Camera AI xử lý
         100% trên thiết bị, không ghi hình lên máy chủ.
       </footer>
-    </div>
-  );
-}
-
-function Stat({ icon, value, name }: { icon: string; value: string | number; name: string }) {
-  return (
-    <div className="stat-card">
-      <span>{icon}</span>
-      <strong>{value}</strong>
-      <small>{name}</small>
     </div>
   );
 }
@@ -811,7 +908,7 @@ function ProfileEditor({
 }: {
   initial: Profile | null;
   onCancel: () => void;
-  onSave: (p: Omit<Profile, 'id' | 'created_at'>, avatarIdx: number) => void;
+  onSave: (p: ProfileFields) => void;
   onDelete?: () => void;
   busy: boolean;
 }) {
@@ -819,9 +916,11 @@ function ProfileEditor({
   const [grade, setGrade] = useState(initial?.grade || 3);
   const [difficulty, setDifficulty] = useState<Difficulty>(initial?.difficulty || 'medium');
   const [subject, setSubject] = useState(initial?.subject ?? 0);
-  const [avatarIdx, setAvatarIdx] = useState(() =>
-    initial ? getProfileAvatarIndex(initial.id || initial.name, 0) : 0
-  );
+  const [gender, setGender] = useState<Gender>(initial?.gender || 'boy');
+  const [dailyLimitMin, setDailyLimitMin] = useState(initial?.dailyLimitMin ?? 30);
+  const [breakEveryMin, setBreakEveryMin] = useState(initial?.breakEveryMin ?? 15);
+  const [autoLevel, setAutoLevel] = useState(initial?.autoLevel ?? true);
+  const [avatarIdx, setAvatarIdx] = useState(() => (initial ? avatarIndexOf(initial, 0) : 0));
 
   const selectedAvatar = HERO_AVATARS[avatarIdx] || HERO_AVATARS[0];
 
@@ -842,7 +941,7 @@ function ProfileEditor({
             <div className="intro-art-emoji">{selectedAvatar.emoji}</div>
             <strong>{name.trim() || 'Anh Hùng Nhí'}</strong>
             <span>
-              {selectedAvatar.title} · Lớp {grade}
+              {gender === 'girl' ? '👧 Bé gái' : '👦 Bé trai'} · {selectedAvatar.title} · Lớp {grade}
             </span>
           </div>
         </div>
@@ -850,7 +949,17 @@ function ProfileEditor({
           className="panel editor-form"
           onSubmit={(e) => {
             e.preventDefault();
-            onSave({ name: name.trim(), grade, difficulty, subject }, avatarIdx);
+            onSave({
+              name: name.trim(),
+              grade,
+              difficulty,
+              subject,
+              gender,
+              avatar: avatarIdx,
+              dailyLimitMin,
+              breakEveryMin,
+              autoLevel,
+            });
           }}
         >
           <label className="field">
@@ -863,6 +972,26 @@ function ProfileEditor({
               placeholder="Ví dụ: Bắp, Mimi, Minh Khôi…"
             />
           </label>
+          <div className="field">
+            <span>Con là bé trai hay bé gái?</span>
+            <div className="choose-grid gender-choices">
+              {GENDERS.map((g) => (
+                <button
+                  type="button"
+                  key={g.id}
+                  onClick={() => setGender(g.id)}
+                  aria-pressed={gender === g.id}
+                  className={'choose ' + (gender === g.id ? 'selected' : '')}
+                >
+                  <b>{g.icon}</b>
+                  {g.name}
+                </button>
+              ))}
+            </div>
+            <small className="password-rule">
+              Nhân vật 3D trong mọi trò chơi sẽ được tạo theo lựa chọn này.
+            </small>
+          </div>
           <div className="field">
             <span>Chọn linh vật đại diện</span>
             <div className="choose-grid avatar-choices">
@@ -912,6 +1041,26 @@ function ProfileEditor({
             </div>
           </div>
           <div className="field">
+            <span>📈 Tự điều chỉnh độ khó theo sức học của bé</span>
+            <div className="choose-grid gender-choices">
+              {[true, false].map((on) => (
+                <button
+                  type="button"
+                  key={String(on)}
+                  onClick={() => setAutoLevel(on)}
+                  aria-pressed={autoLevel === on}
+                  className={'choose ' + (autoLevel === on ? 'selected' : '')}
+                >
+                  {on ? '✅ Bật (khuyên dùng)' : 'Tắt — giữ nguyên độ khó'}
+                </button>
+              ))}
+            </div>
+            <small className="password-rule">
+              Khi bật: làm tốt 2 trận liền (từ 80% đúng ngay) sẽ lên một mức, gặp khó 2 trận liền sẽ lùi
+              một mức. Mức bắt đầu là độ khó chọn ở trên.
+            </small>
+          </div>
+          <div className="field">
             <span>Chọn môn học</span>
             <div className="choose-grid subject-choices">
               {SUBJECTS.map((s: { id: number; name: string; icon: string }) => (
@@ -923,6 +1072,38 @@ function ProfileEditor({
                 >
                   <b>{s.icon}</b>
                   {s.name}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="field">
+            <span>⏱️ Giới hạn thời gian chơi mỗi ngày</span>
+            <div className="choose-grid limit-choices">
+              {DAILY_LIMITS.map((m) => (
+                <button
+                  type="button"
+                  key={m}
+                  onClick={() => setDailyLimitMin(m)}
+                  aria-pressed={dailyLimitMin === m}
+                  className={'choose ' + (dailyLimitMin === m ? 'selected' : '')}
+                >
+                  {m === 0 ? 'Không giới hạn' : m + ' phút'}
+                </button>
+              ))}
+            </div>
+          </div>
+          <div className="field">
+            <span>💧 Nhắc bé nghỉ giải lao sau mỗi</span>
+            <div className="choose-grid limit-choices">
+              {BREAK_INTERVALS.map((m) => (
+                <button
+                  type="button"
+                  key={m}
+                  onClick={() => setBreakEveryMin(m)}
+                  aria-pressed={breakEveryMin === m}
+                  className={'choose ' + (breakEveryMin === m ? 'selected' : '')}
+                >
+                  {m === 0 ? 'Không nhắc' : m + ' phút'}
                 </button>
               ))}
             </div>
@@ -956,6 +1137,8 @@ function AuthScreen({
   onSuccess,
   demoGrade,
   setDemoGrade,
+  demoGender,
+  setDemoGender,
   onDemo,
 }: {
   mode: AuthMode;
@@ -963,6 +1146,8 @@ function AuthScreen({
   onSuccess: (u: ParentUser, recoveryCode?: string) => Promise<void>;
   demoGrade: number;
   setDemoGrade: (g: number) => void;
+  demoGender: Gender;
+  setDemoGender: (g: Gender) => void;
   onDemo: () => void;
 }) {
   const demoWorld = getWorldForGrade(demoGrade);
@@ -1033,7 +1218,7 @@ function AuthScreen({
             ✓ Đấu trường 3D sống động + hiệu ứng âm thanh vui nhộn
             <br />
             ✓ Camera AI đếm ngón tay & cú đấm ngay trên thiết bị
-            <br />✓ Chương trình Lớp 1–5 · 4 môn học · 30.000 câu hỏi
+            <br />✓ Chương trình Lớp 1–5 · 4 môn học · hơn 24.000 câu hỏi
           </div>
         </div>
         <div className="auth-foot">Dành cho phụ huynh đồng hành cùng con mỗi ngày.</div>
@@ -1052,6 +1237,19 @@ function AuthScreen({
                   className={'demo-grade-pill' + (demoGrade === g ? ' active' : '')}
                 >
                   {WORLDS[g].worldEmoji} Lớp {g}
+                </button>
+              ))}
+            </div>
+            <div className="demo-world-pills" aria-label="Chọn nhân vật chơi thử">
+              {GENDERS.map((g) => (
+                <button
+                  key={g.id}
+                  type="button"
+                  onClick={() => setDemoGender(g.id)}
+                  aria-pressed={demoGender === g.id}
+                  className={'demo-grade-pill' + (demoGender === g.id ? ' active' : '')}
+                >
+                  {g.icon} {g.name}
                 </button>
               ))}
             </div>
@@ -1223,7 +1421,17 @@ function AuthScreen({
   );
 }
 
-function SecurityPanel({ user, onBack }: { user: ParentUser; onBack: () => void }) {
+function SecurityPanel({
+  user,
+  onBack,
+  onDeleted,
+}: {
+  user: ParentUser;
+  onBack: () => void;
+  onDeleted: () => void;
+}) {
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteMessage, setDeleteMessage] = useState('');
   const [current, setCurrent] = useState(''),
     [next, setNext] = useState(''),
     [message, setMessage] = useState(''),
@@ -1240,6 +1448,26 @@ function SecurityPanel({ user, onBack }: { user: ParentUser; onBack: () => void 
       setNext('');
     } catch (err) {
       setMessage(niceError(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const removeAccount = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (
+      !window.confirm(
+        'Xóa vĩnh viễn tài khoản, toàn bộ hồ sơ của các bé và lịch sử học? Không thể khôi phục.'
+      )
+    )
+      return;
+    setBusy(true);
+    setDeleteMessage('');
+    try {
+      await account.deleteAccount(deletePassword);
+      onDeleted();
+    } catch (err) {
+      setDeleteMessage(niceError(err));
     } finally {
       setBusy(false);
     }
@@ -1286,6 +1514,28 @@ function SecurityPanel({ user, onBack }: { user: ParentUser; onBack: () => void 
           </small>
           <button className="btn btn-primary btn-wide" type="submit" disabled={busy}>
             {busy ? 'Đang cập nhật…' : 'Đổi mật khẩu'}
+          </button>
+        </form>
+        <span />
+        <form className="panel editor-form danger-zone" onSubmit={(e) => void removeAccount(e)}>
+          <h2>Xóa tài khoản & dữ liệu</h2>
+          <p>
+            Xóa email phụ huynh, tất cả hồ sơ của các bé, lịch sử học và kho báu khỏi máy chủ. Thao tác
+            này không thể hoàn tác.
+          </p>
+          {deleteMessage && <div className="alert">{deleteMessage}</div>}
+          <label className="field">
+            <span>Nhập mật khẩu để xác nhận</span>
+            <input
+              type="password"
+              autoComplete="current-password"
+              required
+              value={deletePassword}
+              onChange={(e) => setDeletePassword(e.target.value)}
+            />
+          </label>
+          <button className="btn btn-danger btn-wide" type="submit" disabled={busy || !deletePassword}>
+            Xóa vĩnh viễn tài khoản
           </button>
         </form>
       </div>
