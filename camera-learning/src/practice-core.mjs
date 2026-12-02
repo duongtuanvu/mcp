@@ -1,0 +1,39 @@
+import { chooseQuestions, shuffleOptions } from './game/rules.mjs';
+export const LETTERS=['A','B','C','D'];
+const LABELS={
+ 'word-problem':'Toán có lời văn',reasoning:'Tư duy và suy luận',geometry:'Hình học',vocabulary:'Từ vựng',grammar:'Ngữ pháp / từ loại',punctuation:'Dấu câu',
+ 'contextual-vocabulary':'Từ vựng theo ngữ cảnh','subject-verb-agreement':'Hòa hợp chủ ngữ và động từ','reading-inference':'Đọc hiểu và suy luận','event-order':'Trình tự sự việc',questions:'Câu hỏi','reading-reasoning':'Đọc hiểu và lập luận','timeline-inference':'Suy luận thời gian','grammar-in-context':'Ngữ pháp theo ngữ cảnh','multi-sentence-reading':'Đọc hiểu nhiều câu','cause-effect-reading':'Đọc hiểu nguyên nhân – kết quả'
+};
+export const topicLabel=key=>LABELS[key]||String(key||'Khác').replace(/-/g,' ');
+export function distinctQuestions(bank,topic=''){
+ const seen=new Set();
+ return bank.filter(q=>{
+  if(topic&&q.category!==topic)return false;
+  const key=q.text.normalize('NFC').trim().replace(/\s+/g,' ');
+  if(seen.has(key))return false;
+  seen.add(key);return true;
+ });
+}
+export function listTopics(bank){
+ const counts=new Map();
+ for(const q of distinctQuestions(bank))if(q.category)counts.set(q.category,(counts.get(q.category)||0)+1);
+ return [...counts].map(([key,count])=>({key,count,label:topicLabel(key)})).sort((a,b)=>a.label.localeCompare(b.label,'vi'));
+}
+export function createWorksheet(bank,{topic='',count=10}={},rand=Math.random){
+ if(![5,10,15,20,30,40,50].includes(count))throw Error('Số câu không hợp lệ.');
+ const pool=distinctQuestions(bank,topic);
+ if(pool.length<count)throw Error('Chủ đề chỉ có '+pool.length+' câu khác nhau. Hãy giảm số câu hoặc chọn tất cả chủ đề.');
+ const questions=chooseQuestions(pool,count,rand).map(q=>shuffleOptions(q,rand));
+ if(questions.length!==count)throw Error('Không đủ câu hỏi khác nhau.');
+ return questions;
+}
+export function gradeWorksheet(questions,answers){
+ let correct=0,answered=0;
+ const items=questions.map((q,i)=>{
+  const value=answers[i],selected=Number.isInteger(value)&&value>=0&&value<4?value:null;
+  if(selected!==null)answered++;
+  const ok=selected===q.correct;if(ok)correct++;
+  return {selected,correct:q.correct,ok};
+ });
+ return {correct,answered,total:questions.length,percent:questions.length?Math.round(correct*100/questions.length):0,items};
+}
