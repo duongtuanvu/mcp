@@ -9,7 +9,7 @@
  *
  * Bump VERSION to drop every old cache on the next visit.
  */
-const VERSION = 'monster-math-v5';
+const VERSION = 'monster-math-v6';
 const SHELL = VERSION + '-shell';
 const STATIC = VERSION + '-static';
 const IMMUTABLE = /^\/(assets|vision|banks|icons|models)\//;
@@ -83,7 +83,7 @@ self.addEventListener('fetch', (event) => {
     event.respondWith(staleWhileRevalidate(request));
     return;
   }
-  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/')) return;
+  if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return;
 
   if (request.mode === 'navigate') event.respondWith(networkFirstShell(request));
   else if (IMMUTABLE.test(url.pathname)) event.respondWith(cacheFirst(request));

@@ -2,11 +2,14 @@
 import { fermatCatalog } from "./fermat-catalog";
 import { classroomApi } from "./classrooms";
 import { productApi } from "./product";
+import { adminRoute, isAdminPath } from "./admin";
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   AUTH_PEPPER: string;
   PRODUCT_ADMIN_IDS?: string;
+  ACCESS_TEAM_DOMAIN?: string;
+  ACCESS_ADMIN_AUD?: string;
 }
 type User = {
   id: string;
@@ -602,7 +605,14 @@ async function api(req: Request, env: Env) {
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     try {
-      if (!new URL(request.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+      const path = new URL(request.url).pathname;
+      // Legacy admin endpoints are permanently disabled, including for app-session admins.
+      if (path === '/api/product/admin' || path.startsWith('/api/product/admin/')) return json({ error: 'Sử dụng /admin/ qua Cloudflare Access' }, 410);
+      if (isAdminPath(path)) return await adminRoute(request, env, {
+        readBody, json, fail: (status, message) => { throw new HttpError(status, message); },
+        mutationSafe, rateLimit: (purpose, max, ms) => rateLimit(request, env, purpose, max, ms)
+      });
+      if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
       if (new URL(request.url).pathname === '/api/exams/fermat/catalog' && request.method === 'GET') return await fermatCatalog();
       if (typeof env.AUTH_PEPPER !== 'string' || env.AUTH_PEPPER.length < 32)
         throw new HttpError(503, 'Chưa cấu hình AUTH_PEPPER');
