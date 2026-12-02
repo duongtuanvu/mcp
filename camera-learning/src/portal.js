@@ -79,6 +79,8 @@ if (calendarToolbar) {
 
 
 import { lookupPayload, requestLookup, parseFermatRecords } from './fermat-client.mjs';
+import fermatSnapshot from '../data/fermat-catalog.json';
+import { normalizeCatalog } from './fermat-catalog.mjs';
 
 // Native lookup. The public catalog is fetched from our Worker, but personal
 // lookup inputs go directly to Fermat from the browser only if it permits CORS.
@@ -110,36 +112,43 @@ if (fermatOpen && fermatPanel) {
   };
   const abort = () => { pending?.abort(); pending = null; busy = false; loadingCatalog = false; };
   const ready = () => { exam.disabled = !catalog.length || busy; submit.disabled = !catalog.length || busy; };
+  const installCatalog = (entries, state, verifiedOn) => {
+    catalog=normalizeCatalog(entries);
+    const family=location.pathname.includes('/hkimo/')?'HKIMO':'TIMO';
+    const matches=catalog.filter(e=>e.name.toUpperCase().includes(family));
+    const others=catalog.filter(e=>!matches.includes(e));
+    const options=[new Option('Chọn kỳ thi','')];
+    for(const [label,items] of [['Kỳ thi '+family,matches],['Các kỳ thi Fermat khác',others]]){
+      if(!items.length)continue;
+      const group=document.createElement('optgroup');group.label=label;
+      for(const e of items)group.append(new Option(e.name,e.id));
+      options.push(group);
+    }
+    exam.replaceChildren(...options);
+    const date=typeof verifiedOn==='string' && /^\d{4}-\d{2}-\d{2}$/.test(verifiedOn)?verifiedOn.split('-').reverse().join('/'):'không rõ ngày';
+    setStatus(state==='live'
+      ? 'Đã tải '+catalog.length+' kỳ thi từ Fermat. Chọn đúng năm thi.'
+      : 'Đang dùng '+catalog.length+' kỳ thi dự phòng đã xác nhận ngày '+date+'. Danh sách chưa đầy đủ; hãy mở Fermat nếu không thấy kỳ thi cần tìm.');
+  };
   const load = async () => {
     abort(); catalog=[]; loadingCatalog=true; resetResult();
     exam.replaceChildren(new Option('Đang tải danh sách kỳ thi…',''));
-    ready(); setStatus('Đang lấy danh sách kỳ thi từ Fermat…');
-    const controller=new AbortController(); pending=controller;
+    ready();setStatus('Đang lấy danh sách kỳ thi từ Fermat…');
+    const controller=new AbortController();pending=controller;
     const timer=setTimeout(()=>controller.abort(),10000);
     try {
       const response=await fetch('/api/exams/fermat/catalog',{signal:controller.signal,credentials:'omit'});
       const data=await response.json();
-      if (!response.ok || !Array.isArray(data.exams) || !data.exams.length) throw Error('Không tải được danh sách kỳ thi.');
-      if(pending!==controller) return;
-      catalog=data.exams.filter(e=>typeof e.id==='string' && /^\d{1,9}$/.test(e.id) && typeof e.name==='string');
-      if(!catalog.length) throw Error('Danh sách không hợp lệ.');
-      exam.replaceChildren(new Option('Chọn kỳ thi',''),...catalog.map(e=>new Option(e.name,e.id)));
-      // Keep the current exam family visible first without guessing any provider ID.
-      const family=location.pathname.includes('/hkimo/')?'HKIMO':'TIMO';
-      const matches=catalog.filter(e=>e.name.toUpperCase().includes(family));
-      if(matches.length) {
-        const group=document.createElement('optgroup'); group.label='Kỳ thi '+family;
-        for(const e of matches) group.append(new Option(e.name,e.id));
-        const other=document.createElement('optgroup'); other.label='Các kỳ thi Fermat khác';
-        for(const e of catalog.filter(x=>!matches.includes(x))) other.append(new Option(e.name,e.id));
-        exam.replaceChildren(new Option('Chọn kỳ thi',''),group,other);
-      }
-      setStatus('Đã tải '+catalog.length+' kỳ thi từ Fermat. Chọn đúng vòng thi và năm.');
-    } catch {
       if(pending!==controller)return;
-      catalog=[]; exam.replaceChildren(new Option('Không tải được danh sách',''));
-      setStatus('Chưa lấy được danh sách. Hãy tải lại hoặc tra trực tiếp trên Fermat.');
-    } finally { clearTimeout(timer); if(pending===controller){pending=null; loadingCatalog=false; ready();} }
+      if(!response.ok || !['live','snapshot'].includes(data.status) || !normalizeCatalog(data.exams).length)throw Error('Danh sách không hợp lệ.');
+      installCatalog(data.exams,data.status,data.verifiedOn);
+    }catch{
+      if(pending!==controller)return;
+      installCatalog(fermatSnapshot.exams,'snapshot',fermatSnapshot.verifiedOn);
+    }finally{
+      clearTimeout(timer);
+      if(pending===controller){pending=null;loadingCatalog=false;ready();}
+    }
   };
   fermatOpen.hidden=false;
   fermatOpen.addEventListener('click', () => {
@@ -153,7 +162,7 @@ if (fermatOpen && fermatPanel) {
   fermatPanel.querySelector('[data-fermat-reload]').addEventListener('click',()=>void load());
   form.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{if(!loadingCatalog)abort();syncMode();ready();}));
   exam.addEventListener('change',()=>{if(!loadingCatalog)abort();resetResult();ready();});
-  for(const input of [phone,name,birth,consent]) input.addEventListener('input',()=>{abort();resetResult();ready();});
+  for(const input of [phone,name,birth,consent]) input.addEventListener('input',()=>{if(!loadingCatalog)abort();resetResult();ready();});
   form.addEventListener('submit',async(event)=>{
     event.preventDefault();
     if(busy || !form.reportValidity() || !catalog.some(e=>e.id===exam.value)) return;
