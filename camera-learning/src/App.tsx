@@ -344,7 +344,8 @@ export default function App() {
       <div className="app-shell">
         <header className="app-bar">
           <div className="app-bar-inner">
-            <Brand />
+            <Brand onClick={() => window.location.assign('/')} />
+            <a href="/">Trang chủ</a>
           </div>
         </header>
         <BattleSummary
@@ -433,6 +434,7 @@ export default function App() {
               setScreen('home');
             }}
           />
+          <a href="/">Trang chủ</a>
           <Menu
             label="Tài khoản phụ huynh"
             trigger={

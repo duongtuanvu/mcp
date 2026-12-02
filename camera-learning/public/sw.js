@@ -9,7 +9,7 @@
  *
  * Bump VERSION to drop every old cache on the next visit.
  */
-const VERSION = 'monster-math-v4';
+const VERSION = 'monster-math-v5';
 const SHELL = VERSION + '-shell';
 const STATIC = VERSION + '-static';
 const IMMUTABLE = /^\/(assets|vision|banks|icons|models)\//;
@@ -19,7 +19,7 @@ self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(SHELL)
-      .then((cache) => cache.addAll(['/', '/manifest.webmanifest']))
+      .then((cache) => cache.addAll(['/', '/choi/', '/manifest.webmanifest']))
       .then(() => self.skipWaiting())
   );
 });
@@ -29,7 +29,7 @@ self.addEventListener('activate', (event) => {
     caches
       .keys()
       .then((keys) =>
-        Promise.all(keys.filter((key) => !key.startsWith(VERSION)).map((key) => caches.delete(key)))
+        Promise.all(keys.filter((key) => key.startsWith('monster-math-') && !key.startsWith(VERSION)).map((key) => caches.delete(key)))
       )
       .then(() => self.clients.claim())
   );
@@ -67,10 +67,10 @@ async function networkFirstShell(request) {
   const cache = await caches.open(SHELL);
   try {
     const response = await fetch(request);
-    if (response.ok) cache.put('/', response.clone()).catch(() => {});
+    if (response.ok && !response.redirected) cache.put(request, response.clone()).catch(() => {});
     return response;
   } catch {
-    return (await cache.match('/')) || Response.error();
+    return (await cache.match(request)) || new Response('Không có kết nối. Vui lòng thử lại khi có mạng.', { status: 503, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
   }
 }
 

@@ -96,7 +96,8 @@ export function AuthScreen({
     <div className="auth-page">
       <header className="app-bar">
         <div className="app-bar-inner">
-          <Brand />
+          <Brand onClick={() => window.location.assign('/')} />
+          <a href="/">Trang chủ</a>
         </div>
       </header>
 

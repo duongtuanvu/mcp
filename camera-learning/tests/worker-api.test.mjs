@@ -84,6 +84,29 @@ test(
       // Upgrade in place.
       for (const sql of await statements('0002_profiles_modes_state.sql')) await db.prepare(sql).run();
 
+      for (const sql of await statements('0003_contact.sql')) await db.prepare(sql).run();
+      // Public contact is real persistence, independent of parent authentication.
+      const signedIn = cookie;
+      cookie = '';
+      const contact = { email: 'adult@example.com', topic: 'camera', message: 'Xin hướng dẫn sử dụng camera', website: '', consent: true };
+      assert.equal((await call('contact', 'POST', { ...contact, consent: false })).status, 400);
+      assert.equal((await call('contact', 'POST', { ...contact, website: 'spam' })).status, 400);
+      assert.equal((await call('contact', 'POST', { ...contact, email: 'invalid' })).status, 400);
+      const submitted = await call('contact', 'POST', contact);
+      assert.equal(submitted.status, 201);
+      const stored = await db.prepare('SELECT email,topic,message FROM contact_messages WHERE id=?').bind(submitted.data.id).first();
+      assert.deepEqual(stored, { email: contact.email, topic: contact.topic, message: contact.message });
+      const foreignContact = await mf.dispatchFetch('https://game.test/api/contact', {
+        method: 'POST', headers: { 'Content-Type': 'application/json', Origin: 'https://evil.test' },
+        body: JSON.stringify(contact)
+      });
+      assert.equal(foreignContact.status, 403);
+      await foreignContact.arrayBuffer();
+      for (let i = 0; i < 3; i++) assert.equal((await call('contact', 'POST', contact)).status, 201);
+      assert.equal((await call('contact', 'POST', contact)).status, 429);
+      assert.equal((await call('me')).status, 401);
+      cookie = signedIn;
+
       r = await call('profiles');
       assert.equal(r.status, 200);
       assert.deepEqual(
