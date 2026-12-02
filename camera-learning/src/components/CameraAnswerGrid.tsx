@@ -26,9 +26,12 @@ export function CameraAnswerGrid({
   const body = camera.answerMode === 'body';
   const showGesture = camera.status !== 'off';
   const longest = options.reduce((max, o) => Math.max(max, o.length), 0);
+  // Only very short choices use the compact single-row arrangement on phones.
+  // Preserve the order, full text, gesture hints and handlers for every option.
+  const shortChoices = options.length === 4 && options.every(o => o.trim().length > 0 && o.trim().length <= 5);
 
   return (
-    <div className={cx('answer-grid', longest > 26 && 'answers-long')} role="group" aria-label="Các đáp án">
+    <div className={cx('answer-grid', longest > 26 && 'answers-long', shortChoices && 'answers-short', showGesture && 'answers-with-gestures')} role="group" aria-label="Các đáp án">
       {options.map((option, index) => {
         const isEliminated = eliminated.includes(index);
         const isWrong = isEliminated && wrongChoice === index;

@@ -1,0 +1,222 @@
+/* Compact game dock: only the four premium play modes opt in.
+   Keep the live viewport in normal flex flow, never behind the question panel.
+   Long exercises may scroll, but questions and answers are never truncated.
+   Camera gestures and answer indices are untouched. */
+.premium-play .compact-lesson-body {
+  --dock-gap: clamp(5px, 1vw, 10px);
+  --dock-max: 44%;
+  --dock-pad: clamp(6px, 1vw, 12px);
+}
+.premium-play .compact-lesson-body.has-sheet {
+  gap: var(--dock-gap);
+  padding-bottom: max(var(--dock-gap), env(safe-area-inset-bottom));
+}
+.premium-play .compact-lesson-body.has-sheet .game-viewport {
+  flex: 1 1 0;
+  min-height: 0;
+  min-width: 0;
+}
+.premium-play .compact-lesson-body.has-sheet .lesson-sheet {
+  position: relative;
+  left: auto;
+  bottom: auto;
+  transform: none;
+  flex: 0 1 auto;
+  align-self: center;
+  width: min(calc(100% - 2 * var(--dock-gap)), 1040px);
+  max-height: var(--dock-max);
+  min-height: 0;
+  margin: 0;
+  padding: var(--dock-pad);
+  border-width: 2px 2px 4px;
+  border-radius: 18px;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  box-shadow: inset 0 0 0 1px var(--pro-edge), 0 3px 0 var(--pro-shadow);
+}
+.premium-play .compact-lesson-body .qsheet,
+.premium-play .compact-lesson-body .asheet,
+.premium-play .compact-lesson-body .dance-sheet {
+  gap: 6px;
+  min-height: 0;
+}
+.premium-play .compact-lesson-body .lesson-sheet .coach-line {
+  margin: 0 0 5px;
+  padding: 3px 7px;
+  font-size: clamp(12px, 1.3vw, 15px);
+  line-height: 1.25;
+  gap: 5px;
+}
+.premium-play .compact-lesson-body .coach-line .icon {flex-shrink:0}
+.premium-play .compact-lesson-body .qsheet-top {
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  grid-template-areas: 'speak q tools';
+  padding: 5px 7px;
+  gap: 4px 6px;
+  border-radius: 12px;
+}
+.premium-play .compact-lesson-body .qsheet-top.has-tags {
+  grid-template-areas: 'tags tags tags' 'speak q tools';
+}
+.premium-play .compact-lesson-body .qsheet-tags {gap: 4px}
+.premium-play .compact-lesson-body .qsheet-tags .ui-chip {
+  min-height: 22px;
+  padding: 2px 6px;
+  font-size: 12px;
+  line-height: 1.2;
+}
+.premium-play .compact-lesson-body .qsheet-question {
+  font-size: clamp(18px, 2.5vw, 30px);
+  line-height: 1.25;
+  text-wrap: pretty;
+  overflow-wrap: anywhere;
+}
+.premium-play .compact-lesson-body .qsheet-tools {gap: 4px}
+.premium-play .compact-lesson-body .qsheet-top .ui-iconbtn {
+  min-width: 44px;
+  height: 44px;
+  padding: 0 5px;
+  border-radius: 11px;
+}
+.premium-play .compact-lesson-body .qsheet-banner {
+  padding: 4px 7px;
+  font-size: clamp(12px, 1.4vw, 16px);
+  line-height: 1.3;
+}
+.premium-play .compact-lesson-body .answer-grid {
+  gap: 6px;
+  margin-top: 0;
+  grid-template-columns: repeat(4, minmax(0,1fr));
+}
+.premium-play .compact-lesson-body .answer-grid.answers-long {
+  grid-template-columns: repeat(2,minmax(0,1fr));
+}
+.premium-play .compact-lesson-body .answer {
+  min-height: 52px;
+  padding: 4px 6px;
+  gap: 5px;
+  border-radius: 12px;
+  border-bottom-width: 4px;
+}
+.premium-play .compact-lesson-body .answer-letter {width: 28px;height: 28px;border-radius: 8px}
+.premium-play .compact-lesson-body .answer-text {
+  font-size: clamp(15px, 1.8vw, 22px);
+  line-height: 1.25;
+}
+.premium-play .compact-lesson-body .answer-gesture {min-width: 0;font-size: 11px}
+.premium-play .compact-lesson-body .answer-gesture .icon {width: 23px;height: 23px}
+.premium-play .compact-lesson-body .answer:active:not(:disabled) {transform: translateY(2px);margin-bottom: 2px;border-bottom-width: 2px}
+.premium-play .compact-lesson-body .answer-eliminated {margin-bottom:0}
+.premium-play .compact-lesson-body .asheet-main {gap: 6px 9px}
+.premium-play .compact-lesson-body :is(.asheet-icon,.dance-head .asheet-icon) {width:44px;height:44px;border-radius:12px}
+.premium-play .compact-lesson-body .asheet-icon .icon {width:30px;height:30px}
+.premium-play .compact-lesson-body .asheet-copy {flex-basis: 180px;gap:2px}
+.premium-play .compact-lesson-body .asheet-title {font-size:clamp(17px,2.1vw,26px);line-height:1.2}
+.premium-play .compact-lesson-body .asheet-text {font-size:clamp(13px,1.45vw,17px);line-height:1.3}
+.premium-play .compact-lesson-body .asheet-actions {gap:6px}
+.premium-play .compact-lesson-body .asheet-actions .ui-btn {min-height:44px;padding:4px 12px;font-size:clamp(14px,1.55vw,19px)}
+.premium-play .compact-lesson-body .dance-head {gap: 7px}
+.premium-play .compact-lesson-body .dance-head .asheet-copy {flex: 1 1 0;min-width: 0}
+.premium-play .compact-lesson-body .dance-beat-bar {height:10px}
+.premium-play .compact-lesson-body .dance-pad-grid {gap:5px}
+.premium-play .compact-lesson-body .pose-pad {min-height:44px;padding:3px;gap:2px;border-radius:10px}
+.premium-play .compact-lesson-body .pose-pad .icon {width:25px;height:25px}
+.premium-play .compact-lesson-body .dance-status {min-height:0;font-size:12px;line-height:1.25}
+/* Phone portrait: content-sized dock; leave at least 54% of the available body for the world
+   on normal screens. The original 40dvh fixed scene left a lot of empty sheet space. */
+@media(orientation:portrait) {
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body {--dock-max:46%;--dock-gap:5px;--dock-pad:6px}
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body.has-sheet .game-viewport {flex:1 1 0}
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body.has-sheet .lesson-sheet {flex:0 1 auto;max-height:var(--dock-max)}
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .answer-grid {grid-template-columns:repeat(2,minmax(0,1fr));margin-top:0}
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .answer-grid.answers-long {grid-template-columns:minmax(0,1fr)}
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .qsheet-top {
+    grid-template-columns:auto minmax(0,1fr) auto;
+    grid-template-areas:'speak q q';
+  }
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .qsheet-top.has-tools {
+    grid-template-areas:'tools tools tools' 'speak q q';
+  }
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .qsheet-top.has-tags {
+    grid-template-areas:'tags tags tags' 'speak q q';
+  }
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .qsheet-top.has-tags.has-tools {
+    grid-template-areas:'tags tags tools' 'speak q q';
+  }
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .qsheet-tools {justify-content:flex-end}
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .qsheet-question {font-size:clamp(18px,4.6vw,26px)}
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .asheet-copy {flex:1 1 120px}
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .asheet-actions {flex:0 1 auto;margin-left:auto}
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .asheet-actions > .ui-btn {flex:0 1 auto}
+}
+@media(orientation:portrait) and (min-width:350px) {
+  /* Numeric/short choices: a single compact row, never applied to text-heavy options.
+     Keep A/B/C/D, the full answer and the gesture icon for each card. */
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .answer-grid.answers-short {
+    grid-template-columns:repeat(4,minmax(0,1fr));
+  }
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .answers-short .answer {
+    display:grid;
+    grid-template-columns:auto minmax(0,1fr);
+    grid-template-areas:'letter text';
+    align-items:center;
+    gap:2px 4px;
+    padding:4px;
+    min-height:48px;
+  }
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .answers-short.answers-with-gestures .answer {
+    grid-template-areas:'letter gesture' 'text text';
+    grid-template-rows:auto auto;
+    min-height:65px;
+  }
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .answers-short .answer-letter {grid-area:letter;width:23px;height:23px;font-size:13px}
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .answers-short .answer-text {grid-area:text;text-align:center;font-size:clamp(15px,4.4vw,23px)}
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .answers-short .answer-gesture {grid-area:gesture;justify-self:center}
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .answers-short .answer-gesture-label {display:none}
+}
+@media(orientation:portrait) and (max-height:640px) {
+  /* Short screens need a little more room for accessible controls. */
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body {--dock-max:55%}
+}
+/* Short landscape phones: two panes prevent a wide bottom overlay from covering the world.
+   Also support the existing iPhone rotate-to-landscape TV fallback. */
+@media(orientation:landscape) and (max-height:480px) and (min-width:560px) {
+  .premium-play .compact-lesson-body.has-sheet {
+    flex-direction:row;
+    padding:0 var(--dock-gap) var(--dock-gap) 0;
+  }
+  .premium-play .compact-lesson-body.has-sheet .lesson-sheet {
+    flex:0 0 clamp(250px,42%,380px);
+    width:auto;
+    max-width:46%;
+    align-self:stretch;
+    max-height:none;
+    margin:var(--dock-gap) 0 0;
+  }
+  .premium-play .compact-lesson-body .answer-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .premium-play .compact-lesson-body .answer-grid.answers-long {grid-template-columns:minmax(0,1fr)}
+  .premium-play .compact-lesson-body .qsheet-top {grid-template-areas:'speak q q'}
+  .premium-play .compact-lesson-body .qsheet-top.has-tools {grid-template-areas:'tools tools tools' 'speak q q'}
+  .premium-play .compact-lesson-body .qsheet-top.has-tags {grid-template-areas:'tags tags tags' 'speak q q'}
+  .premium-play .compact-lesson-body .qsheet-top.has-tags.has-tools {grid-template-areas:'tags tags tools' 'speak q q'}
+  .premium-play .compact-lesson-body .qsheet-tools {justify-content:flex-end}
+  .premium-play .compact-lesson-body .qsheet-question {font-size:18px}
+  .premium-play .compact-lesson-body .answer {min-height:44px}
+  .premium-play .compact-lesson-body .answer-text {font-size:16px}
+  .premium-play .compact-lesson-body .asheet-copy {flex-basis:120px}
+  .premium-play .compact-lesson-body .dance-pad-grid.pads-7 {grid-template-columns:repeat(4,minmax(0,1fr))}
+  .premium-play .compact-lesson-body .lesson-hud {max-width:calc(100% - var(--pip-w) - 16px);gap:4px}
+}
+@media(orientation:portrait) {
+  .premium-play.tv-mode:not(:fullscreen) .compact-lesson-body.has-sheet {flex-direction:row;padding:0 5px 5px 0}
+  .premium-play.tv-mode:not(:fullscreen) .compact-lesson-body.has-sheet .lesson-sheet {flex:0 0 42%;width:auto;max-width:46%;align-self:stretch;max-height:none;margin:5px 0 0}
+  .premium-play.tv-mode:not(:fullscreen) .compact-lesson-body .answer-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  .premium-play.tv-mode:not(:fullscreen) .compact-lesson-body .answer-grid.answers-long {grid-template-columns:minmax(0,1fr)}
+  .premium-play.tv-mode:not(:fullscreen) .compact-lesson-body .qsheet-question {font-size:18px}
+  .premium-play.tv-mode:not(:fullscreen) .compact-lesson-body .dance-pad-grid.pads-7 {grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(orientation:landscape) and (max-height:480px) and (max-width:559px) {
+  .premium-play .compact-lesson-body {--dock-max:54%}
+  .premium-play .compact-lesson-body .answer-grid:not(.answers-short) {grid-template-columns:repeat(2,minmax(0,1fr))}
+}

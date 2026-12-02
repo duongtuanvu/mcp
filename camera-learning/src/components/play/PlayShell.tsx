@@ -100,6 +100,7 @@ export function PlayShell({
     'driving-page': 'Thành phố lái xe',
   };
   const modeTitle = theme ? themeTitles[theme] : undefined;
+  const compactLesson = Boolean(modeTitle);
   const pageRef = useRef<HTMLElement>(null);
   const { tvMode, toggleTvMode } = useTvMode(pageRef);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -140,7 +141,7 @@ export function PlayShell({
         </div>
       </header>
 
-      <div className={cx('lesson-body', sheet ? 'has-sheet' : null)}>
+      <div className={cx('lesson-body', sheet ? 'has-sheet' : null, compactLesson && 'compact-lesson-body')}>
         <section className="game-viewport" aria-label={label}>
           <div className="phaser-stage" ref={stageRef} />
           {hud && <div className="lesson-hud">{hud}</div>}

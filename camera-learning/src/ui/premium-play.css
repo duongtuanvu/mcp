@@ -155,7 +155,6 @@
     width:calc(100% - 12px);margin:0 6px max(5px,env(safe-area-inset-bottom));border:3px solid #fff3da;border-bottom:4px solid #edbd66;
     border-radius:21px;padding:10px 10px 12px;box-shadow:inset 0 0 0 1px var(--pro-edge),0 3px 0 var(--pro-shadow);
   }
-  .premium-play:not(.hub-page):is(:not(.tv-mode),:fullscreen) .has-sheet .game-viewport {flex:0 0 40dvh}
   .premium-play .lesson-top-mid.has-mode-title .ui-progress {height:8px;flex-basis:8px}
   .premium-play .qsheet-top {padding:6px 8px}
   .premium-play .qsheet-question {font-size:clamp(1.12rem,4.8vw,1.75rem)}
@@ -164,7 +163,6 @@
   .premium-play .answer-text {font-size:clamp(.95rem,4vw,1.3rem)}
 }
 @media(orientation:portrait) and (max-height:640px) {
-  .premium-play:not(.hub-page):is(:not(.tv-mode),:fullscreen) .has-sheet .game-viewport {flex-basis:34dvh}
   .premium-play .lesson-top-mid.has-mode-title {gap:2px}
   .premium-play .answer {min-height:45px}
 }
