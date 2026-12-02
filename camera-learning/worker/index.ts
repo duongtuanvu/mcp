@@ -327,6 +327,26 @@ async function api(req: Request, env: Env) {
     return json({ ok: true, recoveryCode: nextCode });
   }
 
+  if (method === 'POST' && path === '/api/contact') {
+    const d = await readBody(req, 12000);
+    const topic = typeof d.topic === 'string' ? d.topic : '';
+    const email = typeof d.email === 'string' ? d.email.trim() : '';
+    const message = typeof d.message === 'string' ? d.message.trim() : '';
+    if (d.consent !== true || d.website !== '' ||
+      !['feedback', 'camera', 'game', 'account', 'other'].includes(topic) ||
+      (email !== '' && !validEmail(email)) ||
+      message.length < 10 || message.length > 2000)
+      throw new HttpError(400, 'Thông tin liên hệ không hợp lệ');
+    await rateLimit(req, env, 'contact', 4, 3600000);
+    const id = crypto.randomUUID(), t = now();
+    await env.DB.batch([
+      env.DB.prepare('DELETE FROM contact_messages WHERE created_at < ?').bind(t - 90 * DAY_MS),
+      env.DB.prepare('INSERT INTO contact_messages(id,email,topic,message,created_at) VALUES(?,?,?,?,?)')
+        .bind(id, email || null, topic, message, t),
+    ]);
+    return json({ ok: true, id }, 201);
+  }
+
   const user = await currentUser(req, env);
 
   if (method === 'GET' && path === '/api/me') return json({ user: { id: user.id, email: user.email } });

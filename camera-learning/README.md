@@ -137,3 +137,10 @@ Cloudflare Worker `monster-math-web` is linked to GitHub `duongtuanvu/mcp`, prod
 - Preview: `cd camera-learning && npx wrangler preview`
 
 Only the Monster Math Worker is configured for this link. Do not reuse this Worker for LinSuMi or StudyTV. Any new push to the selected production branch should trigger Cloudflare Workers Builds automatically. Track status and verify the public site after changes.
+
+## Phase 1 — public education portal
+
+- Public HTML routes: `/`, `/gioi-thieu/`, `/huong-dan/`, `/lien-he/`, `/bao-mat/`. Vite multi-page build; no game/camera bundle on public pages. The existing game and account UI live at `/choi/`. PWA identity stays the same and launches the game.
+- SEO: route-specific title/description/canonical/Open Graph, robots.txt, sitemap.xml, real 404. Canonical production origin is https://hoc.linhsumi.io.vn; previews must not be submitted for indexing. Exam lookup, calendars and worksheets are Phase 2+, not dead links.
+- Contact: adult-only form, optional reply email, same-origin JSON validation, honeypot, rate limit and persisted reference ID. No invented support email or automatic delivery. **Apply migration 0003 before merging/deploying** (`npm run db:remote`). Review messages via authenticated Cloudflare D1 console: `SELECT id,email,topic,message,created_at FROM contact_messages ORDER BY created_at DESC LIMIT 100;`. Restrict access to staff, do not publish results. Remove messages on request; run `DELETE FROM contact_messages WHERE created_at < (unixepoch() - 90*86400)*1000;` periodically even when there are no submissions. Consider Turnstile/WAF before broad launch and confirm privacy wording with operator.
+- Validate: `npm run check`, `npx wrangler deploy --dry-run`, direct page links and 404, anonymous contact/rate limit, mobile navigation, camera consent and all four game modes, PWA offline navigation and upgrade from v4. Do not merge until 0003 is applied and build passes.
