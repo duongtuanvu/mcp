@@ -42,17 +42,21 @@ export function createAccessVerifier(fetcher=(input,init)=>fetch(input,init)){
  }
  return async function verify(token,config,now=Math.floor(Date.now()/1000)){
   if(!config||typeof token!=='string'||token.length>16384)return null;
+  let stage='parse';
+  const deny=(reason)=>{console.warn('access_verification_denied',reason);return null;};
   try{
-   const parts=token.split('.');if(parts.length!==3)return null;
+   const parts=token.split('.');if(parts.length!==3)return deny('token_shape');
    const [h,p,s]=parts,header=parse(h),claims=parse(p);
-   if(header?.alg!=='RS256'||typeof header.kid!=='string'||!header.kid||header.kid.length>128||header.crit!==undefined)return null;
-   if(claims?.iss!==config.issuer||claims.type!=='app'||!Array.isArray(claims.aud)||!claims.aud.includes(config.audience))return null;
-   if(!Number.isSafeInteger(claims.exp)||claims.exp<=now||!Number.isSafeInteger(claims.iat)||claims.iat>now+30||claims.exp<=claims.iat)return null;
-   if(claims.nbf!==undefined&&(!Number.isSafeInteger(claims.nbf)||claims.nbf>now+30))return null;
-   if(typeof claims.sub!=='string'||!claims.sub||claims.sub.length>128||typeof claims.email!=='string'||claims.email.length>254||!/^\S+@\S+\.\S+$/.test(claims.email))return null;
-   const key=(await keys(config.issuer)).get(header.kid);if(!key)return null;
-   if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64(s),new TextEncoder().encode(h+'.'+p)))return null;
+   if(header?.alg!=='RS256'||typeof header.kid!=='string'||!header.kid||header.kid.length>128||header.crit!==undefined)return deny('header');
+   if(claims?.iss!==config.issuer||claims.type!=='app'||!Array.isArray(claims.aud)||!claims.aud.includes(config.audience))return deny('issuer_audience_type');
+   if(!Number.isSafeInteger(claims.exp)||claims.exp<=now||!Number.isSafeInteger(claims.iat)||claims.iat>now+30||claims.exp<=claims.iat)return deny('time');
+   if(claims.nbf!==undefined&&(!Number.isSafeInteger(claims.nbf)||claims.nbf>now+30))return deny('not_before');
+   if(typeof claims.sub!=='string'||!claims.sub||claims.sub.length>128||typeof claims.email!=='string'||claims.email.length>254||!/^\S+@\S+\.\S+$/.test(claims.email))return deny('identity');
+   stage='jwks';
+   const key=(await keys(config.issuer)).get(header.kid);if(!key)return deny('key_not_found');
+   stage='signature';
+   if(!await crypto.subtle.verify('RSASSA-PKCS1-v1_5',key,b64(s),new TextEncoder().encode(h+'.'+p)))return deny('signature');
    return {email:claims.email.toLowerCase(),sub:claims.sub};
-  }catch{return null;}
+  }catch(error){console.warn('access_verification_error',stage,error instanceof Error?error.name:'unknown');return null;}
  };
 }
