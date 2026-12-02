@@ -2,7 +2,7 @@
 import snapshot from '../data/fermat-catalog.json';
 import { chooseExamSelect, normalizeCatalog } from '../src/fermat-catalog.mjs';
 const SOURCE = snapshot.source;
-const CACHE_KEY = 'https://hoc.linhsumi.io.vn/api/exams/fermat/catalog?schema=2';
+const CACHE_KEY = 'https://hoc.linhsumi.io.vn/api/exams/fermat/catalog?schema=3';
 type Exam = { id: string; name: string };
 type Group = { id: string; name: string; exams: Exam[] };
 export async function parseCatalog(html: string): Promise<Exam[]> {
@@ -70,7 +70,7 @@ export async function fermatCatalog(): Promise<Response> {
     if(!exams.length)throw Error('catalog selector mismatch');
     result=response(exams,'live');
   }catch{
-    // A verified, dated partial snapshot is better than guessed IDs or an empty form.
+    // A verified, dated snapshot is better than guessed IDs or an empty form.
     result=response(normalizeCatalog(snapshot.exams),'snapshot');
   }finally{clearTimeout(timer);}
   await cache.put(key,result.clone()).catch(()=>{});

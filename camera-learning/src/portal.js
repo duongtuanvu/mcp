@@ -128,7 +128,7 @@ if (fermatOpen && fermatPanel) {
     const date=typeof verifiedOn==='string' && /^\d{4}-\d{2}-\d{2}$/.test(verifiedOn)?verifiedOn.split('-').reverse().join('/'):'không rõ ngày';
     setStatus(state==='live'
       ? 'Đã tải '+catalog.length+' kỳ thi từ Fermat. Chọn đúng năm thi.'
-      : 'Đang dùng '+catalog.length+' kỳ thi dự phòng đã xác nhận ngày '+date+'. Danh sách chưa đầy đủ; hãy mở Fermat nếu không thấy kỳ thi cần tìm.');
+      : 'Đang dùng '+catalog.length+' kỳ thi dự phòng đã xác nhận ngày '+date+'. Danh sách tại thời điểm kiểm tra có thể đã thay đổi; hãy mở Fermat nếu không thấy kỳ thi cần tìm.');
   };
   const load = async () => {
     abort(); catalog=[]; loadingCatalog=true; resetResult();

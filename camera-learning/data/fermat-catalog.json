@@ -3,12 +3,128 @@
   "verifiedOn": "2026-12-02",
   "exams": [
     {
+      "id": "573",
+      "name": "ADEPT 2026"
+    },
+    {
+      "id": "574",
+      "name": "BBB 2025-2026 (VQT)"
+    },
+    {
+      "id": "592",
+      "name": "BBB 2026-2027"
+    },
+    {
+      "id": "581",
+      "name": "ESB 2026"
+    },
+    {
+      "id": "585",
+      "name": "ESO 2026"
+    },
+    {
+      "id": "566",
+      "name": "FISO 2025-2026"
+    },
+    {
+      "id": "587",
+      "name": "FMO 2026-2027"
+    },
+    {
+      "id": "595",
+      "name": "GELOSEA 2026-2027"
+    },
+    {
+      "id": "576",
+      "name": "GJMAT 2026"
+    },
+    {
+      "id": "586",
+      "name": "GJMOC 2026"
+    },
+    {
+      "id": "578",
+      "name": "GMEC 2026"
+    },
+    {
+      "id": "577",
+      "name": "HIPPO 2026"
+    },
+    {
+      "id": "570",
+      "name": "HKICO 2026"
+    },
+    {
+      "id": "584",
+      "name": "HKICO 2026 - VQT"
+    },
+    {
+      "id": "572",
+      "name": "HKIMO 2026"
+    },
+    {
+      "id": "588",
+      "name": "HKIMO 2026 - VQT"
+    },
+    {
+      "id": "569",
+      "name": "HKISO 2026"
+    },
+    {
+      "id": "583",
+      "name": "HKISO 2026 - VQT"
+    },
+    {
+      "id": "564",
+      "name": "IMC 2025"
+    },
+    {
+      "id": "596",
+      "name": "IMEC, JEO-SEO, ISCO 2026-2027"
+    },
+    {
+      "id": "563",
+      "name": "IMEC, JEO-SEO, ISCO 25-26"
+    },
+    {
+      "id": "593",
+      "name": "JMMC 2026"
+    },
+    {
+      "id": "571",
+      "name": "KGL 2026"
+    },
+    {
+      "id": "594",
+      "name": "PIMSO 2026-2027"
+    },
+    {
+      "id": "589",
+      "name": "SEA MS 2026-2027"
+    },
+    {
+      "id": "568",
+      "name": "SEACSO 2026"
+    },
+    {
+      "id": "580",
+      "name": "SiL ENGLISH 2026"
+    },
+    {
+      "id": "582",
+      "name": "SIMSO 2026"
+    },
+    {
+      "id": "575",
+      "name": "STEMCO 2026"
+    },
+    {
       "id": "590",
       "name": "TIMO 2026-2027"
     },
     {
-      "id": "573",
-      "name": "ADEPT 2026"
+      "id": "591",
+      "name": "WWC 2026"
     }
   ]
 }

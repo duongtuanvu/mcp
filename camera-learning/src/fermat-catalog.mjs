@@ -12,14 +12,15 @@ export function normalizeCatalog(entries) {
   return [...seen].map(([id,name])=>({id,name}));
 }
 const labelKey = name => name.normalize('NFC').replace(/[–—]/g,'-').replace(/\s+/g,'').toUpperCase();
-// Prefer a select explicitly named thi. If its name changes, accept only a select
-// anchored to a verified ID AND label pair. Never collect unrelated select options.
+// Prefer the observed Fermat selector, then legacy selectors, then an exact ID/label anchor.
 export function chooseExamSelect(groups, known) {
-  const candidates=groups.map(group=>({...group,exams:normalizeCatalog(group.exams)})).filter(group=>group.exams.length);
-  const named=candidates.filter(group=>group.name==='thi'||group.id==='thi');
+  const candidates=groups.map(group=>({...group,exams:normalizeCatalog(group.exams)}));
+  // The actual Fermat form has name="ki-thi", not name="thi" (the POST key).
+  const exact=candidates.filter(group=>group.name==='ki-thi');
+  const legacy=candidates.filter(group=>group.name==='thi'||group.id==='thi');
   const anchored=candidates.filter(group=>group.exams.some(e=>known.some(k=>k.id===e.id && labelKey(k.name)===labelKey(e.name))));
-  const matches=named.length?named:anchored;
-  if(!matches.length)return [];
+  const matches=exact.length?exact:legacy.length?legacy:anchored;
+  if(!matches.length||matches.some(group=>!group.exams.length))return [];
   const signature=exams=>JSON.stringify([...exams].sort((a,b)=>a.id.localeCompare(b.id)));
   if(matches.some(group=>signature(group.exams)!==signature(matches[0].exams))) return [];
   return matches[0].exams;
