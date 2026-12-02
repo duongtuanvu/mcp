@@ -7,13 +7,14 @@ export function buildLearningPlan(profile,history,days=1,now=Date.now()){
  const topics=(record?.topics||[]).filter(t=>t.total>=4&&t.key!=='other').sort((a,b)=>a.correct/a.total-b.correct/b.total||a.key.localeCompare(b.key));
  const review=topics.filter(t=>t.correct/t.total<.8);
  const tasks=[];
+ let reviewIndex=0;
  const base={grade:profile.grade,subject:profile.subject,level:profile.difficulty};
  for(let i=0;i<days;i++){
   const day=i+1;
   if(day===3||day===6){tasks.push({day,kind:'rest',minutes:0,topic:null,href:null});continue;}
   if(day===7){tasks.push({day,kind:'reassess',minutes:10,topic:null,href:'/danh-gia-nang-luc/'});continue;}
   if(!record&&day===1){tasks.push({day,kind:'assess',minutes:10,topic:null,href:'/danh-gia-nang-luc/'});continue;}
-  const t=day===5?undefined:review[(day-1)%Math.max(review.length,1)];
+  const t=day===5?undefined:review[reviewIndex++%Math.max(review.length,1)];
   tasks.push({day,kind:'practice',minutes:10,topic:t?.key||null,href:practiceHref(base,t?.key),...(t?{correct:t.correct,total:t.total}:{})});
  }
  return {grade:base.grade,subject:base.subject,level:base.level,evidenceAt:record?.createdAt??null,tasks};
