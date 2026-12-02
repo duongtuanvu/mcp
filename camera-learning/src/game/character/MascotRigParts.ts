@@ -14,7 +14,7 @@ export function createMascotRigParts(ctx: ToonKit, suit: number, cape: number, i
     const g = new THREE.Group(); g.position.set(x,y,z); parent.add(g); return g;
   };
   const color = (hex: string) => Number.parseInt(hex.slice(1),16);
-  const furMat = ctx.toonMat(color(fur));
+  const furMat = ctx.toonMat(color(fur), color(fur), .045);
   const darkMat = ctx.toonMat(color(dark));
   const muzzleMat = ctx.toonMat(color(muzzle));
   const scarfMat = ctx.toonMat(cape);
@@ -22,11 +22,14 @@ export function createMascotRigParts(ctx: ToonKit, suit: number, cape: number, i
   const goldMat = ctx.toonMat(0xffcd39,0xffa801,.2);
   const whiteMat = ctx.toonMat(0xfff5e5);
   const inkMat = ctx.toonMat(0x392738);
+  const packMat = ctx.toonMat(0xb16c38);
+  const rollMat = ctx.toonMat(0xffd894);
+  const tongueMat = ctx.toonMat(0xf88494);
   const blushMat = ctx.toonMat(0xf38989);
-  const materials = [furMat,darkMat,muzzleMat,scarfMat,suitMat,goldMat,whiteMat,inkMat,blushMat];
+  const materials = [furMat,darkMat,muzzleMat,scarfMat,suitMat,goldMat,whiteMat,inkMat,blushMat,packMat,rollMat,tongueMat];
   const geometries = new Set<THREE.BufferGeometry>();
-  const ball = (parent: THREE.Group, mat: THREE.Material, x:number,y:number,z:number, sx:number,sy:number,sz:number, outline=.023) => {
-    const geo = new THREE.SphereGeometry(1,20,14);
+  const ball = (parent: THREE.Group, mat: THREE.Material, x:number,y:number,z:number, sx:number,sy:number,sz:number, outline=.016) => {
+    const geo = new THREE.SphereGeometry(1,28,20);
     geo.scale(sx,sy,sz); geo.translate(x,y,z); geometries.add(geo);
     return ctx.addCartoonMesh(parent,geo,mat,outline);
   };
@@ -56,7 +59,16 @@ export function createMascotRigParts(ctx: ToonKit, suit: number, cape: number, i
   ball(bodyPivot,goldMat,0,1.21,.46,.14,.14,.045);
   block(bodyPivot,whiteMat,0,1.21,.505,.15,.035,.022);
   block(bodyPivot,whiteMat,0,1.21,.506,.035,.15,.022);
-  ball(capePivot,suitMat,0,-.25,-.10,.38,.48,.14);
+  if(capy) {
+    // A rounded adventure pack and rolled blanket, matching the illustrated buddy.
+    ball(capePivot,packMat,0,-.23,-.16,.37,.42,.25,.014);
+    ball(capePivot,suitMat,0,-.18,-.34,.29,.27,.075,.012);
+    ball(capePivot,rollMat,0,.12,-.19,.40,.14,.15,.012);
+    ball(capePivot,goldMat,0,-.29,-.40,.09,.095,.035,.008);
+    for(const side of [-1,1]) ball(bodyPivot,packMat,side*.36,1.09,.29,.055,.25,.045,.006);
+  } else {
+    ball(capePivot,suitMat,0,-.25,-.10,.38,.48,.14);
+  }
   if(dino || id === 'fox' || id === 'tiger') ball(bodyPivot,furMat,0,.66,-.56,.19,.18,.49);
   for(const leg of [leftLegPivot,rightLegPivot]) {
     ball(leg,furMat,0,-.16,0,.17,.21,.17);
@@ -70,7 +82,7 @@ export function createMascotRigParts(ctx: ToonKit, suit: number, cape: number, i
   const leftHand=arm(leftArmPivot), rightHand=arm(rightArmPivot);
   if(id==='lion') ball(headGroup,darkMat,0,0,-.06,.73,.70,.47);
   if(id==='robot') block(headGroup,furMat,0,0,0,1.03,1.03,.86);
-  else if(capy) ball(headGroup,furMat,0,0,.11,.57,.53,.72);
+  else if(capy) ball(headGroup,furMat,0,.02,.12,.61,.56,.71,.014);
   else ball(headGroup,furMat,0,0,0,.60,.59,.49);
   for(const side of [-1,1]) {
     const x=side*.44;
@@ -94,7 +106,7 @@ export function createMascotRigParts(ctx: ToonKit, suit: number, cape: number, i
   }
   if(id==='unicorn') cone(headGroup,goldMat,0,.64,.20,.11,.39);
   if(id==='tiger') for(const side of [-1,1]) ball(headGroup,darkMat,side*.37,.27,.30,.065,.11,.045,0);
-  if(capy) ball(headGroup,muzzleMat,0,-.11,.63,.42,.34,.34,.012);
+  if(capy) ball(headGroup,muzzleMat,0,-.095,.61,.43,.36,.35,0);
   else if(!owl) ball(headGroup,muzzleMat,0,-.20,.39,.29,.20,.15,.015);
   if(owl) {
     const beak = joint(headGroup,0,-.12,.49); beak.rotation.x=Math.PI;
@@ -120,9 +132,12 @@ export function createMascotRigParts(ctx: ToonKit, suit: number, cape: number, i
         ctx.addCartoonMesh(g,arc,inkMat,0);
       }
     }
-    if(!owl) {
-      const smile = new THREE.TorusGeometry(mood==='happy'?.105:.065,.014,5,12,Math.PI);
-      smile.rotateZ(Math.PI); smile.translate(0,-.25,capy ? .94:.54); geometries.add(smile);
+    if(capy && mood==='happy') {
+      ball(g,inkMat,0,-.25,.922,.12,.079,.029,0);
+      ball(g,tongueMat,0,-.281,.949,.064,.028,.012,0);
+    } else if(!owl) {
+      const smile = new THREE.TorusGeometry(mood==='happy' ? .105 : .075,.015,6,18,Math.PI);
+      smile.rotateZ(Math.PI); smile.translate(0,-.22,capy ? .954 : .54); geometries.add(smile);
       ctx.addCartoonMesh(g,smile,inkMat,0);
     }
   }

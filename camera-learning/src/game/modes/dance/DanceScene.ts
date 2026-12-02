@@ -368,7 +368,7 @@ export function mountDanceScene(
   /* ---------------- Dancer ---------------- */
   const hero = createHeroRig(ctx, options.suitColor, options.capeColor, options.gender ?? 'boy', options.avatar);
   hero.root.position.set(0, 0, 0);
-  hero.root.scale.setScalar(1.35);
+  hero.root.scale.setScalar(1.15);
   scene.add(hero.root);
 
   let currentAnim: HeroAnimState = 'idle';

@@ -91,6 +91,15 @@ export function PlayShell({
   /** Other viewport overlays (speech bubble, touch controls, toasts). */
   children?: ReactNode;
 }) {
+  // Theme is presentation only: all camera state, controls and game rules stay in their screens.
+  const theme = className?.split(' ').find(name => ['hub-page', 'arena-page', 'builder-page', 'dance-page', 'driving-page'].includes(name));
+  const themeTitles: Record<string, string> = {
+    'arena-page': 'Đấu trường quái vật',
+    'builder-page': 'Khu xây dựng',
+    'dance-page': 'Sân khấu nhảy',
+    'driving-page': 'Thành phố lái xe',
+  };
+  const modeTitle = theme ? themeTitles[theme] : undefined;
   const pageRef = useRef<HTMLElement>(null);
   const { tvMode, toggleTvMode } = useTvMode(pageRef);
   const [settingsOpen, setSettingsOpen] = useState(false);
@@ -103,12 +112,13 @@ export function PlayShell({
   );
 
   return (
-    <main ref={pageRef} className={cx('lesson', tvMode && 'tv-mode', className)}>
+    <main ref={pageRef} className={cx('lesson', theme && 'premium-play', tvMode && 'tv-mode', className)}>
       <header className="lesson-top">
         <IconButton label={leave.label} onClick={leave.onClick} className="lesson-leave">
           {leave.kind === 'close' ? <IconClose size={28} /> : <IconBack size={28} />}
         </IconButton>
-        <div className="lesson-top-mid">
+        <div className={cx("lesson-top-mid", modeTitle && "has-mode-title")}>
+          {modeTitle && <span className="premium-mode-title">{modeTitle}</span>}
           {progress && (
             <ProgressBar value={progress.value} max={progress.max} label={progress.label} />
           )}
