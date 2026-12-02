@@ -75,3 +75,41 @@ if (calendarToolbar) {
  exam.addEventListener('change', update); period.addEventListener('change', update);
  calendarToolbar.hidden = false; update();
 }
+
+
+// Official Fermat lookup: intentionally use a cross-origin frame rather than proxying
+// children's personal data through Monster Math. Never infer success from iframe load;
+// cross-origin access and frame restrictions are enforced by the browser.
+const fermatOpen = document.querySelector('[data-fermat-open]');
+const fermatPanel = document.querySelector('[data-fermat-panel]');
+if (fermatOpen && fermatPanel) {
+  const close = fermatPanel.querySelector('[data-fermat-close]');
+  const host = fermatPanel.querySelector('[data-fermat-frame-host]');
+  const heading = fermatPanel.querySelector('#fermat-title');
+  fermatOpen.hidden = false;
+  fermatOpen.addEventListener('click', () => {
+    if (!fermatPanel.hidden) {
+      heading.focus();
+      return;
+    }
+    const frame = document.createElement('iframe');
+    frame.title = 'Biểu mẫu tra cứu thông tin thí sinh chính thức của Fermat Education';
+    frame.className = 'fermat-lookup-frame';
+    frame.referrerPolicy = 'no-referrer';
+    // No top-level navigation, camera, microphone or access from the parent page.
+    // Fermat can submit its own form and use its own origin; no URL/user input is interpolated.
+    frame.setAttribute('sandbox', 'allow-forms allow-scripts allow-same-origin allow-popups');
+    frame.setAttribute('allow', "camera 'none'; microphone 'none'; geolocation 'none'; payment 'none'");
+    frame.src = 'https://olympic.fermat.edu.vn/';
+    host.replaceChildren(frame);
+    fermatPanel.hidden = false;
+    fermatOpen.setAttribute('aria-expanded', 'true');
+    heading.focus();
+  });
+  close.addEventListener('click', () => {
+    host.replaceChildren();
+    fermatPanel.hidden = true;
+    fermatOpen.setAttribute('aria-expanded', 'false');
+    fermatOpen.focus();
+  });
+}

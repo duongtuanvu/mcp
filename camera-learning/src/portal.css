@@ -75,3 +75,13 @@ form input:not([type=checkbox]),form select,form textarea { width:100%; border:2
 .exam-breadcrumb { margin-top:24px; font-size:.9rem; }
 @media(max-width:850px) { .exam-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:560px) { .exam-grid,.exam-toolbar { grid-template-columns:1fr; } .exam-event { flex-direction:column; align-items:flex-start; } .exam-event-links { flex-direction:row; flex-wrap:wrap; } }
+
+/* Fermat's official form, loaded only when the parent explicitly opens it. */
+.fermat-actions { align-items:stretch; }
+.fermat-panel { border:2px solid var(--line-strong); border-radius:20px; padding:clamp(16px,3vw,28px); background:var(--surface); }
+.fermat-panel-header { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
+.fermat-panel-header > div { min-width:0; }
+.fermat-panel-header button { flex:none; }
+.fermat-lookup-frame { width:100%; height:clamp(520px,78vh,960px); display:block; border:1px solid var(--line-strong); border-radius:12px; margin-top:16px; background:white; }
+.fermat-fallback { margin-top:12px; }
+@media(max-width:560px) { .fermat-panel-header { flex-direction:column; } .fermat-actions .cta { flex:1 1 100%; } .fermat-lookup-frame { height:75vh; min-height:480px; } }
