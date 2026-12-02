@@ -1,4 +1,5 @@
 import { useMemo, useState, lazy, Suspense, type ReactNode } from 'react';
+const LearningPlanPanel = lazy(() => import('../product/LearningPlanPanel').then(m => ({ default: m.LearningPlanPanel })));
 const AssessmentPanel = lazy(() => import('../assessment/ProfileAssessment').then(m => ({ default: m.ProfileAssessment })));
 import type { Profile, Progress } from '../types';
 import { LEVELS, MODE_LABELS, SUBJECTS, effectiveLevel } from '../game/rules.mjs';
@@ -76,6 +77,7 @@ export function ParentReport({
   const setDailyGoal = useProgressionStore((s) => s.setDailyGoal);
   const ownState = storeProfileId === profile.id;
   const [assessmentOpen, setAssessmentOpen] = useState(false);
+  const [planOpen, setPlanOpen] = useState(false);
 
   const week = useMemo(() => {
     if (!progress) return [];
@@ -155,6 +157,13 @@ export function ParentReport({
           </Button>
         </div>
       </div>
+
+      <Card as="section" className="report-panel" aria-labelledby="report-plan-title">
+        <h2 id="report-plan-title">Lộ trình học của con</h2>
+        <p className="report-sub">Gợi ý học hôm nay từ kết quả đánh giá; Premium thêm kế hoạch 7 ngày.</p>
+        {ownState && <Button variant="secondary" onClick={() => setPlanOpen(v => !v)}>{planOpen ? 'Đóng lộ trình' : 'Xem lộ trình cá nhân'}</Button>}
+        {ownState && planOpen && <Suspense fallback={<p role="status">Đang tải lộ trình…</p>}><LearningPlanPanel key={profile.id} profile={profile} onAssess={() => setAssessmentOpen(true)} /></Suspense>}
+      </Card>
 
       <Card as="section" className="report-panel" aria-labelledby="report-assessment-title">
         <h2 id="report-assessment-title">Đánh giá năng lực và bài ôn tập</h2>

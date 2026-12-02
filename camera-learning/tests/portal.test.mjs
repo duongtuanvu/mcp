@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const origin = 'https://hoc.linhsumi.io.vn';
 const examData = JSON.parse(await read('data/exams.json'));
-const pages = ['/', '/gioi-thieu/', '/huong-dan/', '/lien-he/', '/bao-mat/', '/tra-cuu-diem-thi/', '/lich-thi/', '/kho-bai-tap/', '/tao-de-thi/', '/danh-gia-nang-luc/', '/lop-hoc/', ...[1,2,3,4,5].map(g=>'/kho-bai-tap/lop-'+g+'/'), ...examData.exams.map(e=>'/tra-cuu-diem-thi/'+e.id+'/')];
+const pages = ['/', '/gioi-thieu/', '/huong-dan/', '/lien-he/', '/bao-mat/', '/tra-cuu-diem-thi/', '/lich-thi/', '/kho-bai-tap/', '/tao-de-thi/', '/danh-gia-nang-luc/', '/lop-hoc/', '/goi-hoc/', ...[1,2,3,4,5].map(g=>'/kho-bai-tap/lop-'+g+'/'), ...examData.exams.map(e=>'/tra-cuu-diem-thi/'+e.id+'/')];
 test('Public pages contain crawlable content, canonical URL, navigation and no game entry', async () => {
   const sitemap = await read('public/sitemap.xml');
   for (const path of pages) {

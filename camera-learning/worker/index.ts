@@ -1,10 +1,12 @@
 /// <reference types="@cloudflare/workers-types" />
 import { fermatCatalog } from "./fermat-catalog";
 import { classroomApi } from "./classrooms";
+import { productApi } from "./product";
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   AUTH_PEPPER: string;
+  PRODUCT_ADMIN_IDS?: string;
 }
 type User = {
   id: string;
@@ -350,6 +352,7 @@ async function api(req: Request, env: Env) {
   }
 
   const user = await currentUser(req, env);
+  if (path.startsWith("/api/product/")) return productApi(req, env, user.id, { readBody, json, fail: (status, message) => { throw new HttpError(status, message); }, rateLimit: (purpose, max, ms) => rateLimit(req, env, purpose, max, ms) });
   if (path === "/api/classrooms" || path.startsWith("/api/classrooms/")) return classroomApi(req, env, user.id, { readBody, json, fail: (status, message) => { throw new HttpError(status, message); }, rateLimit: (purpose, max, ms) => rateLimit(req, env, purpose, max, ms) });
 
   if (method === 'GET' && path === '/api/me') return json({ user: { id: user.id, email: user.email } });
