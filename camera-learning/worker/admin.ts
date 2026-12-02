@@ -1,7 +1,8 @@
 import { accessConfig, createAccessVerifier } from './access-token.mjs';
-import { activePlan, isProductAdmin } from '../src/product/entitlements.mjs';
+import { activePlan } from '../src/product/entitlements.mjs';
+import { adminEmails, isAccessAdmin } from './admin-identity.mjs';
 import { ADMIN_HTML, ADMIN_CSS, ADMIN_JS } from './admin-ui';
-type Env={DB:D1Database;AUTH_PEPPER:string;PRODUCT_ADMIN_IDS?:string;ACCESS_TEAM_DOMAIN?:string;ACCESS_ADMIN_AUD?:string};
+type Env={DB:D1Database;AUTH_PEPPER:string;ACCESS_ADMIN_EMAILS?:string;ACCESS_TEAM_DOMAIN?:string;ACCESS_ADMIN_AUD?:string};
 type Ctx={readBody:(r:Request,limit?:number)=>Promise<Record<string,unknown>>;json:(v:unknown,status?:number)=>Response;fail:(status:number,message:string)=>never;mutationSafe:(r:Request)=>void;rateLimit:(purpose:string,max:number,ms:number)=>Promise<void>};
 const verify=createAccessVerifier();
 const DAY=86400000;
@@ -13,15 +14,15 @@ export async function adminRoute(req:Request,env:Env,ctx:Ctx):Promise<Response>{
  const url=new URL(req.url),path=url.pathname,method=req.method,t=Date.now();
  // Also reject alternate workers.dev / preview hostnames and direct access without a valid Access assertion.
  if(url.origin!=='https://hoc.linhsumi.io.vn')return fail(404,'Không tìm thấy trang');
- const config=accessConfig(env.ACCESS_TEAM_DOMAIN,env.ACCESS_ADMIN_AUD);
- if(!config||typeof env.AUTH_PEPPER!=='string'||env.AUTH_PEPPER.length<32||!env.PRODUCT_ADMIN_IDS?.trim())return fail(503,'Admin chưa được cấu hình');
+ const config=accessConfig(env.ACCESS_TEAM_DOMAIN,env.ACCESS_ADMIN_AUD),allowlist=adminEmails(env.ACCESS_ADMIN_EMAILS);
+ if(!config||typeof env.AUTH_PEPPER!=='string'||env.AUTH_PEPPER.length<32||!allowlist)return fail(503,'Admin chưa được cấu hình');
  const token=req.headers.get('Cf-Access-Jwt-Assertion');
  if(!token)return fail(401,'Cần đăng nhập qua Cloudflare Access');
  const identity=await verify(token,config);
  if(!identity)return fail(403,'Phiên Cloudflare Access không hợp lệ');
- // Link the verified identity to the existing explicit admin UUID allowlist; no app session needed.
- const actor=await DB.prepare('SELECT id,email FROM users WHERE email=?').bind(identity.email).first<{id:string;email:string}>();
- if(!actor||!isProductAdmin(env.PRODUCT_ADMIN_IDS,actor.id))return fail(403,'Không có quyền quản trị');
+ // Verified Access identity is independent of the public game account database.
+ if(!isAccessAdmin(allowlist,identity))return fail(403,'Không có quyền quản trị');
+ const actor=identity;
  if(method==='GET'){
   if(path==='/admin')return new Response(null,{status:308,headers:{...headers,Location:'/admin/'}});
   if(path==='/admin/'||path==='/admin/index.html')return content(ADMIN_HTML,'text/html');
@@ -65,22 +66,24 @@ export async function adminRoute(req:Request,env:Env,ctx:Ctx):Promise<Response>{
   if(email.length>254||!/^\S+@\S+\.\S+$/.test(email))return fail(400,'Email không hợp lệ');
   const user=await DB.prepare('SELECT id,email,created_at FROM users WHERE email=?').bind(email).first<{id:string;email:string;created_at:number}>();
   if(!user)return fail(404,'Không tìm thấy tài khoản');
-  const audit=await DB.prepare('SELECT action,expires_at,created_at FROM product_entitlement_audit WHERE target_id=? ORDER BY created_at DESC LIMIT 10').bind(user.id).all();
+  const audit=await DB.prepare('SELECT a.action,a.expires_at,a.created_at,x.actor_email FROM product_entitlement_audit a LEFT JOIN product_entitlement_access_actors x ON x.audit_id=a.id WHERE a.target_id=? ORDER BY a.created_at DESC,a.id DESC LIMIT 10').bind(user.id).all();
   return json({user,...await entitlement(user.id),audit:audit.results});
  }
  if(path==='/api/admin/entitlement'&&method==='POST'){
   await rateLimit('admin-entitlement',15,60000);
   const d=await readBody(req),id=d.userId,action=d.action,days=d.days;
   if(typeof id!=='string'||!/^[0-9a-f-]{36}$/.test(id)||(action!=='grant'&&action!=='revoke')||d.confirm!==true)return fail(400,'Yêu cầu không hợp lệ');
-  if(id===actor.id)return fail(403,'Không tự cấp hoặc thu hồi gói của chính mình');
-  if(!await DB.prepare('SELECT id FROM users WHERE id=?').bind(id).first())return fail(404,'Không tìm thấy tài khoản');
+  const target=await DB.prepare('SELECT id,email FROM users WHERE id=?').bind(id).first<{id:string;email:string}>();
+  if(!target)return fail(404,'Không tìm thấy tài khoản');
+  if(target.email.toLowerCase()===actor.email)return fail(403,'Không tự cấp hoặc thu hồi gói của chính mình');
   let expiry:number|null=null,mutation:D1PreparedStatement;
   if(action==='grant'){
    if(typeof days!=='number'||!Number.isInteger(days)||days<1||days>365)return fail(400,'Thời hạn từ 1 đến 365 ngày');
    expiry=t+days*DAY;
    mutation=DB.prepare('INSERT INTO product_entitlements(user_id,expires_at,updated_at) VALUES(?,?,?) ON CONFLICT(user_id) DO UPDATE SET expires_at=excluded.expires_at,updated_at=excluded.updated_at').bind(id,expiry,t);
   }else mutation=DB.prepare('DELETE FROM product_entitlements WHERE user_id=?').bind(id);
-  await DB.batch([mutation,DB.prepare('INSERT INTO product_entitlement_audit(id,actor_id,target_id,action,expires_at,created_at) VALUES(?,?,?,?,?,?)').bind(crypto.randomUUID(),actor.id,id,action,expiry,t)]);
+  const auditId=crypto.randomUUID();
+  await DB.batch([mutation,DB.prepare('INSERT INTO product_entitlement_audit(id,actor_id,target_id,action,expires_at,created_at) VALUES(?,?,?,?,?,?)').bind(auditId,null,id,action,expiry,t),DB.prepare('INSERT INTO product_entitlement_access_actors(audit_id,actor_email,actor_subject) VALUES(?,?,?)').bind(auditId,actor.email,actor.sub)]);
   return json({ok:true,...await entitlement(id)});
  }
  return fail(404,'Không tìm thấy API quản trị');
