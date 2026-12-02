@@ -64,7 +64,7 @@ function renderPracticePages(template){
 }
 const outputs = {...renderExamPages(template,data), ...renderPracticePages(template)};
 const origin = 'https://hoc.linhsumi.io.vn';
-const urls = ['/', '/gioi-thieu/', '/huong-dan/', '/lien-he/', '/bao-mat/', ...Object.keys(outputs).map(path=>'/'+path.replace(/index\.html$/,''))];
+const urls = ['/', '/gioi-thieu/', '/huong-dan/', '/lien-he/', '/bao-mat/', '/danh-gia-nang-luc/', ...Object.keys(outputs).map(path=>'/'+path.replace(/index\.html$/,''))];
 outputs['public/sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(path=>'  <url><loc>'+origin+path+'</loc></url>').join('\n')+'\n</urlset>\n';
 for (const [path, content] of Object.entries(outputs)) {
  const target = resolve(root,path);
