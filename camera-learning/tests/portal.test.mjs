@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const origin = 'https://hoc.linhsumi.io.vn';
-const pages = ['/', '/gioi-thieu/', '/huong-dan/', '/lien-he/', '/bao-mat/'];
+const examData = JSON.parse(await read('data/exams.json'));
+const pages = ['/', '/gioi-thieu/', '/huong-dan/', '/lien-he/', '/bao-mat/', '/tra-cuu-diem-thi/', '/lich-thi/', ...examData.exams.map(e=>'/tra-cuu-diem-thi/'+e.id+'/')];
 test('Public pages contain crawlable content, canonical URL, navigation and no game entry', async () => {
   const sitemap = await read('public/sitemap.xml');
   for (const path of pages) {
@@ -34,4 +35,22 @@ test('Game entry and PWA still load game; missing URLs are not SPA soft 404', as
   assert.match(sw, /cache\.put\(request, response\.clone\(\)\)/);
   assert.ok(!sw.includes("cache.put('/',"));
   assert.match(sw, /url\.pathname\.startsWith\('\/api\/'\)/);
+});
+
+test('Exam catalog has unique slugs and dated sourced events; never asks for student information', async () => {
+  const ids = new Set();
+  for (const e of examData.exams) {
+    assert.match(e.id, /^[a-z0-9-]+$/); assert.ok(!ids.has(e.id)); ids.add(e.id);
+    assert.ok(['direct','portal','account'].includes(e.kind));
+    for (const link of [e.source,e.lookup,...e.events.map(event=>event.source)]) assert.equal(new URL(link).protocol,'https:');
+    for (const event of e.events) {
+      assert.match(event.start,/^\d{4}-\d{2}-\d{2}$/);
+      assert.equal(new Date(event.start+'T00:00:00Z').toISOString().slice(0,10),event.start);
+      if (event.end) assert.ok(event.end>=event.start);
+      assert.ok(['announced','tentative'].includes(event.status));
+    }
+    const html = await read('tra-cuu-diem-thi/'+e.id+'/index.html');
+    assert.ok(html.includes(e.lookup)); assert.ok(html.includes('rel="noopener noreferrer"'));
+    assert.ok(!html.includes('<form')); assert.ok(!html.includes('/api/'));
+  }
 });

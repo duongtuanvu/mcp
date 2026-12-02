@@ -6,6 +6,12 @@ on:
     paths:
       - 'camera-learning/**'
       - '.github/workflows/camera-learning.yml'
+  pull_request:
+    branches:
+      - feature/monster-math-camera-web
+    paths:
+      - 'camera-learning/**'
+      - '.github/workflows/camera-learning.yml'
   workflow_dispatch:
 jobs:
   build-and-test:

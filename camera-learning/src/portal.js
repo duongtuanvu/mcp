@@ -32,3 +32,46 @@ if (form) {
     }
   });
 }
+
+// Filters enhance the static HTML without collecting any student information.
+const normalizeExam = (value) => value.toLocaleLowerCase('vi').normalize('NFD').replace(/\p{Diacritic}/gu, '').replace(/đ/g, 'd').trim();
+const examToolbar = document.querySelector('[data-exam-toolbar]');
+if (examToolbar) {
+ const search = document.querySelector('#exam-search');
+ const category = document.querySelector('#exam-category');
+ const cards = [...document.querySelectorAll('[data-exam-card]')];
+ const count = document.querySelector('#exam-count');
+ const update = () => {
+   const terms = normalizeExam(search.value).split(/\s+/).filter(Boolean);
+   let shown = 0;
+   for (const card of cards) {
+     const match = (category.value === 'all' || category.value === card.dataset.category) && terms.every(term => normalizeExam(card.textContent).includes(term));
+     card.hidden = !match;
+     if (match) shown++;
+   }
+   count.textContent = shown ? shown + ' kỳ thi phù hợp' : 'Không tìm thấy kỳ thi phù hợp.';
+ };
+ search.addEventListener('input', update); category.addEventListener('change', update);
+ examToolbar.hidden = false; update();
+}
+const calendarToolbar = document.querySelector('[data-calendar-toolbar]');
+if (calendarToolbar) {
+ const exam = document.querySelector('#calendar-exam');
+ const period = document.querySelector('#calendar-period');
+ const events = [...document.querySelectorAll('[data-exam-event]')];
+ const count = document.querySelector('#calendar-count');
+ const today = () => { const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Ho_Chi_Minh', year:'numeric', month:'2-digit', day:'2-digit' }).formatToParts(new Date()); const val = (k) => parts.find(p=>p.type===k).value; return val('year')+'-'+val('month')+'-'+val('day'); };
+ const update = () => {
+   let shown = 0; const date = today();
+   for (const event of events) {
+     const past = event.dataset.end < date;
+     const match = (exam.value === 'all' || exam.value === event.dataset.exam) && (period.value === 'all' || (period.value === 'past' ? past : !past));
+     event.hidden = !match;
+     event.querySelector('[data-event-status]').textContent = past ? 'Đã qua mốc' : 'Chưa qua mốc';
+     if (match) shown++;
+   }
+   count.textContent = shown ? shown + ' mốc lịch phù hợp' : 'Không có mốc phù hợp; hãy xem nguồn chính thức hoặc chọn tất cả.';
+ };
+ exam.addEventListener('change', update); period.addEventListener('change', update);
+ calendarToolbar.hidden = false; update();
+}
