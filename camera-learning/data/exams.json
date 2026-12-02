@@ -1,0 +1,205 @@
+{
+  "verifiedOn": "2026-12-02",
+  "exams": [
+    {
+      "id": "timo",
+      "name": "TIMO",
+      "full": "Olympic Toán học quốc tế TIMO",
+      "category": "math",
+      "description": "Sân chơi Olympic toán học với các bài toán suy luận, tính toán và giải quyết vấn đề.",
+      "organizer": "Fermat Education",
+      "source": "https://olympic.fermat.edu.vn/",
+      "lookup": "https://olympic.fermat.edu.vn/",
+      "kind": "portal",
+      "guide": "Chọn mục tra cứu điểm hoặc số báo danh tại cổng của Fermat; kiểm tra đúng mùa thi, vòng thi và thông báo qua email đăng ký.",
+      "events": [
+        {
+          "season": "2026–2027",
+          "name": "Vòng quốc gia",
+          "start": "2026-12-06",
+          "status": "announced",
+          "source": "https://olympic.fermat.edu.vn/tong-hop-cac-ky-thi-olympic-quoc-te-dang-dien-ra-2/"
+        }
+      ]
+    },
+    {
+      "id": "hkimo",
+      "name": "HKIMO",
+      "full": "Olympic Toán học quốc tế HKIMO",
+      "category": "math",
+      "description": "Kỳ thi Olympic toán học quốc tế với các vòng thi và thông báo kết quả theo từng mùa.",
+      "organizer": "Fermat Education",
+      "source": "https://olympic.fermat.edu.vn/",
+      "lookup": "https://olympic.fermat.edu.vn/",
+      "kind": "portal",
+      "guide": "Mở cổng Fermat, chọn HKIMO và đúng vòng thi; đối chiếu với email hoặc thông báo của ban tổ chức.",
+      "events": []
+    },
+    {
+      "id": "imas",
+      "name": "IMAS",
+      "full": "Đánh giá năng lực tư duy Toán học quốc tế IMAS",
+      "category": "math",
+      "description": "Đánh giá tư duy toán học bằng tiếng Anh cho học sinh tiểu học và trung học cơ sở.",
+      "organizer": "IEG – IMAS Việt Nam",
+      "source": "https://imas.ieg.vn/",
+      "lookup": "https://imas.ieg.vn/",
+      "kind": "portal",
+      "guide": "Tìm mục tra cứu kết quả hoặc thẻ dự thi trên website IMAS. Kiểm tra năm hiển thị trước khi nhập dữ liệu.",
+      "events": [
+        {
+          "season": "2026–2027",
+          "name": "Vòng 1 – thi tập trung",
+          "start": "2026-12-27",
+          "status": "announced",
+          "source": "https://imas.ieg.vn/"
+        }
+      ]
+    },
+    {
+      "id": "ikmc",
+      "name": "IKMC Kangaroo",
+      "full": "Kỳ thi Toán Quốc tế Kangaroo (IKMC)",
+      "category": "math",
+      "description": "Kỳ thi toán tư duy, lập luận và vận dụng kiến thức vào tình huống đa dạng.",
+      "organizer": "IEG Foundation – IKMC Việt Nam",
+      "source": "https://www.kangaroo-math.vn/",
+      "lookup": "https://www.kangaroo-math.vn/tra-cuu-ket-qua-ikmc",
+      "kind": "direct",
+      "guide": "Mở trang kết quả của IKMC. Chọn đúng mùa và làm theo yêu cầu của ban tổ chức; trang tra cứu có thể yêu cầu họ tên và ngày sinh.",
+      "events": []
+    },
+    {
+      "id": "sasmo",
+      "name": "SASMO",
+      "full": "Singapore & Asian Schools Math Olympiad (SASMO)",
+      "category": "math",
+      "description": "Olympic toán học dành cho học sinh tại nhiều quốc gia, thuộc hệ thống SIMCC.",
+      "organizer": "SIMCC",
+      "source": "https://sasmo.simcc.org/sasmo-results/",
+      "lookup": "https://sasmo.simcc.org/sasmo-results/",
+      "kind": "direct",
+      "guide": "Mở trang SASMO Results của SIMCC, chọn năm và thông báo liên quan. Có thể hỏi đầu mối đăng ký tại Việt Nam nếu không tìm thấy kết quả.",
+      "events": []
+    },
+    {
+      "id": "seamo",
+      "name": "SEAMO",
+      "full": "Olympic Toán tiếng Anh Đông Nam Á SEAMO",
+      "category": "math",
+      "description": "Sân chơi toán bằng tiếng Anh nhằm phát triển khả năng giải quyết vấn đề.",
+      "organizer": "SEAMO Việt Nam",
+      "source": "https://www.seamo.edu.vn/",
+      "lookup": "https://www.seamo.edu.vn/",
+      "kind": "portal",
+      "guide": "Theo dõi thông báo kết quả trên website SEAMO Việt Nam hoặc kênh được ban tổ chức gửi cho thí sinh.",
+      "events": []
+    },
+    {
+      "id": "asmo",
+      "name": "ASMO",
+      "full": "Olympic Toán và Khoa học ASMO",
+      "category": "math",
+      "description": "Kỳ thi có các nội dung Toán, Khoa học và Tiếng Anh theo thông tin của đơn vị tổ chức.",
+      "organizer": "ASMO Việt Nam",
+      "source": "https://www.asmo.edu.vn/",
+      "lookup": "https://thi.asmo.edu.vn/",
+      "kind": "portal",
+      "guide": "Mở hệ thống thi ASMO Việt Nam để tìm số báo danh và kết quả theo hướng dẫn của ban tổ chức.",
+      "events": [
+        {
+          "season": "2026",
+          "name": "Vòng khu vực",
+          "start": "2026-09-27",
+          "status": "announced",
+          "source": "https://www.asmo.edu.vn/"
+        }
+      ]
+    },
+    {
+      "id": "amc",
+      "name": "AMC 8",
+      "full": "American Mathematics Competitions – AMC 8",
+      "category": "math",
+      "description": "Kỳ thi toán học của Hiệp hội Toán học Hoa Kỳ (MAA). Điều kiện tham dự tùy quy định của mùa thi.",
+      "organizer": "AMC Việt Nam / MAA",
+      "source": "https://www.amcvietnam.edu.vn/8",
+      "lookup": "https://www.amcvietnam.edu.vn/8",
+      "kind": "portal",
+      "guide": "Xem thông báo của AMC Việt Nam và hỏi đơn vị đăng ký. MAA quy định người phụ trách cuộc thi cung cấp điểm và giải thưởng cho thí sinh.",
+      "events": [
+        {
+          "season": "2026–2027",
+          "name": "Khoảng thời gian thi AMC 8 quốc tế",
+          "start": "2027-01-21",
+          "end": "2027-01-27",
+          "status": "announced",
+          "source": "https://maa.org/student-programs/amc/"
+        },
+        {
+          "season": "2026–2027",
+          "name": "AMC 8 tại Việt Nam",
+          "start": "2027-01-24",
+          "status": "tentative",
+          "source": "https://www.amcvietnam.edu.vn/8"
+        },
+        {
+          "season": "2026–2027",
+          "name": "Hạn đăng ký tại Việt Nam",
+          "start": "2027-01-04",
+          "status": "announced",
+          "source": "https://www.amcvietnam.edu.vn/8"
+        }
+      ]
+    },
+    {
+      "id": "vioedu",
+      "name": "VioEdu",
+      "full": "Đấu trường VioEdu",
+      "category": "online",
+      "description": "Sân chơi học tập và thi đấu trực tuyến trên nền tảng VioEdu.",
+      "organizer": "VioEdu",
+      "source": "https://tintuc.vio.edu.vn/the-le-dau-truong-vioedu-nam-hoc-2026-2027/",
+      "lookup": "https://vio.edu.vn/",
+      "kind": "account",
+      "guide": "Đăng nhập tài khoản học sinh trên VioEdu, vào Đấu trường và xem kết quả hoặc bảng xếp hạng của vòng thi.",
+      "events": []
+    },
+    {
+      "id": "violympic",
+      "name": "Violympic",
+      "full": "Sân chơi Violympic",
+      "category": "online",
+      "description": "Sân chơi trực tuyến nhiều môn, trong đó có Toán và Toán tiếng Anh.",
+      "organizer": "Violympic",
+      "source": "https://www.violympic.vn/",
+      "lookup": "https://www.violympic.vn/",
+      "kind": "account",
+      "guide": "Đăng nhập hệ thống Violympic và xem kết quả theo tài khoản, môn học và vòng thi; kết quả chính thức có thể cần xác nhận của trường.",
+      "events": [
+        {
+          "season": "2026–2027",
+          "name": "Vòng cấp trường (xem lịch từng môn)",
+          "start": "2026-12-01",
+          "end": "2026-12-31",
+          "precision": "month",
+          "status": "announced",
+          "source": "https://tintuc.vio.edu.vn/huong-dan-thi-vong-cap-truong-violympic-nam-hoc-2026-2027/"
+        }
+      ]
+    },
+    {
+      "id": "trang-nguyen",
+      "name": "Trạng Nguyên Tiếng Việt",
+      "full": "Sân chơi Trạng Nguyên Tiếng Việt",
+      "category": "language",
+      "description": "Sân chơi rèn luyện tiếng Việt và kiến thức ngôn ngữ dành cho học sinh tiểu học lớp 1–5.",
+      "organizer": "Trạng Nguyên Education",
+      "source": "https://trangnguyen.edu.vn/tin-tuc/the-le-san-choi-trang-nguyen-tieng-viet-nam-hoc-2026-2027",
+      "lookup": "https://trangnguyen.edu.vn/",
+      "kind": "account",
+      "guide": "Đăng nhập tài khoản học sinh tại Trạng Nguyên, kiểm tra kết quả bài thi hoặc lịch sử tham dự; liên hệ trường nếu cần xác nhận kết quả chính thức.",
+      "events": []
+    }
+  ]
+}

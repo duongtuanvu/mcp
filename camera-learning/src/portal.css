@@ -54,3 +54,24 @@ form input:not([type=checkbox]),form select,form textarea { width:100%; border:2
 @media(max-width:480px){ .card-grid,.card-grid.two { grid-template-columns:1fr; } .nav-wrap { gap:8px; } .portal-brand { font-size:1rem; } .nav-wrap .cta { padding:8px 10px; font-size:.85rem; } nav { gap:6px 14px; font-size:.9rem; } .portal-hero { margin-top:12px; } }
 
 @media(max-width:480px){ .portal-hero h1 { font-size:clamp(1.8rem, 8vw, 2.25rem); } .portal-hero { padding:20px; } }
+
+/* Phase 2 public exam directory; no game styles or dependencies. */
+[hidden] { display: none !important; }
+.exam-toolbar { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:12px; padding:18px; margin-bottom:20px; background:var(--surface-2); border-radius:16px; }
+.exam-toolbar label { display:block; font-weight:800; margin-bottom:6px; }
+.exam-toolbar input,.exam-toolbar select { width:100%; min-height:48px; background:white; border:2px solid var(--line-strong); border-radius:10px; padding:8px 12px; }
+.exam-toolbar p { grid-column:1/-1; color:var(--ink-700); }
+.exam-grid { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.exam-card { display:flex; flex-direction:column; gap:8px; }
+.exam-card h3 a,.exam-event h3 a { color:var(--purple-700); text-decoration:none; }
+.exam-card h3 a:hover,.exam-event h3 a:hover { text-decoration:underline; }
+.exam-card .actions { margin-top:auto; padding-top:12px; }
+.exam-tag { color:var(--purple-700); font-weight:800; font-size:.9rem; }
+.exam-meta { color:var(--ink-500); font-size:.9rem; }
+.exam-note { padding:14px 16px; background:var(--surface-2); border-radius:12px; margin-top:16px; overflow-wrap:anywhere; }
+.exam-events { display:grid; gap:12px; }
+.exam-event { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.exam-event-links { display:flex; flex-direction:column; flex:none; font-size:.9rem; gap:6px; }
+.exam-breadcrumb { margin-top:24px; font-size:.9rem; }
+@media(max-width:850px) { .exam-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:560px) { .exam-grid,.exam-toolbar { grid-template-columns:1fr; } .exam-event { flex-direction:column; align-items:flex-start; } .exam-event-links { flex-direction:row; flex-wrap:wrap; } }

@@ -1,0 +1,48 @@
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
+const root = fileURLToPath(new URL('../', import.meta.url));
+const data = JSON.parse(await readFile(resolve(root,'data/exams.json'),'utf8'));
+const template = await readFile(resolve(root,'index.html'),'utf8');
+function renderExamPages(template,data){
+ const escape=(s)=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+ const origin="https://hoc.linhsumi.io.vn",root="/tra-cuu-diem-thi/",calendar="/lich-thi/";
+ const categories={math:"Toán quốc tế",online:"Sân chơi trực tuyến",language:"Tiếng Việt"};
+ const kind={direct:"Trang kết quả",portal:"Cổng ban tổ chức",account:"Cần tài khoản kỳ thi"};
+ const date=(s)=>s.split("-").reverse().join("/");
+ const dateLabel=(event)=>event.precision==="month"?"Tháng "+event.start.slice(5,7)+"/"+event.start.slice(0,4):date(event.start)+(event.end&&event.end!==event.start?" – "+date(event.end):"");
+ const internal=(href,text,cls="")=>`<a${cls?' class="'+cls+'"':''} href="${escape(href)}">${escape(text)}</a>`;
+ const external=(href,text,cls="")=>`<a${cls?' class="'+cls+'"':''} href="${escape(href)}" rel="noopener noreferrer" referrerpolicy="no-referrer" target="_blank">${escape(text)} <span aria-hidden="true">↗</span><span class="sr-only"> (mở tab mới)</span></a>`;
+ const notice=`<p class="exam-note">Nguồn được kiểm tra ngày ${date(data.verifiedOn)}. Monster Math là cổng hướng dẫn độc lập, không phải đơn vị tổ chức. Lịch và điều kiện có thể thay đổi; hãy xác nhận tại nguồn trước khi đăng ký hoặc dự thi.</p>`;
+ const privacy='<p class="exam-note">Monster Math không yêu cầu hoặc lưu tên, ngày sinh, số báo danh, mật khẩu hay điểm thi của trẻ. Chỉ cung cấp thông tin cần thiết trên đúng website của ban tổ chức.</p>';
+ function page(path,title,desc,body){
+  const heading=escape(title),description=escape(desc);
+  let out=template.replace(/<title>[^<]*<\/title>/,()=>`<title>${heading}</title>`).replace(/(<meta name="description" content=")[^"]*(")/,(_,a,b)=>a+description+b).replace(/(<meta property="og:title" content=")[^"]*(")/,(_,a,b)=>a+heading+b).replace(/(<meta property="og:description" content=")[^"]*(")/,(_,a,b)=>a+description+b).replace(/(<link rel="canonical" href=")[^"]*(")/,(_,a,b)=>a+origin+path+b).replace(/(<meta property="og:url" content=")[^"]*(")/,(_,a,b)=>a+origin+path+b).replace('href="/" aria-current="page"','href="/"');
+  const active=path===calendar?calendar:root;
+  out=out.replace('href="'+active+'"','href="'+active+'" aria-current="'+(path===active?'page':'true')+'"');
+  const marker='<main id="main" class="portal-wrap">';
+  if(!out.includes(marker)||!out.includes("</main>"))throw Error("Missing template main");
+  return out.slice(0,out.indexOf(marker)+marker.length)+"\n"+body+"\n"+out.slice(out.indexOf("</main>"));
+ }
+ const card=(e)=>`<article class="portal-card exam-card" data-exam-card data-category="${e.category}"><p class="exam-tag">${categories[e.category]}</p><h3>${internal(root+e.id+"/",e.name)}</h3><p>${escape(e.full)}</p><p class="exam-meta">${kind[e.kind]} · ${escape(e.organizer)}</p><div class="actions">${internal(root+e.id+"/","Hướng dẫn tra cứu","cta secondary")}</div></article>`;
+ const eventRow=(e,event)=>`<article class="portal-card exam-event" data-exam-event data-exam="${e.id}" data-end="${event.end||event.start}"><div><p class="exam-tag">${escape(dateLabel(event))}</p><h3>${internal(root+e.id+"/",e.name)} · ${escape(event.name)}</h3><p>${escape(event.season)} · ${event.status==="tentative"?"Dự kiến":"Theo thông báo nguồn"}${event.precision==="month"?" · Chưa có ngày cụ thể tại đây":""}</p></div><div class="exam-event-links">${external(event.source,"Xem thông báo")} <span data-event-status></span></div></article>`;
+ const allEvents=data.exams.flatMap(e=>e.events.map(event=>({e,event}))).sort((a,b)=>a.event.start.localeCompare(b.event.start));
+ const upcomingOptions='<option value="all">Tất cả kỳ thi</option>'+data.exams.map(e=>`<option value="${e.id}">${escape(e.name)}</option>`).join("");
+ const intro=(heading,desc)=>`<section class="page-intro"><p class="portal-eyebrow">Tiện ích phụ huynh</p><h1>${escape(heading)}</h1><p class="lead">${escape(desc)}</p></section>`;
+ const outputs={};
+ outputs["tra-cuu-diem-thi/index.html"]=page(root,"Tra cứu điểm thi TIMO, IKMC, IMAS và các kỳ thi – Monster Math","Tìm hướng dẫn xem điểm, kết quả và số báo danh từ cổng chính thức của các kỳ thi toán và sân chơi tiểu học.",intro("Tra cứu điểm thi","Tìm kỳ thi của con, xem hướng dẫn và mở cổng kết quả từ đơn vị tổ chức.")+`<section class="portal-section"><div class="exam-toolbar" data-exam-toolbar hidden><div><label for="exam-search">Tìm tên kỳ thi</label><input id="exam-search" type="search" placeholder="Ví dụ: Kangaroo, TIMO, IMAS" autocomplete="off" /></div><div><label for="exam-category">Nhóm kỳ thi</label><select id="exam-category"><option value="all">Tất cả</option>${Object.entries(categories).map(([k,v])=>`<option value="${k}">${v}</option>`).join("")}</select></div><p id="exam-count" role="status"></p></div><div class="card-grid exam-grid">${data.exams.map(card).join("\n")}</div>${privacy}${notice}<div class="actions">${internal(calendar,"Xem lịch thi","cta")}${internal("/choi/","Chơi và luyện tập bằng camera","cta secondary")}</div></section>`);
+ outputs["lich-thi/index.html"]=page(calendar,"Lịch thi toán quốc tế và sân chơi học tập – Monster Math","Lịch thi TIMO, IMAS, AMC 8, Violympic và các kỳ thi khác, kèm nguồn và ngày kiểm tra.",intro("Lịch thi và đăng ký","Theo dõi các mốc đã có nguồn, phân biệt ngày công bố và ngày dự kiến.")+`<section class="portal-section"><div class="exam-toolbar" data-calendar-toolbar hidden><div><label for="calendar-exam">Kỳ thi</label><select id="calendar-exam">${upcomingOptions}</select></div><div><label for="calendar-period">Thời gian</label><select id="calendar-period"><option value="upcoming">Sắp tới / đang diễn ra</option><option value="all">Tất cả mốc đã ghi nhận</option><option value="past">Đã qua</option></select></div><p id="calendar-count" role="status"></p></div><div class="exam-events">${allEvents.map(({e,event})=>eventRow(e,event)).join("\n")}</div>${notice}</section><section class="portal-section"><h2>Kỳ thi chưa có mốc lịch được xác minh</h2><div class="card-grid exam-grid">${data.exams.filter(e=>!e.events.length).map(card).join("\n")}</div><p class="exam-note">Chưa có mốc lịch mới trong danh mục Monster Math không có nghĩa là ban tổ chức chưa công bố. Hãy kiểm tra cổng chính thức.</p></section>`);
+ for(const e of data.exams){const path=root+e.id+"/";outputs[path.slice(1)+"index.html"]=page(path,`Tra cứu điểm thi ${e.name} – Monster Math`,`Hướng dẫn xem kết quả ${e.name}, cổng ${e.organizer} và lịch thi có nguồn kiểm chứng.`, `<nav class="exam-breadcrumb" aria-label="Đường dẫn">${internal("/","Trang chủ")} <span aria-hidden="true">/</span> ${internal(root,"Tra cứu điểm thi")} <span aria-hidden="true">/</span> <span>${escape(e.name)}</span></nav>`+intro("Tra cứu điểm thi "+e.name,e.full+" – "+e.description)+`<section class="portal-section contact-layout"><article class="portal-card"><p class="exam-tag">${categories[e.category]} · ${kind[e.kind]}</p><h2>Xem kết quả ở đâu?</h2><p>${escape(e.guide)}</p><div class="actions">${external(e.lookup,e.kind==="direct"?"Mở trang kết quả":e.kind==="account"?"Mở hệ thống kỳ thi":"Mở cổng ban tổ chức","cta")}</div>${privacy}</article><aside class="portal-card"><h2>Thông tin kỳ thi</h2><p>${escape(e.description)}</p><p><strong>Nguồn:</strong> ${external(e.source,e.organizer)}</p><p class="exam-meta">Kiểm tra ngày ${date(data.verifiedOn)}</p></aside></section><section class="portal-section"><h2>Lịch thi ${escape(e.name)}</h2>${e.events.length?'<div class="exam-events">'+e.events.slice().sort((a,b)=>a.start.localeCompare(b.start)).map(event=>eventRow(e,event)).join("")+'</div>':'<p class="exam-note">Chưa có mốc lịch mới được Monster Math xác minh. Hãy xem thông báo trực tiếp của ban tổ chức.</p>'}${notice}<div class="actions">${internal(calendar,"Xem tất cả lịch thi","cta secondary")}${internal(root,"Tra cứu kỳ thi khác","cta secondary")}</div></section><section class="portal-section parent-band"><h2>Học qua vận động cùng Monster Math</h2><p>Luyện tập kiến thức lớp 1–5 bằng game và cử chỉ camera. Đây là luyện tập chung, không phải đề thi chính thức hoặc khóa luyện chuyên biệt của ${escape(e.name)}.</p>${internal("/choi/","Chơi thử miễn phí","cta")}</section>`);}
+ return outputs;
+}
+const outputs = renderExamPages(template,data);
+const origin = 'https://hoc.linhsumi.io.vn';
+const urls = ['/', '/gioi-thieu/', '/huong-dan/', '/lien-he/', '/bao-mat/', ...Object.keys(outputs).map(path=>'/'+path.replace(/index\.html$/,''))];
+outputs['public/sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(path=>'  <url><loc>'+origin+path+'</loc></url>').join('\n')+'\n</urlset>\n';
+for (const [path, content] of Object.entries(outputs)) {
+ const target = resolve(root,path);
+ if (process.argv.includes('--check')) {
+   if (await readFile(target,'utf8') !== content) throw Error('Stale generated page: '+path+'; run npm run exams:build');
+ } else { await mkdir(dirname(target),{recursive:true}); await writeFile(target,content,'utf8'); }
+}
+console.log('Exam pages '+(process.argv.includes('--check')?'verified':'generated')+': '+Object.keys(outputs).length);
