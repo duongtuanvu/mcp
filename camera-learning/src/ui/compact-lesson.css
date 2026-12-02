@@ -220,3 +220,16 @@
   .premium-play .compact-lesson-body {--dock-max:54%}
   .premium-play .compact-lesson-body .answer-grid:not(.answers-short) {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
+
+/* Short arithmetic prompts can share a single header row with the speaker and
+   lifelines. Long/context-rich prompts keep their full-width reading area. */
+@media(orientation:portrait) and (min-width:350px) {
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .qsheet-top.qsheet-short-prompt.has-tools:not(.has-tags) {
+    grid-template-areas:'speak q tools';
+  }
+  .premium-play:is(:not(.tv-mode),:fullscreen) .compact-lesson-body .answers-short:not(.answers-with-gestures) .answer {
+    grid-template-areas:'letter' 'text';
+    grid-template-columns:minmax(0,1fr);
+    justify-items:center;
+  }
+}

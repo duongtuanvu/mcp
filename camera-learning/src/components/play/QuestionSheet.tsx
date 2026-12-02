@@ -44,7 +44,7 @@ export function QuestionSheet({
 }) {
   return (
     <div className="qsheet">
-      <div className={cx('qsheet-top', tags ? 'has-tags' : null, tools ? 'has-tools' : null)}>
+      <div className={cx('qsheet-top', tags ? 'has-tags' : null, tools ? 'has-tools' : null, question.trim().length <= 24 && 'qsheet-short-prompt')}>
         {tags && <div className="qsheet-tags">{tags}</div>}
         {onSpeak && speechSupported() && (
           <IconButton label="Nghe lại câu hỏi" variant="solid" onClick={onSpeak} className="qsheet-speak">
