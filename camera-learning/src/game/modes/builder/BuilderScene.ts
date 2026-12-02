@@ -302,7 +302,7 @@ export function mountBuilderScene(
   const hero = createHeroRig(ctx, options.suitColor, options.capeColor, options.gender ?? 'boy', options.avatar);
   hero.root.position.set(-5.2, 0, 4.6);
   hero.root.rotation.y = 0.55;
-  hero.root.scale.setScalar(1.15);
+  hero.root.scale.setScalar(0.98);
   scene.add(hero.root);
 
   let currentStage = 0;

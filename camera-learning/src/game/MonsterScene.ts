@@ -709,7 +709,7 @@ export function mountGame(parent: HTMLElement, options?: MountGameOptions) {
   const bossHome = new THREE.Vector3(2.35, 1.04, -2.05);
   const heroToBossAngle = Math.atan2(bossHome.x - heroHome.x, bossHome.z - heroHome.z);
   const bossToHeroAngle = Math.atan2(heroHome.x - bossHome.x, heroHome.z - bossHome.z);
-  const HERO_SCALE = 1.12;
+  const HERO_SCALE = 0.96;
 
   const heroGroup = new THREE.Group();
   heroGroup.position.copy(heroHome);
