@@ -16,7 +16,7 @@ test('Only configured Cloudflare team and exact audience accepted',()=>{
  assert.equal(accessConfig(team,''),null);
 });
 test('Verify real RSA signature, issuer, audience, expiry, human identity and app type; keys cached',async()=>{
- let calls=0;const verify=createAccessVerifier(async(url,opts)=>{calls++;assert.equal(url,team+'/cdn-cgi/access/certs');assert.equal(opts.redirect,'error');return new Response(JSON.stringify({keys:[jwk]}));});
+ let calls=0;const verify=createAccessVerifier(async(url,opts)=>{calls++;assert.equal(url,team+'/cdn-cgi/access/certs');assert.equal(opts.redirect,'manual');return new Response(JSON.stringify({keys:[jwk]}));});
  assert.deepEqual(await verify(jwt(),config,now),{email:'admin@example.test',sub:'fixture-sub'});
  for(const changes of [{iss:'https://evil.test'},{aud:['b'.repeat(64)]},{exp:now},{nbf:now+60},{iat:now+60},{type:'org'},{sub:''},{email:undefined}]){
   assert.equal(await verify(jwt({...claims,...changes}),config,now),null);
@@ -30,4 +30,9 @@ test('Verify real RSA signature, issuer, audience, expiry, human identity and ap
 test('Key service failure denies access',async()=>{
  const verify=createAccessVerifier(async()=>new Response('bad',{status:503}));
  assert.equal(await verify(jwt(),config,now),null);
+});
+
+test('Access verifier fails closed for JWKS redirects without following them',async()=>{
+ let calls=0; const verify=createAccessVerifier(async(url,opts)=>{calls++;assert.equal(opts.redirect,'manual');return new Response(null,{status:302,headers:{Location:'https://untrusted.example.test/keys'}});});
+ assert.equal(await verify(jwt(),config,now),null);assert.equal(calls,1);
 });

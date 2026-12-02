@@ -23,7 +23,8 @@ export function createAccessVerifier(fetcher=(input,init)=>fetch(input,init)){
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),5000);
    let keyStage='fetch';
    try{
-    const response=await fetcher(issuer+'/cdn-cgi/access/certs',{signal:ctrl.signal,redirect:'error',headers:{Accept:'application/json'}});
+    const response=await fetcher(issuer+'/cdn-cgi/access/certs',{signal:ctrl.signal,redirect:'manual',headers:{Accept:'application/json'}});
+    // Workers only implement follow/manual; manual rejects all 3xx via response.ok.
     if(!response.ok)throw Error('Key service unavailable');
     keyStage='body';
     const reader=response.body?.getReader();if(!reader)throw Error('Missing keys');
@@ -47,7 +48,7 @@ export function createAccessVerifier(fetcher=(input,init)=>fetch(input,init)){
     }
     if(!valid.size)throw Error('No usable keys');
     cached={issuer,until:Date.now()+300000,keys:valid};return valid;
-   }catch(error){console.warn('access_jwks_failure',keyStage,error instanceof Error?error.name:'unknown',error instanceof Error?error.message.replace(/https?:\/\/\S+/g,'[url]').slice(0,160):'');throw error;}finally{clearTimeout(timer);}
+   }catch(error){console.warn('access_jwks_failure',keyStage,error instanceof Error?error.name:'unknown');throw error;}finally{clearTimeout(timer);}
   })();
  }
  return async function verify(token,config,now=Math.floor(Date.now()/1000)){
