@@ -75,3 +75,119 @@ if (calendarToolbar) {
  exam.addEventListener('change', update); period.addEventListener('change', update);
  calendarToolbar.hidden = false; update();
 }
+
+
+
+import { lookupPayload, requestLookup, parseFermatRecords } from './fermat-client.mjs';
+
+// Native lookup. The public catalog is fetched from our Worker, but personal
+// lookup inputs go directly to Fermat from the browser only if it permits CORS.
+const fermatOpen = document.querySelector('[data-fermat-open]');
+const fermatPanel = document.querySelector('[data-fermat-panel]');
+if (fermatOpen && fermatPanel) {
+  const form = fermatPanel.querySelector('[data-fermat-form]');
+  const exam = form.querySelector('#fermat-exam');
+  const submit = form.querySelector('button[type=submit]');
+  const status = fermatPanel.querySelector('[data-fermat-status]');
+  const result = fermatPanel.querySelector('[data-fermat-result]');
+  const heading = fermatPanel.querySelector('#fermat-title');
+  const phone = form.querySelector('#fermat-phone');
+  const name = form.querySelector('#fermat-name');
+  const birth = form.querySelector('#fermat-birth');
+  const consent = form.querySelector('#fermat-consent');
+  const mode = () => form.querySelector('input[name=mode]:checked').value;
+  let pending = null, catalog = [], busy = false, loadingCatalog = false;
+  const setStatus = (message) => { status.textContent = message; };
+  const resetResult = () => result.replaceChildren();
+  const syncMode = () => {
+    const byPhone = mode() === 'phone';
+    phone.disabled = !byPhone; phone.required = byPhone;
+    name.disabled = birth.disabled = byPhone;
+    name.required = birth.required = !byPhone;
+    form.querySelector('[data-fermat-phone]').hidden = !byPhone;
+    form.querySelector('[data-fermat-name]').hidden = byPhone;
+    resetResult();
+  };
+  const abort = () => { pending?.abort(); pending = null; busy = false; loadingCatalog = false; };
+  const ready = () => { exam.disabled = !catalog.length || busy; submit.disabled = !catalog.length || busy; };
+  const load = async () => {
+    abort(); catalog=[]; loadingCatalog=true; resetResult();
+    exam.replaceChildren(new Option('Đang tải danh sách kỳ thi…',''));
+    ready(); setStatus('Đang lấy danh sách kỳ thi từ Fermat…');
+    const controller=new AbortController(); pending=controller;
+    const timer=setTimeout(()=>controller.abort(),10000);
+    try {
+      const response=await fetch('/api/exams/fermat/catalog',{signal:controller.signal,credentials:'omit'});
+      const data=await response.json();
+      if (!response.ok || !Array.isArray(data.exams) || !data.exams.length) throw Error('Không tải được danh sách kỳ thi.');
+      if(pending!==controller) return;
+      catalog=data.exams.filter(e=>typeof e.id==='string' && /^\d{1,9}$/.test(e.id) && typeof e.name==='string');
+      if(!catalog.length) throw Error('Danh sách không hợp lệ.');
+      exam.replaceChildren(new Option('Chọn kỳ thi',''),...catalog.map(e=>new Option(e.name,e.id)));
+      // Keep the current exam family visible first without guessing any provider ID.
+      const family=location.pathname.includes('/hkimo/')?'HKIMO':'TIMO';
+      const matches=catalog.filter(e=>e.name.toUpperCase().includes(family));
+      if(matches.length) {
+        const group=document.createElement('optgroup'); group.label='Kỳ thi '+family;
+        for(const e of matches) group.append(new Option(e.name,e.id));
+        const other=document.createElement('optgroup'); other.label='Các kỳ thi Fermat khác';
+        for(const e of catalog.filter(x=>!matches.includes(x))) other.append(new Option(e.name,e.id));
+        exam.replaceChildren(new Option('Chọn kỳ thi',''),group,other);
+      }
+      setStatus('Đã tải '+catalog.length+' kỳ thi từ Fermat. Chọn đúng vòng thi và năm.');
+    } catch {
+      if(pending!==controller)return;
+      catalog=[]; exam.replaceChildren(new Option('Không tải được danh sách',''));
+      setStatus('Chưa lấy được danh sách. Hãy tải lại hoặc tra trực tiếp trên Fermat.');
+    } finally { clearTimeout(timer); if(pending===controller){pending=null; loadingCatalog=false; ready();} }
+  };
+  fermatOpen.hidden=false;
+  fermatOpen.addEventListener('click', () => {
+    if(!fermatPanel.hidden){heading.focus();return;}
+    fermatPanel.hidden=false; fermatOpen.setAttribute('aria-expanded','true'); heading.focus(); syncMode(); void load();
+  });
+  fermatPanel.querySelector('[data-fermat-close]').addEventListener('click',()=>{
+    abort(); catalog=[]; form.reset(); syncMode(); setStatus(''); ready();
+    fermatPanel.hidden=true; fermatOpen.setAttribute('aria-expanded','false'); fermatOpen.focus();
+  });
+  fermatPanel.querySelector('[data-fermat-reload]').addEventListener('click',()=>void load());
+  form.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{if(!loadingCatalog)abort();syncMode();ready();}));
+  exam.addEventListener('change',()=>{if(!loadingCatalog)abort();resetResult();ready();});
+  for(const input of [phone,name,birth,consent]) input.addEventListener('input',()=>{abort();resetResult();ready();});
+  form.addEventListener('submit',async(event)=>{
+    event.preventDefault();
+    if(busy || !form.reportValidity() || !catalog.some(e=>e.id===exam.value)) return;
+    resetResult();
+    let payload;
+    try { payload=lookupPayload({exam:exam.value,mode:mode(),phone:phone.value,name:name.value,birthday:birth.value,consent:consent.checked}); }
+    catch(error){setStatus(error.message);return;}
+    abort(); busy=true;ready();
+    const controller=new AbortController();pending=controller;
+    const timer=setTimeout(()=>controller.abort(),12000);
+    setStatus('Đang gửi yêu cầu trực tiếp đến Fermat…');
+    try{
+      const raw=await requestLookup(payload,{signal:controller.signal});
+      if(pending!==controller)return;
+      const parsed=parseFermatRecords(raw,payload);
+      if(parsed.status==='ambiguous'){setStatus('Có nhiều thông tin thí sinh hoặc thông tin không khớp. Hãy tra cứu bằng họ tên và ngày sinh hoặc mở Fermat.');return;}
+      if(parsed.status!=='ok'){setStatus('Chưa nhận được kết quả theo định dạng Fermat đã xác nhận. Hãy kiểm tra trực tiếp trên Fermat.');return;}
+      const title=document.createElement('h3');title.textContent='Kết quả từ Fermat';
+      const cards=document.createElement('div');cards.className='fermat-results';
+      for(const [index,record] of parsed.records.entries()){
+        const card=document.createElement('article');card.className='portal-card fermat-record';
+        const heading=document.createElement('h4');heading.textContent=record.round;
+        const badge=document.createElement('p');badge.className='fermat-record-status';badge.dataset.status=record.status;
+        badge.textContent=record.status==='scored'?'Đã có điểm':'Chưa có kết quả';
+        const list=document.createElement('dl');
+        for(const field of record.fields){if(field.label==='Vòng thi')continue;const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=field.label;dd.textContent=field.value;list.append(dt,dd);}
+        const source=document.createElement('a');source.href='https://olympic.fermat.edu.vn/';source.target='_blank';source.rel='noopener noreferrer';source.referrerPolicy='no-referrer';source.textContent='Xem thẻ dự thi và thông tin đầy đủ trên Fermat';
+        card.append(heading,badge,list,source);cards.append(card);
+      }
+      result.replaceChildren(title,cards);
+      setStatus('Đã nhận '+parsed.records.length+' bản ghi từ Fermat. Các bản ghi cùng vòng được giữ riêng theo nguồn.');
+    }catch{
+      if(pending!==controller)return;
+      setStatus('Không đọc được phản hồi từ Fermat (mạng hoặc chính sách truy cập khác miền). Hãy tra trực tiếp trên Fermat.');
+    }finally{clearTimeout(timer);if(pending===controller){pending=null;busy=false;ready();}}
+  });
+}

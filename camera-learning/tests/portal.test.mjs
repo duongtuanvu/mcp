@@ -51,6 +51,24 @@ test('Exam catalog has unique slugs and dated sourced events; never asks for stu
     }
     const html = await read('tra-cuu-diem-thi/'+e.id+'/index.html');
     assert.ok(html.includes(e.lookup)); assert.ok(html.includes('rel="noopener noreferrer"'));
-    assert.ok(!html.includes('<form')); assert.ok(!html.includes('/api/'));
+    assert.equal(html.includes('<form'), ['timo','hkimo'].includes(e.id)); assert.ok(!html.includes('/api/'));
   }
+});
+
+
+test('Fermat pages have native lookup and direct fallback, not iframe', async () => {
+  for (const e of examData.exams) {
+    const html=await read('tra-cuu-diem-thi/'+e.id+'/index.html');
+    const supported=['timo','hkimo'].includes(e.id);
+    assert.equal(html.includes('data-fermat-form'),supported);
+    assert.ok(!html.includes('<iframe'));
+    if(supported) {
+      assert.match(html,/Tra cứu trực tiếp trên Fermat/);
+      assert.match(html,/id="fermat-consent"/);
+      assert.match(html,/https:\/\/olympic\.fermat\.edu\.vn\/wp-admin\/admin-ajax\.php/);
+    }
+  }
+  const js=await read('src/portal.js');
+  assert.match(js,/\/api\/exams\/fermat\/catalog/);
+  assert.ok(!js.includes('frame.contentDocument'));
 });

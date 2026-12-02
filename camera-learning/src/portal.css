@@ -75,3 +75,28 @@ form input:not([type=checkbox]),form select,form textarea { width:100%; border:2
 .exam-breadcrumb { margin-top:24px; font-size:.9rem; }
 @media(max-width:850px) { .exam-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:560px) { .exam-grid,.exam-toolbar { grid-template-columns:1fr; } .exam-event { flex-direction:column; align-items:flex-start; } .exam-event-links { flex-direction:row; flex-wrap:wrap; } }
+
+/* Fermat's official form, loaded only when the parent explicitly opens it. */
+.fermat-actions { align-items:stretch; }
+.fermat-panel { border:2px solid var(--line-strong); border-radius:20px; padding:clamp(16px,3vw,28px); background:var(--surface); }
+.fermat-panel-header { display:flex; justify-content:space-between; gap:16px; align-items:flex-start; }
+.fermat-panel-header > div { min-width:0; }
+.fermat-panel-header button { flex:none; }
+.fermat-fallback { margin-top:12px; }
+@media(max-width:560px) { .fermat-panel-header { flex-direction:column; } .fermat-actions .cta { flex:1 1 100%; } }
+
+.fermat-method { border:1px solid var(--line-strong); border-radius:12px; padding:12px; margin:16px 0; }
+.fermat-method legend { font-weight:800; padding:0 6px; }
+.fermat-method label { display:inline-flex !important; align-items:center; gap:8px; margin:6px 16px 6px 0 !important; }
+.fermat-method input[type=radio] { width:18px; accent-color:var(--purple-700); padding:0; }
+[data-fermat-result]:not(:empty) { margin-top:20px; padding:16px; border:2px solid var(--green-300); border-radius:12px; }
+[data-fermat-result] dl { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:0; }
+[data-fermat-result] dd { font-weight:800; margin:0; }
+
+.fermat-results { display:grid; gap:16px; margin-top:12px; }
+.fermat-record { background:var(--surface); }
+.fermat-record h4 { font-family:var(--portal-heading); font-size:1.3rem; }
+.fermat-record-status { font-weight:800; margin-top:8px; color:var(--yellow-800); }
+.fermat-record-status[data-status="scored"] { color:var(--green-700); }
+.fermat-record dl { margin-block:14px; }
+.fermat-record a { display:inline-block; margin-top:12px; font-size:.9rem; }
