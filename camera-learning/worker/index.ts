@@ -7,7 +7,7 @@ interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   AUTH_PEPPER: string;
-  PRODUCT_ADMIN_IDS?: string;
+  ACCESS_ADMIN_EMAILS?: string;
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_ADMIN_AUD?: string;
 }
