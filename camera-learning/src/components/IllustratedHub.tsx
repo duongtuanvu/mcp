@@ -22,7 +22,7 @@ export function IllustratedHub({ avatar, suitColor, capeColor, controllerRef, on
   useEffect(() => {
     const world = worldRef.current, hero = heroRef.current;
     if (!world || !hero) return;
-    let point = {...HUB_START};
+    let point: { x: number; y: number } = { ...HUB_START };
     let inputX = 0, inputY = 0, facing = 1;
     let target: {x:number;y:number} | null = null;
     let frame = 0, last = 0, lastNear: WorldZoneId | null = null;
