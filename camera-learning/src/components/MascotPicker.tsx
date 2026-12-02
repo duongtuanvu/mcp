@@ -13,7 +13,7 @@ export function MascotPicker({ value, onChange, compact = false }: {
   return (
     <section className={'mascot-picker' + (compact ? ' mascot-picker-compact' : '')} aria-label="Chọn bạn đồng hành">
       <div className="mascot-landscape">
-        <svg className="mascot-scenery" viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+        <svg className="mascot-scenery mascot-scenery-legacy" viewBox="0 0 800 360" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
           <rect width="800" height="360" fill="#86d9ff"/>
           <circle cx="690" cy="47" r="45" fill="#fff4a8"/>
           <g fill="#fff9ed"><path d="M35 80a20 20 0 0 1 30-18 30 30 0 0 1 55 2 19 19 0 0 1 18 25H35Z"/><path d="M492 61a15 15 0 0 1 24-13 24 24 0 0 1 43 1 17 17 0 0 1 13 21h-80Z"/></g>

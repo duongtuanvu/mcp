@@ -1,9 +1,8 @@
 import { avatarIndexOf } from './avatars';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Profile } from '../types';
 import {
   CITY_ZONES,
-  mountCityHub,
   type CityHubController,
   type CityZoneDef,
   type WorldZoneId,
@@ -34,12 +33,13 @@ import {
   IconPlay,
   IconRunner,
   IconShirt,
-  MODE_ICONS,
   ProgressBar,
   Sheet,
   Toast,
 } from '../ui';
 import { PlayShell } from './play/PlayShell';
+import { IllustratedHub } from './IllustratedHub';
+import { AdventureZoneArt } from './AdventureZoneArt';
 
 const hex = (color: number) => '#' + color.toString(16).padStart(6, '0');
 
@@ -77,26 +77,6 @@ export function CityHubScreen({
     toastTimer.current = setTimeout(() => setToast(''), ms);
   };
 
-  useEffect(() => {
-    if (!stageRef.current) return;
-    const ctrl = mountCityHub(stageRef.current, {
-      suitColor: activeOutfit.suitColor,
-      capeColor: activeOutfit.capeColor,
-      gender: profile.gender,
-      avatar: avatarIndexOf(profile),
-      onNearZone: setNearZone,
-    });
-    ctrlRef.current = ctrl;
-    return () => {
-      ctrl.dispose();
-      ctrlRef.current = null;
-    };
-  }, []);
-
-  useEffect(() => {
-    ctrlRef.current?.setOutfit(activeOutfit.suitColor, activeOutfit.capeColor);
-  }, [activeOutfit.suitColor, activeOutfit.capeColor]);
-
   // The walking tip is shown once per device, and only where there is a keyboard to walk with.
   useEffect(() => {
     if (window.matchMedia?.('(hover: hover)').matches) {
@@ -115,7 +95,8 @@ export function CityHubScreen({
   }, []);
 
   const holdMove = (vx: number, vz: number) => ({
-    onPointerDown: () => ctrlRef.current?.setInputVector(vx, vz),
+    onPointerDown: (event: ReactPointerEvent<HTMLButtonElement>) => { event.currentTarget.setPointerCapture(event.pointerId); ctrlRef.current?.setInputVector(vx, vz); },
+    onLostPointerCapture: () => ctrlRef.current?.setInputVector(0, 0),
     onPointerUp: () => ctrlRef.current?.setInputVector(0, 0),
     onPointerLeave: () => ctrlRef.current?.setInputVector(0, 0),
     onPointerCancel: () => ctrlRef.current?.setInputVector(0, 0),
@@ -133,8 +114,8 @@ export function CityHubScreen({
 
   return (
     <PlayShell
-      className="hub-page"
-      label="Thành phố 3D Monster World"
+      className="hub-page illustrated-hub-page"
+      label="Thế giới phiêu lưu Monster Math"
       stageRef={stageRef}
       leave={{ kind: 'back', label: 'Quay về trang chủ', onClick: onExit }}
       coins={data.coins}
@@ -196,6 +177,7 @@ export function CityHubScreen({
         ) : undefined
       }
     >
+      <IllustratedHub avatar={avatarIndexOf(profile)} suitColor={activeOutfit.suitColor} capeColor={activeOutfit.capeColor} controllerRef={ctrlRef} onNearZone={setNearZone} />
       {nearZone && (
         <div className="hub-enter" role="status">
           <span className="hub-enter-text">
@@ -226,11 +208,10 @@ export function CityHubScreen({
 
       <nav className="mode-dock" aria-label="Chọn trò chơi">
         {CITY_ZONES.map((z) => {
-          const ModeIcon = MODE_ICONS[z.id];
           return (
             <button key={z.id} type="button" className="mode-card" data-zone={z.id} onClick={() => enter(z.id)}>
               <span className="mode-card-icon" style={{ background: z.cssColor }}>
-                <ModeIcon size={28} />
+                <AdventureZoneArt zone={z.id} />
               </span>
               <span className="mode-card-text">
                 <strong>{z.title}</strong>

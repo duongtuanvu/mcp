@@ -26,7 +26,7 @@ export function createMascotRigParts(ctx: ToonKit, suit: number, cape: number, i
   const materials = [furMat,darkMat,muzzleMat,scarfMat,suitMat,goldMat,whiteMat,inkMat,blushMat];
   const geometries = new Set<THREE.BufferGeometry>();
   const ball = (parent: THREE.Group, mat: THREE.Material, x:number,y:number,z:number, sx:number,sy:number,sz:number, outline=.023) => {
-    const geo = new THREE.SphereGeometry(1,12,9);
+    const geo = new THREE.SphereGeometry(1,20,14);
     geo.scale(sx,sy,sz); geo.translate(x,y,z); geometries.add(geo);
     return ctx.addCartoonMesh(parent,geo,mat,outline);
   };
@@ -41,7 +41,7 @@ export function createMascotRigParts(ctx: ToonKit, suit: number, cape: number, i
   const capy = id === 'capybara', rabbit = id === 'rabbit', owl = id === 'owl';
   const dino = id === 'dino' || id === 'dragon';
   const pointed = id === 'fox' || id === 'unicorn' || owl;
-  const headGroup = joint(bodyPivot,0,1.76);
+  const headGroup = joint(bodyPivot,0,1.77);
   const leftLegPivot = joint(bodyPivot,-.24,.48);
   const rightLegPivot = joint(bodyPivot,.24,.48);
   const leftArmPivot = joint(bodyPivot,-.48,1.13);
@@ -70,7 +70,8 @@ export function createMascotRigParts(ctx: ToonKit, suit: number, cape: number, i
   const leftHand=arm(leftArmPivot), rightHand=arm(rightArmPivot);
   if(id==='lion') ball(headGroup,darkMat,0,0,-.06,.73,.70,.47);
   if(id==='robot') block(headGroup,furMat,0,0,0,1.03,1.03,.86);
-  else ball(headGroup,furMat,0,0,0,capy ? .67:.60,.59,.49);
+  else if(capy) ball(headGroup,furMat,0,0,.11,.57,.53,.72);
+  else ball(headGroup,furMat,0,0,0,.60,.59,.49);
   for(const side of [-1,1]) {
     const x=side*.44;
     if(rabbit) {
@@ -79,31 +80,35 @@ export function createMascotRigParts(ctx: ToonKit, suit: number, cape: number, i
     } else if(pointed) {
       cone(headGroup,furMat,x,.48,-.02,.17,.38);
     } else if(!dino) {
-      ball(headGroup,id==='panda'?darkMat:furMat,x,.43,-.04,.15,.16,.13);
-      ball(headGroup,darkMat,x,.45,.055,.07,.075,.045,.008);
+      const earX = capy ? side*.37 : x;
+      const earZ = capy ? -.23 : -.04;
+      ball(headGroup,id==='panda'?darkMat:furMat,earX,.44,earZ,capy ? .105:.15,capy ? .13:.16,.12);
+      ball(headGroup,darkMat,earX,.46,earZ+.085,.055,.065,.035,.008);
     }
     if(owl) ball(headGroup,muzzleMat,side*.23,.02,.37,.27,.31,.15);
     if(id==='panda') ball(headGroup,darkMat,side*.23,.02,.40,.17,.23,.09,.01);
-    ball(headGroup,blushMat,side*.38,-.13,.36,.085,.045,.04,0);
+    ball(headGroup,blushMat,side*.38,-.13,capy ? .55:.36,.085,.045,.04,0);
   }
   if(dino) {
     for(let j=0;j<3;j++) cone(headGroup,darkMat,0,.39-j*.08,-.25-j*.12,.14,.30);
   }
   if(id==='unicorn') cone(headGroup,goldMat,0,.64,.20,.11,.39);
   if(id==='tiger') for(const side of [-1,1]) ball(headGroup,darkMat,side*.37,.27,.30,.065,.11,.045,0);
-  if(!owl) ball(headGroup,muzzleMat,0,capy?-.16:-.20,capy ? .41:.39,capy ? .46:.29,capy ? .32:.20,capy ? .25:.15,.015);
+  if(capy) ball(headGroup,muzzleMat,0,-.11,.63,.42,.34,.34,.012);
+  else if(!owl) ball(headGroup,muzzleMat,0,-.20,.39,.29,.20,.15,.015);
   if(owl) {
     const beak = joint(headGroup,0,-.12,.49); beak.rotation.x=Math.PI;
     cone(beak,goldMat,0,0,0,.12,.20);
   } else {
-    ball(headGroup,inkMat,0,capy?-.06:-.13,capy ? .65:.55,.085,.055,.035,0);
+    if(capy) for(const side of [-1,1]) ball(headGroup,inkMat,side*.12,.055,.93,.043,.035,.028,0);
+    else ball(headGroup,inkMat,0,-.13,.55,.085,.055,.035,0);
   }
   // Discrete facial expressions, allocated once; the animation loop only toggles visibility.
   const eyes = new Map<Mood,THREE.Group>();
   for(const mood of ['open','blink','happy','hurt'] as const) {
     const g=joint(headGroup,0,0,0); eyes.set(mood,g);
     for(const side of [-1,1]) {
-      const x=side*.23, z=owl ? .52:.43, y=capy ? .12:.065;
+      const x=side*(capy ? .29:.23), z=capy ? .68:owl ? .52:.43, y=capy ? .17:.065;
       if(mood==='open'||mood==='hurt') {
         if(owl) ball(g,whiteMat,x,y,z,.13,.16,.045,.01);
         ball(g,inkMat,x,y,z+.04,mood==='hurt'?.064:.061,mood==='hurt'?.09:.087,.045,0);
@@ -117,7 +122,7 @@ export function createMascotRigParts(ctx: ToonKit, suit: number, cape: number, i
     }
     if(!owl) {
       const smile = new THREE.TorusGeometry(mood==='happy'?.105:.065,.014,5,12,Math.PI);
-      smile.rotateZ(Math.PI); smile.translate(0,-.25,capy ? .64:.54); geometries.add(smile);
+      smile.rotateZ(Math.PI); smile.translate(0,-.25,capy ? .94:.54); geometries.add(smile);
       ctx.addCartoonMesh(g,smile,inkMat,0);
     }
   }
