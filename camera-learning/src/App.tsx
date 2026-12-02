@@ -15,6 +15,8 @@ import { SecurityPanel } from './components/SecurityPanel';
 import { BattleSummary, type AfterGame } from './components/BattleSummary';
 import { Brand } from './components/Brand';
 import { setProfileAvatarIndex } from './components/avatars';
+import { MascotPicker } from './components/MascotPicker';
+import { DEFAULT_MASCOT } from './game/character/mascots';
 import { enqueueResult, flushResults } from './sync/resultQueue';
 import {
   Banner,
@@ -69,7 +71,7 @@ const TEMP_PROFILE: Profile = {
   difficulty: 'medium',
   subject: 0,
   gender: 'boy',
-  avatar: -1,
+  avatar: DEFAULT_MASCOT,
   dailyLimitMin: 0,
   breakEveryMin: 15,
   autoLevel: true,
@@ -363,15 +365,7 @@ export default function App() {
           }}
         >
           <div className="demo-picker">
-            <Segmented
-              label="Nhân vật"
-              value={demoProfile.gender}
-              onChange={(gender) => setDemoProfile((prev) => ({ ...prev, gender }))}
-              options={[
-                { value: 'boy', label: 'Bé trai' },
-                { value: 'girl', label: 'Bé gái' },
-              ]}
-            />
+            <MascotPicker compact value={demoProfile.avatar} onChange={(avatar) => setDemoProfile(prev => ({ ...prev, avatar }))} />
             <Segmented
               label="Lớp"
               value={demoProfile.grade}
@@ -398,8 +392,8 @@ export default function App() {
         onSuccess={authComplete}
         demoGrade={demoProfile.grade}
         setDemoGrade={(g) => setDemoProfile((prev) => ({ ...prev, grade: g }))}
-        demoGender={demoProfile.gender}
-        setDemoGender={(g) => setDemoProfile((prev) => ({ ...prev, gender: g }))}
+        demoAvatar={demoProfile.avatar}
+        setDemoAvatar={(avatar) => setDemoProfile((prev) => ({ ...prev, avatar }))}
         onDemo={() => openGame(demoProfile, true)}
       />
     );

@@ -35,7 +35,7 @@ export function HomeScreen({
 
       {profiles.length === 0 ? (
         <Card className="empty-state">
-          <HeroAvatar index={0} size={96} />
+          <HeroAvatar index={-1} size={96} />
           <h2>Chưa có hồ sơ nào</h2>
           <p className="muted">Tạo hồ sơ đầu tiên để bé bắt đầu học và chơi.</p>
           <Button size="lg" icon={<IconPlus size={22} />} onClick={onAdd}>
@@ -44,13 +44,13 @@ export function HomeScreen({
         </Card>
       ) : (
         <div className="profile-grid">
-          {profiles.map((p, i) => {
+          {profiles.map((p) => {
             const subject = SUBJECTS.find((s: { id: number }) => s.id === p.subject);
             const level = LEVELS.find((l: { id: string }) => l.id === p.difficulty);
             return (
               <Card as="article" className="profile-card" key={p.id}>
                 <div className="profile-top">
-                  <HeroAvatar index={avatarIndexOf(p, i)} size={72} />
+                  <HeroAvatar index={avatarIndexOf(p)} size={72} />
                   <h2 className="profile-name">{p.name}</h2>
                   <div className="profile-tools">
                     <IconButton label={`Báo cáo học tập của ${p.name}`} onClick={() => onReport(p)}>

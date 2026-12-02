@@ -262,7 +262,7 @@ export function mountCityHub(
   options: {
     suitColor: number;
     capeColor: number;
-    gender?: HeroGender;
+    avatar?: number; gender?: HeroGender;
     onNearZone: (zone: CityZoneDef | null) => void;
     onFps?: (fps: number) => void;
   }
@@ -564,7 +564,7 @@ export function mountCityHub(
   });
 
   // ===================== PLAYER HERO =====================
-  const hero = createHeroRig(ctx, options.suitColor, options.capeColor, options.gender ?? 'boy');
+  const hero = createHeroRig(ctx, options.suitColor, options.capeColor, options.gender ?? 'boy', options.avatar);
   hero.root.position.set(0, 0.1, 5.5);
   hero.root.scale.setScalar(1.2);
   scene.add(hero.root);
