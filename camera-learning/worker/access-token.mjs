@@ -12,13 +12,14 @@ export function accessConfig(team,audience){
  const aud=typeof audience==='string'?audience.trim():'';
  return TEAM.test(issuer)&&AUD.test(aud)?{issuer,audience:aud}:null;
 }
-export function createAccessVerifier(fetcher=fetch){
- let cached=null,pending=null;
+// Keep native fetch bound to the Worker global; detached fetch fails in workerd.
+export function createAccessVerifier(fetcher=(input,init)=>fetch(input,init)){
+ let cached=null;
  async function keys(issuer){
   const now=Date.now();
   if(cached?.issuer===issuer&&cached.until>now)return cached.keys;
-  if(pending?.issuer===issuer)return pending.promise;
-  const promise=(async()=>{
+  // Do not share an in-flight I/O promise across Worker requests.
+  return (async()=>{
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),5000);
    try{
     const response=await fetcher(issuer+'/cdn-cgi/access/certs',{signal:ctrl.signal,redirect:'error',headers:{Accept:'application/json'}});
@@ -38,8 +39,6 @@ export function createAccessVerifier(fetcher=fetch){
     cached={issuer,until:Date.now()+300000,keys:valid};return valid;
    }finally{clearTimeout(timer);}
   })();
-  pending={issuer,promise};
-  try{return await promise;}finally{if(pending?.promise===promise)pending=null;}
  }
  return async function verify(token,config,now=Math.floor(Date.now()/1000)){
   if(!config||typeof token!=='string'||token.length>16384)return null;
