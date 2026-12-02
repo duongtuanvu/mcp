@@ -61,7 +61,7 @@ export function sanitizeAssessmentHistory(input){
  }
  return [...records.values()].sort((a,b)=>b.createdAt-a.createdAt).slice(0,MAX_HISTORY);
 }
-export function practiceHref(record,key){
+export function practiceHref(record,key=''){
  const params=new URLSearchParams({grade:String(record.grade),subject:String(record.subject),level:record.level,count:'10'});
  if(validTopic(key)&&key!=='other')params.set('topic',key);
  return '/tao-de-thi/?'+params;
