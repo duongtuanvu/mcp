@@ -1,6 +1,5 @@
 // Fermat public browser contract. Never persist or log lookup inputs or responses.
-// The phone option is observed in the user-supplied network trace; option1 is inferred
-// from the two-option form and requires a real, authorized response test before release.
+// Both option1 (name/date) and option2 (phone) are confirmed in supplied network traces.
 export const FERMAT_AJAX = 'https://olympic.fermat.edu.vn/wp-admin/admin-ajax.php';
 
 export function lookupPayload({ exam, mode, phone, name, birthday, consent }) {
@@ -27,42 +26,67 @@ export function lookupPayload({ exam, mode, phone, name, birthday, consent }) {
   return body;
 }
 
-const normalize = s => String(s).normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replace(/đ/g,'d').replace(/[:\s]+$/,'').trim();
-// Only score/award fields are accepted. Unknown response shapes fail closed.
-// Never render or forward passwords, candidate identities, school, phone, or raw markup.
-const safeLabels = new Map([['diem','Điểm'],['diem thi','Điểm thi'],['tong diem','Tổng điểm'],['ket qua','Kết quả'],['giai','Giải'],['giai thuong','Giải thưởng'],['huy chuong','Huy chương'],['xep hang','Xếp hạng'],['score','Điểm'],['total score','Tổng điểm'],['award','Giải thưởng'],['rank','Xếp hạng']]);
-export function safeResultValue(value) {
-  if (typeof value !== 'string' && typeof value !== 'number') return null;
-  const s=String(value).trim();
-  // Intentionally narrow until an actual redacted result schema is available.
-  return /^(?:\d{1,5}(?:[.,]\d{1,3})?(?:\s*\/\s*\d{1,5}(?:[.,]\d{1,3})?)?|(?:gold|silver|bronze|perfect scorer|honou?rable mention|participation|qualified|not qualified|vàng|bạc|đồng|giải vàng|giải bạc|giải đồng|khuyến khích|giải khuyến khích|điểm tuyệt đối|đạt|không đạt))$/iu.test(s) ? s : null;
-}
-export function normalizePairs(pairs) {
-  const result=[];
-  for (const [key,value] of pairs) {
-    const label=safeLabels.get(normalize(key));
-    const text=safeResultValue(value);
-    if (label && text) {
-      if (result.some(r=>r.label===label)) return []; // ambiguous multiple records
-      result.push({label,value:text});
-    }
+export function parseFermatRecords(raw, payload) {
+  const failure = status => ({status, records:[]});
+  if (typeof raw !== 'string' || raw.length > 128000) return failure('unrecognized');
+  let html=raw.trim();
+  if(!html || html==='0' || html==='-1') return failure('unrecognized');
+  if(html.startsWith('{') || html.startsWith('"')) {
+    try {
+      const decoded=JSON.parse(html);
+      if(decoded?.success===false) return failure('unrecognized');
+      html=typeof decoded==='string'?decoded:typeof decoded?.data==='string'?decoded.data:decoded?.data?.html;
+      if(typeof html!=='string'||html.length>128000) return failure('unrecognized');
+    } catch { return failure('unrecognized'); }
   }
-  return result;
-}
-export function resultFields(raw, parseHtml) {
-  if (typeof raw !== 'string' || raw.length > 128000) return [];
-  let value=raw.trim();
-  if (!value || value==='0' || value==='-1') return [];
-  try {
-    const parsed=JSON.parse(value);
-    const data=parsed?.data ?? parsed;
-    if (typeof data==='string') value=data;
-    else if (data && !Array.isArray(data) && typeof data==='object') {
-      if (typeof data.html==='string') value=data.html;
-      else return normalizePairs(Object.entries(data));
-    } else return [];
-  } catch { /* WordPress may return an HTML fragment instead of JSON. */ }
-  return normalizePairs(parseHtml(value));
+  // This is a narrow parser for the observed Fermat UL/LI/SPAN/STRONG contract,
+  // not a general HTML sanitizer. No upstream markup is ever mounted in the DOM.
+  const decodeText = input => input.replace(/<br\s*\/?>/gi,' ').replace(/<[^>]*>/g,' ')
+    .replace(/&(#x[0-9a-f]{1,6}|#[0-9]{1,7}|amp|lt|gt|quot|apos|nbsp);/gi,(full,token)=>{
+      const key=token.toLowerCase();
+      if(key[0]!=='#') return ({amp:'&',lt:'<',gt:'>',quot:'"',apos:"'",nbsp:' '})[key]??full;
+      const cp=key.startsWith('#x')?parseInt(key.slice(2),16):Number(key.slice(1));
+      return cp>0&&cp<=0x10ffff&&!(cp>=0xd800&&cp<=0xdfff)?String.fromCodePoint(cp):'';
+    }).replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/g,' ').replace(/\s+/g,' ').trim();
+  const labelKey = value => value.normalize('NFD').replace(/\p{Diacritic}/gu,'').toLowerCase().replace(/đ/g,'d').replace(/[:\s]+$/,'').trim();
+  const identityKey = value => value.normalize('NFC').toLocaleLowerCase('vi').replace(/\s+/g,' ').trim();
+  const chunks=[];
+  for(const match of html.matchAll(/<ul\b([^>]*)>([\s\S]*?)<\/ul\s*>/gi)){
+    const cls=/\bclass\s*=\s*(?:"([^"]*)"|'([^']*)')/i.exec(match[1]);
+    if(!(cls?.[1]??cls?.[2]??'').split(/\s+/).includes('view-ts')) continue;
+    chunks.push(match[2]);
+    if(chunks.length>24) return failure('ambiguous');
+  }
+  if(!chunks.length) return failure('unrecognized');
+  const records=[], identities=new Set();
+  const allowed = new Map([['khoi / cap do thi','Khối / Cấp độ thi'],['vong thi','Vòng thi'],['diem','Điểm'],['giai','Giải'],['thoi gian thi','Thời gian thi']]);
+  const valuesOk = v => v.length>0 && v.length<=240 && !/[<>]/.test(v);
+  for(const chunk of chunks){
+    const map=new Map();
+    for(const li of chunk.matchAll(/<li\b[^>]*>\s*<span\b[^>]*>([\s\S]*?)<\/span\s*>\s*<strong\b[^>]*>([\s\S]*?)<\/strong\s*>\s*<\/li\s*>/gi)){
+      const key=labelKey(decodeText(li[1]));
+      if(map.has(key)) return failure('unrecognized');
+      map.set(key,decodeText(li[2]));
+    }
+    const id=map.get('sbd(id exam)'), name=map.get('ho ten'), birthday=map.get('ngay sinh');
+    if(!id || !/^[\p{L}\d_-]{1,40}$/u.test(id) || !name || !birthday || !/^\d{2}\/\d{2}\/\d{4}$/.test(birthday)) return failure('unrecognized');
+    identities.add(JSON.stringify([id.toUpperCase(),identityKey(name),birthday]));
+    if(payload?.get('option')==='option1' && (identityKey(name)!==identityKey(payload.get('name')||'')||birthday!==payload.get('birthday'))) return failure('ambiguous');
+    const round=map.get('vong thi'), score=map.get('diem'), award=map.get('giai');
+    if(!round || !score || !award || ![round,score,award].every(valuesOk)) return failure('unrecognized');
+    if(!/^(?:\d{1,5}(?:[.,]\d{1,3})?(?:\s*\/\s*\d{1,5}(?:[.,]\d{1,3})?)?|chưa có kết quả)$/iu.test(score)) return failure('unrecognized');
+    const fields=[];
+    for(const [key,label] of allowed){
+      const value=map.get(key);
+      if(value && value!=='/' && valuesOk(value)) fields.push({label,value});
+    }
+    const status=labelKey(score)==='chua co ket qua'?'pending':'scored';
+    // School, venue, Zoom credentials, candidate identity and ticket URLs are
+    // deliberately not included. The organizer link remains the route to these.
+    records.push({round,status,fields});
+  }
+  if(identities.size!==1) return failure('ambiguous');
+  return {status:'ok',records};
 }
 
 export async function requestLookup(payload,{ signal, fetcher=fetch }={}) {

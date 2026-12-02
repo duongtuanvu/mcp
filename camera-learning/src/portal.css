@@ -92,3 +92,11 @@ form input:not([type=checkbox]),form select,form textarea { width:100%; border:2
 [data-fermat-result]:not(:empty) { margin-top:20px; padding:16px; border:2px solid var(--green-300); border-radius:12px; }
 [data-fermat-result] dl { display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:0; }
 [data-fermat-result] dd { font-weight:800; margin:0; }
+
+.fermat-results { display:grid; gap:16px; margin-top:12px; }
+.fermat-record { background:var(--surface); }
+.fermat-record h4 { font-family:var(--portal-heading); font-size:1.3rem; }
+.fermat-record-status { font-weight:800; margin-top:8px; color:var(--yellow-800); }
+.fermat-record-status[data-status="scored"] { color:var(--green-700); }
+.fermat-record dl { margin-block:14px; }
+.fermat-record a { display:inline-block; margin-top:12px; font-size:.9rem; }

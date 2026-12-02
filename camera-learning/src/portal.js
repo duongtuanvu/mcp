@@ -78,7 +78,7 @@ if (calendarToolbar) {
 
 
 
-import { lookupPayload, requestLookup, resultFields } from './fermat-client.mjs';
+import { lookupPayload, requestLookup, parseFermatRecords } from './fermat-client.mjs';
 
 // Native lookup. The public catalog is fetched from our Worker, but personal
 // lookup inputs go directly to Fermat from the browser only if it permits CORS.
@@ -96,7 +96,7 @@ if (fermatOpen && fermatPanel) {
   const birth = form.querySelector('#fermat-birth');
   const consent = form.querySelector('#fermat-consent');
   const mode = () => form.querySelector('input[name=mode]:checked').value;
-  let pending = null, catalog = [], busy = false;
+  let pending = null, catalog = [], busy = false, loadingCatalog = false;
   const setStatus = (message) => { status.textContent = message; };
   const resetResult = () => result.replaceChildren();
   const syncMode = () => {
@@ -108,10 +108,10 @@ if (fermatOpen && fermatPanel) {
     form.querySelector('[data-fermat-name]').hidden = byPhone;
     resetResult();
   };
-  const abort = () => { pending?.abort(); pending = null; busy = false; };
+  const abort = () => { pending?.abort(); pending = null; busy = false; loadingCatalog = false; };
   const ready = () => { exam.disabled = !catalog.length || busy; submit.disabled = !catalog.length || busy; };
   const load = async () => {
-    abort(); catalog=[]; resetResult();
+    abort(); catalog=[]; loadingCatalog=true; resetResult();
     exam.replaceChildren(new Option('Đang tải danh sách kỳ thi…',''));
     ready(); setStatus('Đang lấy danh sách kỳ thi từ Fermat…');
     const controller=new AbortController(); pending=controller;
@@ -139,21 +139,7 @@ if (fermatOpen && fermatPanel) {
       if(pending!==controller)return;
       catalog=[]; exam.replaceChildren(new Option('Không tải được danh sách',''));
       setStatus('Chưa lấy được danh sách. Hãy tải lại hoặc tra trực tiếp trên Fermat.');
-    } finally { clearTimeout(timer); if(pending===controller){pending=null; ready();} }
-  };
-  // Parse a fragment inside a detached template; never attach upstream HTML to the DOM.
-  const pairsFromHtml = (html) => {
-    const template=document.createElement('template'); template.innerHTML=html;
-    const tables=template.content.querySelectorAll('table');
-    if(tables.length!==1) return [];
-    const rows=[...tables[0].querySelectorAll('tr')].map(row=>[...row.children].filter(cell=>cell.matches('th,td')));
-    const headers=rows[0] || [];
-    // Header + one record, or a vertical two-column label/value table.
-    if(rows.length===2 && headers.length>1 && headers.every(c=>c.tagName==='TH') && rows[1].length===headers.length)
-      return headers.map((c,i)=>[c.textContent,rows[1][i].textContent]);
-    if(rows.length>0 && rows.every(r=>r.length===2))
-      return rows.map(r=>[r[0].textContent,r[1].textContent]);
-    return [];
+    } finally { clearTimeout(timer); if(pending===controller){pending=null; loadingCatalog=false; ready();} }
   };
   fermatOpen.hidden=false;
   fermatOpen.addEventListener('click', () => {
@@ -165,8 +151,8 @@ if (fermatOpen && fermatPanel) {
     fermatPanel.hidden=true; fermatOpen.setAttribute('aria-expanded','false'); fermatOpen.focus();
   });
   fermatPanel.querySelector('[data-fermat-reload]').addEventListener('click',()=>void load());
-  form.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{abort();syncMode();ready();}));
-  exam.addEventListener('change',()=>{abort();resetResult();ready();});
+  form.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{if(!loadingCatalog)abort();syncMode();ready();}));
+  exam.addEventListener('change',()=>{if(!loadingCatalog)abort();resetResult();ready();});
   for(const input of [phone,name,birth,consent]) input.addEventListener('input',()=>{abort();resetResult();ready();});
   form.addEventListener('submit',async(event)=>{
     event.preventDefault();
@@ -182,13 +168,23 @@ if (fermatOpen && fermatPanel) {
     try{
       const raw=await requestLookup(payload,{signal:controller.signal});
       if(pending!==controller)return;
-      const fields=resultFields(raw,pairsFromHtml);
-      if(!fields.length){setStatus('Fermat đã phản hồi nhưng định dạng kết quả chưa được xác nhận. Hãy kiểm tra trực tiếp trên Fermat.');return;}
+      const parsed=parseFermatRecords(raw,payload);
+      if(parsed.status==='ambiguous'){setStatus('Có nhiều thông tin thí sinh hoặc thông tin không khớp. Hãy tra cứu bằng họ tên và ngày sinh hoặc mở Fermat.');return;}
+      if(parsed.status!=='ok'){setStatus('Chưa nhận được kết quả theo định dạng Fermat đã xác nhận. Hãy kiểm tra trực tiếp trên Fermat.');return;}
       const title=document.createElement('h3');title.textContent='Kết quả từ Fermat';
-      const list=document.createElement('dl');
-      for(const field of fields){const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=field.label;dd.textContent=field.value;list.append(dt,dd);}
-      result.replaceChildren(title,list);
-      setStatus('Đã nhận dữ liệu từ Fermat. Đối chiếu kết quả trên cổng chính thức khi cần.');
+      const cards=document.createElement('div');cards.className='fermat-results';
+      for(const [index,record] of parsed.records.entries()){
+        const card=document.createElement('article');card.className='portal-card fermat-record';
+        const heading=document.createElement('h4');heading.textContent=record.round;
+        const badge=document.createElement('p');badge.className='fermat-record-status';badge.dataset.status=record.status;
+        badge.textContent=record.status==='scored'?'Đã có điểm':'Chưa có kết quả';
+        const list=document.createElement('dl');
+        for(const field of record.fields){if(field.label==='Vòng thi')continue;const dt=document.createElement('dt'),dd=document.createElement('dd');dt.textContent=field.label;dd.textContent=field.value;list.append(dt,dd);}
+        const source=document.createElement('a');source.href='https://olympic.fermat.edu.vn/';source.target='_blank';source.rel='noopener noreferrer';source.referrerPolicy='no-referrer';source.textContent='Xem thẻ dự thi và thông tin đầy đủ trên Fermat';
+        card.append(heading,badge,list,source);cards.append(card);
+      }
+      result.replaceChildren(title,cards);
+      setStatus('Đã nhận '+parsed.records.length+' bản ghi từ Fermat. Các bản ghi cùng vòng được giữ riêng theo nguồn.');
     }catch{
       if(pending!==controller)return;
       setStatus('Không đọc được phản hồi từ Fermat (mạng hoặc chính sách truy cập khác miền). Hãy tra trực tiếp trên Fermat.');
