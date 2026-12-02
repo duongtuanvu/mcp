@@ -21,13 +21,23 @@ export function createAccessVerifier(fetcher=(input,init)=>fetch(input,init)){
   // Do not share an in-flight I/O promise across Worker requests.
   return (async()=>{
    const ctrl=new AbortController(),timer=setTimeout(()=>ctrl.abort(),5000);
+   let keyStage='fetch';
    try{
     const response=await fetcher(issuer+'/cdn-cgi/access/certs',{signal:ctrl.signal,redirect:'error',headers:{Accept:'application/json'}});
     if(!response.ok)throw Error('Key service unavailable');
+    keyStage='body';
     const reader=response.body?.getReader();if(!reader)throw Error('Missing keys');
-    let size=0,raw='';const decoder=new TextDecoder();
-    try{for(;;){const {done,value}=await reader.read();if(done)break;size+=value.byteLength;if(size>65536)throw Error('Oversized keys');raw+=decoder.decode(value,{stream:true});}raw+=decoder.decode();}finally{await reader.cancel().catch(()=>{});}
-    const data=JSON.parse(raw);
+    let size=0,complete=false;const chunks=[];
+    try{
+     for(;;){const {done,value}=await reader.read();if(done){complete=true;break;}size+=value.byteLength;if(size>65536)throw Error('Oversized keys');chunks.push(value);}
+    }finally{
+     if(!complete)try{await reader.cancel();}catch{}
+     reader.releaseLock();
+    }
+    keyStage='decode';
+    const bytes=new Uint8Array(size);let offset=0;for(const chunk of chunks){bytes.set(chunk,offset);offset+=chunk.byteLength;}
+    const data=JSON.parse(new TextDecoder().decode(bytes));
+    keyStage='import';
     if(!Array.isArray(data.keys)||!data.keys.length||data.keys.length>20)throw Error('Invalid key set');
     const valid=new Map();
     for(const k of data.keys){
@@ -37,7 +47,7 @@ export function createAccessVerifier(fetcher=(input,init)=>fetch(input,init)){
     }
     if(!valid.size)throw Error('No usable keys');
     cached={issuer,until:Date.now()+300000,keys:valid};return valid;
-   }finally{clearTimeout(timer);}
+   }catch(error){console.warn('access_jwks_failure',keyStage,error instanceof Error?error.name:'unknown',error instanceof Error?error.message.replace(/https?:\/\/\S+/g,'[url]').slice(0,160):'');throw error;}finally{clearTimeout(timer);}
   })();
  }
  return async function verify(token,config,now=Math.floor(Date.now()/1000)){
