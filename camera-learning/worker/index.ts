@@ -1,4 +1,5 @@
 /// <reference types="@cloudflare/workers-types" />
+import { fermatCatalog } from "./fermat-catalog";
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
@@ -597,6 +598,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     try {
       if (!new URL(request.url).pathname.startsWith('/api/')) return env.ASSETS.fetch(request);
+      if (new URL(request.url).pathname === '/api/exams/fermat/catalog' && request.method === 'GET') return await fermatCatalog();
       if (typeof env.AUTH_PEPPER !== 'string' || env.AUTH_PEPPER.length < 32)
         throw new HttpError(503, 'Chưa cấu hình AUTH_PEPPER');
       return await api(request, env);
