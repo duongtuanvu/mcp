@@ -129,7 +129,7 @@ export function mountDrivingScene(
     accentColor: number;
     speedBonus: number;
     /** Driver character shown in the car. */
-    gender?: HeroGender;
+    avatar?: number; gender?: HeroGender;
     suitColor?: number;
     capeColor?: number;
     onReachStop: (stopIndex: number) => void;
@@ -437,7 +437,7 @@ export function mountDrivingScene(
   });
 
   // The child at the wheel
-  const driver = createHeroRig(ctx, options.suitColor, options.capeColor, options.gender ?? 'boy');
+  const driver = createHeroRig(ctx, options.suitColor, options.capeColor, options.gender ?? 'boy', options.avatar);
   driver.root.scale.setScalar(0.66);
   driver.root.position.set(0, 0.5, 0.42);
   driver.root.rotation.y = Math.PI;

@@ -1,3 +1,4 @@
+import { avatarIndexOf } from './avatars';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Difficulty, Profile, SessionStats } from '../types';
 import {
@@ -129,6 +130,7 @@ export function DanceModeScreen({
       suitColor: activeOutfit.suitColor,
       capeColor: activeOutfit.capeColor,
       gender: profile.gender,
+      avatar: avatarIndexOf(profile),
     });
     ctrlRef.current = ctrl;
     return () => {

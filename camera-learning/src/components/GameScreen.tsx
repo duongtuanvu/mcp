@@ -1,3 +1,4 @@
+import { avatarIndexOf } from './avatars';
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type { Profile, Question, QuestionBank, SessionStats } from '../types';
 import { dispatchGameCommand, mountGame } from '../game/MonsterScene';
@@ -136,10 +137,11 @@ export function GameScreen({
     return mountGame(stageRef.current, {
       grade: profile.grade,
       gender: profile.gender,
+      avatar: avatarIndexOf(profile),
       suitColor: outfit.suitColor,
       capeColor: outfit.capeColor,
     });
-  }, [profile.grade, profile.gender, outfit.suitColor, outfit.capeColor]);
+  }, [profile.grade, profile.gender, profile.avatar, profile.id, profile.name, outfit.suitColor, outfit.capeColor]);
 
   useEffect(() => {
     const controller = new AbortController();

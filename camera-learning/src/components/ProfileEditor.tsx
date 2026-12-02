@@ -2,7 +2,9 @@ import { useState } from 'react';
 import type { Difficulty, Gender, Profile, ProfileFields } from '../types';
 import { GRADES, LEVELS, SUBJECTS } from '../game/rules.mjs';
 import { Button, Card, IconBack, IconLevel, IconTrash, Segmented, Switch } from '../ui';
-import { HERO_AVATARS, HeroAvatar, avatarIndexOf } from './avatars';
+import { HeroAvatar, avatarIndexOf } from './avatars';
+import { MascotPicker } from './MascotPicker';
+import { DEFAULT_MASCOT } from '../game/character/mascots';
 
 const DAILY_LIMITS = [0, 15, 20, 30, 45, 60];
 const BREAK_INTERVALS = [0, 10, 15, 20, 30];
@@ -26,11 +28,12 @@ export function ProfileEditor({
   const [grade, setGrade] = useState(initial?.grade || 3);
   const [difficulty, setDifficulty] = useState<Difficulty>(initial?.difficulty || 'medium');
   const [subject, setSubject] = useState(initial?.subject ?? 0);
-  const [gender, setGender] = useState<Gender>(initial?.gender || 'boy');
+  // Keep the legacy field for the profile API and existing outfits; character choice is independent.
+  const gender: Gender = initial?.gender || 'boy';
   const [dailyLimitMin, setDailyLimitMin] = useState(initial?.dailyLimitMin ?? 30);
   const [breakEveryMin, setBreakEveryMin] = useState(initial?.breakEveryMin ?? 15);
   const [autoLevel, setAutoLevel] = useState(initial?.autoLevel ?? true);
-  const [avatarIdx, setAvatarIdx] = useState(() => (initial ? avatarIndexOf(initial, 0) : 0));
+  const [avatarIdx, setAvatarIdx] = useState(() => (initial ? avatarIndexOf(initial) : DEFAULT_MASCOT));
 
   return (
     <main className="page page-narrow">
@@ -77,37 +80,7 @@ export function ProfileEditor({
               placeholder="Ví dụ: Bắp, Mimi, Minh Khôi…"
             />
           </label>
-          <Segmented<Gender>
-            label="Nhân vật 3D"
-            value={gender}
-            onChange={setGender}
-            options={[
-              { value: 'boy', label: 'Bé trai' },
-              { value: 'girl', label: 'Bé gái' },
-            ]}
-          />
-          <div className="ui-field">
-            <span className="ui-field-label" id="avatar-label">
-              Linh vật đại diện
-            </span>
-            <div className="avatar-grid" role="radiogroup" aria-labelledby="avatar-label">
-              {HERO_AVATARS.map((av, idx) => (
-                <button
-                  type="button"
-                  key={av.id}
-                  role="radio"
-                  aria-checked={avatarIdx === idx}
-                  aria-label={av.title}
-                  title={av.title}
-                  className={'avatar-choice' + (avatarIdx === idx ? ' is-selected' : '')}
-                  onClick={() => setAvatarIdx(idx)}
-                >
-                  <HeroAvatar index={idx} size={56} />
-                  <span>{av.short}</span>
-                </button>
-              ))}
-            </div>
-          </div>
+          <MascotPicker value={avatarIdx} onChange={setAvatarIdx} />
         </Card>
 
         <Card as="section" className="form-section" aria-labelledby="sec-learn">

@@ -31,7 +31,7 @@ const easeOutBack = (p: number) => {
 
 export function mountBuilderScene(
   parent: HTMLElement,
-  options: { suitColor: number; capeColor: number; wallHex: string; roofHex: string; gender?: HeroGender }
+  options: { suitColor: number; capeColor: number; wallHex: string; roofHex: string; avatar?: number; gender?: HeroGender }
 ): BuilderSceneController {
   const ctx = createThreeViewport(parent, {
     skyTop: 0x3a8ff5,
@@ -299,7 +299,7 @@ export function mountBuilderScene(
   const layerPop = layers.map(() => 1);
 
   /* ---------------- Architect hero ---------------- */
-  const hero = createHeroRig(ctx, options.suitColor, options.capeColor, options.gender ?? 'boy');
+  const hero = createHeroRig(ctx, options.suitColor, options.capeColor, options.gender ?? 'boy', options.avatar);
   hero.root.position.set(-5.2, 0, 4.6);
   hero.root.rotation.y = 0.55;
   hero.root.scale.setScalar(1.15);

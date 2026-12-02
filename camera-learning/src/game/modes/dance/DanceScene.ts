@@ -104,7 +104,7 @@ function noteTexture(glyph: string): THREE.CanvasTexture {
 
 export function mountDanceScene(
   parent: HTMLElement,
-  options: { suitColor: number; capeColor: number; gender?: HeroGender }
+  options: { suitColor: number; capeColor: number; avatar?: number; gender?: HeroGender }
 ): DanceSceneController {
   const ctx = createThreeViewport(parent, {
     skyTop: 0x120836,
@@ -366,7 +366,7 @@ export function mountDanceScene(
   });
 
   /* ---------------- Dancer ---------------- */
-  const hero = createHeroRig(ctx, options.suitColor, options.capeColor, options.gender ?? 'boy');
+  const hero = createHeroRig(ctx, options.suitColor, options.capeColor, options.gender ?? 'boy', options.avatar);
   hero.root.position.set(0, 0, 0);
   hero.root.scale.setScalar(1.35);
   scene.add(hero.root);

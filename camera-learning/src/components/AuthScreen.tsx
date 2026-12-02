@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { account } from '../api';
-import type { Gender, ParentUser } from '../types';
+import type { ParentUser } from '../types';
 import { GRADES } from '../game/rules.mjs';
 import { getWorldForGrade } from '../game/worlds';
 import {
@@ -17,6 +17,7 @@ import {
   Segmented,
 } from '../ui';
 import { Brand } from './Brand';
+import { MascotPicker } from './MascotPicker';
 
 export type AuthMode = 'login' | 'register' | 'recover';
 
@@ -36,8 +37,8 @@ export function AuthScreen({
   onSuccess,
   demoGrade,
   setDemoGrade,
-  demoGender,
-  setDemoGender,
+  demoAvatar,
+  setDemoAvatar,
   onDemo,
 }: {
   mode: AuthMode;
@@ -45,8 +46,8 @@ export function AuthScreen({
   onSuccess: (u: ParentUser, recoveryCode?: string) => Promise<void>;
   demoGrade: number;
   setDemoGrade: (g: number) => void;
-  demoGender: Gender;
-  setDemoGender: (g: Gender) => void;
+  demoAvatar: number;
+  setDemoAvatar: (index: number) => void;
   onDemo: () => void;
 }) {
   const demoWorld = getWorldForGrade(demoGrade);
@@ -138,15 +139,7 @@ export function AuthScreen({
 
           <Card className="demo-card">
             <h2 className="sr-only">Chơi thử ngay</h2>
-            <Segmented<Gender>
-              label="Nhân vật"
-              value={demoGender}
-              onChange={setDemoGender}
-              options={[
-                { value: 'boy', label: 'Bé trai' },
-                { value: 'girl', label: 'Bé gái' },
-              ]}
-            />
+            <MascotPicker value={demoAvatar} onChange={setDemoAvatar} />
             <Segmented<number>
               label="Lớp"
               value={demoGrade}

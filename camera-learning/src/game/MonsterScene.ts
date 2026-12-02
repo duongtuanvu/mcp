@@ -44,6 +44,7 @@ export interface MountGameOptions {
   grade?: number;
   /** Hero look: boy (short spiky hair, jumpsuit) or girl (pigtails + bow, dress). */
   gender?: HeroGender;
+  avatar?: number;
   /** Outfit colours from the outfit shop (defaults keep the classic blue suit / red cape). */
   suitColor?: number;
   capeColor?: number;
@@ -760,7 +761,8 @@ export function mountGame(parent: HTMLElement, options?: MountGameOptions) {
     kit,
     options?.suitColor ?? 0x3742fa,
     options?.capeColor ?? 0xff4757,
-    options?.gender ?? 'boy'
+    options?.gender ?? 'boy',
+    options?.avatar
   );
   hero.root.scale.setScalar(HERO_SCALE);
   heroGroup.add(hero.root);

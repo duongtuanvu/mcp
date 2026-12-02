@@ -1,3 +1,4 @@
+import { createMascotRigParts } from './MascotRigParts';
 import * as THREE from 'three';
 import { makeCanvasTexture, type ToonKit } from '../core/threeCore';
 import { mergeParts, P, place, starGeometry, tintGeo } from '../core/props';
@@ -470,187 +471,24 @@ export function createHeroRig(
   ctx: ToonKit,
   suitColor = 0x3742fa,
   capeColor = 0xff4757,
-  gender: HeroGender = 'boy'
+  gender: HeroGender = 'boy',
+  avatar?: number
 ): HeroRigInstance {
-  const girl = gender === 'girl';
-  const root = new THREE.Group();
-  const bodyPivot = new THREE.Group();
-  root.add(bodyPivot);
-
-  const suitMat = ctx.toonMat(suitColor);
-  const capeMat = ctx.toonMat(capeColor);
-  const skinMat = ctx.toonMat(SKIN, 0xff8f6b, 0.2);
-  const hairMat = ctx.toonMat(HAIR[gender]);
-  const goldMat = ctx.toonMat(0xffd32a, 0xffa801, 0.3);
-  const whiteMat = ctx.toonMat(0xffffff);
-
-  /* ---------------- Legs (tall hero boots) ---------------- */
-  const leftLegPivot = new THREE.Group();
-  leftLegPivot.position.set(-0.18, 0.54, 0);
-  const rightLegPivot = new THREE.Group();
-  rightLegPivot.position.set(0.18, 0.54, 0);
-  bodyPivot.add(leftLegPivot, rightLegPivot);
-
-  const bootGeo = mergeParts([
-    place(new THREE.CapsuleGeometry(0.15, 0.2, 3, 8), [0, -0.27, 0]),
-    place(new THREE.SphereGeometry(0.17, 8, 6), [0, -0.42, 0.09], [0, 0, 0], [1, 0.72, 1.35]),
-  ]);
-  const cuffGeo = place(new THREE.TorusGeometry(0.15, 0.045, 5, 10), [0, -0.22, 0], [Math.PI / 2, 0, 0]);
-  [leftLegPivot, rightLegPivot].forEach((pivot) => {
-    ctx.addCartoonMesh(pivot, bootGeo, capeMat, INK);
-    const cuff = new THREE.Mesh(cuffGeo, whiteMat);
-    pivot.add(cuff);
-  });
-
-  /* ---------------- Torso / outfit ---------------- */
-  const torsoGroup = new THREE.Group();
-  torsoGroup.scale.set(1, 1, 0.86);
-  bodyPivot.add(torsoGroup);
-
-  let beltY: number;
-  let beltR: number;
-  if (girl) {
-    // One-piece hero dress with a flared skirt
-    const dress = lathe([
-      [0, 0.52],
-      [0.5, 0.47],
-      [0.63, 0.45],
-      [0.66, 0.5],
-      [0.56, 0.66],
-      [0.4, 0.82],
-      [0.35, 0.92],
-      [0.36, 1.08],
-      [0.31, 1.22],
-      [0.2, 1.32],
-      [0, 1.35],
-    ]);
-    ctx.addCartoonMesh(torsoGroup, dress, suitMat, INK);
-    const hem = place(new THREE.TorusGeometry(0.645, 0.05, 6, 20), [0, 0.5, 0], [Math.PI / 2, 0, 0]);
-    const collar = place(new THREE.TorusGeometry(0.22, 0.065, 6, 14), [0, 1.3, 0], [Math.PI / 2, 0, 0]);
-    torsoGroup.add(new THREE.Mesh(mergeParts([hem, collar]), capeMat));
-    beltY = 0.86;
-    beltR = 0.385;
-  } else {
-    // Hero jumpsuit with short trouser legs
-    const torso = lathe([
-      [0, 0.47],
-      [0.28, 0.48],
-      [0.385, 0.56],
-      [0.4, 0.7],
-      [0.395, 0.86],
-      [0.375, 1.06],
-      [0.31, 1.22],
-      [0.2, 1.32],
-      [0, 1.35],
-    ]);
-    const shortLeg = (side: number) =>
-      place(new THREE.CapsuleGeometry(0.19, 0.1, 3, 8), [side * 0.185, 0.47, 0], [0, 0, 0], [1, 1, 1.12]);
-    ctx.addCartoonMesh(torsoGroup, mergeParts([torso, shortLeg(-1), shortLeg(1)]), suitMat, INK);
-    const collar = place(new THREE.TorusGeometry(0.22, 0.065, 6, 14), [0, 1.3, 0], [Math.PI / 2, 0, 0]);
-    torsoGroup.add(new THREE.Mesh(collar, capeMat));
-    beltY = 0.78;
-    beltR = 0.405;
-  }
-
-  // Belt + buckle + chest star (one gold mesh)
-  const goldParts = [
-    place(new THREE.CylinderGeometry(beltR + 0.012, beltR + 0.012, 0.1, 18, 1, true), [0, beltY, 0]),
-    place(new THREE.CylinderGeometry(0.1, 0.1, 0.06, 10), [0, beltY, beltR + 0.02], [Math.PI / 2, 0, 0]),
-    place(starGeometry(0.16, 0.07, 0.05), [0, 1.08, girl ? 0.36 : 0.375]),
-  ];
-  goldMat.side = THREE.DoubleSide;
-  torsoGroup.add(new THREE.Mesh(mergeParts(goldParts), goldMat));
-
-  /* ---------------- Cape ---------------- */
-  const capePivot = new THREE.Group();
-  capePivot.position.set(0, 1.28, -0.2);
-  bodyPivot.add(capePivot);
-  ctx.addCartoonMesh(capePivot, capeGeometry(girl ? 0.84 : 0.92), capeMat, INK);
-
-  /* ---------------- Head ---------------- */
-  const headGroup = new THREE.Group();
-  headGroup.position.set(0, 1.86, 0);
-  bodyPivot.add(headGroup);
-
-  const skullParts: THREE.BufferGeometry[] = [
-    place(new THREE.SphereGeometry(HEAD_R, 20, 14), [0, 0, 0], [0, 0, 0], HEAD_SQUASH),
-  ];
-  [-1, 1].forEach((side) => {
-    skullParts.push(
-      place(new THREE.SphereGeometry(0.13, 6, 5), [side * 0.6, -0.1, 0.02], [0, 0, 0], [0.55, 1, 0.8])
-    );
-  });
-  ctx.addCartoonMesh(headGroup, mergeParts(skullParts), skinMat, INK);
-
-  const faceTex = createFaceAtlas(gender);
-  const face = new THREE.Mesh(facePatchGeometry(HEAD_R * 1.004), faceMaterial(faceTex));
-  face.renderOrder = 2;
-  headGroup.add(face);
-
-  ctx.addCartoonMesh(headGroup, girl ? girlHairGeometry() : boyHairGeometry(), hairMat, INK);
-
-  // Pigtails (girl) sway on their own pivots
+  const { root, bodyPivot, headGroup, leftArmPivot, rightArmPivot, leftLegPivot, rightLegPivot,
+    leftHand, rightHand, capePivot, setOutfit, showMood, dispose } =
+    createMascotRigParts(ctx, suitColor, capeColor, avatar);
   const pigtails: THREE.Group[] = [];
-  if (girl) {
-    const pigGeo = pigtailGeometry();
-    const tieParts: THREE.BufferGeometry[] = [];
-    [-1, 1].forEach((side) => {
-      const pivot = new THREE.Group();
-      pivot.position.set(side * 0.68, 0.14, -0.12);
-      pivot.rotation.z = side * PIGTAIL_SPLAY;
-      pivot.userData.side = side;
-      headGroup.add(pivot);
-      ctx.addCartoonMesh(pivot, pigGeo, hairMat, INK);
-      pigtails.push(pivot);
-      tieParts.push(place(new THREE.SphereGeometry(0.14, 8, 6), [side * 0.67, 0.15, -0.12]));
-    });
-    // Big hero bow + hair ties in the cape colour
-    tieParts.push(place(bowGeometry(0.4), [0.08, 0.74, 0.08], [-0.2, 0, -0.14]));
-    ctx.addCartoonMesh(headGroup, mergeParts(tieParts), capeMat, INK_FINE);
-  }
-
-  /* ---------------- Arms ---------------- */
-  const leftArmPivot = new THREE.Group();
-  leftArmPivot.position.set(-0.4, 1.2, 0);
-  const rightArmPivot = new THREE.Group();
-  rightArmPivot.position.set(0.4, 1.2, 0);
-  bodyPivot.add(leftArmPivot, rightArmPivot);
-
-  const sleeveGeo = place(new THREE.CapsuleGeometry(0.115, 0.3, 3, 8), [0, -0.22, 0]);
-  const handGeo = place(new THREE.SphereGeometry(0.135, 8, 6), [0, -0.55, 0]);
-  const makeArm = (pivot: THREE.Group) => {
-    ctx.addCartoonMesh(pivot, sleeveGeo, suitMat, INK_FINE);
-    ctx.addCartoonMesh(pivot, handGeo, skinMat, INK_FINE);
-    const hand = new THREE.Group();
-    hand.position.set(0, -0.55, 0);
-    pivot.add(hand);
-    return hand;
-  };
-  const leftHand = makeArm(leftArmPivot);
-  const rightHand = makeArm(rightArmPivot);
 
   /* ---------------- Animation ---------------- */
   const lerp = THREE.MathUtils.lerp;
   let mood: FaceMood = 'open';
-  let shownMood: FaceMood | null = null;
   let nextBlink = 1.5;
   let blinkUntil = 0;
   let capeX = 0.2;
   let squash = 1;
   let pigSwing = 0;
 
-  const showMood = (m: FaceMood) => {
-    if (m === shownMood) return;
-    shownMood = m;
-    const [col, row] = MOOD_CELL[m];
-    faceTex.offset.set(col * 0.5, 0.5 - row * 0.5);
-  };
   showMood('open');
-
-  const setOutfit = (nextSuit: number, nextCape: number) => {
-    suitMat.color.setHex(nextSuit);
-    capeMat.color.setHex(nextCape);
-  };
 
   const update = (t: number, dt: number, state: HeroRigAnimState) => {
     const k = Math.min(1, dt * 12);
@@ -883,17 +721,6 @@ export function createHeroRig(
         p.rotation.x = Math.sin(t * 2.7 + side) * 0.05 - bodyPivot.rotation.x * 0.6;
       });
     }
-  };
-
-  const dispose = () => {
-    faceTex.dispose();
-    face.material.dispose();
-    [suitMat, capeMat, skinMat, hairMat, goldMat, whiteMat].forEach((m) => m.dispose());
-    root.traverse((obj) => {
-      const mesh = obj as THREE.Mesh;
-      // ink hull geometries/materials are owned (and freed) by the toon kit
-      if (mesh.isMesh && mesh.name !== 'ink') mesh.geometry.dispose();
-    });
   };
 
   return {

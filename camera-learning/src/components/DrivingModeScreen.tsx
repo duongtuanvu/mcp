@@ -1,3 +1,4 @@
+import { avatarIndexOf } from './avatars';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Profile, SessionStats } from '../types';
 import { generateDrivingMissions } from '../learning/learningEngine.mjs';
@@ -120,6 +121,7 @@ export function DrivingModeScreen({
       accentColor: activeCar.accentColor,
       speedBonus: activeCar.speedBonus,
       gender: profile.gender,
+      avatar: avatarIndexOf(profile),
       suitColor: driverOutfit.suitColor,
       capeColor: driverOutfit.capeColor,
       onReachStop: () => {

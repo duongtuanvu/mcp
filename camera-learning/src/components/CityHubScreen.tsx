@@ -1,3 +1,4 @@
+import { avatarIndexOf } from './avatars';
 import { useEffect, useRef, useState } from 'react';
 import type { Profile } from '../types';
 import {
@@ -82,6 +83,7 @@ export function CityHubScreen({
       suitColor: activeOutfit.suitColor,
       capeColor: activeOutfit.capeColor,
       gender: profile.gender,
+      avatar: avatarIndexOf(profile),
       onNearZone: setNearZone,
     });
     ctrlRef.current = ctrl;

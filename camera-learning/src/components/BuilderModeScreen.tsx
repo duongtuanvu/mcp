@@ -1,3 +1,4 @@
+import { avatarIndexOf } from './avatars';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Profile, SessionStats } from '../types';
 import { generateBuilderMissions } from '../learning/learningEngine.mjs';
@@ -88,6 +89,7 @@ export function BuilderModeScreen({
       suitColor: activeOutfit.suitColor,
       capeColor: activeOutfit.capeColor,
       gender: profile.gender,
+      avatar: avatarIndexOf(profile),
       wallHex,
       roofHex,
     });
