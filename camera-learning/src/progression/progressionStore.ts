@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { sanitizeAssessmentHistory } from '../assessment/core.mjs';
+import type { AssessmentRecord } from '../assessment/types';
 import { account } from '../api';
 import { recordLearningAttempt } from '../learning/learningEngine.mjs';
 import type { LearningStatsMap } from '../learning/types';
@@ -102,6 +104,7 @@ export interface ProfileWorldData {
     arena: number;
   };
   learningStats: LearningStatsMap;
+  assessments: AssessmentRecord[];
   /** bankKey → ids of questions the child missed and should meet again. */
   reviewQueue: Record<string, number[]>;
   /** bankKey → ids asked most recently, so consecutive sessions feel different. */
@@ -129,6 +132,7 @@ function defaults(): ProfileWorldData {
     builtHouses: [],
     careerXp: { builder: 0, dance: 0, driving: 0, arena: 0 },
     learningStats: {},
+    assessments: [],
     reviewQueue: {},
     recentIds: {},
     movement: normalizeMovement(null) as MovementRecord,
@@ -198,6 +202,7 @@ function sanitize(input: unknown): ProfileWorldData {
       arena: num(p.careerXp?.arena),
     },
     learningStats: stats,
+    assessments: sanitizeAssessmentHistory(p.assessments) as AssessmentRecord[],
     reviewQueue: idMap(p.reviewQueue, REVIEW_PER_BANK),
     recentIds: idMap(p.recentIds, RECENT_PER_BANK),
     movement: normalizeMovement(p.movement) as MovementRecord,
@@ -240,6 +245,8 @@ interface ProgressionStoreState {
   flushSync: (keepalive?: boolean) => void;
   addReward: (career: keyof ProfileWorldData['careerXp'], coins: number, xp: number) => void;
   recordAttempt: (topic: string, isCorrect: boolean) => void;
+  saveAssessment: (profileId: string, record: AssessmentRecord) => boolean;
+  removeAssessment: (profileId: string, id: string) => boolean;
   /** Remember which questions were asked, which were missed and which review items were cleared. */
   recordQuestions: (bankKey: string, asked: number[], missed: number[], mastered: number[]) => void;
   /** Count body movements towards today's goal; returns what was just achieved. */
@@ -335,6 +342,23 @@ export const useProgressionStore = create<ProgressionStoreState>((set, get) => {
           [career]: (data.careerXp[career] || 0) + Math.max(0, xp),
         },
       });
+    },
+
+    saveAssessment: (profileId, record) => {
+      const state = get();
+      if (!state.syncEnabled || state.profileId !== profileId || profileId === 'demo') return false;
+      const valid = sanitizeAssessmentHistory([record]) as AssessmentRecord[];
+      if (!valid.length) return false;
+      if (state.data.assessments.some(item => item.id === record.id)) return true;
+      commit({ ...state.data, assessments: sanitizeAssessmentHistory([...valid, ...state.data.assessments]) as AssessmentRecord[] });
+      return true;
+    },
+
+    removeAssessment: (profileId, id) => {
+      const state = get();
+      if (!state.syncEnabled || state.profileId !== profileId || profileId === 'demo') return false;
+      commit({ ...state.data, assessments: state.data.assessments.filter(item => item.id !== id) });
+      return true;
     },
 
     recordAttempt: (topic, isCorrect) => {
