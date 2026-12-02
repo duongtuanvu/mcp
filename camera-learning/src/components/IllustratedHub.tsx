@@ -18,6 +18,7 @@ export function IllustratedHub({ avatar, suitColor, capeColor, controllerRef, on
   const callbackRef = useRef(onNearZone);
   callbackRef.current = onNearZone;
   const initialColors = useRef({suitColor, capeColor});
+  initialColors.current = {suitColor,capeColor};
   useEffect(() => {
     const world = worldRef.current, hero = heroRef.current;
     if (!world || !hero) return;
