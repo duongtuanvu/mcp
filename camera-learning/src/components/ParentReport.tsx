@@ -1,4 +1,5 @@
-import { useMemo, type ReactNode } from 'react';
+import { useMemo, useState, lazy, Suspense, type ReactNode } from 'react';
+const AssessmentPanel = lazy(() => import('../assessment/ProfileAssessment').then(m => ({ default: m.ProfileAssessment })));
 import type { Profile, Progress } from '../types';
 import { LEVELS, MODE_LABELS, SUBJECTS, effectiveLevel } from '../game/rules.mjs';
 import { DAILY_GOAL_CHOICES, movementToday, STICKERS } from '../progression/goals.mjs';
@@ -74,6 +75,7 @@ export function ParentReport({
   const levels = useProgressionStore((s) => s.data.levels);
   const setDailyGoal = useProgressionStore((s) => s.setDailyGoal);
   const ownState = storeProfileId === profile.id;
+  const [assessmentOpen, setAssessmentOpen] = useState(false);
 
   const week = useMemo(() => {
     if (!progress) return [];
@@ -153,6 +155,14 @@ export function ParentReport({
           </Button>
         </div>
       </div>
+
+      <Card as="section" className="report-panel" aria-labelledby="report-assessment-title">
+        <h2 id="report-assessment-title">Đánh giá năng lực và bài ôn tập</h2>
+        <p className="report-sub">Làm bài 20 câu theo môn, xem gợi ý theo chủ đề và chọn lưu vào hồ sơ này. Kết quả tách biệt với điểm chơi camera.</p>
+        {ownState && <Button variant="secondary" onClick={() => setAssessmentOpen(v => !v)}>{assessmentOpen ? 'Đóng đánh giá' : 'Mở đánh giá và lịch sử'}</Button>}
+        {!ownState && <p className="report-sub">Đang chuẩn bị hồ sơ.</p>}
+        {ownState && assessmentOpen && <Suspense fallback={<p role="status">Đang tải bài đánh giá…</p>}><AssessmentPanel key={profile.id} profile={profile} /></Suspense>}
+      </Card>
 
       {!progress || !summary ? (
         <Card className="report-loading" role="status">
