@@ -1,6 +1,8 @@
 // Reads questions aloud with the browser's built-in voices (no audio leaves or enters the device).
 // Younger children cannot read 100-character questions from TV distance; hearing them fixes that.
 
+import type { QuestionSpeech } from '../types';
+
 const LETTERS = ['A', 'B', 'C', 'D'];
 
 function synth(): SpeechSynthesis | null {
@@ -69,7 +71,8 @@ export function speakQuestion(
   text: string,
   options: string[],
   lang = 'vi-VN',
-  onComplete?: (result: QuestionSpeechResult) => void
+  onComplete?: (result: QuestionSpeechResult) => void,
+  speech?: QuestionSpeech
 ) {
   stopSpeaking();
   let settled = false;
@@ -95,30 +98,23 @@ export function speakQuestion(
       return;
     }
     const parts = [
-      { text, rate: 0.92 },
-      ...options.map((option, index) => ({ text: LETTERS[index] + '. ' + option, rate: 0.95 })),
-    ].filter((part) => part.text.trim());
-    if (!parts.length) {
-      finish('unavailable');
-      return;
-    }
-    if (onComplete) {
-      activeQuestionFinish = finish;
-      // Some engines never emit an end/error event. Fail open rather than grant speed forever.
-      watchdog = setTimeout(
-        () => finish('error'),
-        Math.min(120000, 30000 + parts.reduce((n, part) => n + part.text.length, 0) * 180)
-      );
-    }
-    parts.forEach((part, index) => {
-      utter(
-        part.text,
-        lang,
-        part.rate,
-        onComplete && index === parts.length - 1 ? () => finish('ended') : undefined,
-        onComplete ? () => finish('error') : undefined
-      );
-    });
+      ...(speech?.segments??[{text,lang}]).map(p=>({...p,rate:0.92})),
+      ...(speech?.readOptions===false?[]:options.flatMap((option,i)=>{
+        const segments=speech?.optionSegments?.[option];
+        return segments?[{text:LETTERS[i]+'.',lang,rate:0.95},...segments.map(p=>({...p,rate:0.95}))]:[{text:LETTERS[i]+'. '+option,lang,rate:0.95}];
+      })),
+    ].filter(p=>p.text.trim());
+    if(!parts.length){finish('unavailable');return;}
+    activeQuestionFinish=finish;
+    watchdog=setTimeout(()=>finish('error'),Math.min(120000,30000+parts.reduce((n,p)=>n+p.text.length,0)*180));
+    let index=0;
+    const next=()=>{
+      if(settled)return;
+      if(index===parts.length){finish('ended');return;}
+      const p=parts[index++];
+      try{utter(p.text,p.lang,p.rate,next,()=>finish('error'));}catch{finish('error');}
+    };
+    next();
   } catch {
     finish('error');
   }

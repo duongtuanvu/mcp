@@ -1,4 +1,5 @@
 import {diagramDataUrl} from './game/question-visual.mjs';
+import {accessibleQuestionText} from './game/question-content.mjs';
 // Local image-only A4 PDF writer; no third-party service or font files.
 export function buildImagePdf(images) {
   if(!Array.isArray(images)||!images.length||images.length>100)throw Error('Invalid pages');
@@ -69,7 +70,7 @@ export async function exportWorksheetPdf({meta,questions,includeKey}) {
  const rows=(value,bold=false,indent=0)=>{font(bold);return wrap(value,width-margin*2-indent).map(text=>({text,bold,indent}));};
  try{
   await start('PHIẾU LUYỆN TẬP');
-  for(const [i,q] of questions.entries()){const heading=rows('Câu '+(i+1)+'. '+q.text,true);await block([...heading,...q.options.flatMap((o,j)=>rows('ABCD'[j]+'. '+o,false,24))],q.visual,heading.length);}
+  for(const [i,q] of questions.entries()){const heading=rows('Câu '+(i+1)+'. '+accessibleQuestionText(q),true);await block([...heading,...q.options.flatMap((o,j)=>rows('ABCD'[j]+'. '+o,false,24))],q.visual,heading.length);}
   if(includeKey){await start('ĐÁP ÁN VÀ LỜI GIẢI');for(const [i,q] of questions.entries())await block([...rows((i+1)+'. '+'ABCD'[q.correct]+'. '+q.options[q.correct],true),...rows(q.explanation,false,24)]);}
   await save();
   const blob=buildImagePdf(images),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='monster-math-lop-'+meta.grade+'-luyen-tap.pdf';

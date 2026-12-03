@@ -1,5 +1,6 @@
 import { bankVersionForSubject, bankUrl, validateBank } from '../src/game/rules.mjs';
 import { createWorksheet } from '../src/practice-core.mjs';
+import {accessibleQuestionText} from '../src/game/question-content.mjs';
 type Env={DB:D1Database;ASSETS:Fetcher};
 type Ctx={readBody:(r:Request,limit?:number)=>Promise<Record<string,unknown>>;json:(v:unknown,status?:number)=>Response;fail:(status:number,message:string)=>never;rateLimit:(purpose:string,max:number,ms:number)=>Promise<void>};
 type ClassRow={id:string;title:string;grade:number};
@@ -94,7 +95,7 @@ export async function classroomApi(req:Request,env:Env,userId:string,ctx:Ctx):Pr
   if(!response.ok)return fail(503,'Chưa tải được ngân hàng câu hỏi');
   const bank=await response.json() as {version:number};
   if(bank.version!==bankVersionForSubject(subject))return fail(503,'Phiên bản ngân hàng chưa khớp');
-  const questions:Question[]=createWorksheet(validateBank(bank,c.grade,level,subject),{count}).map(q=>({text:q.text,context:q.context,visual:q.visual,options:q.options,correct:q.correct}));
+  const questions:Question[]=createWorksheet(validateBank(bank,c.grade,level,subject),{count}).map(q=>({text:accessibleQuestionText(q),context:q.context,visual:q.visual,options:q.options,correct:q.correct}));
   const id=uid(),raw=JSON.stringify(questions);
   if(raw.length>240000)return fail(400,'BANK_ASSIGNMENT_SIZE: Bài giao quá dài. Hãy giảm số câu.');
   const inserted=await DB.prepare('INSERT INTO classroom_assignments(id,classroom_id,title,subject,level,bank_version,questions,total,due_at,created_at) SELECT ?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM classroom_assignments WHERE classroom_id=?)<30').bind(id,c.id,title,subject,level,bankVersionForSubject(subject),raw,count,due,t,c.id).run();

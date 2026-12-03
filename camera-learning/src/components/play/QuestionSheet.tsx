@@ -1,4 +1,5 @@
 import {QuestionVisual} from '../QuestionVisual';
+import type {QuestionSpeech} from '../../types';
 import type { ReactNode } from 'react';
 import type { CameraGesturesHandle } from '../../vision/useCameraGestures';
 import { speechSupported } from '../../game/speech';
@@ -18,6 +19,8 @@ export function QuestionSheet({
   tags,
   question,
   visual,
+  speech,
+  speechFallback,
   onSpeak,
   tools,
   hint,
@@ -32,6 +35,8 @@ export function QuestionSheet({
   tags?: ReactNode;
   question: string;
   visual?: unknown;
+  speech?: QuestionSpeech;
+  speechFallback?: boolean;
   /** Replay the question aloud; the speaker button is hidden when speech is unavailable. */
   onSpeak?: () => void;
   /** Lifeline buttons (arena only). */
@@ -49,12 +54,13 @@ export function QuestionSheet({
     <div className="qsheet">
       <div className={cx('qsheet-top', tags ? 'has-tags' : null, tools ? 'has-tools' : null, question.trim().length <= 24 && 'qsheet-short-prompt')}>
         {tags && <div className="qsheet-tags">{tags}</div>}
-        {onSpeak && speechSupported() && (
+        {onSpeak && speechSupported() && speech?.mode && <button type="button" className="qsheet-speak listening-replay" onClick={onSpeak}><IconSpeaker /> Nghe lại</button>}
+        {onSpeak && speechSupported() && !speech?.mode && (
           <IconButton label="Nghe lại câu hỏi" variant="solid" onClick={onSpeak} className="qsheet-speak">
             <IconSpeaker />
           </IconButton>
         )}
-        <h2 className="qsheet-question">{question}</h2>
+        <h2 className="qsheet-question">{(speechFallback||!speechSupported())&&speech?.fallbackText?speech.fallbackText:question}</h2>
         {tools && <div className="qsheet-tools">{tools}</div>}
       </div>
       <QuestionVisual visual={visual} compact />
@@ -75,6 +81,8 @@ export function QuestionSheet({
       {/* Answers come last so they never move when a banner appears above them. */}
       <CameraAnswerGrid
         options={options}
+        optionLabels={speech?.optionLabels}
+        pictureChoices={speech?.readOptions===false&&!!speech?.mode}
         camera={camera}
         wrongChoice={wrongChoice}
         eliminated={eliminated}

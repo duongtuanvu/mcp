@@ -1,8 +1,8 @@
 // Original vocabulary cards for the optional grade 1–2 programme.
 // The first listed words in each unit come from the approved *draft* curriculum; the
 // additional words are proposed practice vocabulary, not a claim about the textbook.
-// No sentence grammar or audio-only questions: the existing UI speaks the whole question.
-// Visual hints are supplementary; the Vietnamese description is the authoritative clue.
+// Audio-first recognition; no spelling or grammar tasks.
+// Missing pictures are excluded from picture options.
 const units={
  'en-g1-u01':[['ball','quả bóng','⚽'],['bike','xe đạp','🚲'],['book','quyển sách','📕'],['bag','cái túi','👜'],['bench','ghế dài',''],['bat','gậy đánh bóng','🏏'],['boy','bé trai','👦'],['bird','chim','🐦']],
  'en-g1-u02':[['cake','bánh ngọt','🍰'],['car','ô tô','🚗'],['cat','mèo','🐈'],['cup','cốc uống nước','☕'],['carrot','cà rốt','🥕'],['corn','bắp ngô','🌽'],['cookie','bánh quy','🍪'],['candle','nến','🕯️']],
@@ -37,38 +37,83 @@ const units={
  'en-g2-u15':[['shirt','áo sơ mi','👔'],['shoes','giày','👟'],['shorts','quần đùi','🩳'],['skirt','chân váy',''],['dress','váy liền','👗'],['socks','tất','🧦'],['hat','mũ','👒'],['coat','áo khoác','🧥']],
  'en-g2-u16':[['tent','lều','⛺'],['teapot','ấm trà','🫖'],['torch','đèn pin','🔦'],['rope','dây thừng',''],['campfire','lửa trại',''],['bag','túi','👜'],['map','bản đồ','🗺️'],['bottle','chai','']],
 };
-const sample=(r,a,n)=>{const copy=[...a],out=[];while(out.length<n)out.push(copy.splice(Math.floor(r()*copy.length),1)[0]);return out;};
-const clue=row=>row[2]?`${row[2]} ${row[1]}`:row[1];
-const join=(...x)=>x.join(' / ');
-const pair=(a,b)=>`${a[0]} – ${b[1]}`;
-// Each level has four distinguishable tasks. The semantic key rejects duplicates caused by
-// simply changing other options or decorative context. For single-card tasks exactly 8*4 exist.
-export function earlyEnglishFamily(topicId){const rows=units[topicId];if(!rows)return null;
- return {forms:6,flexForms:true,generate(level,template,r){
-  const [a,b,c,d]=sample(r,rows,4),v=a[0],w=b[0];let text,answer,wrong,form,key;
-  if(level===0){
-   if(template===0){form='picture-meaning-word';text=`Chọn từ tiếng Anh: ${clue(a)}.`;answer=v;wrong=[b,c,d].map(x=>x[0]);}
-   else if(template===1){form='word-meaning';text=`“${v}” nghĩa là gì?`;answer=a[1];wrong=[b,c,d].map(x=>x[1]);}
-   else if(template===2){form='word-first-letter';text=`${clue(a)}: điền chữ đầu vào “_${v.slice(1)}”.`;answer=v[0];const candidates=[b[0][0],c[0][0],d[0][0],...'abcdefghijklmnopqrstuvwxyz'].filter(x=>x!==answer);wrong=[...new Set(candidates)].slice(0,3);}
-   else if(template===3){form='one-correct-pair';text=`Thẻ từ: ${v}. Chọn cặp đúng.`;answer=pair(a,a);wrong=[pair(a,b),pair(a,c),pair(a,d)];}
-   else if(template===4){form='word-last-letter';text=`${clue(a)}: chọn chữ cuối cho “${v.slice(0,-1)}_”.`;answer=v.at(-1);const candidates=[b[0].at(-1),c[0].at(-1),d[0].at(-1),...'abcdefghijklmnopqrstuvwxyz'].filter(x=>x!==answer);wrong=[...new Set(candidates)].slice(0,3);}
-   else {form='word-letter-order';const letters=v.replace(/ /g,'').split('');text=`Từ “${v}” (${a[1]}): chọn chữ đầu rồi chữ cuối.`;answer=`${letters[0]} / ${letters.at(-1)}`;const other=['x','q','z','b'].filter(x=>x!==letters[0]&&x!==letters.at(-1));wrong=[`${letters[0]} / ${other[0]}`,`${other[1]} / ${letters.at(-1)}`,`${other[0]} / ${other[1]}`];}
-   key=[form,v];
-  }else if(level===1){
-   if(template===0){form='two-cards-words';text=`Hai thẻ: ${clue(a)} / ${clue(b)}. Chọn hai từ theo thứ tự.`;answer=join(v,w);wrong=[join(w,v),join(v,c[0]),join(d[0],w)];}
-   else if(template===1){form='two-words-meanings';text=`Hai từ: ${v} / ${w}. Chọn nghĩa theo thứ tự.`;answer=join(a[1],b[1]);wrong=[join(b[1],a[1]),join(a[1],c[1]),join(d[1],b[1])];}
-   else if(template===2){form='correct-one-mismatch';text=`Thẻ “${clue(a)}” bị ghi nhầm là “${w}”. Chọn từ đúng.`;answer=v;wrong=[b,c,d].map(x=>x[0]);}
-   else {form='two-pairs-match';text=`Ghép đúng hai thẻ “${v}” và “${w}”.`;answer=join(pair(a,a),pair(b,b));wrong=[join(pair(a,b),pair(b,a)),join(pair(a,c),pair(b,b)),join(pair(a,a),pair(b,d))];}
-   key=[form,v,w];
+
+// Audio-first recognition. Blank/ambiguous pictures are excluded, not guessed.
+const extra={
+ 'en-g1-u01':[['bell','chuông','🔔']],
+ 'en-g1-u02':[['cap','mũ lưỡi trai','🧢'],['cart','xe đẩy','🛒']],
+ 'en-g1-u03':[['cap','mũ lưỡi trai','🧢'],['cup','cốc','☕']],
+ 'en-g1-u04':[['clock','đồng hồ','🕒'],['cat','mèo','🐈']],
+ 'en-g1-u05':[['tea','trà','🍵'],['peas','đậu Hà Lan','🫛']],
+ 'en-g1-u06':[['pin','ghim','📌'],['bag','cặp sách','🎒']],
+ 'en-g1-u07':[['rose','hoa hồng','🌹']],
+ 'en-g1-u08':[['cap','mũ lưỡi trai','🧢'],['cat','mèo','🐈'],['bat','gậy đánh bóng','🏏']],
+ 'en-g1-u09':[['rock','hòn đá','🪨']],
+ 'en-g1-u10':[['deer','hươu','🦌']],
+ 'en-g1-u11':[['van','xe tải nhỏ','🚐'],['walk','đi bộ','🚶'],['jump','nhảy','🤸']],
+ 'en-g1-u12':[['log','khúc gỗ','🪵'],['dog','chó','🐕']],
+ 'en-g1-u13':[['tea','trà','🍵'],['peas','đậu Hà Lan','🫛']],
+ 'en-g1-u14':[['cat','mèo','🐈'],['bat','gậy đánh bóng','🏏']],
+ 'en-g1-u15':[['boot','ủng','🥾'],['nose','mũi','👃']],
+ 'en-g1-u16':[['watch','đồng hồ đeo tay','⌚'],['walk','đi bộ','🚶'],['sleep','ngủ','😴'],['read','đọc sách','📖']],
+ 'en-g2-u01':[['pie','bánh nướng','🥧'],['cup','cốc','☕']],
+ 'en-g2-u02':[['cat','mèo','🐈'],['bat','gậy đánh bóng','🏏'],['cap','mũ lưỡi trai','🧢']],
+ 'en-g2-u03':[['ship','tàu thủy','🚢'],['fish','cá','🐟'],['whale','cá voi','🐋']],
+ 'en-g2-u04':[['red','màu đỏ','🟥'],['blue','màu xanh dương','🟦'],['green','màu xanh lá','🟩'],['yellow','màu vàng','🟨'],['orange','màu cam','🟧'],['black','màu đen','⬛']],
+ 'en-g2-u05':[['star','hình ngôi sao','⭐'],['pen','bút mực','🖊️'],['pin','ghim','📌']],
+ 'en-g2-u06':[['dog','chó','🐕'],['frog','ếch','🐸']],
+ 'en-g2-u07':[['cup','cốc','☕'],['cake','bánh ngọt','🍰']],
+ 'en-g2-u08':[['car','ô tô','🚗'],['bus','xe buýt','🚌']],
+ 'en-g2-u09':[['pear','lê','🍐'],['pea','đậu Hà Lan','🫛'],['tea','trà','🍵']],
+ 'en-g2-u10':[['goat','dê','🐐'],['bear','gấu','🐻'],['deer','hươu','🦌']],
+ 'en-g2-u11':[['walk','đi bộ','🚶'],['swim','bơi','🏊'],['dance','nhảy múa','💃'],['jump','nhảy','🤸']],
+ 'en-g2-u12':[['pie','bánh nướng','🥧'],['peas','đậu Hà Lan','🫛']],
+ 'en-g2-u13':[['nineteen','mười chín','19'],['twenty','hai mươi','20']],
+ 'en-g2-u15':[['cap','mũ lưỡi trai','🧢'],['boot','ủng','🥾'],['scarf','khăn quàng','🧣']],
+ 'en-g2-u16':[['pan','chảo','🍳'],['can','lon','🥫'],['cap','mũ lưỡi trai','🧢']],
+};
+const verbs=new Set(['run','walk','jump','swim','dance','sleep','read','stop']);
+const colours=new Set(['red','blue','green','yellow','orange','black']);
+const pairs=new Set(['bag bat','ball bell','bike book','cat cap','car cart','cap cup','dog duck','door floor','dish fish','pan pen','pen pin','bee tree','clock lock','lock rock','box fox','fox ox','lock sock','boat goat','run sun','dog frog','frog log','pea pear','boot foot','fish ship','bear deer','can pan','cap map','shirt skirt','shirt shorts','eighteen nineteen','fifteen sixteen','fourteen thirteen','brother mother','father grandfather','grandmother mother'].map(p=>p.split(' ').sort().join(' ')));
+const near=(a,b)=>pairs.has([a,b].sort().join(' '));
+const onset=w=>/^(ch|sh|th|ph|wh)/.exec(w)?.[0]??w[0];
+const sample=(r,a,n)=>{const pool=[...a],out=[];while(out.length<n&&pool.length)out.push(pool.splice(Math.floor(r()*pool.length),1)[0]);return out;};
+const distinct=(rows,key)=>[...new Map(rows.map(x=>[key(x),x])).values()];
+const vi=text=>({lang:'vi-VN',text}),en=text=>({lang:'en-US',text});
+export function earlyEnglishFamily(topicId){
+ const original=units[topicId];if(!original)return null;
+ const rows=distinct([...original,...(extra[topicId]??[])],x=>x[0]);
+ const pictures=distinct(rows.filter(x=>x[2]),x=>x[2]);
+ const number=topicId==='en-g2-u13';
+ const actions=pictures.filter(x=>verbs.has(x[0])),colors=pictures.filter(x=>colours.has(x[0]));
+ const commands=actions.length>=4?actions:colors.length>=4?colors:null;
+ const modes=pictures.length>=4?[number?'listen-number':'listen-picture',number?'number-listen':'picture-listen','meaning-listen',...(commands?['listen-command']:[])]:['meaning-listen'];
+ return {forms:modes.length,flexForms:true,generate(level,template,r){
+  const form=modes[template%modes.length],pool=form==='meaning-listen'?rows:form==='listen-command'?commands:pictures;
+  let targets=pool;
+  if(level===0){const eligible=pool.filter(a=>pool.filter(b=>b!==a&&onset(b[0])!==onset(a[0])).length>=3);if(eligible.length)targets=eligible;}
+  if(level===2){const eligible=pool.filter(a=>pool.some(b=>near(a[0],b[0])));if(eligible.length)targets=eligible;}
+  const a=sample(r,targets,1)[0];let others=pool.filter(x=>x!==a);
+  if(level===0){const eligible=others.filter(b=>onset(b[0])!==onset(a[0]));if(eligible.length>=3)others=eligible;}
+  const close=level===2?others.filter(b=>near(a[0],b[0])):[];
+  const b=close.length?sample(r,close,1)[0]:null;
+  const wrongRows=b?[b,...sample(r,others.filter(x=>x!==b),2)]:sample(r,others,3);
+  if(wrongRows.length!==3)throw Error('BANK_EARLY_ENGLISH_POOL: '+topicId);
+  const cards=[a,...wrongRows],[word,meaning,picture]=a;
+  const readOptions=['picture-listen','number-listen','meaning-listen'].includes(form);
+  let text,answer,wrong,speech;
+  if(readOptions){
+   const prompt=form==='meaning-listen'?'Nghe nghĩa và chọn từ tiếng Anh.':'Nhìn hình, nghe bốn từ và chọn từ đúng.';
+   text=form==='meaning-listen'?prompt:prompt+' '+picture;
+   answer=word;wrong=wrongRows.map(x=>x[0]);
+   speech={segments:[vi(prompt),...(form==='meaning-listen'?[vi(meaning)]:[])],readOptions:true,mode:form,fallbackText:form==='meaning-listen'?'Chọn từ tiếng Anh có nghĩa: '+meaning+'.':'Chọn từ tiếng Anh tương ứng: '+picture+' ('+meaning+').',optionLabels:Object.fromEntries(cards.map(x=>[x[0],x[1]]))};
   }else{
-   if(template===0){form='swapped-labels';text=`Thẻ 1: ${clue(a)} ghi “${w}”. Thẻ 2: ${clue(b)} ghi “${v}”. Sửa cả hai theo thứ tự.`;answer=join(v,w);wrong=[join(w,v),join(v,c[0]),join(d[0],w)];}
-   else if(template===1){form='three-cards-words';text=`${clue(a)} / ${clue(b)} / ${clue(c)}. Chọn ba từ theo thứ tự.`;answer=join(v,w,c[0]);wrong=[join(w,v,c[0]),join(v,c[0],w),join(v,w,d[0])];}
-   else if(template===2){form='find-wrong-pair';text=`Tìm một cặp ghép sai trong bốn cặp từ.`;const bad=pair(a,b);answer=bad;wrong=[pair(b,b),pair(c,c),pair(d,d)]; // include all candidates in text to ensure prompt identity
-    text+=` Các cặp: ${[answer,...wrong].sort().join('; ')}.`;}
-   else {form='three-words-meanings';text=`${v} / ${w} / ${c[0]}. Chọn ba nghĩa theo thứ tự.`;answer=join(a[1],b[1],c[1]);wrong=[join(b[1],a[1],c[1]),join(a[1],c[1],b[1]),join(a[1],b[1],d[1])];}
-   key=[form,v,w,c[0]];
+   const command=form==='listen-command';
+   const spoken=command?(verbs.has(word)?word[0].toUpperCase()+word.slice(1)+'!':'Show me '+word+'.'):word;
+   const prompt=command?'Nghe câu lệnh và chọn hình đúng.':number?'Nghe và chọn số đúng.':'Nghe và chọn hình đúng.';
+   text=prompt;answer=picture;wrong=wrongRows.map(x=>x[2]);
+   speech={segments:[vi(prompt),en(spoken)],readOptions:false,mode:form,fallbackText:(command?'Chọn theo câu lệnh: ':'Chọn '+(number?'số':'hình')+' ứng với từ: ')+spoken,optionLabels:Object.fromEntries(cards.map(x=>[x[2],x[1]]))};
   }
-  const explanation=level===0?`“${v}” là ${a[1]}.`: `“${v}” là ${a[1]}; “${w}” là ${b[1]}${level===2?`; “${c[0]}” là ${c[1]}`:''}.`;
-  return {text,answer,wrong,explanation,audit:{kind:'early-english',form,rows:[a,b,c,d],semanticKey:JSON.stringify(key),reasoning:level+1}};
+  return {text,answer,wrong,speech,explanation:'“'+word+'” có nghĩa là '+meaning+'.',audit:{kind:'early-english',form,rows:cards,semanticKey:JSON.stringify([form,word,wrongRows.map(x=>x[0]).sort()]),reasoning:level+1,phoneticContrast:!!b}};
  }};
 }

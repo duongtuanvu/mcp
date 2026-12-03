@@ -15,13 +15,14 @@ import { vietnameseFamily } from './vietnamese-topics.mjs';
 import { englishFamily } from './english-topics.mjs';
 import { appliedMathFamily } from './applied-math-topics.mjs';
 import { classifyEffort, mentalLimit } from './camera-effort.mjs';
+import { listeningContentKey, mixedEnglishSpeech } from '../src/game/question-content.mjs';
 import { arithmeticDistractors, computationForAudit } from './distractor-quality.mjs';
 
 // Draft: do not wire this module into the production build until the coverage gate passes.
 export const curriculum = JSON.parse(readFileSync(new URL('../data/curriculum.json', import.meta.url), 'utf8'));
 export const LEVELS = Object.freeze(['medium', 'hard', 'very-hard']);
 export const QUESTIONS_PER_TOPIC = 32; // exactly 8 correct answers at each A–D position
-export const TARGET_BANK_VERSION = 5;
+export const TARGET_BANK_VERSION = 6;
 
 function hash(value) {
   let h = 2166136261;
@@ -47,7 +48,7 @@ function shuffle(items, random) {
 }
 const integer = (r, min, max) => min + Math.floor(r() * (max - min + 1));
 const textKey = s => s.normalize('NFC').trim().replace(/\s+/gu, ' ');
-export const questionContentKey = q => textKey(q.text)+(q.visual?'|'+JSON.stringify(q.visual):'');
+export const questionContentKey = q => textKey(q.text)+(q.visual?'|'+JSON.stringify(q.visual):'')+listeningContentKey(q);
 const fail = (code, details) => { throw new Error(`${code}: ${details}`); };
 const bilingual = (en, vi, english) => english ? en : vi;
 
@@ -215,6 +216,7 @@ export function generateTopic({subject,grade,topicId,level,seed=curriculum.curri
         draft.audit.distractorConstraints=replacement.constraints;
       }
     }
+    if(subject===1&&!draft.speech)draft.speech=mixedEnglishSpeech(draft);
     const key=questionContentKey(draft);
     if(seen.has(key)||excludeContent?.has(key)||draft.audit.semanticKey&&semanticSeen.has(draft.audit.semanticKey)) continue;
     seen.add(key);rejectedForSlot=0;if(effort==='mental')mentalCount++;
@@ -223,7 +225,7 @@ export function generateTopic({subject,grade,topicId,level,seed=curriculum.curri
     options.splice(correct,0,String(draft.answer));
     if(options.length!==4||new Set(options).size!==4) fail('BANK_INVALID_OPTIONS',topicId);
     out.push({id:idBase+out.length,subject,topic:topic.id,topicName:topic.name,semester:topic.semester,
-      text:draft.text,options,correct,effort,explanation:draft.explanation,category:topic.id,...(draft.visual?{visual:draft.visual}:{}),audit:draft.audit});
+      text:draft.text,options,correct,effort,explanation:draft.explanation,category:topic.id,...(draft.speech?{speech:draft.speech}:{}),...(draft.visual?{visual:draft.visual}:{}),audit:draft.audit});
   }
   if(out.length!==QUESTIONS_PER_TOPIC) fail('BANK_UNIQUE_SHORTAGE',`${topicId}/${level}: ${out.length}`);
   return out;

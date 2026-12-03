@@ -116,7 +116,7 @@ function verifyGeometry(q){const a=q.audit,d=a.data,actual=q.options[q.correct];
  default:assert.fail(a.rule);}
  assert.equal(actual,expected,`${a.task}: ${q.text}`);
 }
-test('curriculum coverage is explicit, incomplete coverage blocks production v5',()=>{
+test('curriculum coverage is explicit, incomplete coverage blocks production v6',()=>{
  assert.equal(curriculum.curriculumVersion,'gdpt2018-kntt-2026');
  assert.equal(rows.length,759);assert.equal(new Set(rows.map(r=>r.topic)).size,rows.length);
  assert.equal(rows.filter(r=>r.status==='unmapped').length,20);
@@ -199,7 +199,7 @@ test('all math answers independently verified, grade 1 within 0–100 without fr
  }
 });
 test('implemented topic families have at least six distinct task forms across difficulty levels',()=>{
- for(const row of implemented){const forms=new Set(LEVELS.flatMap(level=>bank(row,level).map(q=>q.audit.form??q.audit.task)));assert.ok(forms.size>=6,`${row.topic}: ${[...forms]}`);}
+ for(const row of implemented){const forms=new Set(LEVELS.flatMap(level=>bank(row,level).map(q=>q.audit.form??q.audit.task)));if(row.subject===1&&row.grade<=2){assert.ok(forms.size>0&&[...forms].every(f=>/listen/.test(f)));}else assert.ok(forms.size>=6,`${row.topic}: ${[...forms]}`);}
 });
 
 test('language drafts: no repeated semantic task keys, correct direct mappings and contextual form choices',()=>{
@@ -212,21 +212,17 @@ test('language drafts: no repeated semantic task keys, correct direct mappings a
   assert.equal(new Set(qs.map(q=>q.audit.semanticKey)).size,qs.length);
   for(const q of qs){const a=q.audit,actual=q.options[q.correct];let expected;
    if(a.kind==='early-english'){
-    const [x,y,z]=a.rows;const join=(...v)=>v.join(' / '),pair=(a,b)=>`${a[0]} – ${b[1]}`;
-    switch(a.form){
-     case 'picture-meaning-word':case 'correct-one-mismatch':expected=x[0];break;
-     case 'word-meaning':expected=x[1];break;
-     case 'word-first-letter':expected=x[0][0];break;case 'word-last-letter':expected=x[0].at(-1);break;case 'word-letter-order':expected=`${x[0][0]} / ${x[0].at(-1)}`;break;
-     case 'one-correct-pair':expected=pair(x,x);break;
-     case 'two-cards-words':case 'swapped-labels':expected=join(x[0],y[0]);break;
-     case 'two-words-meanings':expected=join(x[1],y[1]);break;
-     case 'two-pairs-match':expected=join(pair(x,x),pair(y,y));break;
-     case 'three-cards-words':expected=join(x[0],y[0],z[0]);break;
-     case 'three-words-meanings':expected=join(x[1],y[1],z[1]);break;
-     case 'find-wrong-pair':expected=pair(x,y);break;
-     default:assert.fail(a.form);
-    }
-   }else if(a.kind==='english'){
+     const [x]=a.rows;
+     assert.ok(q.speech&&q.speech.fallbackText,q.text);
+     assert.doesNotMatch(q.text,/_/);
+     assert.ok(q.options.every(o=>!(/^[a-z]\s*\/\s*[a-z]$/i.test(o))));
+     expected=q.speech.readOptions?x[0]:x[2];
+     if(!q.speech.readOptions){
+       assert.ok(q.options.every(o=>a.rows.some(row=>row[2]===o&&o)));
+       assert.equal(new Set(q.options).size,4);
+       assert.equal(q.speech.segments.at(-1).lang,'en-US');
+     }
+    }else if(a.kind==='english'){
     const [v,w]=a.values,[p,n]=a.people,[c,d]=a.clues;
     switch(a.form){case 'meaning':case 'cloze':case 'missing-information':expected=v;break;case 'definition':case 'reply-to-clue':case 'read-and-match':expected=c;break;case 'identify-swap':expected=`${n}; ${p}`;break;case 'two-missing-replies':expected=`${v}; ${w}`;break;case 'verify-paired-clues':expected=`${c}; ${d}`;break;case 'grammar-in-context':{
      grammar++;const modal={'en-g4-u05':'can','en-g5-u14':'should','en-g5-u12':'will','en-g5-u20':'will'}[row.topic];
@@ -337,7 +333,7 @@ test('45 priority banks cover all 572 topics without duplicate content, across f
   for(const subject of [0,1,2])for(let grade=1;grade<=5;grade++)for(const level of LEVELS){
    const b=generatePriorityPreviewBank(grade,level,subject,{seed});const qs=b.questions;
    const expectedRows=priority.filter(r=>r.subject===subject&&r.grade===grade);
-   assert.equal(qs.length,expectedRows.length*32);assert.equal(b.version,5);assert.equal(new Set(qs.map(questionContentKey)).size,qs.length);
+   assert.equal(qs.length,expectedRows.length*32);assert.equal(b.version,6);assert.equal(new Set(qs.map(questionContentKey)).size,qs.length);
    const groups=new Map();
    for(const q of qs){assert.ok(!ids.has(q.id));ids.add(q.id);assert.equal(q.subject,subject);assert.equal(q.topic,q.category);assert.equal(new Set(q.options).size,4);
     const g=groups.get(q.topic)??[0,0,0,0];g[q.correct]++;groups.set(q.topic,g);

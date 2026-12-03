@@ -1,5 +1,6 @@
 import {CURRICULUM_VERSION,TOPIC_CATALOG} from './curriculum-index.mjs';
 import {diagramDataUrl} from './question-visual.mjs';
+import {listeningContentKey} from './question-content.mjs';
 export const GRADES = [1, 2, 3, 4, 5];
 export const LEVELS = [
   { id: 'medium', name: 'Vừa sức', icon: '🌱' },
@@ -20,10 +21,10 @@ export const MODE_LABELS = {
 };
 
 /** Bumped whenever the generated banks change shape; also busts the HTTP/service-worker cache. */
-export const BANK_VERSION = 5;
+export const BANK_VERSION = 6;
 export const bankVersionForSubject=subject=>subject===3?3:BANK_VERSION;
 export const questionTopic=q=>q.topic||q.category||'general';
-export const questionContentKey=q=>typeof q?.text==='string'?q.text.normalize('NFC').trim().replace(/\s+/gu,' ')+(q.visual?'|'+JSON.stringify(q.visual):''):null;
+export const questionContentKey=q=>typeof q?.text==='string'?q.text.normalize('NFC').trim().replace(/\s+/gu,' ')+(q.visual?'|'+JSON.stringify(q.visual):'')+listeningContentKey(q):null;
 export const questionIdentity=q=>Number.isSafeInteger(q?.id)?(q.sourceBankKey||'')+':'+q.id:null;
 const CURRENT_BANK_KEY_PATTERN=new RegExp('^(?:[1-5]-(?:medium|hard|very-hard)-3|[1-5]-(?:medium|hard|very-hard)-[0-2]-v'+BANK_VERSION+')$');
 export const isCurrentBankKey=key=>typeof key==='string'&&CURRENT_BANK_KEY_PATTERN.test(key);
@@ -77,6 +78,13 @@ export function validateBank(bank, grade, level, subject) {
       const key=questionContentKey(q);if(content.has(key))throw Error('BANK_DUPLICATE_CONTENT: '+q.id);
       if(q.visual)diagramDataUrl(q.visual);
       if(q.effort!=='mental'&&q.effort!=='paper')throw Error('BANK_INVALID_EFFORT: '+q.id);
+      if(subject===1&&grade<=2&&!q.speech)throw Error('BANK_SPEECH_REQUIRED: '+q.id);
+      if(q.speech){
+        const s=q.speech,validSegment=x=>x&&['vi-VN','en-US'].includes(x.lang)&&typeof x.text==='string'&&x.text.trim()&&x.text.length<=2000;
+        if(!Array.isArray(s.segments)||!s.segments.length||!s.segments.every(validSegment)||typeof s.readOptions!=='boolean')throw Error('BANK_INVALID_SPEECH: '+q.id);
+        if(s.mode&&(!s.fallbackText||!s.optionLabels||!q.options.every(o=>typeof s.optionLabels[o]==='string')))throw Error('BANK_INVALID_LISTENING: '+q.id);
+        if(s.optionSegments&&!q.options.every(o=>Array.isArray(s.optionSegments[o])&&s.optionSegments[o].length&&s.optionSegments[o].every(validSegment)))throw Error('BANK_INVALID_OPTION_SPEECH: '+q.id);
+      }
       ids.add(q.id);content.add(key);counts.set(q.topic,(counts.get(q.topic)||0)+1);
       if(q.effort==='mental')mentalCounts.set(q.topic,(mentalCounts.get(q.topic)||0)+1);
     }

@@ -1,4 +1,5 @@
 import {diagramDataUrl} from './game/question-visual.mjs';
+import {accessibleQuestionText} from './game/question-content.mjs';
 import { GRADES, LEVELS, SUBJECTS, bankUrl, validateBank, bankVersionForSubject } from './game/rules.mjs';
 import { LETTERS,topicLabel,listTopics,distinctQuestions,createWorksheet,gradeWorksheet } from './practice-core.mjs';
 import './practice.css';
@@ -26,7 +27,7 @@ function initialize(root){
   const art=el('article','portal-card practice-question');
   if(q.context)art.append(el('p','exam-meta',q.context));
   const field=el('fieldset','practice-question-field');
-  field.append(el('legend',null,'Câu '+(i+1)+'. '+q.text));if(q.visual)field.append(diagram(q));
+  field.append(el('legend',null,'Câu '+(i+1)+'. '+accessibleQuestionText(q)));if(q.visual)field.append(diagram(q));
   const options=el('div','practice-options');
   q.options.forEach((option,index)=>{
    const label=el(interactive?'label':'div','practice-option');
@@ -87,7 +88,7 @@ function initialize(root){
   actions.querySelector('[data-practice-print]').onclick=async()=>{
    if(!questions.length)return;const m=model(),print=el('section','practice-print');
    print.append(el('h1',null,'MONSTER MATH — PHIẾU LUYỆN TẬP'),el('p',null,title(m.meta)),el('p',null,'Họ tên: ________________________   Ngày: ______________'));
-   m.questions.forEach((q,i)=>{const block=el('div','practice-print-question');block.append(el('h3',null,'Câu '+(i+1)+'. '+q.text));if(q.visual)block.append(diagram(q));q.options.forEach((o,j)=>block.append(el('p',null,LETTERS[j]+'. '+o)));print.append(block);});
+   m.questions.forEach((q,i)=>{const block=el('div','practice-print-question');block.append(el('h3',null,'Câu '+(i+1)+'. '+accessibleQuestionText(q)));if(q.visual)block.append(diagram(q));q.options.forEach((o,j)=>block.append(el('p',null,LETTERS[j]+'. '+o)));print.append(block);});
    if(m.includeKey){const key=el('section','practice-print-key');key.append(el('h2',null,'Đáp án và lời giải'));m.questions.forEach((q,i)=>key.append(el('p','practice-print-answer',(i+1)+'. '+answerText(q))));print.append(key);}
    document.querySelectorAll('.practice-print').forEach(n=>n.remove());document.body.append(print);
    try{await Promise.all([...print.querySelectorAll('img')].map(img=>img.decode()));window.addEventListener('afterprint',()=>print.remove(),{once:true});window.print();}catch{print.remove();say('BANK_DIAGRAM_PRINT: Không tải được hình để in.');}

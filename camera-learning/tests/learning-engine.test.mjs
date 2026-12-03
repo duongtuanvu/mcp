@@ -136,9 +136,9 @@ test('Topic ranking lists the weakest topics first and ignores topics with too l
 });
 
 test('Focused math keeps Builder stages, Driving road safety and Dance subject',()=>{
- const pool=Array.from({length:10},(_,id)=>({id,subject:0,topic:'math-g3-test',effort:'mental',text:'Focus '+id,options:['4','5','6','7'],correct:0,explanation:'Four',sourceBankKey:'3-medium-0-v5'}));
+ const pool=Array.from({length:10},(_,id)=>({id,subject:0,topic:'math-g3-test',effort:'mental',text:'Focus '+id,options:['4','5','6','7'],correct:0,explanation:'Four',sourceBankKey:'3-medium-0-v6'}));
  const b=generateBuilderMissions(3,'medium',seeded(12),pool);
- assert.equal(b.length,5);assert.ok(b.every(q=>q.topic==='math-g3-test'&&q.sourceBankKey==='3-medium-0-v5'));assert.equal(new Set(b.map(q=>q.prompt)).size,5);
+ assert.equal(b.length,5);assert.ok(b.every(q=>q.topic==='math-g3-test'&&q.sourceBankKey==='3-medium-0-v6'));assert.equal(new Set(b.map(q=>q.prompt)).size,5);
  const d=generateDrivingMissions(3,'medium',seeded(12),pool);assert.equal(d[1].topic,'road_safety');assert.ok([d[0],d[2]].every(q=>q.topic==='math-g3-test'));
  assert.equal(generateDanceQuiz(3,seeded(4),pool).subject,0);assert.equal(generateDanceQuiz(3,seeded(4),[]).subject,1);
 });

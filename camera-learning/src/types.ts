@@ -27,6 +27,15 @@ export interface Profile {
 
 export type ProfileFields = Omit<Profile, 'id' | 'created_at'>;
 
+export type SpeechSegment = {lang:'vi-VN'|'en-US';text:string};
+export interface QuestionSpeech {
+  segments: SpeechSegment[];
+  readOptions: boolean;
+  mode?: string;
+  fallbackText?: string;
+  optionLabels?: Record<string,string>;
+  optionSegments?: Record<string,SpeechSegment[]>;
+}
 export interface Question {
   id?: number;
   subject: number;
@@ -41,6 +50,7 @@ export interface Question {
   topicName?: string;
   semester?: number;
   visual?: unknown;
+  speech?: QuestionSpeech;
   sourceBankKey?: string;
 }
 

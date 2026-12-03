@@ -11,12 +11,16 @@ const BODY_POSES: PoseName[] = ['left', 'right', 'both', 'cross'];
  */
 export function CameraAnswerGrid({
   options,
+  optionLabels,
+  pictureChoices=false,
   camera,
   wrongChoice = null,
   eliminated = [],
   onSelect,
 }: {
   options: string[];
+  optionLabels?: Record<string,string>;
+  pictureChoices?: boolean;
   camera: CameraGesturesHandle;
   wrongChoice?: number | null;
   eliminated?: number[];
@@ -31,7 +35,7 @@ export function CameraAnswerGrid({
   const shortChoices = options.length === 4 && options.every(o => o.trim().length > 0 && o.trim().length <= 5);
 
   return (
-    <div className={cx('answer-grid', longest > 26 && 'answers-long', shortChoices && 'answers-short', showGesture && 'answers-with-gestures')} role="group" aria-label="Các đáp án">
+    <div className={cx('answer-grid', pictureChoices && 'answers-pictures', longest > 26 && 'answers-long', shortChoices && 'answers-short', showGesture && 'answers-with-gestures')} role="group" aria-label="Các đáp án">
       {options.map((option, index) => {
         const isEliminated = eliminated.includes(index);
         const isWrong = isEliminated && wrongChoice === index;
@@ -44,6 +48,7 @@ export function CameraAnswerGrid({
             key={index}
             type="button"
             disabled={isEliminated}
+            aria-label={optionLabels?.[option]?'ABCD'[index]+'. '+optionLabels[option]:undefined}
             className={cx(
               'answer',
               isWrong && 'answer-wrong',
@@ -56,7 +61,7 @@ export function CameraAnswerGrid({
             <span className="answer-letter" aria-hidden="true">
               {isEliminated ? <IconClose size={18} /> : 'ABCD'[index]}
             </span>
-            <span className="answer-text">
+            <span className={cx('answer-text',pictureChoices&&'answer-picture')}>
               <span className="sr-only">{'ABCD'[index]}. </span>
               {option}
               {isEliminated && <span className="sr-only"> (đã loại)</span>}

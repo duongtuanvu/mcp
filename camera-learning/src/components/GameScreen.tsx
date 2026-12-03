@@ -185,19 +185,22 @@ export function GameScreen({
   );
 
   const q = state.questions[state.index];
+  const [speechFailed,setSpeechFailed]=useState(false);
 
   // Start a fresh clock only for a new question, not for a replay or a settings toggle.
   useLayoutEffect(() => {
     if (state.phase !== 'question' || !q) return;
+    setSpeechFailed(false);
     const shownAt = performance.now();
     const autoRead = useSettingsStore.getState().speakQuestions;
     const clock = { shownAt, startedAt: autoRead ? null : shownAt };
     questionClockRef.current = clock;
     if (autoRead) {
       speakQuestion(q.text, q.options, lang, (result) => {
+        if(questionClockRef.current===clock&&(result==='error'||result==='unavailable'))setSpeechFailed(true);
         if (questionClockRef.current !== clock || clock.startedAt !== null) return;
         clock.startedAt = result === 'ended' || result === 'interrupted' ? performance.now() : clock.shownAt;
-      });
+      },q.speech);
     }
     return () => {
       if (questionClockRef.current === clock) questionClockRef.current = null;
@@ -461,7 +464,9 @@ export function GameScreen({
           }
           question={q.text}
           visual={q.visual}
-          onSpeak={() => speakQuestion(q.text, q.options, lang)}
+          speech={q.speech}
+          speechFallback={!speakOn||speechFailed}
+          onSpeak={()=>speakQuestion(q.text,q.options,lang,result=>{if(result==='error'||result==='unavailable')setSpeechFailed(true);},q.speech)}
           tools={
             <>
               <IconButton

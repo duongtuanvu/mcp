@@ -1385,3 +1385,9 @@ body.monster-tv-active {
     height: 44px;
   }
 }
+
+/* Audio-first English */
+.qsheet-speak.listening-replay{min-height:48px;padding:8px 12px;display:inline-flex;align-items:center;justify-content:center;gap:6px;font:inherit;font-weight:800;white-space:nowrap;border-radius:14px;cursor:pointer;background:var(--brand-600,#6d45bf);color:#fff;border:2px solid transparent}
+.qsheet .answer-grid.answers-pictures .answer-text.answer-picture{font-size:clamp(2.25rem,6vw,4.5rem);line-height:1.12;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
+.qsheet .answers-pictures .answer{min-height:82px}
+@media(max-width:600px){.qsheet-speak.listening-replay{min-height:44px;padding:6px 8px;font-size:.85rem}.qsheet .answer-grid.answers-pictures{grid-template-columns:repeat(2,minmax(0,1fr))}.qsheet .answer-grid.answers-pictures .answer-text.answer-picture{font-size:clamp(2rem,9vw,3.2rem)}}
