@@ -1,6 +1,6 @@
 /// <reference types="@cloudflare/workers-types" />
 import { fermatCatalog } from "./fermat-catalog";
-import { lookupPayload, requestLookup, parseFermatRecords } from "../src/fermat-client.mjs";
+import { lookupPayload, requestLookup, parseFermatRecords, FermatUpstreamError } from "../src/fermat-client.mjs";
 import { classroomApi } from "./classrooms";
 import { productApi } from "./product";
 import { adminRoute, isAdminPath } from "./admin";
@@ -638,8 +638,12 @@ export default {
           // Fixed upstream only, no cookies, no redirect, no raw candidate HTML returned.
           const raw = await requestLookup(payload, { signal: controller.signal });
           return json(parseFermatRecords(raw, payload));
-        } catch {
-          return json({ error: 'Fermat chưa phản hồi hợp lệ' }, 502);
+        } catch (error) {
+          // Expose only fixed diagnostic codes and HTTP status, never provider body,
+          // request payload, personal identifiers or raw exception messages.
+          const code = error instanceof FermatUpstreamError ? error.code : 'UPSTREAM_NETWORK';
+          const upstreamStatus = error instanceof FermatUpstreamError ? error.upstreamStatus : null;
+          return json({ error: 'Fermat chưa phản hồi hợp lệ', code, upstreamStatus }, code === 'UPSTREAM_TIMEOUT' ? 504 : 502);
         } finally {
           clearTimeout(timer);
         }

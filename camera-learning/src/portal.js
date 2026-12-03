@@ -209,7 +209,7 @@ if (fermatOpen && fermatPanel) {
     }catch(error){
       if(pending!==controller)return;
       const message=error instanceof Error ? error.message : '';
-      setStatus(message.startsWith('Tra cứu nội bộ chưa khả dụng.') || message.startsWith('Quá nhiều yêu cầu.') ? message : 'Không đọc được phản hồi từ Fermat. Hãy tra cứu trực tiếp trên Fermat.');
+      setStatus(message.startsWith('Tra cứu nội bộ chưa khả dụng.') || message.startsWith('Quá nhiều yêu cầu.') || message.startsWith('Lỗi tra cứu: ') ? message : 'Không đọc được phản hồi từ Fermat. Hãy tra cứu trực tiếp trên Fermat.');
     }finally{clearTimeout(timer);if(pending===controller){pending=null;busy=false;ready();}}
   });
 }

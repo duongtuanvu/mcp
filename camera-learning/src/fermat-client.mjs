@@ -95,15 +95,37 @@ export function parseFermatRecords(raw, payload) {
   return {status:'ok',records};
 }
 
+// Worker-to-provider fetch. Browser-only options are intentionally absent.
+// Manual redirects work on older Workers runtimes and never forward the POST.
+export class FermatUpstreamError extends Error {
+  constructor(code, upstreamStatus = null) {
+    super(code);
+    this.name = 'FermatUpstreamError';
+    this.code = code;
+    this.upstreamStatus = upstreamStatus;
+  }
+}
 export async function requestLookup(payload,{ signal, fetcher=fetch }={}) {
-  const response=await fetcher(FERMAT_AJAX,{
-    method:'POST',mode:'cors',credentials:'omit',redirect:'error',
-    cache:'no-store',referrerPolicy:'no-referrer',signal,
-    body:payload
-  });
-  if(!response.ok) throw Error('Fermat chưa trả về kết quả hợp lệ.');
+  let response;
+  try {
+    response = await fetcher(FERMAT_AJAX,{
+      method:'POST',redirect:'manual',cache:'no-store',signal,
+      headers:{'Content-Type':'application/x-www-form-urlencoded;charset=UTF-8'},
+      body:payload.toString()
+    });
+  } catch {
+    throw new FermatUpstreamError(signal?.aborted ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_NETWORK');
+  }
+  if(response.status >= 300 && response.status < 400) {
+    await response.body?.cancel().catch(()=>{});
+    throw new FermatUpstreamError('UPSTREAM_REDIRECT', response.status);
+  }
+  if(!response.ok) {
+    await response.body?.cancel().catch(()=>{});
+    throw new FermatUpstreamError('UPSTREAM_HTTP', response.status);
+  }
   const reader=response.body?.getReader();
-  if(!reader) throw Error('Fermat không trả dữ liệu.');
+  if(!reader) throw new FermatUpstreamError('UPSTREAM_BODY');
   const decoder=new TextDecoder();
   let size=0, text='';
   try {
@@ -111,10 +133,13 @@ export async function requestLookup(payload,{ signal, fetcher=fetch }={}) {
       const {done,value}=await reader.read();
       if(done) break;
       size+=value.byteLength;
-      if(size>128000) throw Error('Kết quả vượt giới hạn hiển thị an toàn.');
+      if(size>128000) throw new FermatUpstreamError('UPSTREAM_TOO_LARGE');
       text+=decoder.decode(value,{stream:true});
     }
     return text+decoder.decode();
+  } catch(error) {
+    if(error instanceof FermatUpstreamError) throw error;
+    throw new FermatUpstreamError(signal?.aborted ? 'UPSTREAM_TIMEOUT' : 'UPSTREAM_BODY');
   } finally { await reader.cancel().catch(()=>{}); }
 }
 
@@ -130,6 +155,21 @@ export async function requestLookupViaWorker(payload, { signal, fetcher = fetch 
   });
   if (response.status === 503) throw Error('Tra cứu nội bộ chưa khả dụng. Hãy tra cứu trực tiếp trên Fermat.');
   if (response.status === 429) throw Error('Quá nhiều yêu cầu. Hãy thử lại sau hoặc tra cứu trực tiếp trên Fermat.');
-  if (!response.ok) throw Error('Không đọc được kết quả từ Fermat. Hãy tra cứu trực tiếp trên Fermat.');
+  if (!response.ok) {
+    const data = await response.json().catch(()=>null);
+    const code = data?.code;
+    const status = data?.upstreamStatus;
+    const messages = {
+      UPSTREAM_REDIRECT:'Fermat yêu cầu chuyển hướng',
+      UPSTREAM_HTTP:'Fermat trả lỗi HTTP',
+      UPSTREAM_TIMEOUT:'Fermat phản hồi quá thời gian',
+      UPSTREAM_NETWORK:'Không kết nối được máy chủ Fermat',
+      UPSTREAM_BODY:'Không đọc được phản hồi Fermat',
+      UPSTREAM_TOO_LARGE:'Phản hồi Fermat vượt giới hạn'
+    };
+    const detail = typeof code === 'string' && Object.hasOwn(messages, code) ? messages[code] : 'Không đọc được kết quả từ Fermat';
+    const suffix = Number.isInteger(status) && status >= 300 && status <= 599 ? ' ('+status+')' : '';
+    throw Error('Lỗi tra cứu: '+detail+suffix+'. Hãy tra cứu trực tiếp trên Fermat.');
+  }
   return response.json();
 }

@@ -56,7 +56,7 @@ export async function fermatCatalog(): Promise<Response> {
   const timer=setTimeout(()=>controller.abort(),8000);
   let result: Response;
   try {
-    const upstream=await fetch(SOURCE,{method:'GET',redirect:'error',signal:controller.signal,headers:{Accept:'text/html'}});
+    const upstream=await fetch(SOURCE,{method:'GET',redirect:'manual',signal:controller.signal,headers:{Accept:'text/html'}});
     if(!upstream.ok || !upstream.headers.get('content-type')?.includes('text/html'))throw Error('catalog unavailable');
     const reader=upstream.body?.getReader();
     if(!reader)throw Error('catalog empty');

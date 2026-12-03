@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lookupPayload, requestLookup, parseFermatRecords, formatBirthday, requestLookupViaWorker } from '../src/fermat-client.mjs';
+import { lookupPayload, requestLookup, parseFermatRecords, formatBirthday, requestLookupViaWorker, FermatUpstreamError } from '../src/fermat-client.mjs';
 
 test('Observed phone payload matches Fermat request; fake phone fixture only',()=>{
   const body=lookupPayload({exam:'573',mode:'phone',phone:'0000000000',consent:true});
@@ -38,15 +38,17 @@ test('JSON wrapper supported; unknown or malformed response not presented as a r
   assert.equal(parseFermatRecords('<html><body>error</body></html>',named).status,'unrecognized');
   assert.equal(parseFermatRecords(fixture('Vòng Loại','<img src=x>','Gold'),named).status,'unrecognized');
 });
-test('Request is direct, no cookies, no redirects, no caching or referral; no network used',async()=>{
+test('Worker request uses compatible options, no cookies, no redirects and no caching',async()=>{
   const payload=lookupPayload({exam:'573',mode:'phone',phone:'0000000000',consent:true});
   let called=false;
   const text=await requestLookup(payload,{fetcher:async(url,options)=>{
     called=true;
     assert.equal(url,'https://olympic.fermat.edu.vn/wp-admin/admin-ajax.php');
-    assert.equal(options.method,'POST');assert.equal(options.credentials,'omit');assert.equal(options.mode,'cors');
-    assert.equal(options.redirect,'error');assert.equal(options.cache,'no-store');assert.equal(options.referrerPolicy,'no-referrer');
-    assert.equal(options.body,payload);
+    assert.equal(options.method,'POST');
+    assert.equal(options.credentials,undefined);assert.equal(options.mode,undefined);
+    assert.equal(options.redirect,'manual');assert.equal(options.cache,'no-store');
+    assert.equal(options.headers['Content-Type'],'application/x-www-form-urlencoded;charset=UTF-8');
+    assert.equal(options.body,payload.toString());
     return new Response('{"score":85}');
   }});
   assert.ok(called);assert.equal(text,'{"score":85}');
@@ -72,4 +74,17 @@ test('Browser submits to same-origin Worker with no credentials; unavailable pro
   }});
   assert.equal(parsed.status,'ok');
   await assert.rejects(requestLookupViaWorker(payload,{fetcher:async()=>new Response('',{status:503})}),/chưa khả dụng/);
+});
+
+test('Worker reports upstream status without exposing body or following redirects',async()=>{
+  const payload=lookupPayload({exam:'573',mode:'phone',phone:'0000000000',consent:true});
+  let requests=0;
+  await assert.rejects(requestLookup(payload,{fetcher:async()=>{requests++;return new Response('private',{status:302,headers:{Location:'https://example.invalid/'}})}}),e=>e instanceof FermatUpstreamError&&e.code==='UPSTREAM_REDIRECT'&&e.upstreamStatus===302);
+  assert.equal(requests,1);
+  await assert.rejects(requestLookup(payload,{fetcher:async()=>new Response('private',{status:403})}),e=>e.code==='UPSTREAM_HTTP'&&e.upstreamStatus===403);
+  await assert.rejects(requestLookup(payload,{fetcher:async()=>{throw Error('secret')}}),e=>e.code==='UPSTREAM_NETWORK'&&!e.message.includes('secret'));
+  const controller=new AbortController();controller.abort();
+  await assert.rejects(requestLookup(payload,{signal:controller.signal,fetcher:async()=>{throw Error('abort')}}),e=>e.code==='UPSTREAM_TIMEOUT');
+  await assert.rejects(requestLookup(payload,{fetcher:async()=>new Response('x'.repeat(128001))}),e=>e.code==='UPSTREAM_TOO_LARGE');
+  await assert.rejects(requestLookupViaWorker(payload,{fetcher:async()=>new Response(JSON.stringify({code:'UPSTREAM_HTTP',upstreamStatus:403}),{status:502})}),/HTTP \(403\)/);
 });
