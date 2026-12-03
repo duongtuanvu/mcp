@@ -1,0 +1,21 @@
+// Generates review artifacts only. Never writes production bank files.
+import {writeFileSync,mkdirSync} from 'node:fs';
+import {generatePriorityPreviewBank,LEVELS,questionContentKey,curriculum} from './curriculum-generator.mjs';
+import {renderDiagram} from './curriculum-diagrams.mjs';
+const output=new URL('../docs/',import.meta.url);mkdirSync(output,{recursive:true});
+const write=(name,s)=>writeFileSync(new URL(name,output),s,'utf8');
+const csv=(rows)=>{const keys=Object.keys(rows[0]);const quote=v=>'"'+String(v??'').replaceAll('"','""')+'"';return [keys.join(','),...rows.map(r=>keys.map(k=>quote(r[k])).join(','))].join('\n')+'\n';};
+const bankRows=[],topicRows=[],samples=[],visualSamples=[],english=new Map();
+const stats=(qs)=>{const positions=[0,0,0,0];for(const q of qs)positions[q.correct]++;return {questions:qs.length,uniqueContent:new Set(qs.map(questionContentKey)).size,uniqueText:new Set(qs.map(q=>q.text.normalize('NFC').trim().replace(/\s+/gu,' '))).size,A:positions[0],B:positions[1],C:positions[2],D:positions[3],diagrams:qs.filter(q=>q.visual).length};};
+for(const subject of [0,1,2])for(let grade=1;grade<=5;grade++)for(const level of LEVELS){
+ const {questions}=generatePriorityPreviewBank(grade,level,subject);bankRows.push({subject,grade,level,...stats(questions)});
+ const grouped=new Map();for(const q of questions){if(!grouped.has(q.topic))grouped.set(q.topic,[]);grouped.get(q.topic).push(q);}
+ for(const [topic,qs] of grouped){const row={subject,grade,level,topic,topicName:qs[0].topicName,semester:qs[0].semester,...stats(qs)};topicRows.push(row);samples.push({...row,examples:qs.slice(0,3)});if(qs.some(q=>q.visual))visualSamples.push({...row,question:qs.find(q=>q.visual)});}
+ if(subject===1&&(grade===1||grade===5))english.set(`${grade}/${level}`,new Set(questions.map(q=>q.text.normalize('NFC').trim().replace(/\s+/gu,' '))));
+}
+const overlap=LEVELS.map(level=>{const a=english.get(`1/${level}`),b=english.get(`5/${level}`);const common=[...a].filter(t=>b.has(t));return {level,grade1:a.size,grade5:b.size,common:common.length,ratio:common.length/a.size};});
+const totals=bankRows.reduce((a,r)=>{for(const k of ['questions','uniqueContent','uniqueText','diagrams','A','B','C','D'])a[k]+=r[k];return a;},{questions:0,uniqueContent:0,uniqueText:0,diagrams:0,A:0,B:0,C:0,D:0});
+write('priority-topic-statistics.csv',csv(topicRows));write('priority-bank-statistics.csv',csv(bankRows));write('priority-samples.json',JSON.stringify(samples,null,2)+'\n');write('priority-qa-summary.json',JSON.stringify({curriculumVersion:curriculum.curriculumVersion,banks:bankRows.length,topicLevelGroups:topicRows.length,totals,englishGrade1VsGrade5:overlap},null,2)+'\n');
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+write('priority-diagram-review.html',`<!doctype html><html lang="vi"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Monster Math – Duyệt sơ đồ</title><style>body{max-width:1000px;margin:32px auto;padding:0 16px;font:16px/1.5 system-ui;color:#18334b;background:#f4f7fa}article{background:white;padding:20px;border:1px solid #d3dce5;margin:16px 0;border-radius:12px}img{display:block;max-width:100%;height:auto;margin:12px auto}ol{display:grid;grid-template-columns:repeat(auto-fit,minmax(140px,1fr));gap:8px}small{color:#456078}summary{cursor:pointer}</style><h1>Duyệt 90 câu sơ đồ mẫu</h1><p>30 chủ đề hình học × 3 cấp độ, ngữ liệu tự sinh. Chưa tích hợp vào ứng dụng.</p>${visualSamples.map(({question:q,...r})=>`<article><small>Môn ${r.subject} · Lớp ${r.grade} · ${esc(r.level)} · ${esc(r.topic)}</small><h2>${esc(r.topicName)}</h2><p>${esc(q.text)}</p><img alt="Sơ đồ của câu hỏi" src="data:image/svg+xml;base64,${Buffer.from(renderDiagram(q.visual)).toString('base64')}"><ol type="A">${q.options.map(o=>`<li>${esc(o)}</li>`).join('')}</ol><details><summary>Đáp án và giải thích</summary>${esc('ABCD'[q.correct]+'. '+q.options[q.correct])}<p>${esc(q.explanation)}</p></details></article>`).join('')}</html>`);
+console.log(JSON.stringify({banks:bankRows.length,topicLevelGroups:topicRows.length,totals,overlap,visualSamples:visualSamples.length},null,2));
