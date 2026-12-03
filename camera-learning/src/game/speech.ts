@@ -21,7 +21,16 @@ function pickVoice(lang: string): SpeechSynthesisVoice | null {
   );
 }
 
-function utter(text: string, lang: string, rate: number) {
+export type QuestionSpeechResult = 'ended' | 'unavailable' | 'interrupted' | 'error';
+let activeQuestionFinish: ((result: QuestionSpeechResult) => void) | null = null;
+
+function utter(
+  text: string,
+  lang: string,
+  rate: number,
+  onEnd?: () => void,
+  onError?: () => void
+) {
   const engine = synth();
   if (!engine || !text.trim()) return;
   const u = new SpeechSynthesisUtterance(text);
@@ -30,11 +39,15 @@ function utter(text: string, lang: string, rate: number) {
   if (voice) u.voice = voice;
   u.rate = rate;
   u.pitch = 1.08;
+  if (onEnd) u.onend = onEnd;
+  if (onError) u.onerror = onError;
   engine.speak(u);
 }
 
 export function stopSpeaking() {
   try {
+    // Settle the interrupted read before cancel() can dispatch late browser events.
+    activeQuestionFinish?.('interrupted');
     synth()?.cancel();
   } catch {
     /* ignore */
@@ -52,15 +65,62 @@ export function speak(text: string, lang = 'vi-VN', rate = 0.95) {
 }
 
 /** Read a question, then each option with its letter. Letters are spoken in Vietnamese-neutral form. */
-export function speakQuestion(text: string, options: string[], lang = 'vi-VN') {
+export function speakQuestion(
+  text: string,
+  options: string[],
+  lang = 'vi-VN',
+  onComplete?: (result: QuestionSpeechResult) => void
+) {
+  stopSpeaking();
+  let settled = false;
+  let watchdog: ReturnType<typeof setTimeout> | undefined;
+  const finish = (result: QuestionSpeechResult) => {
+    if (settled) return;
+    settled = true;
+    clearTimeout(watchdog);
+    if (activeQuestionFinish === finish) activeQuestionFinish = null;
+    onComplete?.(result);
+  };
+
   try {
-    stopSpeaking();
-    utter(text, lang, 0.92);
-    options.forEach((option, index) => {
-      utter(LETTERS[index] + '. ' + option, lang, 0.95);
+    const engine = synth();
+    if (!engine || typeof SpeechSynthesisUtterance === 'undefined') {
+      finish('unavailable');
+      return;
+    }
+    // Voices may arrive asynchronously. A timed automatic read must not leave its clock pending
+    // when none are available; the manual read button can retry once voices have loaded.
+    if (onComplete && engine.getVoices().length === 0) {
+      finish('unavailable');
+      return;
+    }
+    const parts = [
+      { text, rate: 0.92 },
+      ...options.map((option, index) => ({ text: LETTERS[index] + '. ' + option, rate: 0.95 })),
+    ].filter((part) => part.text.trim());
+    if (!parts.length) {
+      finish('unavailable');
+      return;
+    }
+    if (onComplete) {
+      activeQuestionFinish = finish;
+      // Some engines never emit an end/error event. Fail open rather than grant speed forever.
+      watchdog = setTimeout(
+        () => finish('error'),
+        Math.min(120000, 30000 + parts.reduce((n, part) => n + part.text.length, 0) * 180)
+      );
+    }
+    parts.forEach((part, index) => {
+      utter(
+        part.text,
+        lang,
+        part.rate,
+        onComplete && index === parts.length - 1 ? () => finish('ended') : undefined,
+        onComplete ? () => finish('error') : undefined
+      );
     });
   } catch {
-    /* ignore */
+    finish('error');
   }
 }
 

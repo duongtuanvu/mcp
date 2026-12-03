@@ -1,11 +1,14 @@
 import { avatarIndexOf } from './avatars';
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type { Profile, Question, QuestionBank, SessionStats } from '../types';
 import { dispatchGameCommand, mountGame } from '../game/MonsterScene';
 import {
   bankKey,
   bankUrl,
+  answerCoins,
   calculateRewards,
+  correctAnswerFeedback,
+  isFastAnswer,
   chooseQuestions,
   shuffleOptions,
   subjectLang,
@@ -44,6 +47,7 @@ interface GameState {
   index: number;
   questions: Question[];
   firstTryCorrect: number;
+  secondTryCorrect: number;
   misses: number;
   /** Wrong picks on the current question: 1 → strategy hint, 2+ → worked explanation. */
   missesCurrent: number;
@@ -69,6 +73,7 @@ const initial: GameState = {
   index: 0,
   questions: [],
   firstTryCorrect: 0,
+  secondTryCorrect: 0,
   misses: 0,
   missesCurrent: 0,
   coins: 0,
@@ -117,7 +122,7 @@ export function GameScreen({
   const stageRef = useRef<HTMLDivElement>(null);
   const stateRef = useRef(state);
   stateRef.current = state;
-  const questionStartRef = useRef<number>(Date.now());
+  const questionClockRef = useRef<{ shownAt: number; startedAt: number | null } | null>(null);
   const timersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
   const startAt = useRef(Date.now());
   const playId = useRef(crypto.randomUUID());
@@ -165,7 +170,6 @@ export function GameScreen({
         if (controller.signal.aborted) return;
         reviewIdsRef.current = new Set(review);
         missedIdsRef.current = new Set();
-        questionStartRef.current = Date.now();
         setState({ ...initial, questions, phase: 'question', bossSpeech: world.storyIntro });
         dispatchGameCommand('READY');
       } catch (error) {
@@ -193,13 +197,28 @@ export function GameScreen({
 
   const q = state.questions[state.index];
 
-  // Read every new question aloud (question, then A–D). Young readers cannot manage it from TV distance.
+  // Start a fresh clock only for a new question, not for a replay or a settings toggle.
+  useLayoutEffect(() => {
+    if (state.phase !== 'question' || !q) return;
+    const shownAt = performance.now();
+    const autoRead = useSettingsStore.getState().speakQuestions;
+    const clock = { shownAt, startedAt: autoRead ? null : shownAt };
+    questionClockRef.current = clock;
+    if (autoRead) {
+      speakQuestion(q.text, q.options, lang, (result) => {
+        if (questionClockRef.current !== clock || clock.startedAt !== null) return;
+        clock.startedAt = result === 'ended' || result === 'interrupted' ? performance.now() : clock.shownAt;
+      });
+    }
+    return () => {
+      if (questionClockRef.current === clock) questionClockRef.current = null;
+      stopSpeaking();
+    };
+  }, [q, state.phase, lang]);
+
   useEffect(() => {
-    if (state.phase !== 'question' || !q || !speakOn) return;
-    speakQuestion(q.text, q.options, lang);
-    return stopSpeaking;
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [state.index, state.phase === 'question', speakOn, lang, q?.text]);
+    if (!speakOn) stopSpeaking();
+  }, [speakOn]);
 
   const usePower5050 = () => {
     const s = stateRef.current;
@@ -240,6 +259,19 @@ export function GameScreen({
       const firstAttempt = s.missesCurrent === 0;
 
       if (choice !== question.correct) {
+        const next: GameState = {
+          ...s,
+          misses: s.misses + 1,
+          missesCurrent: s.missesCurrent + 1,
+          streak: 0,
+          selected: choice,
+          eliminated: [...s.eliminated, choice],
+          bossSpeech: world.bossTaunts[(s.misses + s.index) % world.bossTaunts.length],
+          feedback: wrongFeedback(question, s.missesCurrent + 1),
+        };
+        // Lock the attempt synchronously: touch and camera can answer in the same render tick.
+        stateRef.current = next;
+        setState(next);
         sfx.playWrong();
         stopSpeaking();
         dispatchGameCommand('WRONG');
@@ -247,60 +279,48 @@ export function GameScreen({
           useProgressionStore.getState().recordAttempt(topic, false);
           if (Number.isInteger(question.id)) missedIdsRef.current.add(question.id as number);
         }
-        const taunt = world.bossTaunts[(s.misses + s.index) % world.bossTaunts.length];
-        setState((prev) =>
-          prev.phase === 'question'
-            ? {
-                ...prev,
-                misses: prev.misses + 1,
-                missesCurrent: prev.missesCurrent + 1,
-                streak: 0,
-                selected: choice,
-                // A wrong pick is crossed out, so guessing through A-B-C-D is visible and finite.
-                eliminated: [...prev.eliminated, choice],
-                bossSpeech: taunt,
-                feedback: wrongFeedback(question, prev.missesCurrent + 1),
-              }
-            : prev
-        );
         return;
       }
 
+      const clock = questionClockRef.current;
+      // Answering correctly before the initial reading finishes is allowed (elapsed = 0).
+      const elapsed = !clock ? Infinity : clock.startedAt === null ? 0 : performance.now() - clock.startedAt;
+      const fastAnswer = isFastAnswer(profile.grade, s.missesCurrent, elapsed);
+      const speedBonus = fastAnswer ? 5 : 0;
+      const nextStreak = firstAttempt ? s.streak + 1 : 0;
+      const comboBonus = nextStreak >= 2 ? 5 : 0;
+      const baseCoins = answerCoins(s.missesCurrent);
+      const next: GameState = {
+        ...s,
+        phase: 'attack',
+        selected: choice,
+        firstTryCorrect: s.firstTryCorrect + (firstAttempt ? 1 : 0),
+        secondTryCorrect: s.secondTryCorrect + (s.missesCurrent === 1 ? 1 : 0),
+        coins: s.coins + baseCoins + speedBonus + comboBonus,
+        bonusCoins: s.bonusCoins + speedBonus + comboBonus,
+        streak: nextStreak,
+        bossSpeech:
+          nextStreak >= 2
+            ? `Combo x${nextStreak}! Tuyệt chiêu đã nâng cấp siêu cấp!`
+            : fastAnswer
+              ? 'Trả lời siêu tốc (+5 xu)! Mau tung tuyệt chiêu!'
+              : firstAttempt
+                ? 'Chính xác rồi! Đấm ra trước để tung tuyệt chiêu nào!'
+                : 'Đúng rồi! Cùng tung tuyệt chiêu nào!',
+        feedback:
+          correctAnswerFeedback(s.missesCurrent) +
+          question.explanation +
+          (fastAnswer ? ' Siêu tốc +5 xu!' : '') +
+          (comboBonus ? ` Combo x${nextStreak} +5 xu!` : ''),
+      };
+      stateRef.current = next;
+      setState(next);
       sfx.playCorrect();
       stopSpeaking();
       dispatchGameCommand('CORRECT');
       if (firstAttempt) useProgressionStore.getState().recordAttempt(topic, true);
-      const fastAnswer = firstAttempt && Date.now() - questionStartRef.current <= 12000;
-      const speedBonus = fastAnswer ? 5 : 0;
-      const nextStreak = firstAttempt ? s.streak + 1 : 1;
-      const comboBonus = nextStreak >= 2 ? 5 : 0;
-      const baseCoins = firstAttempt ? 20 : 10;
-      setState((prev) =>
-        prev.phase === 'question'
-          ? {
-              ...prev,
-              phase: 'attack',
-              selected: choice,
-              firstTryCorrect: prev.firstTryCorrect + (firstAttempt ? 1 : 0),
-              coins: prev.coins + baseCoins + speedBonus + comboBonus,
-              bonusCoins: prev.bonusCoins + speedBonus + comboBonus,
-              streak: nextStreak,
-              bossSpeech:
-                nextStreak >= 2
-                  ? `Combo x${nextStreak}! Tuyệt chiêu đã nâng cấp siêu cấp!`
-                  : fastAnswer
-                    ? 'Trả lời siêu tốc (+5 xu)! Mau tung tuyệt chiêu!'
-                    : 'Chính xác rồi! Đấm ra trước để tung tuyệt chiêu nào!',
-              feedback:
-                'Chính xác! ' +
-                question.explanation +
-                (fastAnswer ? ' Siêu tốc +5 xu!' : '') +
-                (comboBonus ? ` Combo x${nextStreak} +5 xu!` : ''),
-            }
-          : prev
-      );
     },
-    [world.bossTaunts, profile.subject]
+    [world.bossTaunts, profile.subject, profile.grade]
   );
 
   const attack = useCallback(() => {
@@ -329,7 +349,6 @@ export function GameScreen({
         : prev
     );
     timer(() => {
-      questionStartRef.current = Date.now();
       setState((prev) => {
         if (prev.phase !== 'animating') return prev;
         if (prev.index === prev.questions.length - 1)
@@ -375,7 +394,7 @@ export function GameScreen({
       // Same formula the HUD used during play: base coins + speed/combo bonuses.
       const rewards = calculateRewards(
         current.firstTryCorrect,
-        current.questions.length,
+        current.secondTryCorrect,
         current.misses,
         current.bonusCoins
       );

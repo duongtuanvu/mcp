@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Profile, SessionStats } from '../types';
 import { generateDrivingMissions } from '../learning/learningEngine.mjs';
 import { wrongFeedback } from '../learning/hints.mjs';
+import { answerCoins, correctAnswerFeedback } from '../game/rules.mjs';
 import {
   mountDrivingScene,
   type DrivingSceneController,
@@ -84,6 +85,7 @@ export function DrivingModeScreen({
   const [missesCurrent, setMissesCurrent] = useState(0);
   const [eliminated, setEliminated] = useState<number[]>([]);
   const [firstTryCount, setFirstTryCount] = useState(0);
+  const [roundCoins, setRoundCoins] = useState(0);
   const [wrongChoice, setWrongChoice] = useState<number | null>(null);
   const [feedback, setFeedback] = useState('');
   const [completed, setCompleted] = useState(false);
@@ -98,8 +100,8 @@ export function DrivingModeScreen({
   const bodyRef = useRef({ throttle: 0, steer: 0, at: 0, turning: false });
   const toastTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
-  const stateRef = useRef({ stopIdx, arrivedModal, completed, missesCurrent, eliminated, firstTryCount, mistakes });
-  stateRef.current = { stopIdx, arrivedModal, completed, missesCurrent, eliminated, firstTryCount, mistakes };
+  const stateRef = useRef({ stopIdx, arrivedModal, completed, missesCurrent, eliminated, firstTryCount, mistakes, roundCoins });
+  stateRef.current = { stopIdx, arrivedModal, completed, missesCurrent, eliminated, firstTryCount, mistakes, roundCoins };
 
   const showToast = (text: string, ms: number) => {
     if (toastTimer.current) clearTimeout(toastTimer.current);
@@ -188,6 +190,7 @@ export function DrivingModeScreen({
 
       if (idx !== mission.correct) {
         sfx.playWrong();
+        stateRef.current = { ...s, mistakes: s.mistakes + 1, missesCurrent: s.missesCurrent + 1, eliminated: [...s.eliminated, idx] };
         setMistakes((m) => m + 1);
         setMissesCurrent(s.missesCurrent + 1);
         setEliminated([...s.eliminated, idx]);
@@ -201,6 +204,8 @@ export function DrivingModeScreen({
       ctrlRef.current?.celebrateDelivery();
       if (firstAttempt) recordAttempt(mission.topic, true);
       const nextFirstTry = s.firstTryCount + (firstAttempt ? 1 : 0);
+      const earnedCoins = s.roundCoins + answerCoins(s.missesCurrent, 25);
+      setRoundCoins(earnedCoins);
       setFirstTryCount(nextFirstTry);
       setWrongChoice(null);
       setMissesCurrent(0);
@@ -208,14 +213,15 @@ export function DrivingModeScreen({
       setFeedback('');
 
       const nextStop = s.stopIdx + 1;
+      stateRef.current = { ...s, stopIdx: nextStop, arrivedModal: false, completed: nextStop >= missions.length, firstTryCount: nextFirstTry, roundCoins: earnedCoins, missesCurrent: 0, eliminated: [] };
       if (nextStop >= missions.length) {
         sfx.playChest();
         setArrivedModal(false);
         setCompleted(true);
         if (!sessionSavedRef.current) {
           sessionSavedRef.current = true;
-          const earnedCoins = nextFirstTry * 25 + (missions.length - nextFirstTry) * 15;
           addReward('driving', earnedCoins, 65);
+          setFeedback(correctAnswerFeedback(s.missesCurrent) + mission.explanation);
           onSaveSession({
             mode: 'driving',
             subject: 0,
@@ -231,7 +237,7 @@ export function DrivingModeScreen({
         setArrivedModal(false);
         setStopIdx(nextStop);
         ctrlRef.current?.setActiveStop(nextStop);
-        showToast(`Giao hàng thành công tại ${mission.stopName}! ${mission.explanation}`, 3600);
+        showToast(correctAnswerFeedback(s.missesCurrent) + `Giao hàng thành công tại ${mission.stopName}! ${mission.explanation}`, 3600);
       }
     },
     [missions, addReward, recordAttempt, onSaveSession]
@@ -279,6 +285,7 @@ export function DrivingModeScreen({
     setMissesCurrent(0);
     setEliminated([]);
     setFirstTryCount(0);
+    setRoundCoins(0);
     setWrongChoice(null);
     setFeedback('');
     setCompleted(false);
@@ -335,7 +342,7 @@ export function DrivingModeScreen({
         tone="reward"
         icon={<IconTrophy size={44} />}
         title="Tài xế siêu hạng!"
-        text={`Đã giao xong ${missions.length}/${missions.length} điểm an toàn, ${firstTryCount} câu đúng ngay lần đầu.`}
+        text={`${feedback} Đã giao xong ${missions.length}/${missions.length} điểm an toàn, ${firstTryCount} câu đúng ngay lần đầu.`}
         actions={
           <>
             <Button variant="secondary" onClick={onBackToHub}>
@@ -361,7 +368,7 @@ export function DrivingModeScreen({
         max: missions.length,
         label: `Chuyến ${Math.min(stopIdx + 1, missions.length)} trên ${missions.length}`,
       }}
-      coins={data.coins}
+      coins={data.coins + (completed ? 0 : roundCoins)}
       camera={camera}
       cameraPhase={cameraPhase}
       toast={toast ? <Toast>{cleanText(toast)}</Toast> : undefined}

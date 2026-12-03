@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {validateBank,chooseQuestions,calculateRewards,shuffleOptions} from '../src/game/rules.mjs';
+import {validateBank,chooseQuestions,calculateRewards,shuffleOptions,answerCoins,isFastAnswer,danceSessionCoins,correctAnswerFeedback} from '../src/game/rules.mjs';
 import {hintFor,wrongFeedback} from '../src/learning/hints.mjs';
 
 /** Small deterministic PRNG so the tests are reproducible. */
@@ -25,14 +25,37 @@ test('Question selection unique and rewards bounded',()=>{
  assert.equal(chosen.length,5);
  assert.equal(new Set(chosen.map(x=>x.id)).size,5);
  assert.equal(input.length,500);
- assert.deepEqual(calculateRewards(5,5,0),{coins:100,stars:3});
- assert.deepEqual(calculateRewards(3,5,2),{coins:80,stars:2});
+ assert.deepEqual(calculateRewards(5,0,0),{coins:100,stars:3});
+ assert.deepEqual(calculateRewards(3,2,2),{coins:80,stars:2});
  assert.deepEqual(calculateRewards(0,5,5),{coins:50,stars:1});
+ assert.deepEqual(calculateRewards(3,0,4),{coins:60,stars:1});
+ assert.deepEqual(calculateRewards(0,0,15),{coins:0,stars:1});
 });
 test('Speed and combo bonuses shown in the HUD are part of the payout',()=>{
  // 5 first-try answers (100) + 5 fast answers (25) + 4 combo steps (20) = 145, as the HUD adds up.
- assert.deepEqual(calculateRewards(5,5,0,45),{coins:145,stars:3});
- assert.deepEqual(calculateRewards(5,5,0,-10),{coins:100,stars:3});
+ assert.deepEqual(calculateRewards(5,0,0,45),{coins:145,stars:3});
+ assert.deepEqual(calculateRewards(5,0,0,-10),{coins:100,stars:3});
+ // HUD increments: first (20+5), second (10), third/fourth (0), first (20).
+ assert.equal(calculateRewards(2,1,6,5).coins,[0,1,2,3,0].reduce((n,m)=>n+answerCoins(m),5));
+});
+test('Correct answers reward only the first two attempts in every quiz',()=>{
+ assert.deepEqual([0,1,2,3].map(m=>answerCoins(m)),[20,10,0,0]);
+ assert.deepEqual([0,1,2,3].map(m=>answerCoins(m,25)),[25,10,0,0]);
+ assert.ok(correctAnswerFeedback(1).includes('Lần sau'));
+ assert.equal(correctAnswerFeedback(2),correctAnswerFeedback(3));
+ assert.deepEqual([0,1,2,3].map(m=>danceSessionCoins(0,answerCoins(m))),[40,30,20,20]);
+ assert.deepEqual([0,1,2,3].map(m=>danceSessionCoins(3,answerCoins(m))),[56,46,36,36]);
+});
+test('Speed bonus: grades 3–5, first try only, inclusive 12-second boundary',()=>{
+ for(const grade of [1,2]) assert.equal(isFastAnswer(grade,0,0),false);
+ for(const grade of [3,4,5]){
+   assert.equal(isFastAnswer(grade,0,0),true);
+   assert.equal(isFastAnswer(grade,0,12000),true);
+   assert.equal(isFastAnswer(grade,0,12001),false);
+   assert.equal(isFastAnswer(grade,1,0),false);
+   assert.equal(isFastAnswer(grade,2,0),false);
+   assert.equal(isFastAnswer(grade,0,Infinity),false);
+ }
 });
 test('Missed questions come back for review, recently asked ones are avoided',()=>{
  const bank=makeBank();

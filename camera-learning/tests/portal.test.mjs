@@ -37,7 +37,7 @@ test('Game entry and PWA still load game; missing URLs are not SPA soft 404', as
   assert.match(sw, /url\.pathname\.startsWith\('\/api\/'\)/);
 });
 
-test('Exam catalog has unique slugs and dated sourced events; never asks for student information', async () => {
+test('Exam catalog has unique slugs, sourced events and only approved Fermat lookup forms', async () => {
   const ids = new Set();
   for (const e of examData.exams) {
     assert.match(e.id, /^[a-z0-9-]+$/); assert.ok(!ids.has(e.id)); ids.add(e.id);
@@ -51,7 +51,10 @@ test('Exam catalog has unique slugs and dated sourced events; never asks for stu
     }
     const html = await read('tra-cuu-diem-thi/'+e.id+'/index.html');
     assert.ok(html.includes(e.lookup)); assert.ok(html.includes('rel="noopener noreferrer"'));
-    assert.equal(html.includes('<form'), ['timo','hkimo'].includes(e.id)); assert.ok(!html.includes('/api/'));
+    const supported = ['timo','hkimo'].includes(e.id);
+    assert.equal(html.includes('<form'), supported, e.id + ': unexpected form');
+    const apiPaths = [...html.matchAll(/\/api\/[^\s"'<>]*/g)].map(match => match[0]);
+    assert.deepEqual(apiPaths, supported ? ['/api/exams/fermat/lookup'] : [], e.id + ': unexpected API endpoint');
   }
 });
 

@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Profile, SessionStats } from '../types';
 import { generateBuilderMissions } from '../learning/learningEngine.mjs';
 import { wrongFeedback } from '../learning/hints.mjs';
+import { answerCoins, correctAnswerFeedback } from '../game/rules.mjs';
 import {
   mountBuilderScene,
   type BuilderSceneController,
@@ -70,6 +71,7 @@ export function BuilderModeScreen({
   const [missesCurrent, setMissesCurrent] = useState(0);
   const [eliminated, setEliminated] = useState<number[]>([]);
   const [firstTryCount, setFirstTryCount] = useState(0);
+  const [roundCoins, setRoundCoins] = useState(0);
   const [feedback, setFeedback] = useState('');
   /** Whether `feedback` praises a right answer (green) or explains a wrong one (red). */
   const [feedbackGood, setFeedbackGood] = useState(false);
@@ -80,8 +82,8 @@ export function BuilderModeScreen({
   const [savedNotice, setSavedNotice] = useState(false);
 
   // Refs to avoid stale closures in camera gesture callbacks
-  const stateRef = useRef({ stepIndex, completed, missesCurrent, eliminated, firstTryCount, mistakes });
-  stateRef.current = { stepIndex, completed, missesCurrent, eliminated, firstTryCount, mistakes };
+  const stateRef = useRef({ stepIndex, completed, missesCurrent, eliminated, firstTryCount, mistakes, roundCoins });
+  stateRef.current = { stepIndex, completed, missesCurrent, eliminated, firstTryCount, mistakes, roundCoins };
 
   useEffect(() => {
     if (!stageRef.current) return;
@@ -114,6 +116,7 @@ export function BuilderModeScreen({
 
       if (idx !== mission.correct) {
         sfx.playWrong();
+        stateRef.current = { ...s, mistakes: s.mistakes + 1, missesCurrent: s.missesCurrent + 1, eliminated: [...s.eliminated, idx] };
         setMistakes((m) => m + 1);
         setMissesCurrent(s.missesCurrent + 1);
         setEliminated([...s.eliminated, idx]);
@@ -127,6 +130,8 @@ export function BuilderModeScreen({
       sfx.playCorrect();
       if (firstAttempt) recordAttempt(mission.topic, true);
       const nextFirstTry = s.firstTryCount + (firstAttempt ? 1 : 0);
+      const earnedCoins = s.roundCoins + answerCoins(s.missesCurrent);
+      setRoundCoins(earnedCoins);
       setFirstTryCount(nextFirstTry);
       setWrongChoice(null);
       setMissesCurrent(0);
@@ -134,6 +139,7 @@ export function BuilderModeScreen({
       setFeedbackGood(true);
 
       const nextStageCount = s.stepIndex + 1;
+      stateRef.current = { ...s, stepIndex: nextStageCount, completed: nextStageCount >= missions.length, firstTryCount: nextFirstTry, roundCoins: earnedCoins, missesCurrent: 0, eliminated: [] };
       ctrlRef.current?.setStageCompleted(nextStageCount);
 
       if (nextStageCount >= missions.length) {
@@ -142,10 +148,10 @@ export function BuilderModeScreen({
         setCompleted(true);
         if (!sessionSavedRef.current) {
           sessionSavedRef.current = true;
-          const earnedCoins = nextFirstTry * 20 + (missions.length - nextFirstTry) * 10;
           addReward('builder', earnedCoins, 60);
           setFeedback(
-            `Xuất sắc! Ngôi nhà đã hoàn thiện: +${earnedCoins} xu và +60 XP kiến trúc sư.`
+            (firstAttempt ? 'Xuất sắc! ' : correctAnswerFeedback(s.missesCurrent)) +
+            `Ngôi nhà đã hoàn thiện: +${earnedCoins} xu và +60 XP kiến trúc sư.`
           );
           onSaveSession({
             mode: 'builder',
@@ -159,7 +165,7 @@ export function BuilderModeScreen({
           });
         }
       } else {
-        setFeedback('Chính xác! ' + mission.explanation);
+        setFeedback(correctAnswerFeedback(s.missesCurrent) + mission.explanation);
         setStepIndex(nextStageCount);
       }
     },
@@ -246,7 +252,7 @@ export function BuilderModeScreen({
       stageRef={stageRef}
       leave={{ kind: 'close', label: 'Về thành phố', onClick: onBackToHub }}
       progress={{ value: done, max: missions.length, label: `Bước ${Math.min(stepIndex + 1, missions.length)} trên ${missions.length}` }}
-      coins={data.coins}
+      coins={data.coins + (completed ? 0 : roundCoins)}
       camera={camera}
       cameraPhase={completed ? 'complete' : 'question'}
       hud={

@@ -124,13 +124,28 @@ export function shuffleOptions(question, rand = Math.random) {
   };
 }
 
-/** Coins shown in the HUD during play must equal the coins paid out, bonuses included. */
-export function calculateRewards(firstTryCorrect, questionsTotal, mistakes, bonusCoins = 0) {
+/** Wrong picks before the correct answer: 0 = first try, 1 = second try. */
+export function answerCoins(misses, firstTryCoins = 20) {
+  return misses === 0 ? firstTryCoins : misses === 1 ? 10 : 0;
+}
+
+export function correctAnswerFeedback(misses) {
+  return misses === 0 ? 'Chính xác! ' : 'Đúng rồi! Lần sau con thử đọc kỹ đề nhé. ';
+}
+
+export function isFastAnswer(grade, misses, elapsedMs) {
+  return grade >= 3 && grade <= 5 && misses === 0 && elapsedMs >= 0 && elapsedMs <= 12000;
+}
+
+/** The movement/completion reward is independent of the English quiz. */
+export function danceSessionCoins(hits, quizCoins) {
+  return Math.max(20, hits * 12) + quizCoins;
+}
+
+/** Count second-try answers explicitly: total mistakes cannot distinguish two misses on one question. */
+export function calculateRewards(firstTryCorrect, secondTryCorrect, mistakes, bonusCoins = 0) {
   return {
-    coins:
-      firstTryCorrect * 20 +
-      Math.max(0, questionsTotal - firstTryCorrect) * 10 +
-      Math.max(0, bonusCoins),
+    coins: firstTryCorrect * answerCoins(0) + secondTryCorrect * answerCoins(1) + Math.max(0, bonusCoins),
     stars: mistakes === 0 ? 3 : mistakes <= 2 ? 2 : 1,
   };
 }

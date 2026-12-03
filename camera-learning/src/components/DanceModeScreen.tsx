@@ -7,6 +7,7 @@ import {
   generateDanceRoutine,
 } from '../learning/learningEngine.mjs';
 import { wrongFeedback } from '../learning/hints.mjs';
+import { answerCoins, correctAnswerFeedback, danceSessionCoins } from '../game/rules.mjs';
 import type { DanceMove } from '../learning/types';
 import { mountDanceScene, type DanceSceneController } from '../game/modes/dance/DanceScene';
 import type { HeroAnimState } from '../game/character/HeroRig';
@@ -171,7 +172,7 @@ export function DanceModeScreen({
       if (sessionSavedRef.current) return;
       sessionSavedRef.current = true;
       const quizFirstTry = quizMissesRef.current === 0 ? 1 : 0;
-      const earnedCoins = Math.max(20, finalHits * 12 + quizFirstTry * 20);
+      const earnedCoins = danceSessionCoins(finalHits, answerCoins(quizMissesRef.current));
       addReward('dance', earnedCoins, 55);
       onSaveSession({
         mode: 'dance',
@@ -236,12 +237,14 @@ export function DanceModeScreen({
       if (idx !== midQuiz.correct) {
         sfx.playWrong();
         quizMissesRef.current += 1;
+        stateRef.current = { ...s, quizEliminated: [...s.quizEliminated, idx] };
         setQuizWrong(idx);
         setQuizEliminated([...s.quizEliminated, idx]);
         if (firstAttempt) recordAttempt('english_actions', false);
         setStatusMsg(wrongFeedback(midQuiz, quizMissesRef.current));
         return;
       }
+      stateRef.current = { ...s, quizActive: false, quizDone: true, quizEliminated: [] };
       sfx.playCorrect();
       ctrlRef.current?.triggerSuccessBurst();
       if (firstAttempt) recordAttempt('english_actions', true);
@@ -249,8 +252,9 @@ export function DanceModeScreen({
       setQuizEliminated([]);
       setQuizActive(false);
       setQuizDone(true);
-      setScore((sc) => sc + 150);
-      setStatusMsg('Chuẩn xác! ' + midQuiz.explanation + ' Mở khóa nửa sau bài nhảy nào!');
+      // Keep rhythm scoring unchanged; only the quiz's 150 points follow the attempt rule.
+      setScore((sc) => sc + answerCoins(quizMissesRef.current) * 7.5);
+      setStatusMsg(correctAnswerFeedback(quizMissesRef.current) + midQuiz.explanation + ' Mở khóa nửa sau bài nhảy nào!');
     },
     [midQuiz, recordAttempt]
   );
@@ -466,7 +470,7 @@ export function DanceModeScreen({
         max: total,
         label: `Nhịp ${Math.min(stepIdx + 1, total)} trên ${total}`,
       }}
-      coins={data.coins}
+      coins={data.coins + (started && !completed ? danceSessionCoins(hits, quizDone ? answerCoins(quizMissesRef.current) : 0) : 0)}
       camera={camera}
       cameraPhase={cameraPhase}
       hud={
