@@ -40,6 +40,8 @@ import {
 import { PlayShell } from './play/PlayShell';
 import { IllustratedHub } from './IllustratedHub';
 import { AdventureZoneArt } from './AdventureZoneArt';
+import { JourneyPanel } from './JourneyPanel';
+import { journeyView, rankForXp } from '../progression/journey.mjs';
 
 const hex = (color: number) => '#' + color.toString(16).padStart(6, '0');
 
@@ -60,6 +62,7 @@ export function CityHubScreen({
   const [nearZone, setNearZone] = useState<CityZoneDef | null>(null);
   const [showWardrobe, setShowWardrobe] = useState(false);
   const [showStickers, setShowStickers] = useState(false);
+  const [showJourney, setShowJourney] = useState(false);
   const [toast, setToast] = useState('');
   /** Result of the last tap in the wardrobe (worn, bought, not enough coins). */
   const [shopNote, setShopNote] = useState('');
@@ -68,6 +71,8 @@ export function CityHubScreen({
   const activeOutfit =
     OUTFIT_CATALOG.find((o) => o.id === data.selectedOutfit) || OUTFIT_CATALOG[0];
   const level = getHeroLevel(data.xp);
+  const journey = journeyView(data.journey);
+  const rank = rankForXp(data.xp).current;
   // Today's movement counter and the live day streak (yesterday's count is not today's progress).
   const today = movementToday(data.movement);
 
@@ -123,14 +128,16 @@ export function CityHubScreen({
       toast={toast ? <Toast>{toast}</Toast> : undefined}
       trailing={
         <>
-          <Chip
+          <ChipButton
             className="level-chip"
             icon={<IconBolt size={20} />}
-            aria-label={`Cấp ${level}, ${data.xp} điểm kinh nghiệm`}
-            title={data.xp + ' XP'}
+            aria-haspopup="dialog"
+            aria-label={`Hành trình, ${rank.name}, cấp ${level}, chuỗi học ${journey.streak} ngày. Mở nhiệm vụ và huy hiệu`}
+            title="Hành trình · Nhiệm vụ · Huy hiệu"
+            onClick={() => { sfx.playPop(); setShowJourney(true); }}
           >
-            Cấp {level}
-          </Chip>
+            Cấp {level} · 🔥 {journey.streak}
+          </ChipButton>
           <ChipButton
             className="goal-chip"
             tone={today.goalMet ? 'good' : 'neutral'}
@@ -221,6 +228,8 @@ export function CityHubScreen({
           );
         })}
       </nav>
+
+      {showJourney && <JourneyPanel data={data} onClose={() => setShowJourney(false)} />}
 
       {showWardrobe && (
         <Sheet title="Tủ đồ siêu anh hùng" icon={<IconShirt />} size="lg" onClose={() => setShowWardrobe(false)}>

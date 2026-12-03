@@ -4,7 +4,8 @@ import type { AssessmentRecord } from '../assessment/types';
 import { account } from '../api';
 import { recordLearningAttempt } from '../learning/learningEngine.mjs';
 import type { LearningStatsMap } from '../learning/types';
-import type { Difficulty } from '../types';
+import type { Difficulty, SessionStats } from '../types';
+import { applyLearningSession, normalizeJourney } from './journey.mjs';
 import { adaptLevel, LEVEL_ORDER } from '../game/rules.mjs';
 import {
   applyMoves,
@@ -109,6 +110,8 @@ export interface ProfileWorldData {
   reviewQueue: Record<string, number[]>;
   /** bankKey → ids asked most recently, so consecutive sessions feel different. */
   recentIds: Record<string, number[]>;
+  /** Completed learning sessions, streak and mission counters. */
+  journey: ReturnType<typeof normalizeJourney>;
   /** Daily movement counter, day streak and sticker album. */
   movement: MovementRecord;
   /** Moves per day the parent wants the child to reach. */
@@ -135,6 +138,7 @@ function defaults(): ProfileWorldData {
     assessments: [],
     reviewQueue: {},
     recentIds: {},
+    journey: normalizeJourney(null),
     movement: normalizeMovement(null) as MovementRecord,
     dailyGoal: DEFAULT_DAILY_GOAL,
     levels: {},
@@ -205,6 +209,7 @@ function sanitize(input: unknown): ProfileWorldData {
     assessments: sanitizeAssessmentHistory(p.assessments) as AssessmentRecord[],
     reviewQueue: idMap(p.reviewQueue, REVIEW_PER_BANK),
     recentIds: idMap(p.recentIds, RECENT_PER_BANK),
+    journey: normalizeJourney(p.journey),
     movement: normalizeMovement(p.movement) as MovementRecord,
     dailyGoal: DAILY_GOAL_CHOICES.includes(p.dailyGoal as number) ? (p.dailyGoal as number) : DEFAULT_DAILY_GOAL,
     levels: levelMap(p.levels),
@@ -245,6 +250,7 @@ interface ProgressionStoreState {
   flushSync: (keepalive?: boolean) => void;
   addReward: (career: keyof ProfileWorldData['careerXp'], coins: number, xp: number) => void;
   recordAttempt: (topic: string, isCorrect: boolean) => void;
+  recordLearningSession: (id: string, stats: SessionStats) => void;
   saveAssessment: (profileId: string, record: AssessmentRecord) => boolean;
   removeAssessment: (profileId: string, id: string) => boolean;
   /** Remember which questions were asked, which were missed and which review items were cleared. */
@@ -359,6 +365,12 @@ export const useProgressionStore = create<ProgressionStoreState>((set, get) => {
       if (!state.syncEnabled || state.profileId !== profileId || profileId === 'demo') return false;
       commit({ ...state.data, assessments: state.data.assessments.filter(item => item.id !== id) });
       return true;
+    },
+
+    recordLearningSession: (id, stats) => {
+      const { data } = get();
+      const journey = applyLearningSession(data.journey, id, stats);
+      if (journey.sessions !== data.journey.sessions) commit({ ...data, journey });
     },
 
     recordAttempt: (topic, isCorrect) => {

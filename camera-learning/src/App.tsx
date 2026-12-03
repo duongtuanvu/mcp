@@ -216,13 +216,16 @@ export default function App() {
 
   const saveWorldSession = useCallback(
     (stats: SessionStats) => {
+      const playId = crypto.randomUUID();
+      if (!active || useProgressionStore.getState().profileId !== active.id) return;
+      useProgressionStore.getState().recordLearningSession(playId, stats);
       trackMoves(stats.moves);
       if (!active || demo) return;
       const difficulty =
         stats.mode === 'dance'
           ? active.difficulty
           : effectiveLevel(active, useProgressionStore.getState().data.levels, stats.subject);
-      void saveSession(active.id, crypto.randomUUID(), { ...stats, difficulty });
+      void saveSession(active.id, playId, { ...stats, difficulty });
     },
     [active, demo, saveSession, trackMoves]
   );
@@ -231,6 +234,8 @@ export default function App() {
     (value: SessionResult) => {
       const store = useProgressionStore.getState();
       const played = active ? effectiveLevel(active, store.data.levels, active.subject) : undefined;
+      if (!active || store.profileId !== active.id) return;
+      store.recordLearningSession(value.playId, value);
       store.addReward('arena', value.coins, 60);
       const events = trackMoves(value.moves);
       // Auto level: this battle may move the next one up or down a level.
