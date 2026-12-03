@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createSignSprite, createThreeViewport, seededRandom } from '../../core/threeCore';
+import { calmScenery, createSignSprite, createThreeViewport, markFocal, seededRandom } from '../../core/threeCore';
 import {
   addClouds,
   addFlowers,
@@ -343,6 +343,7 @@ export function mountDrivingScene(
     sign.position.set(0, 6.9, 0);
 
     g.add(ring, beam, sign);
+    markFocal(g);
     stopBeacons.push(g);
     beaconParts.push({ ring, arrow });
   });
@@ -487,6 +488,8 @@ export function mountDrivingScene(
     });
   };
   updateBeaconVisibility();
+  markFocal(carGroup);
+  calmScenery(scene);
 
   let lastTime = performance.now();
   let lastSpeedReport = 0;

@@ -8,15 +8,18 @@ import { AdventureZoneArt } from './AdventureZoneArt';
 const keys = new Map([['ArrowUp','up'],['w','up'],['ArrowDown','down'],['s','down'],['ArrowLeft','left'],['a','left'],['ArrowRight','right'],['d','right']]);
 const hex = (n: number) => '#' + n.toString(16).padStart(6,'0');
 
-export function IllustratedHub({ avatar, suitColor, capeColor, controllerRef, onNearZone }: {
+export function IllustratedHub({ avatar, suitColor, capeColor, controllerRef, onNearZone, onEnterZone }: {
   avatar: number; suitColor: number; capeColor: number;
   controllerRef: RefObject<CityHubController | null>;
   onNearZone: (zone: CityZoneDef | null) => void;
+  /** Tapping the building the hero already stands at opens that game. */
+  onEnterZone?: (zone: WorldZoneId) => void;
 }) {
   const worldRef = useRef<HTMLDivElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const callbackRef = useRef(onNearZone);
   callbackRef.current = onNearZone;
+  const nearRef = useRef<WorldZoneId | null>(null);
   const initialColors = useRef({suitColor, capeColor});
   initialColors.current = {suitColor,capeColor};
   useEffect(() => {
@@ -69,7 +72,7 @@ export function IllustratedHub({ avatar, suitColor, capeColor, controllerRef, on
       hero.classList.toggle('is-walking',moving);
       hero.classList.toggle('is-cheering',now<cheeringUntil);
       const near=nearestHubZone(point,ratio) as WorldZoneId|null;
-      if(near!==lastNear){lastNear=near;callbackRef.current(CITY_ZONES.find(z=>z.id===near)||null);}
+      if(near!==lastNear){lastNear=near;nearRef.current=near;callbackRef.current(CITY_ZONES.find(z=>z.id===near)||null);}
       frame=requestAnimationFrame(draw);
     };
     const controller: CityHubController = {
@@ -92,7 +95,7 @@ export function IllustratedHub({ avatar, suitColor, capeColor, controllerRef, on
     <div className="adventure-numbers" aria-hidden="true"><b>2</b><b>+</b><b>5</b><b>×</b></div>
     {CITY_ZONES.map(zone => {
       const spot=HUB_SPOTS[zone.id];
-      return <button key={zone.id} type="button" className={'adventure-zone adventure-zone-'+zone.id} style={{left:spot.x*100+'%',top:spot.y*100+'%','--zone-color':zone.cssColor} as CSSProperties} onClick={()=>controllerRef.current?.walkToZone(zone.id)} aria-label={'Đi đến '+zone.title}>
+      return <button key={zone.id} type="button" className={'adventure-zone adventure-zone-'+zone.id} style={{left:spot.x*100+'%',top:spot.y*100+'%','--zone-color':zone.cssColor} as CSSProperties} onClick={()=>{if(nearRef.current===zone.id&&onEnterZone)onEnterZone(zone.id);else controllerRef.current?.walkToZone(zone.id);}} aria-label={'Đi đến '+zone.title}>
         <AdventureZoneArt zone={zone.id}/><span>{zone.title}</span>
       </button>;
     })}

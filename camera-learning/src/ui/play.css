@@ -1057,67 +1057,11 @@ body.monster-tv-active {
   gap: 2px;
   margin-left: 4px;
 }
-.mode-dock {
-  position: absolute;
-  z-index: 4;
-  left: 50%;
-  bottom: max(var(--sp-3), env(safe-area-inset-bottom));
-  transform: translateX(-50%);
-  width: min(100% - var(--sp-3) * 2, 1040px);
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: var(--sp-3);
-}
-.mode-card {
-  display: flex;
-  align-items: center;
-  gap: var(--sp-3);
-  min-height: 72px;
-  padding: var(--sp-2) var(--sp-3);
-  border: var(--bw) solid var(--line-strong);
-  border-bottom-width: 6px;
-  border-radius: var(--r-lg);
-  background: var(--surface);
-  color: var(--ink-900);
-  text-align: left;
-  transition: background 0.12s;
-}
-.mode-card:hover {
-  background: var(--surface-2);
-}
-.mode-card:active {
-  transform: translateY(4px);
-  border-bottom-width: var(--bw);
-  margin-bottom: 4px;
-}
-.mode-card-icon {
-  flex: none;
-  display: grid;
-  place-items: center;
-  width: 48px;
-  height: 48px;
-  border-radius: var(--r-md);
-  color: var(--ink-900);
-}
-.mode-card-text {
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  line-height: 1.25;
-}
-.mode-card-text strong {
-  font-size: var(--fs-md);
-}
-.mode-card-text small {
-  color: var(--ink-500);
-  font-size: var(--fs-xs);
-  font-weight: 700;
-}
 .hub-enter {
   position: absolute;
   z-index: 5;
   left: 50%;
-  bottom: calc(max(var(--sp-3), env(safe-area-inset-bottom)) + 96px);
+  bottom: max(var(--sp-3), env(safe-area-inset-bottom));
   transform: translateX(-50%);
   display: flex;
   align-items: center;
@@ -1148,7 +1092,7 @@ body.monster-tv-active {
     position: absolute;
     z-index: 4;
     left: var(--sp-4);
-    bottom: calc(max(var(--sp-3), env(safe-area-inset-bottom)) + 100px);
+    bottom: max(var(--sp-3), env(safe-area-inset-bottom));
     display: grid;
     grid-template-columns: repeat(3, 52px);
     grid-template-rows: repeat(3, 52px);
@@ -1235,22 +1179,6 @@ body.monster-tv-active {
 }
 
 @media (orientation: portrait) {
-  .lesson:is(:not(.tv-mode), :fullscreen) .mode-dock {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: var(--sp-2);
-  }
-  .lesson:is(:not(.tv-mode), :fullscreen) .mode-card {
-    min-height: 64px;
-  }
-  .lesson:is(:not(.tv-mode), :fullscreen) .mode-card-text small {
-    display: none;
-  }
-  .lesson:is(:not(.tv-mode), :fullscreen) .hub-enter {
-    bottom: calc(max(var(--sp-3), env(safe-area-inset-bottom)) + 160px);
-  }
-  .lesson:is(:not(.tv-mode), :fullscreen) .touch-dpad {
-    bottom: calc(max(var(--sp-3), env(safe-area-inset-bottom)) + 230px);
-  }
   .lesson:is(:not(.tv-mode), :fullscreen) .dance-pad-grid.pads-7 {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -1274,20 +1202,6 @@ body.monster-tv-active {
   .lesson:is(:not(.tv-mode), :fullscreen).hub-page .coin-counter {
     font-size: var(--fs-md);
   }
-  .lesson:is(:not(.tv-mode), :fullscreen).hub-page .level-chip .icon {
-    display: none;
-  }
-  .lesson:is(:not(.tv-mode), :fullscreen) .mode-card {
-    padding: var(--sp-2);
-    gap: var(--sp-2);
-  }
-  .lesson:is(:not(.tv-mode), :fullscreen) .mode-card-icon {
-    width: 40px;
-    height: 40px;
-  }
-  .lesson:is(:not(.tv-mode), :fullscreen) .mode-card-text strong {
-    font-size: var(--fs-sm);
-  }
   .drive-btn {
     width: 60px;
     height: 60px;
@@ -1298,35 +1212,6 @@ body.monster-tv-active {
   }
 }
 @media (orientation: landscape) and (max-height: 480px) {
-  .mode-dock {
-    gap: var(--sp-2);
-    bottom: var(--sp-2);
-    width: calc(100% - var(--sp-2) * 2);
-  }
-  .mode-card {
-    min-height: 56px;
-    padding: 4px var(--sp-2);
-    gap: var(--sp-2);
-    border-bottom-width: 4px;
-  }
-  .mode-card-icon {
-    width: 40px;
-    height: 40px;
-  }
-  .mode-card-text strong {
-    font-size: var(--fs-sm);
-  }
-  .mode-card-text small {
-    display: none;
-  }
-  .hub-enter {
-    bottom: calc(var(--sp-2) + 68px);
-  }
-  .touch-dpad {
-    bottom: calc(var(--sp-2) + 68px);
-    grid-template-columns: repeat(3, 46px);
-    grid-template-rows: repeat(3, 46px);
-  }
   .drive-btn {
     width: 60px;
     height: 60px;
@@ -1391,3 +1276,20 @@ body.monster-tv-active {
 .qsheet .answer-grid.answers-pictures .answer-text.answer-picture{font-size:clamp(2.25rem,6vw,4.5rem);line-height:1.12;font-family:"Segoe UI Emoji","Apple Color Emoji","Noto Color Emoji",sans-serif}
 .qsheet .answers-pictures .answer{min-height:82px}
 @media(max-width:600px){.qsheet-speak.listening-replay{min-height:44px;padding:6px 8px;font-size:.85rem}.qsheet .answer-grid.answers-pictures{grid-template-columns:repeat(2,minmax(0,1fr))}.qsheet .answer-grid.answers-pictures .answer-text.answer-picture{font-size:clamp(2rem,9vw,3.2rem)}}
+
+/* Camera tile kept mounted (iOS needs the <video>) but out of sight while a sheet offers the button. */
+.cam-pip.is-hidden {
+  visibility: hidden;
+  pointer-events: none;
+}
+/* Story lines speak, then step aside so the scene and the question keep the attention. */
+.speech-fade {
+  animation: speech-fade 6s ease forwards;
+}
+@keyframes speech-fade {
+  0%, 75% { opacity: 1; }
+  100% { opacity: 0; visibility: hidden; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .speech-fade { animation-duration: 0.01s; animation-delay: 5s; }
+}

@@ -12,11 +12,10 @@
 .mascot-choices{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
 .mascot-choice{min-width:0;min-height:88px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:2px solid #d2b8df;border-radius:14px;background:#fffcf2;color:#513879;cursor:pointer;padding:4px 2px;font:inherit;font-size:11px;font-weight:800;text-align:center;line-height:1.15}
 .mascot-choice svg{width:min(100%,72px);height:auto}
-.mascot-choice.is-selected{background:#fff1a4;border-color:#d49419;box-shadow:inset 0 0 0 2px #fff9e2,0 3px 0 #d49419}
+.mascot-choice.is-selected{background:var(--blue-100);border-color:var(--blue-500);color:var(--blue-800);box-shadow:0 3px 0 var(--blue-500)}
 .mascot-choice:focus-visible,.mascot-more:focus-visible{outline:3px solid #315bc8;outline-offset:2px}
 .mascot-more{justify-self:center;background:transparent;border:0;color:#5a3c8a;text-decoration:underline;font:inherit;font-size:13px;font-weight:800;cursor:pointer;min-height:44px}
-.demo-card .demo-cta{background:#ffcf37;color:#38214d;border-color:#c7891b;box-shadow:0 3px 0 #b9791a;font-weight:900}
-.mascot-picker-compact .mascot-landscape{min-height:224px}.mascot-picker-compact .mascot-feature{max-height:155px}
+.mascot-picker-compact .mascot-landscape{min-height:0;padding:10px 8px 10px}.mascot-picker-compact .mascot-heading{font-size:clamp(24px,4vw,34px)}.mascot-picker-compact .mascot-tagline{display:none}.mascot-picker-compact .mascot-feature{width:min(42%,150px);max-height:132px}.mascot-picker-compact .mascot-choice{min-height:78px}.mascot-picker-compact .mascot-choice svg{width:min(100%,56px)}.mascot-picker-compact .mascot-choice-panel{gap:8px;padding:10px 12px 4px}
 .hero-avatar.mascot-portrait{background:#ffeac8;border:2px solid #e6bb81;border-radius:22%;padding:2px;flex-shrink:0}
 @keyframes mascot-breathe{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-4px) rotate(1deg)}}
 @media(prefers-reduced-motion:reduce){.mascot-feature{animation:none}}

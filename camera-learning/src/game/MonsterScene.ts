@@ -8,6 +8,9 @@ import {
   makeCanvasTexture,
   seededRandom,
   syncInkViewport,
+  calmHex,
+  calmScenery,
+  markFocal,
 } from './core/threeCore';
 import {
   addClouds,
@@ -309,8 +312,8 @@ export function mountGame(parent: HTMLElement, options?: MountGameOptions) {
 
   // ===================== SCENE & GRADIENT SKY DOME =====================
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(world.skyColor);
-  scene.fog = new THREE.FogExp2(world.fogColor, 0.011);
+  scene.background = new THREE.Color(calmHex(world.skyColor));
+  scene.fog = new THREE.FogExp2(calmHex(world.fogColor), 0.011);
 
   const skyMidColor =
     world.grade === 1
@@ -371,7 +374,7 @@ export function mountGame(parent: HTMLElement, options?: MountGameOptions) {
     };
   }
 
-  const skyTex = createSkyDomeTexture(world.skyColor, skyMidColor, skyBotColor, true);
+  const skyTex = createSkyDomeTexture(calmHex(world.skyColor), calmHex(skyMidColor), calmHex(skyBotColor), true);
   const skyDome = new THREE.Mesh(
     new THREE.SphereGeometry(90, 28, 20),
     new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false })
@@ -2035,6 +2038,11 @@ export function mountGame(parent: HTMLElement, options?: MountGameOptions) {
 
     renderer.render(scene, camera);
   };
+
+  // Hero and boss keep full colour; the island, trees and props behind them are quietened.
+  markFocal(heroGroup);
+  markFocal(bossGroup);
+  calmScenery(scene);
 
   animId = requestAnimationFrame(animate);
 

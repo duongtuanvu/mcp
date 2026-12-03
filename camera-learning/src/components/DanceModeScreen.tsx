@@ -360,17 +360,19 @@ export function DanceModeScreen({
   if (!started && !completed) {
     sheet = (
       <ActionSheet
+        className="dance-intro"
         icon={<IconMusic size={40} />}
         title={`Bài nhảy ${TEMPO_LABELS[tempoMode].toLowerCase()}: ${total} động tác + 1 câu hỏi ${midQuiz.subject===0?'Toán':'tiếng Anh'}`}
         text={`Mỗi động tác có ${routine.moveSeconds} giây. Làm đúng tư thế và giữ yên nửa giây để ghi điểm — lỡ nhịp cũng không sao!`}
         actions={
-          <Button size="lg" pulse icon={<IconPlay size={22} />} onClick={startSong} className="dance-start">
-            Bắt đầu nhảy
-          </Button>
+          <>
+            {tempoPicker}
+            <Button size="lg" wide pulse icon={<IconPlay size={22} />} onClick={startSong} className="dance-start">
+              Bắt đầu nhảy
+            </Button>
+          </>
         }
-      >
-        {tempoPicker}
-      </ActionSheet>
+      />
     );
   } else if (!completed && quizActive) {
     sheet = (

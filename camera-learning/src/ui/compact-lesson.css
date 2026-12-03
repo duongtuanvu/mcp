@@ -67,7 +67,7 @@
   line-height: 1.2;
 }
 .premium-play .compact-lesson-body .qsheet-question {
-  font-size: clamp(18px, 2.5vw, 30px);
+  font-size: clamp(20px, 2.4vw, 32px);
   line-height: 1.25;
   text-wrap: pretty;
   overflow-wrap: anywhere;
@@ -92,17 +92,18 @@
 .premium-play .compact-lesson-body .answer-grid.answers-long {
   grid-template-columns: repeat(2,minmax(0,1fr));
 }
+/* Answers are what the child acts on: tall cards, the answer itself as big as the question. */
 .premium-play .compact-lesson-body .answer {
-  min-height: 52px;
-  padding: 4px 6px;
-  gap: 5px;
-  border-radius: 12px;
-  border-bottom-width: 4px;
+  min-height: 66px;
+  padding: 4px 8px;
+  gap: 6px;
+  border-radius: 14px;
+  border-bottom-width: 5px;
 }
-.premium-play .compact-lesson-body .answer-letter {width: 28px;height: 28px;border-radius: 8px}
+.premium-play .compact-lesson-body .answer-letter {width: 26px;height: 26px;border-radius: 8px;font-size: 14px}
 .premium-play .compact-lesson-body .answer-text {
-  font-size: clamp(15px, 1.8vw, 22px);
-  line-height: 1.25;
+  font-size: clamp(20px, 2.4vw, 32px);
+  line-height: 1.2;
 }
 .premium-play .compact-lesson-body .answer-gesture {min-width: 0;font-size: 11px}
 .premium-play .compact-lesson-body .answer-gesture .icon {width: 23px;height: 23px}
@@ -187,23 +188,25 @@
     padding:0 var(--dock-gap) var(--dock-gap) 0;
   }
   .premium-play .compact-lesson-body.has-sheet .lesson-sheet {
-    flex:0 0 clamp(250px,42%,380px);
+    flex:0 0 clamp(300px,47%,470px);
     width:auto;
-    max-width:46%;
+    max-width:50%;
     align-self:stretch;
     max-height:none;
     margin:var(--dock-gap) 0 0;
   }
-  .premium-play .compact-lesson-body .answer-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
+  /* The question card fills the pane; the answers take every pixel left under the question. */
+  .premium-play .compact-lesson-body .qsheet {height:100%}
+  .premium-play .compact-lesson-body .answer-grid {grid-template-columns:repeat(2,minmax(0,1fr));flex:1 1 auto;grid-auto-rows:minmax(50px,1fr);max-height:240px}
   .premium-play .compact-lesson-body .answer-grid.answers-long {grid-template-columns:minmax(0,1fr)}
-  .premium-play .compact-lesson-body .qsheet-top {grid-template-areas:'speak q q'}
-  .premium-play .compact-lesson-body .qsheet-top.has-tools {grid-template-areas:'tools tools tools' 'speak q q'}
-  .premium-play .compact-lesson-body .qsheet-top.has-tags {grid-template-areas:'tags tags tags' 'speak q q'}
-  .premium-play .compact-lesson-body .qsheet-top.has-tags.has-tools {grid-template-areas:'tags tags tools' 'speak q q'}
+  /* Speaker and lifelines share one small row above the question, which gets the full width. */
+  .premium-play .compact-lesson-body .qsheet-top {grid-template-areas:'speak . tools' 'q q q'}
+  .premium-play .compact-lesson-body .qsheet-top.has-tags {grid-template-areas:'speak tags tools' 'q q q'}
+  .premium-play .compact-lesson-body .qsheet-tags {align-self:center;min-width:0}
   .premium-play .compact-lesson-body .qsheet-tools {justify-content:flex-end}
-  .premium-play .compact-lesson-body .qsheet-question {font-size:18px}
-  .premium-play .compact-lesson-body .answer {min-height:44px}
-  .premium-play .compact-lesson-body .answer-text {font-size:16px}
+  .premium-play .compact-lesson-body .qsheet-question {font-size:19px}
+  .premium-play .compact-lesson-body .answer {min-height:50px}
+  .premium-play .compact-lesson-body .answer-text {font-size:22px}
   .premium-play .compact-lesson-body .asheet-copy {flex-basis:120px}
   .premium-play .compact-lesson-body .dance-pad-grid.pads-7 {grid-template-columns:repeat(4,minmax(0,1fr))}
   .premium-play .compact-lesson-body .lesson-hud {max-width:calc(100% - var(--pip-w) - 16px);gap:4px}

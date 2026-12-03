@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createThreeViewport, makeCanvasTexture, seededRandom } from '../../core/threeCore';
+import { calmScenery, createThreeViewport, makeCanvasTexture, markFocal, seededRandom } from '../../core/threeCore';
 import { glowTexture, mergeParts, P } from '../../core/props';
 import {
   createBuddyFactory,
@@ -16,13 +16,14 @@ export interface DanceSceneController {
   dispose: () => void;
 }
 
-const NEON = [0x00f2fe, 0xff52b9, 0xffd32a, 0x2ed573, 0xa55eea];
+// Stage accents are deliberately soft: the dancer and the question are the bright things on screen.
+const NEON = [0x7fcfe0, 0xe79ac4, 0xf0d27f, 0x8fd3a4, 0xb59ae0];
 
 function discoFloorTexture(): THREE.CanvasTexture {
   return makeCanvasTexture(512, 512, (c) => {
-    c.fillStyle = '#1b1147';
+    c.fillStyle = '#2a2350';
     c.fillRect(0, 0, 512, 512);
-    const palette = ['#00f2fe', '#ff52b9', '#ffd32a', '#7c5dfa', '#2ed573'];
+    const palette = ['#5f86b8', '#8a6fb0', '#6f5f9e', '#7c94c4'];
     const rings = [44, 92, 140, 188, 236];
     const rnd = seededRandom(21);
     for (let ri = 0; ri < rings.length - 1; ri++) {
@@ -34,7 +35,7 @@ function discoFloorTexture(): THREE.CanvasTexture {
         c.arc(256, 256, rings[ri + 1] - 3, a0, a1);
         c.arc(256, 256, rings[ri] + 3, a1, a0, true);
         c.closePath();
-        c.globalAlpha = 0.22 + rnd() * 0.5;
+        c.globalAlpha = 0.28 + rnd() * 0.22;
         c.fillStyle = palette[(s + ri * 2) % palette.length];
         c.fill();
       }
@@ -43,7 +44,7 @@ function discoFloorTexture(): THREE.CanvasTexture {
     // Centre star
     const glow = c.createRadialGradient(256, 256, 4, 256, 256, 44);
     glow.addColorStop(0, '#fff6c9');
-    glow.addColorStop(1, '#ff52b9');
+    glow.addColorStop(1, '#f0b35a');
     c.fillStyle = glow;
     c.beginPath();
     for (let i = 0; i < 10; i++) {
@@ -60,16 +61,16 @@ function discoFloorTexture(): THREE.CanvasTexture {
 function curtainTexture(): THREE.CanvasTexture {
   return makeCanvasTexture(512, 256, (c, w, h) => {
     const base = c.createLinearGradient(0, 0, 0, h);
-    base.addColorStop(0, '#6a1fb0');
-    base.addColorStop(0.6, '#b0257f');
-    base.addColorStop(1, '#3a1470');
+    base.addColorStop(0, '#3e3470');
+    base.addColorStop(0.6, '#5a4383');
+    base.addColorStop(1, '#2a2350');
     c.fillStyle = base;
     c.fillRect(0, 0, w, h);
     // Soft vertical folds
     for (let x = 0; x < w; x += 32) {
       const fold = c.createLinearGradient(x, 0, x + 32, 0);
       fold.addColorStop(0, 'rgba(20,5,60,0.38)');
-      fold.addColorStop(0.5, 'rgba(255,190,255,0.16)');
+      fold.addColorStop(0.5, 'rgba(220,200,255,0.10)');
       fold.addColorStop(1, 'rgba(20,5,60,0.38)');
       c.fillStyle = fold;
       c.fillRect(x, 0, 32, h);
@@ -77,8 +78,8 @@ function curtainTexture(): THREE.CanvasTexture {
     // Sparkles
     const rnd = seededRandom(9);
     c.fillStyle = '#fff3c4';
-    for (let i = 0; i < 70; i++) {
-      c.globalAlpha = 0.35 + rnd() * 0.6;
+    for (let i = 0; i < 28; i++) {
+      c.globalAlpha = 0.18 + rnd() * 0.3;
       const r = 1 + rnd() * 2.2;
       c.beginPath();
       c.arc(rnd() * w, rnd() * h * 0.85, r, 0, Math.PI * 2);
@@ -107,10 +108,10 @@ export function mountDanceScene(
   options: { suitColor: number; capeColor: number; avatar?: number; gender?: HeroGender }
 ): DanceSceneController {
   const ctx = createThreeViewport(parent, {
-    skyTop: 0x120836,
-    skyMid: 0x34156e,
-    skyBottom: 0xc0338f,
-    fogColor: 0x2a1260,
+    skyTop: 0x16123a,
+    skyMid: 0x2c2560,
+    skyBottom: 0x5a4383,
+    fogColor: 0x231d4c,
     fogDensity: 0.012,
     fov: 45,
     stars: true,
@@ -146,7 +147,7 @@ export function mountDanceScene(
     gradientMap: ctx.gradientMap,
     emissive: 0xffffff,
     emissiveMap: floorTex,
-    emissiveIntensity: 0.55,
+    emissiveIntensity: 0.2,
   });
   const stageSideMat = ctx.toonMat(0x3a2a86);
   const stageBase = new THREE.Mesh(new THREE.CylinderGeometry(5.5, 5.9, 0.9, 40), [
@@ -225,7 +226,7 @@ export function mountDanceScene(
       new THREE.MeshBasicMaterial({
         color: NEON[i % NEON.length],
         transparent: true,
-        opacity: 0.13,
+        opacity: 0.05,
         blending: THREE.AdditiveBlending,
         depthWrite: false,
         side: THREE.DoubleSide,
@@ -239,11 +240,11 @@ export function mountDanceScene(
 
   // Pulsing equalizer pillars behind the stage
   const eqBars: THREE.Mesh[] = [];
-  const eqColors = [0x00f2fe, 0xff52b9, 0xffd32a, 0x2ed573, 0xa55eea, 0x00f2fe, 0xff52b9];
+  const eqColors = [0x6f9fc8, 0x9b83c4, 0x7f8fd0, 0x8a7bc0, 0x7f8fd0, 0x9b83c4, 0x6f9fc8];
   const eqGeo = new RoundedBoxGeometry(0.95, 1, 0.7, 2, 0.16);
   eqGeo.translate(0, 0.5, 0);
   for (let i = 0; i < 7; i++) {
-    const bar = ctx.addCartoonMesh(scene, eqGeo, ctx.toonMat(eqColors[i], eqColors[i], 0.6), 0.035);
+    const bar = ctx.addCartoonMesh(scene, eqGeo, ctx.toonMat(eqColors[i], eqColors[i], 0.15), 0.035);
     bar.position.set((i - 3) * 1.45, -0.9, -5.4);
     bar.castShadow = false;
     eqBars.push(bar);
@@ -289,7 +290,7 @@ export function mountDanceScene(
       map: glowTex,
       color: 0xbfd0ff,
       transparent: true,
-      opacity: 0.55,
+      opacity: 0.25,
       blending: THREE.AdditiveBlending,
       depthWrite: false,
       fog: false,
@@ -316,9 +317,9 @@ export function mountDanceScene(
   scene.add(heroGlow);
 
   // Sweeping coloured stage lights
-  const spotL = new THREE.PointLight(0x00f2fe, 26, 18, 1.6);
+  const spotL = new THREE.PointLight(0xbfdcff, 10, 18, 1.6);
   spotL.position.set(-5, 6, 3);
-  const spotR = new THREE.PointLight(0xff52b9, 26, 18, 1.6);
+  const spotR = new THREE.PointLight(0xf3d2ff, 10, 18, 1.6);
   spotR.position.set(5, 6, 3);
   scene.add(spotL, spotR);
 
@@ -326,7 +327,7 @@ export function mountDanceScene(
   const noteTextures = ['♪', '♫', '★'].map(noteTexture);
   const notes: { sprite: THREE.Sprite; x: number; z: number; phase: number; speed: number }[] = [];
   const noteRnd = seededRandom(4);
-  for (let i = 0; i < 9; i++) {
+  for (let i = 0; i < 5; i++) {
     const sprite = new THREE.Sprite(
       new THREE.SpriteMaterial({
         map: noteTextures[i % noteTextures.length],
@@ -358,9 +359,10 @@ export function mountDanceScene(
   ];
   fanDefs.forEach(([fx, fz, shirt, hair, girl], idx) => {
     const fan = buddyFactory.create({ shirt, hair, girl, cheer: true, stick: NEON[idx % NEON.length] });
-    fan.position.set(fx, -0.9, fz);
+    // Pushed back and smaller so the crowd frames the stage instead of filling the corners.
+    fan.position.set(fx * 1.05, -0.9, fz - 1.4);
     fan.rotation.y = Math.atan2(-fx, -fz);
-    fan.scale.setScalar(1.3);
+    fan.scale.setScalar(1.05);
     scene.add(fan);
     fans.push({ group: fan, phase: idx * 1.1 });
   });
@@ -369,7 +371,10 @@ export function mountDanceScene(
   const hero = createHeroRig(ctx, options.suitColor, options.capeColor, options.gender ?? 'boy', options.avatar);
   hero.root.position.set(0, 0, 0);
   hero.root.scale.setScalar(1.15);
-  scene.add(hero.root);
+  scene.add(markFocal(hero.root));
+  markFocal(heroGlow);
+  markFocal(spotRing);
+  calmScenery(scene);
 
   let currentAnim: HeroAnimState = 'idle';
   let lastTime = performance.now();
@@ -384,14 +389,14 @@ export function mountDanceScene(
     const beat = Math.abs(Math.sin(t * 5.2));
 
     eqBars.forEach((b, i) => {
-      b.scale.y = 1.4 + Math.abs(Math.sin(t * 5.2 + i * 0.85)) * 4.2;
+      b.scale.y = 2.2 + Math.abs(Math.sin(t * 2.6 + i * 0.85)) * 1.6;
     });
     speakers.forEach((sp) => {
       const s = 1 + beat * 0.035;
       sp.scale.set(s, s, s);
     });
 
-    stageTopMat.emissiveIntensity = 0.4 + beat * 0.3 + burstGlow;
+    stageTopMat.emissiveIntensity = 0.16 + beat * 0.06 + burstGlow;
     burstGlow = Math.max(0, burstGlow - dt * 1.4);
     spotRing.rotation.z = t * 0.9;
     spotRing.scale.setScalar(1 + beat * 0.05);
@@ -401,14 +406,14 @@ export function mountDanceScene(
       beam.rotation.x = 0.42 + Math.cos(t * 0.7 + i) * 0.16;
     });
     discoBall.rotation.y = t * 0.8;
-    ballGlow.material.opacity = 0.4 + beat * 0.25;
+    ballGlow.material.opacity = 0.18 + beat * 0.08;
     heroGlow.material.opacity = 0.36 + beat * 0.18;
 
     spotL.position.x = -5 + Math.sin(t * 2.2) * 2.2;
     spotR.position.x = 5 + Math.cos(t * 2.2) * 2.2;
 
     for (let i = 0; i < bulbs.count; i++) {
-      const lit = (i + Math.floor(t * 4)) % 3;
+      const lit = (i + Math.floor(t * 1.2)) % 3;
       bulbs.setColorAt(i, bulbColor.setHex(NEON[lit]));
     }
     if (bulbs.instanceColor) bulbs.instanceColor.needsUpdate = true;
@@ -430,7 +435,7 @@ export function mountDanceScene(
     ctx.updateParticles(dt);
 
     // Dynamic concert camera sway
-    ctx.camera.position.set(Math.sin(t * 0.7) * 1.6, 3.6, 9.6);
+    ctx.camera.position.set(Math.sin(t * 0.35) * 0.5, 3.6, 9.6);
     ctx.camera.lookAt(0, 1.7, 0);
 
     ctx.renderer.render(scene, ctx.camera);

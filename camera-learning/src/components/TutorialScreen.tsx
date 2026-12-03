@@ -340,6 +340,8 @@ export function TutorialScreen({
   const coins = useProgressionStore((s) => s.data.coins);
 
   let sheet: ReactNode;
+  /** The camera prompt sheet has its own big button, so the corner tile would only repeat it. */
+  let cameraTile = true;
   if (finished) {
     sheet = (
       <ActionSheet
@@ -369,6 +371,7 @@ export function TutorialScreen({
       />
     );
   } else if (!camera.cameraActive && camera.status !== 'requesting') {
+    cameraTile = false;
     sheet = (
       <ActionSheet
         icon={<IconCamera size={40} />}
@@ -474,6 +477,7 @@ export function TutorialScreen({
       }}
       coins={coins}
       camera={camera}
+      cameraTile={cameraTile}
       cameraPhase={finished ? 'complete' : step.phase}
       showCoach={false}
       sheet={sheet}

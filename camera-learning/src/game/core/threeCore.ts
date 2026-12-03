@@ -346,6 +346,69 @@ export function createSignSprite(text: string, bgCss = '#261a59', borderCss = '#
   return sprite;
 }
 
+/* ───────────── Calm scenery ─────────────
+   Children must find the question and the characters at a glance, so the world behind them is
+   painted quieter: less saturation and less glow. Subtrees marked `userData.focal = true`
+   (heroes, bosses, the player's car, targets) keep their full colour and become the accent. */
+
+/** Background saturation multiplier: 1 = untouched, 0 = grey. */
+export const SCENERY_SATURATION = 0.62;
+const hsl = { h: 0, s: 0, l: 0 };
+
+/** Desaturates one colour in place and pulls extreme lightness a little toward the middle. */
+export function calmColor(color: THREE.Color, saturation = SCENERY_SATURATION): THREE.Color {
+  color.getHSL(hsl);
+  return color.setHSL(hsl.h, hsl.s * saturation, hsl.l > 0.82 ? hsl.l * 0.97 : hsl.l);
+}
+
+/** Same as {@link calmColor} for a packed hex colour (sky and fog options). */
+export function calmHex(hexColor: number, saturation = SCENERY_SATURATION): number {
+  return calmColor(new THREE.Color(hexColor), saturation).getHex();
+}
+
+/** Marks an object as a focal point that {@link calmScenery} must leave at full colour. */
+export function markFocal<T extends THREE.Object3D>(obj: T): T {
+  obj.userData.focal = true;
+  return obj;
+}
+
+/**
+ * Quietens every material, vertex colour and instance colour under `root`, skipping focal
+ * subtrees. Shared materials and geometries are processed once. Call after the scene is built.
+ */
+export function calmScenery(root: THREE.Object3D, saturation = SCENERY_SATURATION): void {
+  const seen = new WeakSet<object>();
+  const calmAttr = (attr: THREE.BufferAttribute | THREE.InterleavedBufferAttribute | undefined) => {
+    if (!attr || seen.has(attr) || attr.itemSize < 3) return;
+    seen.add(attr);
+    const c = new THREE.Color();
+    for (let i = 0; i < attr.count; i++) {
+      c.setRGB(attr.getX(i), attr.getY(i), attr.getZ(i));
+      calmColor(c, saturation);
+      attr.setXYZ(i, c.r, c.g, c.b);
+    }
+    attr.needsUpdate = true;
+  };
+  const calmMaterial = (m: THREE.Material) => {
+    if (seen.has(m)) return;
+    seen.add(m);
+    const mat = m as THREE.Material & { color?: THREE.Color; emissive?: THREE.Color; emissiveIntensity?: number };
+    if (mat.color?.isColor) calmColor(mat.color, saturation);
+    if (mat.emissive?.isColor) calmColor(mat.emissive, saturation);
+    if (typeof mat.emissiveIntensity === 'number') mat.emissiveIntensity *= 0.6;
+  };
+  const visit = (obj: THREE.Object3D) => {
+    if (obj.userData.focal) return;
+    const mesh = obj as THREE.Mesh;
+    if (mesh.material) (Array.isArray(mesh.material) ? mesh.material : [mesh.material]).forEach(calmMaterial);
+    if (mesh.geometry?.attributes) calmAttr(mesh.geometry.attributes.color as THREE.BufferAttribute | undefined);
+    const inst = obj as THREE.InstancedMesh;
+    if (inst.isInstancedMesh && inst.instanceColor) calmAttr(inst.instanceColor);
+    obj.children.forEach(visit);
+  };
+  visit(root);
+}
+
 export function createThreeViewport(
   parent: HTMLElement,
   options: {
@@ -395,10 +458,13 @@ export function createThreeViewport(
   parent.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.background = new THREE.Color(options.skyMid);
-  scene.fog = new THREE.FogExp2(options.fogColor, options.fogDensity ?? 0.0085);
+  const skyTop = calmHex(options.skyTop);
+  const skyMid = calmHex(options.skyMid);
+  const skyBottom = calmHex(options.skyBottom);
+  scene.background = new THREE.Color(skyMid);
+  scene.fog = new THREE.FogExp2(calmHex(options.fogColor), options.fogDensity ?? 0.0085);
 
-  const skyTex = createSkyDomeTexture(options.skyTop, options.skyMid, options.skyBottom, options.stars);
+  const skyTex = createSkyDomeTexture(skyTop, skyMid, skyBottom, options.stars);
   const skyDome = new THREE.Mesh(
     new THREE.SphereGeometry(140, 24, 16),
     new THREE.MeshBasicMaterial({ map: skyTex, side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false })

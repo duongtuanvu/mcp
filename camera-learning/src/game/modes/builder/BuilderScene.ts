@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { createThreeViewport, seededRandom } from '../../core/threeCore';
+import { calmScenery, createThreeViewport, markFocal, seededRandom } from '../../core/threeCore';
 import {
   addClouds,
   addFlowers,
@@ -300,10 +300,13 @@ export function mountBuilderScene(
 
   /* ---------------- Architect hero ---------------- */
   const hero = createHeroRig(ctx, options.suitColor, options.capeColor, options.gender ?? 'boy', options.avatar);
-  hero.root.position.set(-5.2, 0, 4.6);
-  hero.root.rotation.y = 0.55;
+  // Beside the plot rather than in front of it, so the camera frames hero and house together.
+  hero.root.position.set(-5.4, 0, 2.4);
+  hero.root.rotation.y = 0.75;
   hero.root.scale.setScalar(0.98);
-  scene.add(hero.root);
+  scene.add(markFocal(hero.root));
+  layers.forEach((grp) => markFocal(grp));
+  calmScenery(scene);
 
   let currentStage = 0;
   let celebrateTimer = 0;
@@ -364,7 +367,7 @@ export function mountBuilderScene(
     const camAngle = Math.sin(t * orbitSpeed) * 0.45 - 0.18;
     const dist = currentStage >= 5 ? 15.6 : 14.6;
     ctx.camera.position.set(Math.sin(camAngle) * dist, 6.4, Math.cos(camAngle) * dist);
-    ctx.camera.lookAt(0, 2.5, 0);
+    ctx.camera.lookAt(-0.6, 1.9, 0.6);
 
     ctx.renderer.render(scene, ctx.camera);
   };

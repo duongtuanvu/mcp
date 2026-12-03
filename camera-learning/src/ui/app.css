@@ -170,7 +170,7 @@
   gap: var(--sp-6);
   width: min(100%, 1088px);
   margin: 0 auto;
-  padding: var(--sp-6) var(--sp-4);
+  padding: var(--sp-5) var(--sp-4);
 }
 .auth-demo {
   display: flex;
@@ -178,7 +178,7 @@
   gap: var(--sp-4);
 }
 .auth-demo h1 {
-  font-size: clamp(1.75rem, 1.2rem + 2.2vw, 2.5rem);
+  font-size: clamp(1.5rem, 1.1rem + 1.6vw, 2.125rem);
   font-weight: 900;
   line-height: 1.15;
   text-wrap: balance;
@@ -1036,5 +1036,27 @@
   }
   .auth-demo h1 {
     font-size: var(--fs-xl);
+  }
+}
+
+/* Wide screens: the play-now card puts the grade and the button beside the companion, so the
+   main action is visible without scrolling on a 1366×768 laptop. */
+@media (min-width: 1000px) {
+  .auth-layout {
+    grid-template-columns: minmax(0, 1.55fr) minmax(300px, 0.75fr);
+  }
+  .demo-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    align-content: center;
+    align-items: center;
+    gap: var(--sp-4) var(--sp-5);
+  }
+  .demo-card .mascot-picker {
+    grid-row: 1 / span 3;
+    margin: 0;
+  }
+  .demo-card > :is(.ui-field, .ui-btn, .demo-note) {
+    grid-column: 2;
   }
 }

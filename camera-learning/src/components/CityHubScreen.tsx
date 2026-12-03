@@ -41,7 +41,6 @@ import {
 } from '../ui';
 import { PlayShell } from './play/PlayShell';
 import { IllustratedHub } from './IllustratedHub';
-import { AdventureZoneArt } from './AdventureZoneArt';
 import { JourneyPanel } from './JourneyPanel';
 import { journeyView, rankForXp } from '../progression/journey.mjs';
 
@@ -139,7 +138,7 @@ export function CityHubScreen({
             title="Hành trình · Nhiệm vụ · Huy hiệu"
             onClick={() => { sfx.playPop(); setShowJourney(true); }}
           >
-            Cấp {level} · 🔥 {journey.streak}
+            <span className="chip-long">Cấp </span>{level}<span className="chip-long"> · 🔥 {journey.streak}</span>
           </ChipButton>
           <ChipButton
             className="goal-chip"
@@ -187,7 +186,7 @@ export function CityHubScreen({
         ) : undefined
       }
     >
-      <IllustratedHub avatar={avatarIndexOf(profile)} suitColor={activeOutfit.suitColor} capeColor={activeOutfit.capeColor} controllerRef={ctrlRef} onNearZone={setNearZone} />
+      <IllustratedHub avatar={avatarIndexOf(profile)} suitColor={activeOutfit.suitColor} capeColor={activeOutfit.capeColor} controllerRef={ctrlRef} onNearZone={setNearZone} onEnterZone={enter} />
       {nearZone && (
         <div className="hub-enter" role="status">
           <span className="hub-enter-text">
@@ -216,21 +215,6 @@ export function CityHubScreen({
         </button>
       </div>
 
-      <nav className="mode-dock" aria-label="Chọn trò chơi">
-        {CITY_ZONES.map((z) => {
-          return (
-            <button key={z.id} type="button" className="mode-card" data-zone={z.id} onClick={() => enter(z.id)}>
-              <span className="mode-card-icon" style={{ background: z.cssColor }}>
-                <AdventureZoneArt zone={z.id} />
-              </span>
-              <span className="mode-card-text">
-                <strong>{z.title}</strong>
-                <small>{z.subtitle}</small><small className="focus-mode-label">Hôm nay luyện: {modeFocus(z.id)}</small>
-              </span>
-            </button>
-          );
-        })}
-      </nav>
 
       {showJourney && <JourneyPanel data={data} onClose={() => setShowJourney(false)} />}
 

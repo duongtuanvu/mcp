@@ -106,6 +106,22 @@ export function AuthScreen({
         <section className="auth-demo" aria-labelledby="auth-demo-title">
           <span className="eyebrow">Lớp 1–5 · Toán, Tiếng Việt, Tiếng Anh</span>
           <h1 id="auth-demo-title">Học mà như chơi, bằng chính chuyển động của bé</h1>
+          <Card className="demo-card">
+            <h2 className="sr-only">Chơi thử ngay</h2>
+            <MascotPicker value={demoAvatar} onChange={setDemoAvatar} compact />
+            <Segmented<number>
+              label="Lớp"
+              value={demoGrade}
+              onChange={setDemoGrade}
+              options={GRADES.map((g: number) => ({ value: g, label: String(g) }))}
+            />
+            <Button size="lg" wide icon={<IconPlay size={22} />} onClick={onDemo} className="demo-cta">
+              Chơi thử lớp {demoGrade}
+            </Button>
+            <p className="ui-field-hint demo-note">
+              Không cần tài khoản · {demoWorld.worldName} · Boss: {demoWorld.bossName}
+            </p>
+          </Card>
           <p className="auth-lead">
             Bé trả lời câu hỏi bằng cử chỉ trước camera để đánh bại quái vật 3D. Hình ảnh chỉ xử lý
             trên máy, không gửi đi đâu.
@@ -137,22 +153,6 @@ export function AuthScreen({
             </li>
           </ol>
 
-          <Card className="demo-card">
-            <h2 className="sr-only">Chơi thử ngay</h2>
-            <MascotPicker value={demoAvatar} onChange={setDemoAvatar} />
-            <Segmented<number>
-              label="Lớp"
-              value={demoGrade}
-              onChange={setDemoGrade}
-              options={GRADES.map((g: number) => ({ value: g, label: String(g) }))}
-            />
-            <Button size="lg" wide icon={<IconPlay size={22} />} onClick={onDemo} className="demo-cta">
-              Chơi thử lớp {demoGrade}
-            </Button>
-            <p className="ui-field-hint demo-note">
-              Không cần tài khoản · {demoWorld.worldName} · Boss: {demoWorld.bossName}
-            </p>
-          </Card>
         </section>
 
         <Card as="section" className="auth-panel" aria-labelledby="auth-form-title">

@@ -12,7 +12,6 @@ import {
   correctAnswerFeedback,
   isFastAnswer,
   subjectLang,
-  LEVELS,
 } from '../game/rules.mjs';
 import { hintFor, wrongFeedback } from '../learning/hints.mjs';
 import { useCameraGestures, type GestureType } from '../vision/useCameraGestures';
@@ -30,8 +29,6 @@ import {
   IconChest,
   IconFiftyFifty,
   IconFlame,
-  IconHeart,
-  IconLevel,
   IconMonster,
   IconPin,
   IconRefresh,
@@ -95,7 +92,6 @@ const GESTURE_TO_OPTION: Record<string, number> = {
 };
 
 const QUESTIONS_PER_BATTLE = 5;
-const LEVEL_RANK: Record<string, number> = { medium: 1, hard: 2, 'very-hard': 3 };
 
 /** The elemental skill is no longer picked by hand: it rotates with the question (fire, ice, thunder…). */
 const skillForQuestion = (index: number) => ELEMENTAL_SKILLS[index % ELEMENTAL_SKILLS.length];
@@ -426,7 +422,6 @@ export function GameScreen({
   );
 
   const camera = useCameraGestures(handleGesture, state.phase, { resetKey: state.index });
-  const difficulty = LEVELS.find((l: { id: string }) => l.id === profile.difficulty);
   const totalQuestions = state.questions.length || QUESTIONS_PER_BATTLE;
   const monsterHpLeft =
     state.phase === 'reward' || state.phase === 'opening' || state.phase === 'complete'
@@ -558,29 +553,10 @@ export function GameScreen({
       hud={
         playing ? (
           <>
-            <Chip
-              className="boss-chip"
-              icon={<IconMonster size={22} color={world.badgeColor} />}
-              role="img"
-              aria-label={'Máu quái vật còn ' + monsterHpLeft + ' trên ' + totalQuestions}
-            >
-              {monsterHpLeft > 0 ? (
-                <span className="boss-hearts">
-                  {Array.from({ length: totalQuestions }, (_, i) => (
-                    <IconHeart key={i} size={18} lost={i >= monsterHpLeft} />
-                  ))}
-                </span>
-              ) : (
-                'Hạ gục!'
-              )}
-            </Chip>
-            <Chip
-              className="level-chip"
-              icon={<IconLevel size={18} level={LEVEL_RANK[profile.difficulty] || 1} />}
-            >
-              {difficulty?.name}
-            </Chip>
-            <Chip className="focus-today-chip">Hôm nay luyện: {todayFocus}</Chip>
+            {/* The boss's hearts float above it in 3D; a duplicate HUD row only added clutter. */}
+            <span className="sr-only" role="status">
+              {monsterHpLeft > 0 ? 'Máu quái vật còn ' + monsterHpLeft + ' trên ' + totalQuestions : 'Quái vật đã bị hạ gục'}
+            </span>
             {superCombo && (
               <Chip tone="reward" className="combo-chip" icon={<IconFlame size={18} />}>
                 x{state.streak}
@@ -589,7 +565,8 @@ export function GameScreen({
             {state.bossSpeech && (
               <>
                 <span className="hud-break" />
-                <div className="speech-bubble" role="status">
+                {/* Keyed so every new line replays the fade: it speaks, then gets out of the way. */}
+                <div key={state.bossSpeech} className="speech-bubble speech-fade" role="status">
                   <IconMonster size={28} color={world.badgeColor} />
                   <span>{state.bossSpeech}</span>
                 </div>

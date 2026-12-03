@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
-import { cssHex, makeCanvasTexture, seededRandom, type ToonKit } from './threeCore';
+import { calmColor, cssHex, makeCanvasTexture, seededRandom, type ToonKit } from './threeCore';
 
 /* ============================================================================
  * Procedural toon props.
@@ -555,7 +555,8 @@ function wrapSpots(size: number, x: number, y: number, draw: (px: number, py: nu
 
 /** Tileable painterly grass / ground texture. */
 export function groundTexture(baseHex: number, repeat = 10, seed = 5): THREE.CanvasTexture {
-  const base = new THREE.Color(baseHex);
+  // Ground is the largest surface on screen, so it always uses the calm scenery palette.
+  const base = calmColor(new THREE.Color(baseHex));
   const light = cssHex(base.clone().lerp(new THREE.Color(0xffffff), 0.16).getHex());
   const dark = cssHex(base.clone().multiplyScalar(0.86).getHex());
   const tex = makeCanvasTexture(
@@ -563,7 +564,7 @@ export function groundTexture(baseHex: number, repeat = 10, seed = 5): THREE.Can
     256,
     (ctx, size) => {
       const rnd = seededRandom(seed);
-      ctx.fillStyle = cssHex(baseHex);
+      ctx.fillStyle = cssHex(base.getHex());
       ctx.fillRect(0, 0, size, size);
       for (let i = 0; i < 26; i++) {
         const x = rnd() * size;

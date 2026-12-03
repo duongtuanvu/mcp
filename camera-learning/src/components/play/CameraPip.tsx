@@ -14,7 +14,7 @@ const STATE_LABEL = {
  * Picture-in-picture camera tile. The <video> stays mounted the whole time (iOS needs a visible
  * element, and the tutorial samples it for the lighting check); the ring colour shows the state.
  */
-export function CameraPip({ camera, phase }: { camera: CameraGesturesHandle; phase: string }) {
+export function CameraPip({ camera, phase, hidden = false }: { camera: CameraGesturesHandle; phase: string; hidden?: boolean }) {
   const state = cameraState(camera);
   const body = camera.answerMode === 'body';
   let badge = '';
@@ -26,7 +26,7 @@ export function CameraPip({ camera, phase }: { camera: CameraGesturesHandle; pha
   }
 
   return (
-    <div className={'cam-pip is-' + state + (camera.cameraActive ? '' : ' is-idle')} data-state={state}>
+    <div className={'cam-pip is-' + state + (camera.cameraActive ? '' : ' is-idle') + (hidden ? ' is-hidden' : '')} data-state={state} inert={hidden || undefined}>
       <video
         ref={camera.videoRef}
         className={'cam-pip-video' + (camera.facingMode === 'user' ? ' mirrored' : '')}

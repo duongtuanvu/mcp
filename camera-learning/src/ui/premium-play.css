@@ -1,173 +1,139 @@
-/* Monster Math: cohesive storybook UI. The four question/gesture choices, real
-   controls, camera preview and feedback states remain the existing components.
-   All selectors are scoped to the five adventure screens. */
+/* Monster Math play screens: calm chrome, one bright focal point.
+   The 3D world is painted quieter (see calmScenery in threeCore), the frame around it is
+   neutral, and the question card is the highest-contrast thing on screen. Colour roles:
+     green  = go / primary action / progress      blue   = selection, aiming, info
+     yellow = coins and rewards only               red    = wrong
+   The four answer tints only label A–D; their text is always dark ink.
+   All selectors are scoped to the themed play screens (PlayShell adds .premium-play). */
 .premium-play {
-  --pro-ink:#402060;
-  --pro-violet:#7444bc;
-  --pro-trim:#fff6df;
-  --pro-top:#ebddff;
-  --pro-bottom:#c9a5f8;
-  --pro-edge:#8657c7;
-  --pro-accent:#af77ed;
-  --pro-shadow:#30174e;
-  --pro-highlight:#fffef6;
-  background:#493075;
+  --calm-bg: #eceff6;
+  --calm-panel: #ffffff;
+  --calm-line: #dde2ec;
+  --calm-ink: #1f2537;
+  --calm-ink-soft: #4d5568;
+  background: var(--calm-bg);
 }
-.premium-play.builder-page {--pro-top:#fff2c8;--pro-bottom:#ffd38a;--pro-edge:#bc7938;--pro-accent:#ecad45;--pro-shadow:#61361d}
-.premium-play.dance-page {--pro-top:#ffe0f9;--pro-bottom:#d89aff;--pro-edge:#a151bd;--pro-accent:#d667d6;--pro-shadow:#532469}
-.premium-play.driving-page {--pro-top:#e2faff;--pro-bottom:#9ee6f6;--pro-edge:#3287b6;--pro-accent:#57b8e0;--pro-shadow:#244d76}
-.premium-play.arena-page {--pro-top:#f5deff;--pro-bottom:#c8a1fc;--pro-edge:#8451bb;--pro-accent:#a16bf3;--pro-shadow:#482574}
+
+/* ───────────── Top bar ───────────── */
 .premium-play .lesson-top {
-  background:linear-gradient(180deg,#a6e8ff 0%,#74d3fa 46%,#43a9ed 100%);
-  border-bottom:2px solid #438bc9;
-  box-shadow:0 3px 0 #3d206538, inset 0 1px 0 #e3faff;
-  color:var(--pro-ink);
+  background: var(--calm-panel);
+  border-bottom: 1px solid var(--calm-line);
+  box-shadow: 0 1px 0 #1f253708;
+  color: var(--calm-ink);
 }
-.premium-play .lesson-top-mid.has-mode-title {flex-direction:column;gap:4px;justify-content:center;align-items:stretch}
+.premium-play .lesson-top-mid.has-mode-title {flex-direction:column;gap:5px;justify-content:center;align-items:stretch}
 .premium-play .premium-mode-title {
-  display:block;color:#35215c;font-size:clamp(12px,1.8vw,22px);font-weight:950;line-height:1.1;
-  text-shadow:0 1px 0 #e8f8ff;text-align:center;overflow-wrap:anywhere;
+  display:block;color:var(--calm-ink);font-size:clamp(14px,1.6vw,20px);font-weight:900;line-height:1.1;
+  text-align:center;overflow-wrap:anywhere;
 }
-.premium-play .lesson-top-mid.has-mode-title .ui-progress {width:100%;max-width:520px;height:10px;flex:0 0 10px;min-height:0}
+.premium-play .lesson-top-mid.has-mode-title .ui-progress {width:100%;max-width:520px;height:8px;flex:0 0 8px;min-height:0;margin:0 auto}
 .premium-play .lesson-top :is(.lesson-leave,.lesson-gear,.wardrobe-button) {
-  background:linear-gradient(180deg,#ba8dfd,#8d59e0 48%,#6336b4);color:#fff;
-  border:2px solid #fff7ec;border-bottom:4px solid #56348c;border-radius:15px;
-  box-shadow:inset 0 0 0 1px #a57bea,inset 0 2px 1px #e5d0ff,0 3px 4px #3c246444;
+  background:var(--calm-panel);color:var(--ink-700);
+  border:2px solid var(--line-strong);border-bottom-width:4px;border-radius:14px;
 }
-.premium-play .lesson-top :is(.lesson-leave,.lesson-gear,.wardrobe-button):hover:not(:disabled) {background:linear-gradient(#d0aaff,#8853e0);color:white}
-.premium-play .lesson-top .ui-chip {
-  background:linear-gradient(180deg,#fffdf7,#f4e9ff);
-  border:2px solid #fff5e7;border-bottom:3px solid #a180cd;border-radius:15px;
-  color:var(--pro-ink);box-shadow:inset 0 0 0 1px #cfb4f0,0 2px 3px #3e215e30;
-}
-.premium-play .lesson-top .coin-counter {
-  background:linear-gradient(#fff9dc,#ffdda0);border-color:#fff7e4;border-bottom-color:#d29737;color:#75420f!important;
-  box-shadow:inset 0 0 0 1px #e5b652,0 2px 3px #7f502c30;
-}
-.premium-play .ui-progress {background:#75529a48;border:1px solid #fff3db;box-shadow:inset 0 1px 3px #44216c36;border-radius:999px;overflow:hidden}
-.premium-play .ui-progress-fill {background:linear-gradient(#fff59a,#f9be29 55%,#f49a24);border-radius:999px}
-.premium-play .lesson-body {background:linear-gradient(180deg,#73c9f2,#8f66be)}
-.premium-play:not(.hub-page) .game-viewport {background:linear-gradient(#75cff8,#b9e4f8)}
-.premium-play:not(.hub-page) .game-viewport::after {
-  content:'';position:absolute;inset:0;z-index:2;pointer-events:none;
-  box-shadow:inset 0 0 0 3px #fff5de66,inset 0 -10px 18px #30154c33;
-}
+.premium-play .lesson-top :is(.lesson-leave,.lesson-gear,.wardrobe-button):hover:not(:disabled) {background:var(--surface-2);color:var(--ink-900)}
+.premium-play .lesson-top .ui-chip {background:var(--calm-panel);border-color:var(--line-strong);color:var(--calm-ink)}
+.premium-play .lesson-top .coin-counter {background:var(--yellow-100);border-color:#f3dc8f;color:var(--yellow-800)!important}
+.premium-play .ui-progress {background:#e3e7ef;border:0;border-radius:999px;overflow:hidden}
+.premium-play .ui-progress-fill {background:var(--green-500);border-radius:999px}
+
+/* ───────────── Viewport and its overlays ───────────── */
+.premium-play .lesson-body {background:var(--calm-bg)}
+.premium-play:not(.hub-page) .game-viewport {background:#c9d3e6}
 .premium-play .lesson-hud .ui-chip {
-  background:linear-gradient(#fffef6,#eee0fb);color:#442563;
-  border:2px solid #fef8e7;border-bottom:3px solid var(--pro-edge);
-  box-shadow:inset 0 0 0 1px #d6b5f1,0 3px 5px #2b164935;border-radius:13px;
+  background:#ffffffeb;color:var(--calm-ink);border:1px solid var(--calm-line);
+  box-shadow:0 2px 6px #1f253718;border-radius:12px;
 }
-.premium-play .lesson-hud .ui-chip-reward {background:linear-gradient(#fff4b8,#ffd46e);color:#6c4010}
-.premium-play .lesson-hud .ui-chip-good {background:linear-gradient(#eaffd7,#bceaa0);color:#245d38}
-.premium-play .lesson-hud .ui-chip-bad {background:linear-gradient(#ffe5e9,#ffc1d0);color:#8e2446}
-.premium-play .speech-bubble {background:linear-gradient(#fffdf7,#fff0d6);border:2px solid #e8bf74;color:#48275f;box-shadow:0 3px 7px #25133e26}
-.premium-play .cam-pip {border-radius:17px;border:3px solid var(--ring);outline:2px solid #fff8e8;box-shadow:0 4px 8px #321c6359}
-.premium-play .cam-pip.is-idle {border:2px solid #fff7e4;outline:none;border-bottom:4px solid #7752ad}
-.premium-play .cam-pip-off {background:linear-gradient(#fffaf0,#ebd7ff);color:#49266f}
-.premium-play .cam-pip.is-error .cam-pip-off {color:#962a48}
-.premium-play .cam-pip-badge {border:1px solid #eafcd6;color:#173e25;background:#b1ef85}
+.premium-play .lesson-hud .ui-chip-btn {min-height:var(--tap);border-bottom:3px solid var(--line-strong)}
+.premium-play .lesson-hud .ui-chip-reward {background:var(--yellow-100);color:var(--yellow-800);border-color:#f3dc8f}
+.premium-play .lesson-hud .ui-chip-good {background:var(--green-100);color:var(--green-800);border-color:var(--green-300)}
+.premium-play .lesson-hud .ui-chip-bad {background:var(--red-100);color:var(--red-800);border-color:var(--red-300)}
+.premium-play .speech-bubble {background:#ffffffee;border:1px solid var(--calm-line);color:var(--calm-ink);box-shadow:0 2px 8px #1f253720}
+.premium-play .cam-pip {border-radius:14px;border:3px solid var(--ring);box-shadow:0 2px 8px #1f253730}
+.premium-play .cam-pip.is-idle {border:2px solid var(--line-strong);border-bottom-width:4px;box-shadow:none}
+.premium-play .cam-pip-off {background:var(--calm-panel);color:var(--ink-700)}
+.premium-play .cam-pip.is-error .cam-pip-off {color:var(--red-700)}
+
+/* ───────────── The sheet: the focal card ───────────── */
 .premium-play .lesson-sheet {
-  color:var(--pro-ink);background:radial-gradient(ellipse at 50% 0,#fff9eb88 0%,transparent 68%),linear-gradient(160deg,var(--pro-top),var(--pro-bottom));
-  border:3px solid #fff5df;border-bottom:5px solid #f4c46e;border-radius:25px;
-  box-shadow:inset 0 0 0 2px var(--pro-edge),inset 0 3px 4px #fff9eb,0 6px 0 var(--pro-shadow),0 10px 18px #2b123d38;
+  color:var(--calm-ink);background:var(--calm-panel);
+  border:1px solid var(--calm-line);border-radius:20px;
+  box-shadow:0 6px 24px #1f25371f;
 }
-.premium-play .qsheet-top {
-  border-radius:16px;padding:8px 12px;background:linear-gradient(#fffef8,#fff3dc);
-  border:2px solid #f9e6b1;box-shadow:inset 0 0 0 1px #e4c4ee,0 3px 0 #b68ac655;
-}
-.premium-play .qsheet-question {color:#442063;font-weight:950;letter-spacing:-.025em;text-shadow:0 1px 0 #fff}
-.premium-play .qsheet-tags .ui-chip {background:#f4e3ff;color:#512b73;border:1px solid #cbace9}
-.premium-play :is(.qsheet-speak,.qsheet-tools .ui-iconbtn) {
-  background:linear-gradient(#c49af8,#925de2);color:white;border:2px solid #fff4e0;border-bottom:3px solid #7444b4;
-  box-shadow:0 2px 3px #68439144;border-radius:14px;
-}
-.premium-play .answer {--ans-top:#cff4ff;--ans-bottom:#78d6f5;--ans-edge:#328cba;--ans-ink:#174b70}
-.premium-play .answer:nth-child(2) {--ans-top:#fff4af;--ans-bottom:#ffd267;--ans-edge:#c48b2d;--ans-ink:#65420d}
-.premium-play .answer:nth-child(3) {--ans-top:#ffd9ed;--ans-bottom:#f6a2ca;--ans-edge:#be5694;--ans-ink:#70254d}
-.premium-play .answer:nth-child(4) {--ans-top:#dcf9bd;--ans-bottom:#a2e074;--ans-edge:#639e43;--ans-ink:#325d24}
+.premium-play .qsheet-top {padding:2px 4px;background:transparent;border:0;box-shadow:none}
+.premium-play .qsheet-question {color:var(--calm-ink);font-weight:900;letter-spacing:-.01em}
+.premium-play .qsheet-tags .ui-chip {background:var(--surface-2);color:var(--calm-ink-soft);border:1px solid var(--calm-line);font-weight:800}
+.premium-play .qsheet-speak {background:var(--blue-100);color:var(--blue-700);border:2px solid var(--blue-300);border-bottom-width:3px;border-radius:12px}
+.premium-play .qsheet-tools .ui-iconbtn {background:var(--calm-panel);color:var(--ink-700);border:2px solid var(--line-strong);border-bottom-width:3px;border-radius:12px}
+
+/* Answers: soft tint per letter, dark centred text, one strong state colour at a time. */
+.premium-play .answer {--ans-tint:#e7f3fb;--ans-edge:#8cc3e3;--ans-badge:#2f7fb3}
+.premium-play .answer:nth-child(2) {--ans-tint:#fdf4d8;--ans-edge:#e3c46f;--ans-badge:#a87a12}
+.premium-play .answer:nth-child(3) {--ans-tint:#fbe9f1;--ans-edge:#e0a5c1;--ans-badge:#b04f80}
+.premium-play .answer:nth-child(4) {--ans-tint:#e9f5df;--ans-edge:#a9d18c;--ans-badge:#4d8a2c}
 .premium-play .answer {
-  background:radial-gradient(ellipse at 15% 0,#ffffffc9,transparent 45%),linear-gradient(var(--ans-top),var(--ans-bottom));
-  border:2px solid #fff9eb;border-bottom:5px solid var(--ans-edge);border-radius:17px;color:var(--ans-ink);
-  box-shadow:inset 0 0 0 1px var(--ans-edge),inset 0 2px 0 #ffffffa8,0 3px 4px #432d632b;
-  font-weight:900;transition:filter .12s,transform .08s;
+  justify-content:center;background:var(--ans-tint);color:var(--calm-ink);
+  border:2px solid var(--ans-edge);border-bottom-width:5px;border-radius:16px;box-shadow:none;
+  font-weight:900;transition:filter .12s,transform .08s,background .12s;
 }
-.premium-play .answer:hover:not(:disabled) {filter:brightness(1.05);background:linear-gradient(var(--ans-top),var(--ans-bottom))}
-.premium-play .answer-letter {border:1px solid var(--ans-edge);background:#fff9ed;color:var(--ans-ink);border-radius:11px;box-shadow:0 2px 0 #704d7426}
-.premium-play .answer-gesture {color:var(--ans-ink)}
+.premium-play .answer:hover:not(:disabled) {filter:brightness(.98);background:var(--ans-tint)}
+.premium-play .answer-text {text-align:center;color:var(--calm-ink)}
+.premium-play .answer-letter {border:0;background:var(--ans-badge);color:#fff;border-radius:9px;box-shadow:none}
+.premium-play .answer-gesture {color:var(--ans-badge)}
 .premium-play .answer-aiming {
-  --ans-edge:#426bb6;--ans-ink:#163e79;background:linear-gradient(#e1efff,#b3d9ff);
-  box-shadow:inset 0 0 0 2px #365ec0,0 0 0 2px #fff,0 3px 4px #432d6344;
+  --ans-tint:#dcecff;--ans-edge:var(--blue-600);--ans-badge:var(--blue-700);
+  box-shadow:0 0 0 3px #1a73d955;
 }
-.premium-play .answer-fill {background:#78baf4aa}
-.premium-play .answer-aiming .answer-letter,.premium-play .answer-aiming .answer-gesture {color:#163e79}
-.premium-play .answer-eliminated {
-  --ans-edge:#b3a5bd;--ans-ink:#685d72;background:linear-gradient(#eae6ed,#d6cedd);box-shadow:none;color:#685d72;
-}
-.premium-play .answer-wrong {--ans-edge:#d56980;--ans-ink:#88263b;background:linear-gradient(#ffe0e5,#f3a7b5);color:#88263b}
-.premium-play .answer-wrong .answer-letter {color:#88263b}
-.premium-play :is(.coach-line,.qsheet-banner) {border:1px solid #fff8ee;border-radius:12px;box-shadow:0 1px 3px #58307516}
-.premium-play .asheet-title {color:#432064;font-weight:950}
-.premium-play .asheet-text {color:#523c68}
-.premium-play .asheet-icon {border:2px solid #fff6df;border-radius:17px;box-shadow:0 3px 0 #ba9ad08c;background:linear-gradient(#fff9e9,#e8d4ff)}
-.premium-play .asheet-good .asheet-icon {background:linear-gradient(#f3ffdc,#b4ec9c)}
-.premium-play .asheet-reward .asheet-icon {background:linear-gradient(#fffac1,#ffd878)}
-.premium-play .lesson-sheet .ui-btn:not(.ui-btn-ghost):not(:disabled),
-.premium-play .hub-enter .ui-btn:not(:disabled) {
-  --btn-bg:linear-gradient(#fff490,#ffc635 55%,#ffa824);--btn-edge:#cb8a25;--btn-ink:#4e296b;
-  border:2px solid #fff9e5;border-bottom:4px solid var(--btn-edge);border-radius:17px;
-  box-shadow:inset 0 0 0 1px #e6b339,0 3px 4px #54316c32;text-transform:none;letter-spacing:0;font-weight:950;
-}
-.premium-play .lesson-sheet .ui-btn-secondary:not(:disabled) {--btn-bg:linear-gradient(#fff9f3,#e7d6ff);--btn-edge:#8e65c7;--btn-ink:#452666;box-shadow:inset 0 0 0 1px #c5a4e9,0 3px 4px #54316c32}
-.premium-play .lesson-sheet .ui-btn-danger:not(:disabled) {--btn-bg:linear-gradient(#fff1f2,#ffc5d4);--btn-edge:#b95a7c;--btn-ink:#8b2b50}
+.premium-play .answer-fill {background:#9ccdfa88}
+.premium-play .answer-eliminated {--ans-tint:#f1f2f5;--ans-edge:#d9dce3;--ans-badge:#a3a9b6;opacity:.7}
+.premium-play .answer-eliminated .answer-text {color:#8a90a0}
+.premium-play .answer-wrong {--ans-tint:var(--red-100);--ans-edge:var(--red-300);--ans-badge:var(--red-600);opacity:1}
+.premium-play .answer-wrong .answer-text {color:var(--red-800)}
+.premium-play :is(.coach-line,.qsheet-banner) {border-radius:12px}
+.premium-play .asheet-title {color:var(--calm-ink);font-weight:900}
+.premium-play .asheet-text {color:var(--calm-ink-soft)}
+.premium-play .asheet-icon {background:var(--surface-2);color:var(--ink-700);border:1px solid var(--calm-line);border-radius:16px}
+.premium-play .asheet-good .asheet-icon {background:var(--green-100);color:var(--green-800)}
+.premium-play .asheet-reward .asheet-icon {background:var(--yellow-100);color:var(--yellow-800)}
+.premium-play .ui-btn {text-transform:none;letter-spacing:0;font-weight:900}
+
+/* Dance intro: the tempo choice and a full-width start button sit under the description. */
+/* (Specific enough to beat the portrait/compact sheet rules that push actions to the right.) */
+.premium-play.dance-page .lesson-sheet .dance-intro .asheet-main {flex-wrap:wrap}
+.premium-play.dance-page .lesson-sheet .dance-intro .asheet-copy {flex:1 1 220px}
+.premium-play.dance-page .lesson-sheet .dance-intro .asheet-actions {flex:1 1 100%;flex-direction:column;align-items:stretch;gap:8px;margin-left:0;width:100%}
+.premium-play.dance-page .lesson-sheet .dance-intro .asheet-actions > * {flex:none;width:100%}
+/* A full-width button must not grow out of its scrolling sheet: pulse with a glow, not a scale. */
+.premium-play .lesson-sheet .ui-btn-wide.ui-btn-pulse:not(:disabled) {animation:wide-pulse 1.6s ease-in-out infinite}
+@keyframes wide-pulse {0%,100% {box-shadow:0 0 0 0 #61c92b00} 50% {box-shadow:0 0 0 5px #61c92b40}}
+
+/* ───────────── Touch controls (driving pedals, dance pads, hub D-pad) ───────────── */
 .premium-play :is(.drive-btn,.pose-pad,.dpad-btn) {
-  background:linear-gradient(#fffefa,#e5d4fa);color:#452663;border:2px solid #fff7ec;border-bottom:4px solid #8a62bc;
-  box-shadow:inset 0 0 0 1px #bda2e8,0 3px 4px #2e174f48;border-radius:14px;
+  background:#ffffffee;color:var(--ink-700);border:2px solid var(--line-strong);border-bottom-width:4px;
+  box-shadow:0 2px 6px #1f253722;border-radius:14px;
 }
-.premium-play :is(.drive-btn.gas,.pose-pad.is-current) {
-  background:linear-gradient(#fff6aa,#ffd04c);border-bottom-color:#c18a27;color:#5c3515;
-  box-shadow:inset 0 0 0 1px #d9a641,0 3px 4px #2e174f48;
-}
-.premium-play .pose-pad.is-current {outline:2px solid #fff7cf}
-.premium-play .lesson-notice,.premium-play .ui-sheet {
-  border:2px solid #fff6e3;border-bottom:5px solid #ad83ce;box-shadow:0 6px 20px #2d164c38;border-radius:23px;
-}
-.premium-play .mode-dock {background:linear-gradient(180deg,#fff6e5a8,#d8b8f9e8);border:2px solid #fff6e6;border-radius:21px;box-shadow:0 4px 0 #8056ae88}
-.premium-play .mode-card {--card-top:#ffe9a1;--card-bottom:#ffca5d;--card-edge:#cb9337}
-.premium-play .mode-card[data-zone=builder] {--card-top:#fff0aa;--card-bottom:#ffd066;--card-edge:#c48a2a}
-.premium-play .mode-card[data-zone=dance] {--card-top:#ffe0f7;--card-bottom:#f7a0d5;--card-edge:#bd579c}
-.premium-play .mode-card[data-zone=driving] {--card-top:#d7f7ff;--card-bottom:#73d8ee;--card-edge:#3e9bb8}
-.premium-play .mode-card[data-zone=arena] {--card-top:#f0e2ff;--card-bottom:#c4a2ff;--card-edge:#8d61cb}
-.premium-play .mode-card[data-zone] {
-  background:radial-gradient(ellipse at 20% 0,#fffde5a0,transparent 60%),linear-gradient(var(--card-top),var(--card-bottom));
-  border:2px solid #fff7e2;border-bottom:5px solid var(--card-edge);border-radius:16px;
-  box-shadow:inset 0 0 0 1px var(--card-edge),inset 0 2px 0 #fff9eb,0 3px 3px #3c245426;
-}
-.premium-play .mode-card-text strong {color:#422260;font-weight:950;text-shadow:0 1px 0 #fff3e6}
-.premium-play .adventure-zone>span,.premium-play .adventure-hero-name {background:linear-gradient(#fffdf5,#ffe6a6);border-color:#bd8a46;box-shadow:0 2px 0 #754c7338}
-.premium-play .adventure-hero-motion {filter:drop-shadow(0 4px 3px #48365b40)}
-.premium-play .adventure-title {text-shadow:0 2px 0 #34205c,0 4px 0 #fff1de,0 6px 7px #4b277940}
-.premium-play :is(button,[role=button]):focus-visible {outline:3px solid #2e59a8;outline-offset:2px}
+.premium-play .drive-btn.gas {background:var(--green-500);border-color:var(--green-600);color:var(--green-ink)}
+.premium-play .pose-pad.is-current {background:var(--blue-100);border-color:var(--blue-500);color:var(--blue-800)}
+
+/* ───────────── Dialogs and the hub's "enter" card ───────────── */
+.premium-play .lesson-notice,.premium-play .ui-sheet {border:1px solid var(--calm-line);box-shadow:0 8px 28px #1f25372e;border-radius:20px}
+.premium-play .hub-enter {background:var(--calm-panel);border:1px solid var(--calm-line);box-shadow:0 6px 20px #1f253726}
+.premium-play :is(button,[role=button]):focus-visible {outline:3px solid var(--blue-600);outline-offset:2px}
+
+/* ───────────── Narrow screens ───────────── */
 @media(orientation:portrait) {
   .premium-play:not(.hub-page):is(:not(.tv-mode),:fullscreen) .lesson-sheet {
-    width:calc(100% - 12px);margin:0 6px max(5px,env(safe-area-inset-bottom));border:3px solid #fff3da;border-bottom:4px solid #edbd66;
-    border-radius:21px;padding:10px 10px 12px;box-shadow:inset 0 0 0 1px var(--pro-edge),0 3px 0 var(--pro-shadow);
+    width:calc(100% - 12px);margin:0 6px max(6px,env(safe-area-inset-bottom));border-radius:18px;padding:10px 10px 12px;
   }
-  .premium-play .lesson-top-mid.has-mode-title .ui-progress {height:8px;flex-basis:8px}
-  .premium-play .qsheet-top {padding:6px 8px}
-  .premium-play .qsheet-question {font-size:clamp(1.12rem,4.8vw,1.75rem)}
-  .premium-play .answer {border-radius:14px;padding:5px 7px;gap:5px;min-height:54px}
-  .premium-play .answer-letter {width:29px;height:29px;border-radius:9px}
-  .premium-play .answer-text {font-size:clamp(.95rem,4vw,1.3rem)}
-}
-@media(orientation:portrait) and (max-height:640px) {
-  .premium-play .lesson-top-mid.has-mode-title {gap:2px}
-  .premium-play .answer {min-height:45px}
+  .premium-play .qsheet-question {font-size:clamp(1.15rem,4.8vw,1.75rem)}
+  .premium-play .answer {border-radius:14px;padding:5px 7px;gap:5px;min-height:56px}
+  .premium-play .answer-letter {width:26px;height:26px;border-radius:8px}
+  .premium-play .answer-text {font-size:clamp(1.05rem,4.6vw,1.5rem)}
 }
 @media(orientation:landscape) and (max-height:480px) {
-  .premium-play .lesson-sheet {border-radius:17px;padding:5px 9px;border-width:2px;border-bottom-width:4px;box-shadow:inset 0 0 0 1px var(--pro-edge),0 3px 0 var(--pro-shadow)}
-  .premium-play .qsheet-top {padding:4px 7px;border-radius:11px}
-  .premium-play .answer {min-height:44px;border-radius:12px;border-bottom-width:3px}
+  .premium-play .lesson-sheet {border-radius:16px;padding:6px 8px}
+  .premium-play .answer {border-radius:13px;border-bottom-width:4px}
   .premium-play .premium-mode-title {font-size:14px}
-  .premium-play .lesson-top-mid.has-mode-title .ui-progress {height:7px;flex-basis:7px}
+  .premium-play .lesson-top-mid.has-mode-title .ui-progress {height:6px;flex-basis:6px}
 }
-@media(prefers-reduced-motion:reduce){.premium-play :is(.answer,.mode-card,.pose-pad,.ui-btn){transition:none}}
+@media(prefers-reduced-motion:reduce){.premium-play :is(.answer,.pose-pad,.ui-btn){transition:none}}

@@ -60,6 +60,7 @@ export function PlayShell({
   coins,
   trailing,
   camera,
+  cameraTile = true,
   cameraPhase = 'idle',
   onOpenTutorial,
   showCoach = true,
@@ -78,6 +79,8 @@ export function PlayShell({
   /** Extra top-bar items (the city shows level, goal and wardrobe here). */
   trailing?: ReactNode;
   camera?: CameraGesturesHandle;
+  /** Hide the corner camera tile while a sheet already offers the camera button. */
+  cameraTile?: boolean;
   cameraPhase?: string;
   onOpenTutorial?: () => void;
   /** The tutorial writes its own guidance line, so it turns the shared coach line off. */
@@ -92,12 +95,13 @@ export function PlayShell({
   children?: ReactNode;
 }) {
   // Theme is presentation only: all camera state, controls and game rules stay in their screens.
-  const theme = className?.split(' ').find(name => ['hub-page', 'arena-page', 'builder-page', 'dance-page', 'driving-page'].includes(name));
+  const theme = className?.split(' ').find(name => ['hub-page', 'arena-page', 'builder-page', 'dance-page', 'driving-page', 'tutorial-page'].includes(name));
   const themeTitles: Record<string, string> = {
     'arena-page': 'Đấu trường quái vật',
     'builder-page': 'Khu xây dựng',
     'dance-page': 'Sân khấu nhảy',
     'driving-page': 'Thành phố lái xe',
+    'tutorial-page': 'Tập cử chỉ',
   };
   const modeTitle = theme ? themeTitles[theme] : undefined;
   const compactLesson = Boolean(modeTitle);
@@ -145,7 +149,7 @@ export function PlayShell({
         <section className="game-viewport" aria-label={label}>
           <div className="phaser-stage" ref={stageRef} />
           {hud && <div className="lesson-hud">{hud}</div>}
-          {camera && <CameraPip camera={camera} phase={cameraPhase} />}
+          {camera && <CameraPip camera={camera} phase={cameraPhase} hidden={!cameraTile} />}
           {children}
           {!sheet && coachNode}
         </section>
