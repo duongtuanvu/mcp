@@ -227,7 +227,7 @@ test(
       const englishIds=TOPIC_CATALOG['3-1'].slice(0,1).map(t=>t.id);
       const learningStats=Object.fromEntries(Object.entries(TOPIC_CATALOG).flatMap(([key,topics])=>key.endsWith('-3')?[]:topics.map(t=>['s'+key.split('-')[1]+':'+t.id,{correct:17,total:23}])));
       assert.equal(Object.keys(learningStats).length,572);
-      const world = { coins: 165, xp: 60, selectedOutfit: 'rose', focusTopics: {'3-0':topicIds,'3-1':englishIds}, learningStats, reviewQueue: { '3-hard-3': [4, 9], '3-medium-0-v6':[123456789012], '3-hard-0-v6':[234567890123] }, updatedAt: 123 };
+      const world = { coins: 165, xp: 60, selectedOutfit: 'rose', focusTopics: {'3-0':topicIds,'3-1':englishIds}, learningStats, reviewQueue: { '3-hard-3': [4, 9], '3-medium-0-v7':[123456789012], '3-hard-0-v7':[234567890123] }, updatedAt: 123 };
       assert.equal((await call('state', 'PUT', { profileId: girl, data: world })).status, 200);
       r = await call('state?profileId=' + girl);
       assert.deepEqual(r.data.data, world);

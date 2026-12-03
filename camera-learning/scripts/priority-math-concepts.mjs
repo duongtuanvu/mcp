@@ -1,3 +1,4 @@
+import {diagram,line,circle,text as label,palette} from './curriculum-diagrams.mjs';
 // Exact fraction/decimal representations and finite scenario models for additional topics.
 const int=(r,a,b)=>a+Math.floor(r()*(b-a+1));
 const pick=(r,a)=>a[int(r,0,a.length-1)];
@@ -79,17 +80,44 @@ function percent(suffix,opts){return handler((level,form,r,en)=>{const f=bi(en),
  }
  return num(text,expr,task,level,r,en,opts,{scale,max:999999,errors:[count,total,p,q],explanation});
 });}
-function midpointCircle(suffix,opts){return handler((level,form,r,en)=>{const f=bi(en),a=int(r,1,level===0?20:50),b=int(r,1,20),task=`${suffix}-${level}-${form}`;let text,expr,explanation;
+function segmentVisual(names,measurements,en,positions){
+ const xs=positions??(names.length===4?[48,260,366,472]:[48,260,472]);
+ const primitives=[line(xs[0],68,xs.at(-1),68,palette.blue,3)];
+ names.forEach((name,i)=>primitives.push(circle(xs[i],68,3,palette.ink),label(xs[i],91,name,17)));
+ measurements.forEach(([from,to,value],i)=>{
+  const y=i===0?36:118;
+  primitives.push(line(xs[from],y,xs[to],y,palette.muted),line(xs[from],y-4,xs[from],y+4,palette.muted),line(xs[to],y-4,xs[to],y+4,palette.muted),label((xs[from]+xs[to])/2,i===0?24:140,value,16));
+ });
+ primitives.push(label(260,172,en?'Diagram not to scale':'Hình minh họa không theo tỉ lệ',12));
+ return {...diagram(primitives,520,190),usage:'practice'};
+}
+function midpointCircle(suffix,opts){return handler((level,form,r,en)=>{const f=bi(en),a=int(r,1,level===0?20:50),b=int(r,1,20),task=`${suffix}-${level}-${form}`;let text,expr,explanation,visual;
  if(suffix==='midpoint3'){
-  if(level===0){text=f(`M is the midpoint of segment AB, length ${2*a} cm. Find ${form?'MB':'AM'} in cm.`,`M là trung điểm đoạn AB dài ${2*a} cm. Tính ${form?'MB':'AM'} (cm).`);expr=div(2*a,2);}
-  else if(level===1){text=f(`M is the midpoint of ${form?'CD':'AB'}. ${form?'CM':'MB'} is ${a} cm. Find the full length in cm.`,`M là trung điểm ${form?'CD':'AB'}. ${form?'CM':'MB'} dài ${a} cm. Tính độ dài cả đoạn (cm).`);expr=mul(a,2);}
-  else{text=form?f(`A, M, B lie in that order. AB is ${2*a+b} cm and AM is ${a+b} cm. Find MB (cm).`,`A, M, B thẳng hàng theo thứ tự đó. AB dài ${2*a+b} cm, AM dài ${a+b} cm. Tính MB (cm).`):f(`M is the midpoint of AB; N is between M and B, ${b} cm from M. If MB=${a+b} cm, find NB (cm).`,`M là trung điểm AB; N nằm giữa M và B, cách M ${b} cm. MB=${a+b} cm. Tính NB (cm).`);expr=form?sub(2*a+b,a+b):sub(a+b,b);}
-  explanation=f(`A midpoint divides a segment into two equal parts; lengths on a straight segment add up.`,`Trung điểm chia đoạn thẳng thành hai phần bằng nhau; các đoạn liên tiếp có độ dài cộng lại.`);
+  if(level===0){
+   const target=form?'MB':'AM';
+   text=f(`M is the midpoint of segment AB. AB is ${2*a} cm long. How long is ${target}, in centimetres?`,`M là trung điểm của đoạn thẳng AB. Đoạn thẳng AB dài ${2*a} cm. Hỏi đoạn thẳng ${target} dài bao nhiêu xăng-ti-mét?`);expr=div(2*a,2);
+   explanation=f(`Because M is the midpoint of AB, AM and MB have equal lengths. ${target} = ${2*a} ÷ 2 = ${a} cm.`,`Vì M là trung điểm của AB nên AM và MB dài bằng nhau. Độ dài ${target} là: ${2*a} : 2 = ${a} cm.`);
+   visual=segmentVisual(['A','M','B'],[[0,2,`${2*a} cm`]],en);
+  }else if(level===1){
+   const whole=form?'CD':'AB',half=form?'CM':'MB';
+   text=f(`M is the midpoint of segment ${whole}. ${half} is ${a} cm long. How long is ${whole}, in centimetres?`,`M là trung điểm của đoạn thẳng ${whole}. Đoạn thẳng ${half} dài ${a} cm. Hỏi đoạn thẳng ${whole} dài bao nhiêu xăng-ti-mét?`);expr=mul(a,2);
+   explanation=f(`The midpoint divides ${whole} into two equal parts. ${whole} = ${a} × 2 = ${2*a} cm.`,`Trung điểm M chia đoạn thẳng ${whole} thành hai phần bằng nhau. Độ dài ${whole} là: ${a} × 2 = ${2*a} cm.`);
+   visual=segmentVisual(form?['C','M','D']:['A','M','B'],[[form?0:1,form?1:2,`${a} cm`]],en);
+  }else if(form){
+   text=f(`M lies between A and B. AB is ${2*a+b} cm long and AM is ${a+b} cm long. How long is MB, in centimetres?`,`Điểm M nằm giữa hai điểm A và B. Đoạn thẳng AB dài ${2*a+b} cm, đoạn thẳng AM dài ${a+b} cm. Hỏi đoạn thẳng MB dài bao nhiêu xăng-ti-mét?`);expr=sub(2*a+b,a+b);
+   explanation=f(`Because M lies between A and B, AM + MB = AB. Thus MB = ${2*a+b} - ${a+b} = ${a} cm.`,`Vì M nằm giữa A và B nên AM + MB = AB. Do đó MB = AB - AM = ${2*a+b} - ${a+b} = ${a} cm.`);
+   visual=segmentVisual(['A','M','B'],[[0,1,`${a+b} cm`],[0,2,`${2*a+b} cm`]],en,[48,Math.min(412,48+424*(a+b)/(2*a+b)),472]);
+  }else{
+   text=f(`M is the midpoint of AB. N lies between M and B. MB is ${a+b} cm long and MN is ${b} cm long. How long is NB, in centimetres?`,`M là trung điểm của đoạn thẳng AB. Điểm N nằm giữa M và B. Đoạn thẳng MB dài ${a+b} cm, đoạn thẳng MN dài ${b} cm. Hỏi đoạn thẳng NB dài bao nhiêu xăng-ti-mét?`);expr=sub(a+b,b);
+   explanation=f(`Because N lies between M and B, MN + NB = MB. Thus NB = ${a+b} - ${b} = ${a} cm.`,`Vì N nằm giữa M và B nên MN + NB = MB. Do đó NB = MB - MN = ${a+b} - ${b} = ${a} cm.`);
+   visual=segmentVisual(['A','M','N','B'],[[1,2,`${b} cm`],[1,3,`${a+b} cm`]],en,[48,260,Math.max(310,Math.min(422,260+212*b/(a+b))),472]);
+  }
  }else if(suffix==='circle3'){
-  if(level===0){text=f(`A circle has ${form?'radius':'diameter'} ${form?a:2*a} cm. What is its ${form?'diameter':'radius'} in cm?`,`Đường tròn có ${form?'bán kính':'đường kính'} ${form?a:2*a} cm. Tính ${form?'đường kính':'bán kính'} (cm).`);expr=form?mul(a,2):div(2*a,2);}
-  else if(level===1){text=f(`Circle centre O, points A and B on the circle, segment AB passes through O. ${form?'OA':'AB'}=${form?a:2*a} cm. Find ${form?'AB':'OB'} (cm).`,`Đường tròn tâm O, A và B thuộc đường tròn, đoạn AB qua O. ${form?'OA':'AB'}=${form?a:2*a} cm. Tính ${form?'AB':'OB'} (cm).`);expr=form?mul(a,2):div(2*a,2);}
-  else{text=form?f(`Circle A has radius ${a} cm. Circle B has radius ${a+b} cm. How much longer is B's diameter in cm?`,`Đường tròn A bán kính ${a} cm, B bán kính ${a+b} cm. Đường kính B dài hơn bao nhiêu cm?`):f(`Circle A has diameter ${2*a} cm, circle B has diameter ${2*(a+b)} cm. Difference between their radii (cm)?`,`Đường tròn A đường kính ${2*a} cm, B đường kính ${2*(a+b)} cm. Chênh lệch bán kính (cm)?`);expr=form?sub(mul(2,add(a,b)),mul(2,a)):sub(div(2*(a+b),2),div(2*a,2));}
-  explanation=f(`The diameter passes through the centre and equals twice the radius.`,`Đường kính qua tâm và bằng hai lần bán kính.`);
+  if(level===0){text=f(`A circle has ${form?'radius':'diameter'} ${form?a:2*a} cm. What is its ${form?'diameter':'radius'} in centimetres?`,`Một đường tròn có ${form?'bán kính':'đường kính'} dài ${form?a:2*a} cm. Hỏi ${form?'đường kính':'bán kính'} của đường tròn dài bao nhiêu xăng-ti-mét?`);expr=form?mul(a,2):div(2*a,2);}
+  else if(level===1){text=f(`A circle has centre O. A and B are on the circle, and segment AB passes through O. ${form?'OA':'AB'} is ${form?a:2*a} cm long. How long is ${form?'AB':'OB'}, in centimetres?`,`Đường tròn có tâm O. Hai điểm A và B nằm trên đường tròn, đoạn thẳng AB đi qua O. Biết ${form?'OA':'AB'} dài ${form?a:2*a} cm, hỏi ${form?'AB':'OB'} dài bao nhiêu xăng-ti-mét?`);expr=form?mul(a,2):div(2*a,2);}
+  else{text=form?f(`Circle A has radius ${a} cm. Circle B has radius ${a+b} cm. How many centimetres longer is B's diameter than A's?`,`Đường tròn A có bán kính ${a} cm. Đường tròn B có bán kính ${a+b} cm. Hỏi đường kính của đường tròn B dài hơn đường kính của đường tròn A bao nhiêu xăng-ti-mét?`):f(`Circle A has diameter ${2*a} cm. Circle B has diameter ${2*(a+b)} cm. How many centimetres longer is B's radius than A's?`,`Đường tròn A có đường kính ${2*a} cm. Đường tròn B có đường kính ${2*(a+b)} cm. Hỏi bán kính của đường tròn B dài hơn bán kính của đường tròn A bao nhiêu xăng-ti-mét?`);expr=form?sub(mul(2,add(a,b)),mul(2,a)):sub(div(2*(a+b),2),div(2*a,2));}
+  explanation=level<2?f(form?`The diameter is twice the radius: ${a} × 2 = ${2*a} cm.`:`The radius is half the diameter: ${2*a} ÷ 2 = ${a} cm.`,form?`Đường kính dài gấp hai lần bán kính: ${a} × 2 = ${2*a} cm.`:`Bán kính dài bằng một nửa đường kính: ${2*a} : 2 = ${a} cm.`)
+   :f(form?`The diameters are ${2*a} cm and ${2*(a+b)} cm. Their difference is ${2*(a+b)} - ${2*a} = ${2*b} cm.`:`The radii are ${a} cm and ${a+b} cm. Their difference is ${a+b} - ${a} = ${b} cm.`,form?`Đường kính của hai đường tròn lần lượt là ${2*a} cm và ${2*(a+b)} cm. Hiệu là: ${2*(a+b)} - ${2*a} = ${2*b} cm.`:`Bán kính của hai đường tròn lần lượt là ${a} cm và ${a+b} cm. Hiệu là: ${a+b} - ${a} = ${b} cm.`);
  }else if(suffix==='polygon2'){
   const lengths=Array.from({length:level===0?3:level===1?4:5},()=>int(r,1,9));const total=lengths.reduce((x,y)=>x+y),points='ABCDEF'.slice(0,lengths.length+1).split('').join('–');
   if(level===0){text=f(`Broken line ${points}: segment lengths ${lengths.join(', ')} cm. Total length in cm?`,`Đường gấp khúc ${points} gồm các đoạn dài ${lengths.join(', ')} cm. Tính tổng độ dài (cm).`);expr=add(...lengths);if(form){text=f(`Walk along ${points} with steps of ${lengths.join(', ')} cm. How far in total?`,`Đi theo đường ${points} với các đoạn ${lengths.join(', ')} cm. Tổng quãng đường (cm)?`);}}
@@ -97,7 +125,7 @@ function midpointCircle(suffix,opts){return handler((level,form,r,en)=>{const f=
   else{const i=form?0:lengths.length-1;text=f(`Broken line ${points}, total ${total} cm. Segment lengths: ${lengths.map((v,j)=>i===j?'?':v).join(', ')} cm. Missing length?`,`Đường gấp khúc ${points} dài ${total} cm. Các đoạn: ${lengths.map((v,j)=>i===j?'?':v).join(', ')} cm. Tìm độ dài thiếu.`);expr=sub(total,add(...lengths.filter((_,j)=>j!==i)));}
   explanation=f(`The length of a broken line is the sum of its segment lengths.`,`Độ dài đường gấp khúc bằng tổng độ dài các đoạn.`);
  }
- return num(text,expr,task,level,r,en,opts,{max:1000,errors:[a,b,a+b],explanation});
+ return {...num(text,expr,task,level,r,en,opts,{max:1000,errors:[a,b,a+b],explanation}),...(visual?{visual}:{})};
 });}
 export function priorityConceptFamily(grade,suffix,opts){
  if(['unitfrac3','frac4','fracdivision4','fracdecimal5','mixed5'].includes(suffix))return fraction(suffix,opts);

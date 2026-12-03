@@ -9,7 +9,7 @@
  *
  * Bump VERSION to drop every old cache on the next visit.
  */
-const VERSION = 'monster-math-v7';
+const VERSION = 'monster-math-v8';
 const SHELL = VERSION + '-shell';
 const STATIC = VERSION + '-static';
 const IMMUTABLE = /^\/(assets|vision|banks|icons|models)\//;

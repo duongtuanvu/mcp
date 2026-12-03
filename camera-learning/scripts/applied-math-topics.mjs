@@ -23,26 +23,34 @@ const conversions={
  timeunit5:[['giờ','phút',60,'h','min'],['phút','giây',60,'min','s'],['ngày','giờ',24,'days','h'],['tuần','ngày',7,'weeks','days']],
 };
 function conversion(suffix,grade,opts){return {forms:4,flexForms:true,generate(level,form,r,en,effortTarget){
-  const contextual=form>=2;form%=2;
+ const contextual=form>=2;form%=2;
  const f=labels(en),[large,small,k,englishLarge=large,englishSmall=small]=pick(r,conversions[suffix]);
- const u=f(englishLarge,large),v=f(englishSmall,small);
- // Grade 2 uses values within 1,000; choose m/km relation separately in later review.
+ const displayUnit=unit=>unit==='l'?'lít':unit==='mL'?'ml':unit;
+ const u=f(englishLarge,displayUnit(large)),v=f(englishSmall,displayUnit(small));
  const bound=grade===2?1000:effortTarget==='paper'?999999999:grade===3?10000:100000;
  const n=int(r,1,Math.min(Math.floor((bound-1)/k),[18,35,75][level]));
- const extra=int(r,1,k-1);const q=n*k;
- let text,expr,task;
- if(level===0&&form===0){task='convert-down';expr=mul(n,k);text=f(`${n} ${u} = ? ${v}`,`Đổi ${n} ${u} sang ${v}.`);}
- else if(level===0){task='convert-up';expr=div(q,k);text=f(`${q} ${v} = ? ${u}`,`Đổi ${q} ${v} sang ${u}.`);}
- else if(level===1&&form===0){task='mixed-down';expr=add(mul(n,k),extra);text=f(`${n} ${u} and ${extra} ${v} = ? ${v}`,`${n} ${u} ${extra} ${v} bằng bao nhiêu ${v}?`);}
- else if(level===1){task='mixed-remainder';expr=sub(q+extra,mul(n,k));text=f(`${q+extra} ${v} = ${n} ${u} and ? ${v}`,`${q+extra} ${v} = ${n} ${u} và bao nhiêu ${v}?`);}
- else if(form===0){task='compare-gap';expr=sub(q+extra,mul(n,k));text=f(`How many ${v} more is ${q+extra} ${v} than ${n} ${u}?`,`${q+extra} ${v} nhiều hơn ${n} ${u} bao nhiêu ${v}?`);}
- else{task='mixed-total';expr=add(mul(n,k),extra);text=f(`Two measurements are ${n} ${u} and ${extra} ${v}. What is their total in ${v}?`,`Hai số đo là ${n} ${u} và ${extra} ${v}. Tổng bằng bao nhiêu ${v}?`);}
+ const extra=int(r,1,k-1),q=n*k;
+ // Name what is measured, so children do not have to infer a missing object or unit.
+ const context=suffix==='ml3'?['Bình','chứa','nước','chứa nhiều hơn']
+  :suffix==='gram3'||suffix==='mass4'?['Kiện hàng','nặng','','nặng hơn']
+  :/areaunit/.test(suffix)?['Mảnh đất','có diện tích','','có diện tích lớn hơn']
+  :/volumeunit|m3unit/.test(suffix)?['Khối hộp','có thể tích','','có thể tích lớn hơn']
+  :suffix==='timeunit5'?['Hoạt động','kéo dài','','kéo dài hơn']
+  :['Sợi dây','dài','','dài hơn'];
+ const [object,verb,material,compare]=context,tail=material?' '+material:'',lower=object.toLocaleLowerCase('vi');
+ const down=f(`Convert ${n} ${u} to ${v}: ${n} × ${k} = ${q} ${v}.`,`Đổi ${n} ${u} ra ${v}: ${n} × ${k} = ${q} ${v}.`);
+ let text,expr,task,explanation;
+ if(level===0&&form===0){task='convert-down';expr=mul(n,k);text=f(`Convert ${n} ${u} to ${v}.`,`${n} ${u} bằng bao nhiêu ${v}?`);explanation=down;}
+ else if(level===0){task='convert-up';expr=div(q,k);text=f(`Convert ${q} ${v} to ${u}.`,`${q} ${v} bằng bao nhiêu ${u}?`);explanation=f(`Since 1 ${u} = ${k} ${v}, divide ${q} by ${k}: ${q} ÷ ${k} = ${n} ${u}.`,`Vì 1 ${u} = ${k} ${v}, ta lấy ${q} chia cho ${k}: ${q} : ${k} = ${n} ${u}.`);}
+ else if(level===1&&form===0){task='mixed-down';expr=add(mul(n,k),extra);text=f(`Express ${n} ${u} ${extra} ${v} in ${v}.`,`${n} ${u} ${extra} ${v} bằng bao nhiêu ${v}?`);explanation=down+f(` Then add: ${q} + ${extra} = ${q+extra} ${v}.`,` Cộng thêm ${extra} ${v}: ${q} + ${extra} = ${q+extra} ${v}.`);}
+ else if(level===1){task='mixed-remainder';expr=sub(q+extra,mul(n,k));text=f(`Fill the blank: ${q+extra} ${v} = ${n} ${u} ... ${v}.`,`Điền số thích hợp vào chỗ trống: ${q+extra} ${v} = ${n} ${u} ... ${v}.`);explanation=down+f(` The remaining amount is ${q+extra} - ${q} = ${extra} ${v}.`,` Phần còn lại là ${q+extra} - ${q} = ${extra} ${v}.`);}
+ else if(form===0){task='compare-gap';expr=sub(q+extra,mul(n,k));text=f(`Measurement A is ${q+extra} ${v}. Measurement B is ${n} ${u}. By how many ${v} is A greater than B?`,`${object} A ${verb} ${q+extra} ${v}${tail}. ${object} B ${verb} ${n} ${u}${tail}. Hỏi ${lower} A ${compare} ${lower} B bao nhiêu ${v}${tail}?`);explanation=down+f(` Subtract the two measurements in the same unit: ${q+extra} - ${q} = ${extra} ${v}.`,` Hai số đo đã cùng đơn vị. Lấy số đo lớn trừ số đo nhỏ: ${q+extra} - ${q} = ${extra} ${v}.`);}
+ else{task='mixed-total';expr=add(mul(n,k),extra);text=f(`The two measurements are ${n} ${u} and ${extra} ${v}. What is their sum in ${v}?`,`${object} A ${verb} ${n} ${u}${tail}. ${object} B ${verb} ${extra} ${v}${tail}. Hỏi tổng ${suffix==='ml3'?'lượng nước trong hai bình':suffix==='gram3'||suffix==='mass4'?'khối lượng hai kiện hàng':/areaunit/.test(suffix)?'diện tích hai mảnh đất':/volumeunit|m3unit/.test(suffix)?'thể tích hai khối hộp':suffix==='timeunit5'?'thời gian của hai hoạt động':'độ dài hai sợi dây'} là bao nhiêu ${v}?`);explanation=down+f(` Add the measurements in the same unit: ${q} + ${extra} = ${q+extra} ${v}.`,` Cộng hai số đo cùng đơn vị: ${q} + ${extra} = ${q+extra} ${v}.`);}
  if(contextual&&level===0){
-   const subject=suffix==='gram3'?f('A bag of rice','Một túi gạo'):suffix==='ml3'?f('A water jug','Một bình nước'):f('A measurement','Một số đo');
-   text=form?f(`${subject} measures ${q} ${v}. Express this in ${u}.`,`${subject} có số đo ${q} ${v}. Đổi sang ${u}.`):f(`${subject} measures ${n} ${u}. Express this in ${v}.`,`${subject} có số đo ${n} ${u}. Đổi sang ${v}.`);
-   task+='-context';
-  }
-  return make(text,expr,task,r,en,opts,[n,extra,Math.floor(q/10),q],bound);
+  text=form?f(`A measurement is ${q} ${v}. How many ${u} is that?`,`${object} ${verb} ${q} ${v}${tail}. Số đo này bằng bao nhiêu ${u}?`):f(`A measurement is ${n} ${u}. How many ${v} is that?`,`${object} ${verb} ${n} ${u}${tail}. Số đo này bằng bao nhiêu ${v}?`);
+  task+='-context';
+ }
+ return {...make(text,expr,task,r,en,opts,[n,extra,Math.floor(q/10),q],bound),explanation};
 }};}
 function geometry(suffix,opts){return {forms:2,flexForms:true,generate(level,form,r,en,effortTarget){
  const f=labels(en),a=int(r,2,effortTarget==='paper'?(/cube5$/.test(suffix)?[25,35,50]:[9,20,40])[level]:9),b=int(r,2,effortTarget==='paper'?[9,15,25][level]:9),h=int(r,2,effortTarget==='paper'?[9,15,25][level]:9);
@@ -51,25 +59,25 @@ function geometry(suffix,opts){return {forms:2,flexForms:true,generate(level,for
  const dims=f(`length ${a} cm and width ${b} cm`,`chiều dài ${a} cm và chiều rộng ${b} cm`);
  if(suffix==='perimeter3'){
   const p=2*(a+b),sq=4*a;
-  if(level===0&&form===0){task='triangle-perimeter';expr=add(a,b,a+b-1);text=f(`A triangle has sides ${a}, ${b}, ${a+b-1} cm. Perimeter in cm?`,`Tam giác có ba cạnh ${a}, ${b}, ${a+b-1} cm. Chu vi bao nhiêu cm?`);}
-  else if(level===0){task='four-side-perimeter';expr=add(a,b,h,a+b+h-1);text=f(`A quadrilateral has sides ${a}, ${b}, ${h}, ${a+b+h-1} cm. Perimeter in cm?`,`Tứ giác có bốn cạnh ${a}, ${b}, ${h}, ${a+b+h-1} cm. Chu vi bao nhiêu cm?`);}
-  else if(level===1&&form===0){task='rectangle-perimeter';expr=mul(2,add(a,b));text=f(`A ${rect} has ${dims}. Perimeter in cm?`,`${rect} có ${dims}. Chu vi bao nhiêu cm?`);}
-  else if(level===1){task='square-perimeter';expr=mul(4,a);text=f(`A ${square} has side ${a} cm. Perimeter in cm?`,`${square} có cạnh ${a} cm. Chu vi bao nhiêu cm?`);}
+  if(level===0&&form===0){task='triangle-perimeter';expr=add(a,b,a+b-1);text=f(`A triangle has sides ${a}, ${b}, ${a+b-1} cm. Perimeter in cm?`,`Một hình tam giác có ba cạnh dài ${a} cm, ${b} cm và ${a+b-1} cm. Hỏi chu vi hình tam giác là bao nhiêu xăng-ti-mét?`);}
+  else if(level===0){task='four-side-perimeter';expr=add(a,b,h,a+b+h-1);text=f(`A quadrilateral has sides ${a}, ${b}, ${h}, ${a+b+h-1} cm. Perimeter in cm?`,`Một hình tứ giác có bốn cạnh dài ${a} cm, ${b} cm, ${h} cm và ${a+b+h-1} cm. Hỏi chu vi hình tứ giác là bao nhiêu xăng-ti-mét?`);}
+  else if(level===1&&form===0){task='rectangle-perimeter';expr=mul(2,add(a,b));text=f(`A ${rect} has ${dims}. Perimeter in cm?`,`${rect} có ${dims}. Hỏi chu vi hình chữ nhật là bao nhiêu xăng-ti-mét?`);}
+  else if(level===1){task='square-perimeter';expr=mul(4,a);text=f(`A ${square} has side ${a} cm. Perimeter in cm?`,`${square} có cạnh dài ${a} cm. Hỏi chu vi hình vuông là bao nhiêu xăng-ti-mét?`);}
   else if(form===0){task='missing-rectangle-side';expr=sub(div(p,2),a);text=f(`A rectangle has perimeter ${p} cm and one side ${a} cm. Find the adjacent side in cm.`,`Hình chữ nhật có chu vi ${p} cm, một cạnh ${a} cm. Cạnh kề dài bao nhiêu cm?`);}
   else{task='missing-triangle-side';expr=sub(sub(a+b+h,a),b); // guarantee triangle inequality below
-   const c=a+b-1;expr=sub(sub(a+b+c,a),b);text=f(`A triangle has perimeter ${a+b+c} cm, two sides ${a} and ${b} cm. Third side?`,`Tam giác có chu vi ${a+b+c} cm, hai cạnh ${a} và ${b} cm. Cạnh thứ ba dài bao nhiêu cm?`);}
+   const c=a+b-1;expr=sub(sub(a+b+c,a),b);text=f(`A triangle has perimeter ${a+b+c} cm, two sides ${a} and ${b} cm. Third side?`,`Một hình tam giác có chu vi ${a+b+c} cm. Hai cạnh của hình dài ${a} cm và ${b} cm. Hỏi cạnh thứ ba dài bao nhiêu xăng-ti-mét?`);}
  } else if(suffix==='area3'){
-  if(level===0&&form===0){task='rectangle-area';expr=mul(a,b);text=f(`A rectangle has ${dims}. Area in cm²?`,`Hình chữ nhật có ${dims}. Diện tích bao nhiêu cm²?`);}
-  else if(level===0){task='square-area';expr=mul(a,a);text=f(`A square has side ${a} cm. Area in cm²?`,`Hình vuông có cạnh ${a} cm. Diện tích bao nhiêu cm²?`);}
-  else if(level===1&&form===0){task='area-grid';expr=mul(a,b);text=f(`A rectangle covers ${a} rows of ${b} unit squares, each 1 cm². Area?`,`Hình chữ nhật phủ ${a} hàng, mỗi hàng ${b} ô vuông 1 cm². Diện tích bao nhiêu cm²?`);}
-  else if(level===1){task='area-conversion';expr=mul(a*10,b);text=f(`A rectangle is ${a} dm long and ${b} cm wide. Area in cm²?`,`Hình chữ nhật dài ${a} dm, rộng ${b} cm. Diện tích bao nhiêu cm²?`);}
+  if(level===0&&form===0){task='rectangle-area';expr=mul(a,b);text=f(`A rectangle has ${dims}. Area in cm²?`,`Hình chữ nhật có ${dims}. Hỏi diện tích của hình là bao nhiêu xăng-ti-mét vuông?`);}
+  else if(level===0){task='square-area';expr=mul(a,a);text=f(`A square has side ${a} cm. Area in cm²?`,`Hình vuông có cạnh ${a} cm. Hỏi diện tích của hình là bao nhiêu xăng-ti-mét vuông?`);}
+  else if(level===1&&form===0){task='area-grid';expr=mul(a,b);text=f(`A rectangle covers ${a} rows of ${b} unit squares, each 1 cm². Area?`,`Một hình chữ nhật được chia thành ${a} hàng ô vuông, mỗi hàng có ${b} ô. Mỗi ô vuông có diện tích 1 cm². Hỏi hình chữ nhật có diện tích bao nhiêu xăng-ti-mét vuông?`);}
+  else if(level===1){task='area-conversion';expr=mul(a*10,b);text=f(`A rectangle is ${a} dm long and ${b} cm wide. Area in cm²?`,`Hình chữ nhật dài ${a} dm, rộng ${b} cm. Hỏi diện tích của hình là bao nhiêu xăng-ti-mét vuông?`);}
   else if(form===0){task='area-missing-side';expr=div(a*b,a);text=f(`A rectangle has area ${a*b} cm² and one side ${a} cm. Adjacent side in cm?`,`Hình chữ nhật có diện tích ${a*b} cm² và một cạnh ${a} cm. Cạnh kề dài bao nhiêu cm?`);}
   else{task='area-remaining';expr=sub(mul(a,b),a);text=f(`From a ${a} by ${b} cm rectangle, cut a strip ${a} by 1 cm. Remaining area in cm²?`,`Cắt một dải ${a} cm × 1 cm khỏi hình chữ nhật ${a} cm × ${b} cm. Diện tích còn lại bao nhiêu cm²?`);}
  } else if(suffix==='triangle5'||suffix==='trapezoid5'){
   const trap=suffix==='trapezoid5',base=2*a,other=2*b,total=trap?base+other:base,area=total*h/2;
   const shape=f(trap?'trapezoid':'triangle',trap?'hình thang':'tam giác');
   const d=f(trap?`bases ${base}, ${other} cm`:`base ${base} cm`,trap?`hai đáy ${base}, ${other} cm`:`đáy ${base} cm`);
-  if(level===0){task=form===0?'shape-area':'shape-area-context';expr=div(mul(total,h),2);text=form===0?f(`A ${shape} has ${d} and height ${h} cm. Area in cm²?`,`${shape} có ${d}, chiều cao ${h} cm. Diện tích bao nhiêu cm²?`):f(`A ${shape}-shaped paper has ${d} and height ${h} cm. How many cm² of paper?`,`Tấm bìa hình ${shape.replace('hình ','')} có ${d}, chiều cao ${h} cm. Diện tích tấm bìa bao nhiêu cm²?`);}
+  if(level===0){task=form===0?'shape-area':'shape-area-context';expr=div(mul(total,h),2);text=form===0?f(`A ${shape} has ${d} and height ${h} cm. Area in cm²?`,`${shape} có ${d}, chiều cao ${h} cm. Hỏi diện tích của hình là bao nhiêu xăng-ti-mét vuông?`):f(`A ${shape}-shaped paper has ${d} and height ${h} cm. How many cm² of paper?`,`Tấm bìa hình ${shape.replace('hình ','')} có ${d}, chiều cao ${h} cm. Diện tích tấm bìa bao nhiêu cm²?`);}
   else if(level===1&&form===0){task='missing-height';expr=div(mul(2,area),total);text=f(`A ${shape} has ${d} and area ${area} cm². Height in cm?`,`${shape} có ${d}, diện tích ${area} cm². Chiều cao bao nhiêu cm?`);}
   else if(level===1){task='missing-base';expr=trap?sub(div(mul(2,area),h),other):div(mul(2,area),h);text=f(`A ${shape} has height ${h} cm, area ${area} cm²${trap?` and one base ${other} cm`:''}. Find ${trap?'the other base':'its base'} in cm.`,`${shape} có chiều cao ${h} cm, diện tích ${area} cm²${trap?`, một đáy ${other} cm`:''}. Tìm ${trap?'đáy kia':'đáy'} (cm).`);}
   else if(form===0){task='area-two-shapes';expr=mul(2,div(mul(total,h),2));text=f(`Two identical ${shape}s each have ${d}, height ${h} cm. Combined area in cm²?`,`Hai ${shape} bằng nhau, mỗi hình có ${d}, chiều cao ${h} cm. Tổng diện tích bao nhiêu cm²?`);}

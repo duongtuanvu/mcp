@@ -22,7 +22,7 @@ import { arithmeticDistractors, computationForAudit } from './distractor-quality
 export const curriculum = JSON.parse(readFileSync(new URL('../data/curriculum.json', import.meta.url), 'utf8'));
 export const LEVELS = Object.freeze(['medium', 'hard', 'very-hard']);
 export const QUESTIONS_PER_TOPIC = 32; // exactly 8 correct answers at each A–D position
-export const TARGET_BANK_VERSION = 6;
+export const TARGET_BANK_VERSION = 7;
 
 function hash(value) {
   let h = 2166136261;
@@ -140,15 +140,15 @@ function arithmeticQuestion(spec, level, template, random, en, grade, effortTarg
   if (level === 0) {
     answer = c;
     if (template === 0) { form='compute'; text=f(`${a} ${op} ${b} = ?`, `Tính: ${a} ${op} ${b} = ?`); }
-    else if (template === 1) { form='quantity-change'; text=add ? f(`Mai has ${a} ${objEn} and gets ${b} more. How many now?`, `Mai có ${a} ${objVi}, được thêm ${b}. Mai có bao nhiêu ${objVi}?`) : f(`Mai has ${a} ${objEn} and gives away ${b}. How many are left?`, `Mai có ${a} ${objVi}, cho đi ${b}. Còn bao nhiêu ${objVi}?`); }
+    else if (template === 1) { form='quantity-change'; text=add ? f(`Mai has ${a} ${objEn} and gets ${b} more. How many now?`, `Mai có ${a} ${objVi}. Mai được tặng thêm ${b} ${objVi}. Hỏi Mai có tất cả bao nhiêu ${objVi}?`) : f(`Mai has ${a} ${objEn} and gives away ${b}. How many are left?`, `Mai có ${a} ${objVi}. Mai cho bạn ${b} ${objVi}. Hỏi Mai còn lại bao nhiêu ${objVi}?`); }
     else { form='read-operation'; text=add ? f(`What is ${a} plus ${b}?`, `Cộng ${a} với ${b} được số nào?`) : f(`Take ${b} away from ${a}. What remains?`, `Bớt ${b} khỏi ${a} còn bao nhiêu?`); }
   } else if (level === 1) {
     if (template === 0) { form='missing-second'; answer=b; text=f(`${a} ${op} ? = ${c}`, `Điền số: ${a} ${op} ? = ${c}`); }
     else if (template === 1) { form='missing-first'; answer=a; text=f(`? ${op} ${b} = ${c}`, `Điền số: ? ${op} ${b} = ${c}`); }
     else { form='check-result'; answer=c; text=f(`Nam says ${a} ${op} ${b} = ${c === spec.max ? c-1 : c+1}. What is the correct result?`, `Nam viết ${a} ${op} ${b} = ${c === spec.max ? c-1 : c+1}. Kết quả đúng là bao nhiêu?`); }
   } else {
-    if (template === 0) { form='unknown-change'; answer=b; text=add ? f(`Lan has ${a} ${objEn}. After getting more, she has ${c}. How many did she get?`, `Lan có ${a} ${objVi}. Sau khi được thêm, Lan có ${c}. Lan được thêm bao nhiêu ${objVi}?`) : f(`Lan has ${a} ${objEn}. After giving some away, she has ${c}. How many did she give away?`, `Lan có ${a} ${objVi}. Sau khi cho đi, Lan còn ${c}. Lan đã cho bao nhiêu ${objVi}?`); }
-    else if (template === 1) { form='unknown-start'; answer=a; text=add ? f(`An gets ${b} more ${objEn} and now has ${c}. How many did An have at first?`, `An được thêm ${b} ${objVi} và có ${c}. Lúc đầu An có bao nhiêu ${objVi}?`) : f(`An gives away ${b} ${objEn} and has ${c} left. How many did An have at first?`, `An cho đi ${b} ${objVi}, còn ${c}. Lúc đầu An có bao nhiêu ${objVi}?`); }
+    if (template === 0) { form='unknown-change'; answer=b; text=add ? f(`Lan has ${a} ${objEn}. After getting more, she has ${c}. How many did she get?`, `Ban đầu, Lan có ${a} ${objVi}. Sau khi được tặng thêm một số ${objVi}, Lan có tất cả ${c} ${objVi}. Hỏi Lan được tặng thêm bao nhiêu ${objVi}?`) : f(`Lan has ${a} ${objEn}. After giving some away, she has ${c}. How many did she give away?`, `Ban đầu, Lan có ${a} ${objVi}. Sau khi cho bạn một số ${objVi}, Lan còn lại ${c} ${objVi}. Hỏi Lan đã cho bạn bao nhiêu ${objVi}?`); }
+    else if (template === 1) { form='unknown-start'; answer=a; text=add ? f(`An gets ${b} more ${objEn} and now has ${c}. How many did An have at first?`, `Sau khi được tặng thêm ${b} ${objVi}, An có tất cả ${c} ${objVi}. Hỏi lúc đầu An có bao nhiêu ${objVi}?`) : f(`An gives away ${b} ${objEn} and has ${c} left. How many did An have at first?`, `Sau khi cho bạn ${b} ${objVi}, An còn lại ${c} ${objVi}. Hỏi lúc đầu An có bao nhiêu ${objVi}?`); }
     else { form='inverse-relation'; answer=add ? a : b; text=add ? f(`If ${a} + ${b} = ${c}, then ${c} - ${b} = ?`, `Biết ${a} + ${b} = ${c}. Vậy ${c} - ${b} = ?`) : f(`If ${a} - ${b} = ${c}, then ${a} - ${c} = ?`, `Biết ${a} - ${b} = ${c}. Vậy ${a} - ${c} = ?`); }
   }
   const [solutionOp,left,right]=computationForAudit({kind:'arithmetic',op,a,b,c,form});
