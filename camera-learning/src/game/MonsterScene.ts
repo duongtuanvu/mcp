@@ -7,6 +7,7 @@ import {
   disposeObject3D,
   makeCanvasTexture,
   seededRandom,
+  syncInkViewport,
 } from './core/threeCore';
 import {
   addClouds,
@@ -1670,6 +1671,7 @@ export function mountGame(parent: HTMLElement, options?: MountGameOptions) {
     aspectZoomFactor = Math.max(1, 1.62 / Math.max(0.8, aspect));
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    syncInkViewport(h);
   };
   const onOrientationChange = () => {
     onResize();

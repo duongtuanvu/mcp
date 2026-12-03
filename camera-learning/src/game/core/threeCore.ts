@@ -39,6 +39,16 @@ export interface ToonKit {
 
 export const DEFAULT_INK = 0.03;
 
+/** Outlines never get thinner than this on screen, so distant ink stays unbroken. */
+const INK_MIN_CSS_PX = 1.6;
+/** Shared by every ink material: 2 * INK_MIN_CSS_PX / viewport CSS height (NDC units). */
+const inkMinNdc = { value: (2 * INK_MIN_CSS_PX) / 720 };
+
+/** Call on mount and resize with the canvas' CSS height. */
+export function syncInkViewport(cssHeight: number): void {
+  inkMinNdc.value = (2 * INK_MIN_CSS_PX) / Math.max(1, cssHeight);
+}
+
 function buildHullGeometry(src: THREE.BufferGeometry): THREE.BufferGeometry {
   const bare = new THREE.BufferGeometry();
   bare.setAttribute('position', src.getAttribute('position').clone());
@@ -70,11 +80,23 @@ export function createToonKit(inkColor = 0x241a4d): ToonKit {
       const uThickness = { value: key / 1000 };
       mat.onBeforeCompile = (shader) => {
         shader.uniforms.uInkThickness = uThickness;
+        shader.uniforms.uInkMinNdc = inkMinNdc;
         shader.vertexShader = shader.vertexShader
-          .replace('#include <common>', '#include <common>\nuniform float uInkThickness;')
+          .replace('#include <common>', '#include <common>\nuniform float uInkThickness;\nuniform float uInkMinNdc;')
           .replace(
             '#include <begin_vertex>',
-            '#include <begin_vertex>\ntransformed += normalize( normal ) * uInkThickness;'
+            [
+              '#include <begin_vertex>',
+              'mat4 inkMv = modelViewMatrix;',
+              '#ifdef USE_INSTANCING',
+              'inkMv = inkMv * instanceMatrix;',
+              '#endif',
+              // World size of the minimum on-screen width at this depth, converted to object space.
+              'float inkDepth = max( 0.0, -( inkMv * vec4( position, 1.0 ) ).z );',
+              'float inkScale = max( 1e-4, length( inkMv[ 0 ].xyz ) );',
+              'float inkMin = inkDepth * uInkMinNdc / ( projectionMatrix[ 1 ][ 1 ] * inkScale );',
+              'transformed += normalize( normal ) * max( uInkThickness, inkMin );',
+            ].join('\n')
           );
       };
       inkMats.set(key, mat);
@@ -117,7 +139,9 @@ export function createToonKit(inkColor = 0x241a4d): ToonKit {
   ) => {
     const mesh = new THREE.Mesh(geo, mat);
     mesh.castShadow = true;
-    mesh.receiveShadow = true;
+    // Toon-ramped curved surfaces self-shadow into speckle at this shadow-map
+    // resolution; characters and props only cast onto the ground surfaces.
+    mesh.receiveShadow = false;
     addInk(mesh, outline >= 1 ? DEFAULT_INK : outline);
     parentObj.add(mesh);
     return mesh;
@@ -476,6 +500,7 @@ export function createThreeViewport(
     camera.aspect = w / h;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    syncInkViewport(h);
   };
   let orientTimer = 0;
   const onOrient = () => {

@@ -146,9 +146,6 @@
 .premium-play .adventure-zone>span,.premium-play .adventure-hero-name {background:linear-gradient(#fffdf5,#ffe6a6);border-color:#bd8a46;box-shadow:0 2px 0 #754c7338}
 .premium-play .adventure-hero-motion {filter:drop-shadow(0 4px 3px #48365b40)}
 .premium-play .adventure-title {text-shadow:0 2px 0 #34205c,0 4px 0 #fff1de,0 6px 7px #4b277940}
-.premium-scarf-tint,.premium-book-tint {mix-blend-mode:color;opacity:0;pointer-events:none}
-.adventure-hero[style*="--buddy-scarf"] .premium-scarf-tint {opacity:.65}
-.adventure-hero[style*="--buddy-suit"] .premium-book-tint {opacity:.52}
 .premium-play :is(button,[role=button]):focus-visible {outline:3px solid #2e59a8;outline-offset:2px}
 @media(orientation:portrait) {
   .premium-play:not(.hub-page):is(:not(.tv-mode),:fullscreen) .lesson-sheet {
