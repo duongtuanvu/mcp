@@ -65,7 +65,9 @@ test('Fermat pages have native lookup and direct fallback, not iframe', async ()
     if(supported) {
       assert.match(html,/Tra cứu trực tiếp trên Fermat/);
       assert.match(html,/id="fermat-consent"/);
-      assert.match(html,/https:\/\/olympic\.fermat\.edu\.vn\/wp-admin\/admin-ajax\.php/);
+      assert.match(html,/action="\/api\/exams\/fermat\/lookup"/);
+      assert.match(html,/id="fermat-birth" type="text" inputmode="numeric"/);
+      assert.match(html,/dấu \/ tự động xuất hiện/);
     }
   }
   const js=await read('src/portal.js');

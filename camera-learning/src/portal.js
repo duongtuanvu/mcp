@@ -78,12 +78,11 @@ if (calendarToolbar) {
 
 
 
-import { lookupPayload, requestLookup, parseFermatRecords } from './fermat-client.mjs';
+import { lookupPayload, requestLookupViaWorker, formatBirthday } from './fermat-client.mjs';
 import fermatSnapshot from '../data/fermat-catalog.json';
 import { normalizeCatalog } from './fermat-catalog.mjs';
 
-// Native lookup. The public catalog is fetched from our Worker, but personal
-// lookup inputs go directly to Fermat from the browser only if it permits CORS.
+// Same-origin lookup: the Worker validates and forwards only consented requests.
 const fermatOpen = document.querySelector('[data-fermat-open]');
 const fermatPanel = document.querySelector('[data-fermat-panel]');
 if (fermatOpen && fermatPanel) {
@@ -162,6 +161,20 @@ if (fermatOpen && fermatPanel) {
   fermatPanel.querySelector('[data-fermat-reload]').addEventListener('click',()=>void load());
   form.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{if(!loadingCatalog)abort();syncMode();ready();}));
   exam.addEventListener('change',()=>{if(!loadingCatalog)abort();resetResult();ready();});
+  birth.addEventListener('input', () => {
+    const before = birth.value;
+    const caret = birth.selectionStart ?? before.length;
+    const count = before.slice(0, caret).replace(/\D/g, '').length;
+    const formatted = formatBirthday(before);
+    if (formatted === before) return;
+    birth.value = formatted;
+    let next = 0, seen = 0;
+    while (next < formatted.length && seen < count) {
+      if (/\d/.test(formatted[next])) seen++;
+      next++;
+    }
+    birth.setSelectionRange(next, next);
+  });
   for(const input of [phone,name,birth,consent]) input.addEventListener('input',()=>{if(!loadingCatalog)abort();resetResult();ready();});
   form.addEventListener('submit',async(event)=>{
     event.preventDefault();
@@ -173,11 +186,10 @@ if (fermatOpen && fermatPanel) {
     abort(); busy=true;ready();
     const controller=new AbortController();pending=controller;
     const timer=setTimeout(()=>controller.abort(),12000);
-    setStatus('Đang gửi yêu cầu trực tiếp đến Fermat…');
+    setStatus('Đang gửi yêu cầu đến Fermat…');
     try{
-      const raw=await requestLookup(payload,{signal:controller.signal});
+      const parsed=await requestLookupViaWorker(payload,{signal:controller.signal});
       if(pending!==controller)return;
-      const parsed=parseFermatRecords(raw,payload);
       if(parsed.status==='ambiguous'){setStatus('Có nhiều thông tin thí sinh hoặc thông tin không khớp. Hãy tra cứu bằng họ tên và ngày sinh hoặc mở Fermat.');return;}
       if(parsed.status!=='ok'){setStatus('Chưa nhận được kết quả theo định dạng Fermat đã xác nhận. Hãy kiểm tra trực tiếp trên Fermat.');return;}
       const title=document.createElement('h3');title.textContent='Kết quả từ Fermat';
@@ -194,9 +206,10 @@ if (fermatOpen && fermatPanel) {
       }
       result.replaceChildren(title,cards);
       setStatus('Đã nhận '+parsed.records.length+' bản ghi từ Fermat. Các bản ghi cùng vòng được giữ riêng theo nguồn.');
-    }catch{
+    }catch(error){
       if(pending!==controller)return;
-      setStatus('Không đọc được phản hồi từ Fermat (mạng hoặc chính sách truy cập khác miền). Hãy tra trực tiếp trên Fermat.');
+      const message=error instanceof Error ? error.message : '';
+      setStatus(message.startsWith('Tra cứu nội bộ chưa khả dụng.') || message.startsWith('Quá nhiều yêu cầu.') ? message : 'Không đọc được phản hồi từ Fermat. Hãy tra cứu trực tiếp trên Fermat.');
     }finally{clearTimeout(timer);if(pending===controller){pending=null;busy=false;ready();}}
   });
 }

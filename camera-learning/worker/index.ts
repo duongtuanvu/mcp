@@ -1,5 +1,6 @@
 /// <reference types="@cloudflare/workers-types" />
 import { fermatCatalog } from "./fermat-catalog";
+import { lookupPayload, requestLookup, parseFermatRecords } from "../src/fermat-client.mjs";
 import { classroomApi } from "./classrooms";
 import { productApi } from "./product";
 import { adminRoute, isAdminPath } from "./admin";
@@ -7,6 +8,7 @@ interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
   AUTH_PEPPER: string;
+  FERMAT_LOOKUP_ENABLED?: string;
   ACCESS_ADMIN_EMAILS?: string;
   ACCESS_TEAM_DOMAIN?: string;
   ACCESS_ADMIN_AUD?: string;
@@ -616,6 +618,32 @@ export default {
       if (new URL(request.url).pathname === '/api/exams/fermat/catalog' && request.method === 'GET') return await fermatCatalog();
       if (typeof env.AUTH_PEPPER !== 'string' || env.AUTH_PEPPER.length < 32)
         throw new HttpError(503, 'Chưa cấu hình AUTH_PEPPER');
+      if (path === '/api/exams/fermat/lookup') {
+        if (request.method !== 'POST') return json({ error: 'Phương thức không hợp lệ' }, 405, { Allow: 'POST' });
+        if (env.FERMAT_LOOKUP_ENABLED !== 'true') return json({ error: 'Tra cứu nội bộ chưa khả dụng' }, 503);
+        mutationSafe(request);
+        await rateLimit(request, env, 'fermat-lookup', 8, 60_000);
+        const body = await readBody(request, 2048);
+        let payload: URLSearchParams;
+        try {
+          payload = lookupPayload({ exam: body.exam, mode: body.mode, phone: body.phone,
+            name: body.name, birthday: body.birthday, consent: body.consent });
+          if (payload.get('thi') === '0') throw new Error('Invalid exam');
+        } catch {
+          return json({ error: 'Thông tin tra cứu không hợp lệ' }, 400);
+        }
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 9000);
+        try {
+          // Fixed upstream only, no cookies, no redirect, no raw candidate HTML returned.
+          const raw = await requestLookup(payload, { signal: controller.signal });
+          return json(parseFermatRecords(raw, payload));
+        } catch {
+          return json({ error: 'Fermat chưa phản hồi hợp lệ' }, 502);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
       return await api(request, env);
     } catch (error) {
       if (error instanceof HttpError) return json({ error: error.message }, error.status);

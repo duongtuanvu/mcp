@@ -2,6 +2,12 @@
 // Both option1 (name/date) and option2 (phone) are confirmed in supplied network traces.
 export const FERMAT_AJAX = 'https://olympic.fermat.edu.vn/wp-admin/admin-ajax.php';
 
+// Keep a numeric keyboard on mobile; users never need to type a slash.
+export function formatBirthday(value) {
+  const digits = String(value ?? '').replace(/\D/g, '').slice(0, 8);
+  return [digits.slice(0, 2), digits.slice(2, 4), digits.slice(4)].filter(Boolean).join('/');
+}
+
 export function lookupPayload({ exam, mode, phone, name, birthday, consent }) {
   if (consent !== true || typeof exam !== 'string' || !/^\d{1,9}$/.test(exam))
     throw Error('Chọn kỳ thi và xác nhận quyền tra cứu.');
@@ -13,7 +19,7 @@ export function lookupPayload({ exam, mode, phone, name, birthday, consent }) {
     body.set('option','option2');
   } else if (mode === 'name') {
     const n = typeof name === 'string' ? name.trim() : '';
-    const m = typeof birthday === 'string' && /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(birthday.trim());
+    const m = typeof birthday === 'string' && /^(\d{2})\/(\d{2})\/(\d{4})$/.exec(/^\d{8}$/.test(birthday.trim()) ? formatBirthday(birthday) : birthday.trim());
     if (n.length < 2 || n.length > 120 || !/^[\p{L}\p{M} .'-]+$/u.test(n) || !m)
       throw Error('Nhập họ tên và ngày sinh theo định dạng dd/mm/yyyy.');
     const [d,month,y]=m.slice(1).map(Number);
@@ -110,4 +116,20 @@ export async function requestLookup(payload,{ signal, fetcher=fetch }={}) {
     }
     return text+decoder.decode();
   } finally { await reader.cancel().catch(()=>{}); }
+}
+
+export async function requestLookupViaWorker(payload, { signal, fetcher = fetch } = {}) {
+  const response = await fetcher('/api/exams/fermat/lookup', {
+    method: 'POST', mode: 'same-origin', credentials: 'omit', redirect: 'error',
+    cache: 'no-store', referrerPolicy: 'no-referrer', signal,
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      exam: payload.get('thi'), mode: payload.get('option') === 'option1' ? 'name' : 'phone',
+      name: payload.get('name'), birthday: payload.get('birthday'), phone: payload.get('phone'), consent: true
+    })
+  });
+  if (response.status === 503) throw Error('Tra cứu nội bộ chưa khả dụng. Hãy tra cứu trực tiếp trên Fermat.');
+  if (response.status === 429) throw Error('Quá nhiều yêu cầu. Hãy thử lại sau hoặc tra cứu trực tiếp trên Fermat.');
+  if (!response.ok) throw Error('Không đọc được kết quả từ Fermat. Hãy tra cứu trực tiếp trên Fermat.');
+  return response.json();
 }

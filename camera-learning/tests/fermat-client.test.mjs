@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { lookupPayload, requestLookup, parseFermatRecords } from '../src/fermat-client.mjs';
+import { lookupPayload, requestLookup, parseFermatRecords, formatBirthday, requestLookupViaWorker } from '../src/fermat-client.mjs';
 
 test('Observed phone payload matches Fermat request; fake phone fixture only',()=>{
   const body=lookupPayload({exam:'573',mode:'phone',phone:'0000000000',consent:true});
@@ -50,4 +50,26 @@ test('Request is direct, no cookies, no redirects, no caching or referral; no ne
     return new Response('{"score":85}');
   }});
   assert.ok(called);assert.equal(text,'{"score":85}');
+});
+
+test('Mobile birthday accepts digits and formats valid dates without a slash key',()=>{
+  assert.equal(formatBirthday('1'),'1');
+  assert.equal(formatBirthday('190'),'19/0');
+  assert.equal(formatBirthday('19012018'),'19/01/2018');
+  assert.equal(formatBirthday('19/01/2018'),'19/01/2018');
+  assert.equal(lookupPayload({exam:'573',mode:'name',name:'Thí Sinh Mẫu',birthday:'29022016',consent:true}).get('birthday'),'29/02/2016');
+  assert.throws(()=>lookupPayload({exam:'573',mode:'name',name:'Thí Sinh Mẫu',birthday:'31022016',consent:true}));
+});
+test('Browser submits to same-origin Worker with no credentials; unavailable proxy fails closed',async()=>{
+  const payload=lookupPayload({exam:'573',mode:'phone',phone:'0000000000',consent:true});
+  const parsed=await requestLookupViaWorker(payload,{fetcher:async(url,options)=>{
+    assert.equal(url,'/api/exams/fermat/lookup');
+    assert.equal(options.mode,'same-origin');
+    assert.equal(options.credentials,'omit');
+    assert.equal(options.cache,'no-store');
+    assert.equal(JSON.parse(options.body).consent,true);
+    return new Response(JSON.stringify({status:'ok',records:[]}));
+  }});
+  assert.equal(parsed.status,'ok');
+  await assert.rejects(requestLookupViaWorker(payload,{fetcher:async()=>new Response('',{status:503})}),/chưa khả dụng/);
 });
