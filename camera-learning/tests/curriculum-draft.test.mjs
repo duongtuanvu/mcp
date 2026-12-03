@@ -116,7 +116,7 @@ function verifyGeometry(q){const a=q.audit,d=a.data,actual=q.options[q.correct];
  default:assert.fail(a.rule);}
  assert.equal(actual,expected,`${a.task}: ${q.text}`);
 }
-test('curriculum coverage is explicit, incomplete coverage blocks production v6',()=>{
+test('curriculum coverage is explicit, incomplete coverage blocks production v7',()=>{
  assert.equal(curriculum.curriculumVersion,'gdpt2018-kntt-2026');
  assert.equal(rows.length,759);assert.equal(new Set(rows.map(r=>r.topic)).size,rows.length);
  assert.equal(rows.filter(r=>r.status==='unmapped').length,20);
@@ -333,11 +333,11 @@ test('45 priority banks cover all 572 topics without duplicate content, across f
   for(const subject of [0,1,2])for(let grade=1;grade<=5;grade++)for(const level of LEVELS){
    const b=generatePriorityPreviewBank(grade,level,subject,{seed});const qs=b.questions;
    const expectedRows=priority.filter(r=>r.subject===subject&&r.grade===grade);
-   assert.equal(qs.length,expectedRows.length*32);assert.equal(b.version,6);assert.equal(new Set(qs.map(questionContentKey)).size,qs.length);
+   assert.equal(qs.length,expectedRows.length*32);assert.equal(b.version,7);assert.equal(new Set(qs.map(questionContentKey)).size,qs.length);
    const groups=new Map();
    for(const q of qs){assert.ok(!ids.has(q.id));ids.add(q.id);assert.equal(q.subject,subject);assert.equal(q.topic,q.category);assert.equal(new Set(q.options).size,4);
     const g=groups.get(q.topic)??[0,0,0,0];g[q.correct]++;groups.set(q.topic,g);
-    if(q.visual){visual++;verifyGeometry(q);}
+    if(q.visual){visual++;renderDiagram(q.visual);if(q.audit.kind==='geometry-choice')verifyGeometry(q);else assert.equal(q.audit.kind,'priority-math');}
     if(q.audit.kind==='priority-math')assert.ok(Math.abs(Number(q.options[q.correct].replace(',','.'))*q.audit.scale-independentlyCalculate(q.audit.expr))<1e-7,q.text);
     if(grade===1&&subject!==1){assert.doesNotMatch(q.text,/×|÷|\d\s*\/\s*\d/);for(const v of [q.text,...q.options])for(const n of v.match(/\d+/g)||[])assert.ok(Number(n)<=100,q.text);}
    }
@@ -346,6 +346,6 @@ test('45 priority banks cover all 572 topics without duplicate content, across f
    count+=qs.length;
   }
   for(const level of LEVELS){const a=english.get(`1/${level}`),b=english.get(`5/${level}`);assert.ok([...a].filter(t=>b.has(t)).length/a.size<0.05);}
-  assert.equal(count,54912);assert.equal(visual,2880);
+  assert.equal(count,54912);assert.equal(visual,3072);
  }
 });

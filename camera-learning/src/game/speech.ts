@@ -5,6 +5,66 @@ import type { QuestionSpeech } from '../types';
 
 const LETTERS = ['A', 'B', 'C', 'D'];
 
+/** A spoken version of mathematical notation; the visible question stays unchanged. */
+export function spokenQuestionText(text: string, lang = 'vi-VN'): string {
+  const vi = lang.toLowerCase().startsWith('vi');
+  if (!vi && !lang.toLowerCase().startsWith('en')) return text;
+  const word = (vietnamese: string, english: string) => vi ? vietnamese : english;
+  const units: Record<string, string> = {
+    mm: word('mi-li-mét', 'millimetres'), cm: word('xăng-ti-mét', 'centimetres'),
+    dm: word('đề-xi-mét', 'decimetres'), m: word('mét', 'metres'),
+    km: word('ki-lô-mét', 'kilometres'), mg: word('mi-li-gam', 'milligrams'),
+    kg: word('ki-lô-gam', 'kilograms'), g: word('gam', 'grams'),
+    ml: word('mi-li-lít', 'millilitres'), l: word('lít', 'litres'),
+    ha: word('héc-ta', 'hectares'),
+  };
+  const unit = (name: string, power = '') => {
+    const base = units[name.toLowerCase()];
+    return power === '²' ? word(base + ' vuông', 'square ' + base)
+      : power === '³' ? word(base + ' khối', 'cubic ' + base) : base;
+  };
+  let spoken = text.normalize('NFC');
+  // Keep 6 413 a single number. Do not join separate numbers in lists or expressions.
+  spoken = spoken.replace(/\b\d{1,3}(?:[ \u00a0\u202f]\d{3})+\b/g, s => s.replace(/\s/g, ''));
+  // An unspaced colon with two minute digits denotes a clock, not a division sign.
+  spoken = spoken.replace(/\b([01]?\d|2[0-3]):([0-5]\d)\b/g,
+    (_, hour, minute) => `${Number(hour)} ${word('giờ', 'hours')} ${Number(minute)} ${word('phút', 'minutes')}`);
+  spoken = spoken.replace(/(\d+(?:[.,]\d+)?)\s*(km|dm|cm|mm|m|kg|mg|g|ml|l|ha)([²³]?)(?![\p{L}\d])/giu,
+    (_, number, name, power) => `${number} ${unit(name, power)}`);
+  // Multi-letter unit symbols are unambiguous, including a bare unit in an answer.
+  spoken = spoken.replace(/(?<![\p{L}\d])(km|dm|cm|mm|kg|mg|ml|ha)([²³]?)(?![\p{L}\d])/giu,
+    (_, name, power) => unit(name, power));
+  spoken = spoken.replace(/\((m|g|l)([²³]?)\)/gi, (_, name, power) => unit(name, power));
+  spoken = spoken.replace(/(\d+)\s*\/\s*(\d+)/g, `$1 ${word('phần', 'over')} $2`);
+  spoken = spoken.replace(/(\d|\?)\s*:\s*(?=\d|\?)/g, `$1 ${word('chia', 'divided by')} `);
+  if (vi) {
+    spoken = spoken.replace(/(\d),(?=\d)/g, '$1 phẩy ');
+    const names: Record<string, string> = {
+      A: 'a', B: 'bê', C: 'xê', D: 'dê', E: 'e', F: 'ép', G: 'giê', H: 'hát',
+      I: 'i', J: 'giây', K: 'ca', L: 'e lờ', M: 'em mờ', N: 'en nờ', O: 'ô',
+      P: 'pê', Q: 'quy', R: 'e rờ', S: 'ét', T: 'tê', U: 'u', V: 'vê',
+      W: 'vê kép', X: 'ích', Y: 'i dài', Z: 'dét',
+    };
+    spoken = spoken.replace(/(?<![\p{L}\d])[A-Z]{1,4}(?![\p{L}\d])/gu,
+      name => [...name].map(letter => names[letter]).join(' '));
+  }
+  spoken = spoken.replace(/(?<![\p{L}\d])\?(?=\s*(?:[+\-×÷:=<>]|[.,]|$))/gu, word('số cần tìm', 'the missing number'));
+  if (/\([^()]*\d/.test(spoken)) spoken = spoken.replace(/\(/g, word(' mở ngoặc ', ' open parenthesis ')).replace(/\)/g, word(' đóng ngoặc ', ' close parenthesis '));
+  const operators: Record<string, string> = {
+    '+': word('cộng', 'plus'), '-': word('trừ', 'minus'), '−': word('trừ', 'minus'),
+    '×': word('nhân', 'times'), '÷': word('chia', 'divided by'), '=': word('bằng', 'equals'),
+    '<': word('bé hơn', 'less than'), '>': word('lớn hơn', 'greater than'),
+    '≤': word('bé hơn hoặc bằng', 'less than or equal to'), '≥': word('lớn hơn hoặc bằng', 'greater than or equal to'),
+    '%': word('phần trăm', 'percent'), '°': word('độ', 'degrees'),
+  };
+  // Hyphens inside unit names (xăng-ti-mét) are syllable separators, not subtraction.
+  spoken = spoken.replace(/(?<!\p{L})-|-(?!\p{L})|[+−×÷=<>≤≥%°]/gu, sign => ` ${operators[sign]} `);
+  spoken = spoken.replace(/\.\.\./g, word(' chỗ trống ', ' blank '));
+  spoken = spoken.replace(/(^|[=+×÷:\s])\?(?=\s*[=+×÷:]|\s*\d|\s*[.,]?\s*$)/g,
+    (_, before) => before + word('số cần tìm', 'the missing number'));
+  return spoken.replace(/\s+/g, ' ').trim();
+}
+
 function synth(): SpeechSynthesis | null {
   return typeof window !== 'undefined' && 'speechSynthesis' in window ? window.speechSynthesis : null;
 }
@@ -98,10 +158,10 @@ export function speakQuestion(
       return;
     }
     const parts = [
-      ...(speech?.segments??[{text,lang}]).map(p=>({...p,rate:0.92})),
+      ...(speech?.segments??[{text:spokenQuestionText(text,lang),lang}]).map(p=>({...p,rate:0.92})),
       ...(speech?.readOptions===false?[]:options.flatMap((option,i)=>{
         const segments=speech?.optionSegments?.[option];
-        return segments?[{text:LETTERS[i]+'.',lang,rate:0.95},...segments.map(p=>({...p,rate:0.95}))]:[{text:LETTERS[i]+'. '+option,lang,rate:0.95}];
+        return segments?[{text:LETTERS[i]+'.',lang,rate:0.95},...segments.map(p=>({...p,rate:0.95}))]:[{text:LETTERS[i]+'. '+spokenQuestionText(option,lang),lang,rate:0.95}];
       })),
     ].filter(p=>p.text.trim());
     if(!parts.length){finish('unavailable');return;}
