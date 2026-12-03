@@ -53,7 +53,7 @@ function focusedMission(mission,q){
 }
 function focusMissions(missions,questions,rand){
  const count=missions.filter(m=>m.topic!=='road_safety').length;
- const picked=chooseQuestions((questions||[]).filter(q=>q.subject===0&&q.topic),count,rand).map(q=>shuffleOptions(q,rand));let i=0;
+ const picked=chooseQuestions((questions||[]).filter(q=>q.subject===0&&q.topic),count,rand,{mentalOnly:true}).map(q=>shuffleOptions(q,rand));let i=0;
  return missions.map(m=>focusedMission(m,m.topic==='road_safety'?undefined:picked[i++]));
 }
 export function generateBuilderMissions(grade = 3, difficulty = 'medium', rand = Math.random, focusQuestions=[]) {
@@ -344,7 +344,7 @@ const DANCE_QUIZ_BANK = [
 /** One random English question about the moves, with its options freshly shuffled. */
 export function generateDanceQuiz(grade = 3, rand = Math.random, focusQuestions=[]) {
   void grade;
-  const q=chooseQuestions((focusQuestions||[]).filter(q=>q.subject===0&&q.topic),1,rand)[0];
+  const q=chooseQuestions((focusQuestions||[]).filter(q=>q.subject===0&&q.topic),1,rand,{mentalOnly:true})[0];
   if(q)return focusedMission({subject:0},shuffleOptions(q,rand));
   return focusedMission({topic:'english_actions',subject:1,...shuffledItem(pick(rand,DANCE_QUIZ_BANK),rand)});
 }

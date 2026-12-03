@@ -11,17 +11,32 @@ export function multiplicativeFamily(grade,suffix,numericOptions){
  const max=table?fixed*10:wide[2].startsWith('4')?999999999:Number(wide[2]);
  const two=wide?.[2]==='4two';
  const mode=table?table[2]??'both':wide[1];
- return {forms:4,generate(level,form,r,en){
+ return {forms:4,generate(level,form,r,en,effortTarget){
   const f=(a,b)=>en?a:b;
   const op=mode==='both'?(r()<0.5?'mul':'div'):mode;
   const factor=table?fixed:int(r,two?10:2,two?99:9);
-  const cap=Math.floor(max/factor);
-  const hi=table?10:wide?.[2]==='100'?cap:Math.max(2,Math.floor(cap/[10,3,1][level]));
-  const lo=table?1:wide?.[2]==='100'?Math.max(2,Math.ceil(10/factor)):Math.max(1,level===0?1:Math.floor(cap/[10,10,3][level]));
+  const limit=[0,100,1000,10000,100000,100000][grade];
+   const groupCap=effortTarget==='paper'?99999:grade===3?9999:grade>=4?(two?99:999):limit;
+   const cap=Math.min(groupCap,Math.floor((effortTarget==='paper'?max:Math.min(max,limit))/factor));
+  const hi=table?10:wide?.[2]==='100'?cap:two?Math.max(10,Math.floor(cap/[3,2,1][level])):Math.max(2,Math.floor(cap/[10,3,1][level]));
+  const lo=table?1:wide?.[2]==='100'?Math.max(2,Math.ceil(10/factor)):Math.min(hi,Math.max(two?10:1,level===0?1:Math.floor(cap/[10,10,3][level])));
   const groups=int(r,lo,hi),total=factor*groups;
   const [objEn,objVi]=objects[int(r,0,objects.length-1)];
   const mul=`${factor} × ${groups} = ${total}`,div=`${total} ÷ ${factor} = ${groups}`;
   let text,answer,task;
+   if(two&&effortTarget==='mental'){
+    if(mode==='mul'){
+     const task='two-digit-product-'+level+'-'+form,answer=total;
+     const text=[f(`What is ${factor} × ${groups}?`,`Tính ${factor} × ${groups}.`),f(`Each of ${groups} boxes has ${factor} ${objEn}. How many in all?`,`${groups} hộp, mỗi hộp có ${factor} ${objVi}. Tất cả có bao nhiêu?`),f(`Find the product of ${groups} and ${factor}.`,`Tích của ${groups} và ${factor} là bao nhiêu?`),f(`There are ${groups} rows of ${factor} seats. How many seats?`,`Có ${groups} hàng ghế, mỗi hàng ${factor} ghế. Có tất cả bao nhiêu ghế?`)][form];
+     return {text,answer,wrong:numericOptions(answer,max,[factor+groups,groups,total-factor,total+factor],r),explanation:f(`Multiply: ${mul}.`,`Nhân số nhóm với số trong mỗi nhóm: ${mul}.`),audit:{kind:'multiplicative',task,op:'mul',factor,groups,total,max,magnitude:total,reasoning:level+1}};
+    }
+    // Identify the components of a two-digit division without performing long division.
+    const role=form===0?'dividend':form===1?'divisor':form===2?'quotient':['dividend','divisor','quotient'][level];
+    const answer=role==='dividend'?total:role==='divisor'?factor:groups;
+    const label=role==='dividend'?f('dividend','số bị chia'):role==='divisor'?f('divisor','số chia'):f('quotient','thương');
+    const prompt=[f(`In ${div}, identify the ${label}.`,`Trong phép tính ${div}, đâu là ${label}?`),f(`Which number is the ${label} in ${div}?`,`Số nào là ${label} trong phép tính ${div}?`),f(`Read ${div}. What is its ${label}?`,`Quan sát phép tính ${div}. ${label} là số nào?`),f(`A calculation is written as ${div}. Point out its ${label}.`,`Bạn An viết ${div}. Hãy tìm ${label} của phép chia này.`)][form];
+    return {text:prompt,answer,wrong:numericOptions(answer,max,[total,factor,groups,factor+groups],r),explanation:f(`In a division, dividend ÷ divisor = quotient. Here the ${label} is ${answer}.`,`Số bị chia chia cho số chia bằng thương. Vậy ${label} là ${answer}.`),audit:{kind:'multiplicative',task:'division-role-'+role+'-'+level+'-'+form,op:'div',factor,groups,total,max,magnitude:total,reasoning:level+1}};
+   }
   if(grade===3&&table?.[2]==='div'&&level===2){
    const g=int(r,2,10),used=int(r,1,g-1),all=factor*g,remaining=g-used;
    let expr;
@@ -49,7 +64,7 @@ export function multiplicativeFamily(grade,suffix,numericOptions){
   }
   // The multiply-only and divide-only topics may use inverse reasoning only after both operations are learned.
   // Grade 2 curriculum sequencing needs review; do not claim lesson-level certification.
-  const explanation=f(`${mul}. The related division is ${div}; the answer is ${answer}.`,`${mul}. Phép chia liên hệ là ${div}; số cần tìm là ${answer}.`);
+  const explanation=answer===total?f(`Multiply the two factors: ${mul}.`,`Nhân hai thừa số: ${mul}.`):answer===factor?f(`Divide the total by the number of groups: ${total} ÷ ${groups} = ${factor}.`,`Lấy tổng chia cho số nhóm: ${total} : ${groups} = ${factor}.`):f(`Divide the total into equal groups: ${div}.`,`Chia đều tổng số: ${total} : ${factor} = ${groups}.`);
   return {text,answer,explanation,wrong:numericOptions(answer,max,[factor+groups,Math.abs(factor-groups),factor,groups,total],r),
    audit:{kind:'multiplicative',task,op,factor,groups,total,max,magnitude:total,reasoning:level+1}};
  }};

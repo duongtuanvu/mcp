@@ -34,7 +34,7 @@ export async function loadFocusedBattle({grade,level,subject,count=5,data,signal
  const start=Math.floor(rand()*lists.length),ordered=lists.slice(start).concat(lists.slice(0,start)),reviewQuestions=[];
  for(let i=0;i<Math.max(0,...ordered.map(l=>l.length));i++)for(const list of ordered)if(list[i])reviewQuestions.push(list[i]);
  const reviewKeys=new Set(reviewQuestions.map(questionIdentity));
- const questions=chooseQuestions(current,count,rand,{topics,reviewQuestions,avoidIds:recent[key]||[],weakTopicStats:data?.learningStats||{}}).map(q=>shuffleOptions(q,rand));
+ const questions=chooseQuestions(current,count,rand,{topics,reviewQuestions,avoidIds:recent[key]||[],weakTopicStats:data?.learningStats||{},mentalOnly:true}).map(q=>shuffleOptions(q,rand));
  if(questions.length!==count)throw Error('BANK_SESSION_SHORTAGE: '+key);
  return {questions,reviewKeys,topics};
 }

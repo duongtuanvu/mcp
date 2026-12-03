@@ -20,12 +20,13 @@ export const MODE_LABELS = {
 };
 
 /** Bumped whenever the generated banks change shape; also busts the HTTP/service-worker cache. */
-export const BANK_VERSION = 4;
+export const BANK_VERSION = 5;
 export const bankVersionForSubject=subject=>subject===3?3:BANK_VERSION;
 export const questionTopic=q=>q.topic||q.category||'general';
 export const questionContentKey=q=>typeof q?.text==='string'?q.text.normalize('NFC').trim().replace(/\s+/gu,' ')+(q.visual?'|'+JSON.stringify(q.visual):''):null;
 export const questionIdentity=q=>Number.isSafeInteger(q?.id)?(q.sourceBankKey||'')+':'+q.id:null;
-export const isCurrentBankKey=key=>typeof key==='string'&&/^(?:[1-5]-(?:medium|hard|very-hard)-3|[1-5]-(?:medium|hard|very-hard)-[0-2]-v4)$/.test(key);
+const CURRENT_BANK_KEY_PATTERN=new RegExp('^(?:[1-5]-(?:medium|hard|very-hard)-3|[1-5]-(?:medium|hard|very-hard)-[0-2]-v'+BANK_VERSION+')$');
+export const isCurrentBankKey=key=>typeof key==='string'&&CURRENT_BANK_KEY_PATTERN.test(key);
 export function cleanBankIdMap(value,perBank,maxBanks=24){
  const entries=Object.entries(value&&typeof value==='object'?value:{}).filter(([k,v])=>isCurrentBankKey(k)&&Array.isArray(v)).slice(-maxBanks);
  return Object.fromEntries(entries.map(([k,v])=>[k,[...new Set(v.filter(n=>Number.isSafeInteger(n)&&n>=0))].slice(0,perBank)]));
@@ -69,15 +70,20 @@ export function validateBank(bank, grade, level, subject) {
     throw Error('BANK_INVALID_OPTIONS: Bộ câu hỏi có đáp án không hợp lệ');
   if(subject!==3){
     const expected=new Map((TOPIC_CATALOG[grade+'-'+subject]||[]).map(t=>[t.id,t.semester]));
-    const counts=new Map(),ids=new Set(),content=new Set();
+    const counts=new Map(),mentalCounts=new Map(),ids=new Set(),content=new Set();
     if(!expected.size)throw Error('BANK_UNKNOWN_CURRICULUM');
     for(const q of bank.questions){
       if(!expected.has(q.topic)||q.category!==q.topic||q.semester!==expected.get(q.topic)||!Number.isSafeInteger(q.id)||q.id<0||ids.has(q.id)||!q.text.trim()||!Array.isArray(q.options)||!q.options.every(o=>typeof o==='string'&&o.trim())||typeof q.explanation!=='string'||!q.explanation.trim())throw Error('BANK_INVALID_QUESTION: '+q.id);
       const key=questionContentKey(q);if(content.has(key))throw Error('BANK_DUPLICATE_CONTENT: '+q.id);
       if(q.visual)diagramDataUrl(q.visual);
+      if(q.effort!=='mental'&&q.effort!=='paper')throw Error('BANK_INVALID_EFFORT: '+q.id);
       ids.add(q.id);content.add(key);counts.set(q.topic,(counts.get(q.topic)||0)+1);
+      if(q.effort==='mental')mentalCounts.set(q.topic,(mentalCounts.get(q.topic)||0)+1);
     }
-    for(const topic of expected.keys())if((counts.get(topic)||0)<30)throw Error('BANK_TOPIC_SHORTAGE: '+topic);
+    for(const topic of expected.keys()){
+      if((counts.get(topic)||0)<30)throw Error('BANK_TOPIC_SHORTAGE: '+topic);
+      if((mentalCounts.get(topic)||0)<30)throw Error('BANK_MENTAL_TOPIC_SHORTAGE: '+topic+' / '+(mentalCounts.get(topic)||0));
+    }
   }
   return bank.questions;
 }
@@ -88,14 +94,15 @@ export function validateBank(bank, grade, level, subject) {
  * - `avoidIds`: recently asked questions, skipped while the bank still has enough others.
  * Two questions with the same visible text never appear in one session.
  */
+export const isCameraQuestion=q=>q?.effort==='mental'||(q?.subject===3&&q.effort===undefined);
 export function chooseQuestions(bank,count=5,rand=Math.random,options={}){
  const {reviewIds=[],reviewQuestions=[],avoidIds=[],avoidKeys=[],maxReview=2,topics=[],weakTopicStats={}}=options;
  const selected=[...new Set(Array.isArray(topics)?topics:[])].slice(0,3),focus=new Set(selected);
  const out=[],objects=new Set(),ids=new Set(),texts=new Set();
  const byId=new Map(bank.filter(q=>Number.isSafeInteger(q?.id)).map(q=>[q.id,q]));
- const pending=[...reviewQuestions,...reviewIds.map(id=>byId.get(id)).filter(Boolean)];
+ const pending=[...reviewQuestions,...reviewIds.map(id=>byId.get(id)).filter(Boolean)].filter(q=>!options.mentalOnly||isCameraQuestion(q));
  const pendingIds=new Set(pending.map(questionIdentity).filter(Boolean)),avoid=new Set(avoidIds),avoidK=new Set(avoidKeys);
- const eligible=q=>!!q&&!objects.has(q)&&(!questionIdentity(q)||!ids.has(questionIdentity(q)))&&(questionContentKey(q)===null||!texts.has(questionContentKey(q)));
+ const eligible=q=>!!q&&(!options.mentalOnly||isCameraQuestion(q))&&!objects.has(q)&&(!questionIdentity(q)||!ids.has(questionIdentity(q)))&&(questionContentKey(q)===null||!texts.has(questionContentKey(q)));
  const fresh=q=>!avoidK.has(questionIdentity(q))&&!avoid.has(q.id);
  function take(q){if(out.length>=count||!eligible(q))return false;objects.add(q);const id=questionIdentity(q),text=questionContentKey(q);if(id)ids.add(id);if(text!==null)texts.add(text);out.push(q);return true;}
  function draw(pool){const p=pool.filter(eligible);return p.length?take(p[Math.floor(rand()*p.length)]):false;}

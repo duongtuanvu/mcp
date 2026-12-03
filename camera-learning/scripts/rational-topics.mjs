@@ -20,18 +20,18 @@ export function rationalFamily(suffix){
  const match=/^(frac|decimal)(add|sub|mul|div)[45]$/.exec(suffix);
  if(!match)return null;
  const isDecimal=match[1]==='decimal',op={add:'+',sub:'-',mul:'×',div:'÷'}[match[2]];
- return {forms:3,generate(level,form,r,en){
+ return {forms:3,generate(level,form,r,en,effortTarget){
   const f=(a,b)=>en?a:b;
   let a,b,c;
   for(let i=0;i<100;i++){
    if(isDecimal){
-    const scale=[10,100,1000][level];
+    const scale=effortTarget==='paper'?[10,100,1000][level]:[10,10,100][level];
     a=rational(int(r,level===0?11:scale,scale*(level+4)),scale);
     b=rational(int(r,1,scale*(level+2)),scale);
     if(op==='÷')a=evaluateRational('×',a,b); // exact finite quotient by construction
    }else{
-    const d=int(r,level===0?3:5,level===0?9:level===1?15:25);
-    const e=(op==='+'||op==='-')&&level===0?d:int(r,level===0?2:5,level===0?9:level===1?15:25);
+    const d=int(r,level===0?3:5,effortTarget==='paper'?(level===0?9:level===1?15:25):9);
+    const e=(op==='+'||op==='-')&&level===0?d:int(r,level===0?2:5,effortTarget==='paper'?(level===0?9:level===1?15:25):9);
     a=rational(int(r,1,d-1),d); b=rational(int(r,1,e-1),e);
     if((op==='+'||op==='-')&&((level===0&&a[1]!==b[1])||(level>0&&a[1]===b[1])))continue;
    }
@@ -69,7 +69,7 @@ export function rationalFamily(suffix){
   for(const side of [-1,1]){const v=candidates.find(x=>unique(x)&&cmp(x,answer)===side);if(v)wrong.push(v);}
   for(const v of candidates)if(wrong.length<3&&unique(v))wrong.push(v);
   if(wrong.length!==3)throw Error('BANK_RATIONAL_DISTRACTOR_SHORTAGE');
-  const explanation=f(`Use ${eq}. The required number is ${show(answer)}.`,`Ta có ${eq}. Số cần tìm là ${show(answer)}.`);
+  const explanation=f(`Use the equation ${eq} to find ${show(answer)}.`,`Ta có ${eq}. Số cần tìm là ${show(answer)}.`);
   return {text,answer:show(answer),wrong:wrong.map(show),explanation,
    audit:{kind:'rational',op,a,b,c,form:kind,decimal:isDecimal,magnitude:Math.max(a[1],b[1],a[0],b[0]),reasoning:level+1}};
  }};

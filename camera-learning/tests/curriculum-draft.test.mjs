@@ -67,6 +67,7 @@ function expected(q){const m=q.audit;
  }
  if(m.kind==='multiplicative'){
   assert.equal(m.factor*m.groups,m.total);assert.ok(m.total<=m.max);
+   if(m.task.startsWith('division-role-'))return m.task.startsWith('division-role-dividend-')?m.total:m.task.startsWith('division-role-divisor-')?m.factor:m.groups;
   if(['missing-group','context-missing-group','inverse'].includes(m.task))return m.groups;
   if(['missing-factor','context-missing-factor'].includes(m.task))return m.factor;
   if(['missing-total','context-missing-total'].includes(m.task))return m.total;
@@ -115,7 +116,7 @@ function verifyGeometry(q){const a=q.audit,d=a.data,actual=q.options[q.correct];
  default:assert.fail(a.rule);}
  assert.equal(actual,expected,`${a.task}: ${q.text}`);
 }
-test('curriculum coverage is explicit, incomplete coverage blocks production v4',()=>{
+test('curriculum coverage is explicit, incomplete coverage blocks production v5',()=>{
  assert.equal(curriculum.curriculumVersion,'gdpt2018-kntt-2026');
  assert.equal(rows.length,759);assert.equal(new Set(rows.map(r=>r.topic)).size,rows.length);
  assert.equal(rows.filter(r=>r.status==='unmapped').length,20);
@@ -305,6 +306,29 @@ test('new curriculum handlers work across independent seeds, preserve grade limi
 });
 
 
+test('Arithmetic distractors carry explicit error reasons and do not repeat adjacent slips',()=>{
+  let checked=0;
+  for(const row of implemented.filter(r=>r.subject===0||r.subject===2))for(const level of LEVELS)for(const q of bank(row,level)){
+    const a=q.audit,answer=Number(q.options[q.correct]);
+    if(!['arithmetic','multiplicative'].includes(a.kind)||a.task?.startsWith('division-role-'))continue;
+    assert.ok(Array.isArray(a.distractorReasons),q.text);
+    const wrong=q.options.filter((_,i)=>i!==q.correct);
+    assert.deepEqual(a.distractorReasons.map(x=>x.value).sort(),wrong.slice().sort(),q.text);
+    assert.ok(a.distractorReasons.every(x=>typeof x.reason==='string'&&x.reason.length>5));
+    assert.ok(wrong.filter(v=>Math.abs(Number(v)-answer)===1).length<=1,q.text);
+    if(a.distractorConstraints.sameDigitsFeasible)assert.ok(wrong.every(v=>String(v).length===String(answer).length),q.text);
+    if(a.distractorConstraints.lastDigitFeasible)assert.ok(wrong.filter(v=>Number(v)%10===answer%10).length>=2,q.text);
+    checked++;
+  }
+  assert.ok(checked>1000);
+});
+test('Every math topic supplies 30 mental questions at each difficulty',()=>{
+  for(const row of implemented.filter(r=>r.subject===0||r.subject===2))for(const level of LEVELS){
+    const qs=bank(row,level);
+    assert.ok(qs.every(q=>['mental','paper'].includes(q.effort)),row.topic);
+    assert.ok(qs.filter(q=>q.effort==='mental').length>=30,row.topic+'/'+level);
+  }
+});
 test('45 priority banks cover all 572 topics without duplicate content, across four seeds',()=>{
  const priority=rows.filter(r=>r.subject!==3);assert.equal(priority.length,572);assert.ok(priority.every(r=>r.status==='implemented'));
  assert.throws(()=>generatePriorityPreviewBank(1,'medium',3),/BANK_SUBJECT_NOT_IN_PRIORITY/);
@@ -313,7 +337,7 @@ test('45 priority banks cover all 572 topics without duplicate content, across f
   for(const subject of [0,1,2])for(let grade=1;grade<=5;grade++)for(const level of LEVELS){
    const b=generatePriorityPreviewBank(grade,level,subject,{seed});const qs=b.questions;
    const expectedRows=priority.filter(r=>r.subject===subject&&r.grade===grade);
-   assert.equal(qs.length,expectedRows.length*32);assert.equal(b.version,4);assert.equal(new Set(qs.map(questionContentKey)).size,qs.length);
+   assert.equal(qs.length,expectedRows.length*32);assert.equal(b.version,5);assert.equal(new Set(qs.map(questionContentKey)).size,qs.length);
    const groups=new Map();
    for(const q of qs){assert.ok(!ids.has(q.id));ids.add(q.id);assert.equal(q.subject,subject);assert.equal(q.topic,q.category);assert.equal(new Set(q.options).size,4);
     const g=groups.get(q.topic)??[0,0,0,0];g[q.correct]++;groups.set(q.topic,g);

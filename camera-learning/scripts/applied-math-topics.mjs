@@ -22,11 +22,12 @@ const conversions={
  volumeunit5:[['dm³','cm³',1000]],m3unit5:[['m³','dm³',1000],['dm³','cm³',1000]],
  timeunit5:[['giờ','phút',60,'h','min'],['phút','giây',60,'min','s'],['ngày','giờ',24,'days','h'],['tuần','ngày',7,'weeks','days']],
 };
-function conversion(suffix,grade,opts){return {forms:2,flexForms:true,generate(level,form,r,en){
+function conversion(suffix,grade,opts){return {forms:4,flexForms:true,generate(level,form,r,en,effortTarget){
+  const contextual=form>=2;form%=2;
  const f=labels(en),[large,small,k,englishLarge=large,englishSmall=small]=pick(r,conversions[suffix]);
  const u=f(englishLarge,large),v=f(englishSmall,small);
  // Grade 2 uses values within 1,000; choose m/km relation separately in later review.
- const bound=grade===2?1000:grade===3?100000:999999999;
+ const bound=grade===2?1000:effortTarget==='paper'?999999999:grade===3?10000:100000;
  const n=int(r,1,Math.min(Math.floor((bound-1)/k),[18,35,75][level]));
  const extra=int(r,1,k-1);const q=n*k;
  let text,expr,task;
@@ -36,10 +37,15 @@ function conversion(suffix,grade,opts){return {forms:2,flexForms:true,generate(l
  else if(level===1){task='mixed-remainder';expr=sub(q+extra,mul(n,k));text=f(`${q+extra} ${v} = ${n} ${u} and ? ${v}`,`${q+extra} ${v} = ${n} ${u} và bao nhiêu ${v}?`);}
  else if(form===0){task='compare-gap';expr=sub(q+extra,mul(n,k));text=f(`How many ${v} more is ${q+extra} ${v} than ${n} ${u}?`,`${q+extra} ${v} nhiều hơn ${n} ${u} bao nhiêu ${v}?`);}
  else{task='mixed-total';expr=add(mul(n,k),extra);text=f(`Two measurements are ${n} ${u} and ${extra} ${v}. What is their total in ${v}?`,`Hai số đo là ${n} ${u} và ${extra} ${v}. Tổng bằng bao nhiêu ${v}?`);}
- return make(text,expr,task,r,en,opts,[n,extra,Math.floor(q/10),q],bound);
+ if(contextual&&level===0){
+   const subject=suffix==='gram3'?f('A bag of rice','Một túi gạo'):suffix==='ml3'?f('A water jug','Một bình nước'):f('A measurement','Một số đo');
+   text=form?f(`${subject} measures ${q} ${v}. Express this in ${u}.`,`${subject} có số đo ${q} ${v}. Đổi sang ${u}.`):f(`${subject} measures ${n} ${u}. Express this in ${v}.`,`${subject} có số đo ${n} ${u}. Đổi sang ${v}.`);
+   task+='-context';
+  }
+  return make(text,expr,task,r,en,opts,[n,extra,Math.floor(q/10),q],bound);
 }};}
-function geometry(suffix,opts){return {forms:2,flexForms:true,generate(level,form,r,en){
- const f=labels(en),a=int(r,2,(/cube5$/.test(suffix)?[25,35,50]:[9,20,40])[level]),b=int(r,2,[9,15,25][level]),h=int(r,2,[9,15,25][level]);
+function geometry(suffix,opts){return {forms:2,flexForms:true,generate(level,form,r,en,effortTarget){
+ const f=labels(en),a=int(r,2,effortTarget==='paper'?(/cube5$/.test(suffix)?[25,35,50]:[9,20,40])[level]:9),b=int(r,2,effortTarget==='paper'?[9,15,25][level]:9),h=int(r,2,effortTarget==='paper'?[9,15,25][level]:9);
  let text,expr,task,errors=[];
  const rect=f('rectangle','hình chữ nhật'),square=f('square','hình vuông');
  const dims=f(`length ${a} cm and width ${b} cm`,`chiều dài ${a} cm và chiều rộng ${b} cm`);
@@ -85,7 +91,8 @@ function geometry(suffix,opts){return {forms:2,flexForms:true,generate(level,for
   else if(form===0){task='surface-open-top';expr=sub(all,cube?side:mul(a,b));text=f(`Paint the outside of a ${shape} with ${d}, except its top face. Painted area in cm²?`,`Sơn mặt ngoài của ${shape} có ${d}, trừ mặt trên. Diện tích sơn bao nhiêu cm²?`);}
   else{task='surface-no-bases';expr=around;text=f(`Cover a ${shape} with ${d} in paper, excluding top and bottom. Paper area in cm²?`,`Dán giấy lên ${shape} có ${d}, bỏ mặt trên và mặt đáy. Diện tích giấy bao nhiêu cm²?`);}
  }
- return make(text,expr,task,r,en,opts,[a,b,h,a*b,a+b,...errors]);
+ if(/cube5$/.test(suffix)){const unit=pick(r,['cm','dm','m']);text=text.replace(/cm/g,unit);}
+  return make(text,expr,task,r,en,opts,[a,b,h,a*b,a+b,...errors]);
 }};}
 const geo=new Set(['perimeter3','area3','triangle5','trapezoid5','surfacebox5','surfacecube5','volumebox5','volumecube5']);
 export function appliedMathFamily(grade,suffix,opts){
@@ -96,8 +103,8 @@ export function appliedMathFamily(grade,suffix,opts){
 }
 // Word problems: quantities are chosen from exact integer solutions, not arbitrary filler.
 const wordTopics=new Set(['sumdiff4','average4','unitrate4','fracof4','percentof5','percentratio5','sumratio5','diffratio5','mapscale5','speed5','distance5']);
-function wordProblem(suffix,opts){return {forms:2,flexForms:true,generate(level,form,r,en){
- const f=labels(en),n=int(r,2,[12,30,80][level]),m=int(r,2,[10,25,60][level]),k=int(r,2,[5,9,12][level]);
+function wordProblem(suffix,opts){return {forms:2,flexForms:true,generate(level,form,r,en,effortTarget){
+ const f=labels(en),mental=effortTarget!=='paper',n=int(r,2,mental?8:[12,30,80][level]),m=int(r,2,mental?8:[10,25,60][level]),k=int(r,2,mental?9:[5,9,12][level]);
  let text,expr,task,errors=[];
  if(suffix==='sumdiff4'||suffix==='sumratio5'||suffix==='diffratio5'){
   const ratio=suffix!=='sumdiff4',diff=suffix==='diffratio5';
@@ -124,13 +131,13 @@ function wordProblem(suffix,opts){return {forms:2,flexForms:true,generate(level,
   else{const rate2=rate+1000*k;task=`compare-unit-price-${form}`;expr=form===0?sub(div(rate2*target,target),div(total,quantity)):mul(sub(div(rate2*target,target),div(total,quantity)),n);text=f(`Shop A sells ${quantity} notebooks for ${total} VND, shop B sells ${target} identical notebooks for ${rate2*target} VND. How much does A save for ${form===0?1:n} notebook${form===0?'':'s'}?`,`Cửa hàng A bán ${quantity} vở giá ${total} đồng, cửa hàng B bán ${target} vở cùng loại giá ${rate2*target} đồng. Mua ${form===0?1:n} quyển ở A tiết kiệm bao nhiêu đồng so với B?`);}
   errors=[rate,total,target*rate];
  }else if(suffix==='fracof4'||suffix==='percentof5'||suffix==='percentratio5'){
-  const denom=int(r,2,[8,15,30][level]),numer=int(r,1,denom-1),p=level===0?pick(r,[10,25,50]):int(r,1,99);
+  const denom=int(r,2,mental?9:[8,15,30][level]),numer=int(r,1,denom-1),p=level===0?pick(r,[10,25,50]):int(r,1,99);
   const frac=suffix==='fracof4',ratio=suffix==='percentratio5',whole=frac?denom*n:100*n,part=frac?numer*n:p*n;
   const fraction=frac?`${numer}/${denom}`:`${p}%`;
-  const portion=frac?mul(div(whole,denom),numer):div(mul(whole,p),100);
-  if(ratio){task=`percentage-ratio-${level}-${form}`;expr=div(mul(part,100),whole);text=form===0?f(`What percentage is ${part} of ${whole}? (Answer as a number, without %.)`,`${part} bằng bao nhiêu phần trăm của ${whole}? (Chọn số, không kèm dấu %.)`):f(`Of ${whole} trees, ${part} are fruit trees. What percentage are fruit trees? (Number only.)`,`Trong ${whole} cây có ${part} cây ăn quả. Tỉ lệ cây ăn quả là bao nhiêu phần trăm? (Chọn số.)`);
-   if(level===2){const extra=m*100;expr=div(mul(part,100),add(whole,extra)); // use exact ratio by choosing part from combined total
-    const all=whole+extra,selected=p*(n+m);expr=div(mul(selected,100),add(whole,extra));text=form===0?f(`Two groups have ${whole} and ${extra} pupils. In total ${selected} join the club. What percentage of both groups join? (Number only.)`,`Hai nhóm có ${whole} và ${extra} học sinh. Có tổng cộng ${selected} bạn tham gia câu lạc bộ. Bao nhiêu phần trăm của cả hai nhóm tham gia? (Chọn số.)`):f(`A garden has ${whole} old plants and ${extra} newly planted ones. ${selected} of all plants have flowers. What percentage have flowers? (Number only.)`,`Vườn có ${whole} cây cũ và ${extra} cây mới. Tổng cộng ${selected} cây có hoa. Bao nhiêu phần trăm số cây có hoa? (Chọn số.)`);}
+  const portion=frac?mul(div(whole,denom),numer):mul(div(whole,100),p);
+  if(ratio){task=`percentage-ratio-${level}-${form}`;expr=div(part,n);text=form===0?f(`What percentage is ${part} of ${whole}? (Answer as a number, without %.)`,`${part} bằng bao nhiêu phần trăm của ${whole}? (Chọn số, không kèm dấu %.)`):f(`Of ${whole} trees, ${part} are fruit trees. What percentage are fruit trees? (Number only.)`,`Trong ${whole} cây có ${part} cây ăn quả. Tỉ lệ cây ăn quả là bao nhiêu phần trăm? (Chọn số.)`);
+   if(level===2){const extra=(mental?Math.min(m,9-n):m)*100; // choose an exact percentage of the combined total
+    const extraHundreds=extra/100,combined=n+extraHundreds,all=whole+extra,selected=p*combined;expr=div(selected,combined);text=form===0?f(`Two groups have ${whole} and ${extra} pupils. In total ${selected} join the club. What percentage of both groups join? (Number only.)`,`Hai nhóm có ${whole} và ${extra} học sinh. Có tổng cộng ${selected} bạn tham gia câu lạc bộ. Bao nhiêu phần trăm của cả hai nhóm tham gia? (Chọn số.)`):f(`A garden has ${whole} old plants and ${extra} newly planted ones. ${selected} of all plants have flowers. What percentage have flowers? (Number only.)`,`Vườn có ${whole} cây cũ và ${extra} cây mới. Tổng cộng ${selected} cây có hoa. Bao nhiêu phần trăm số cây có hoa? (Chọn số.)`);}
   }else if(level<2){task=`portion-${level}-${form}`;expr=portion;text=form===0?f(`Find ${fraction} of ${whole}.`,`Tìm ${fraction} của ${whole}.`):f(`A box contains ${whole} cards. ${fraction} are blue. How many blue cards?`,`Hộp có ${whole} thẻ. ${fraction} số thẻ có màu xanh. Có bao nhiêu thẻ xanh?`);}
   else{task=`remaining-${form}`;expr=sub(whole,portion);text=form===0?f(`There are ${whole} books; ${fraction} have been lent out. How many remain?`,`Có ${whole} quyển sách, đã cho mượn ${fraction} số sách. Còn bao nhiêu quyển?`):f(`A class needs to collect ${whole} bottles and has collected ${fraction} of its target. How many more are needed?`,`Lớp cần thu ${whole} chai, đã thu được ${fraction} chỉ tiêu. Còn thiếu bao nhiêu chai?`);}
   errors=[whole,part,whole-part,p,n];
@@ -141,13 +148,15 @@ function wordProblem(suffix,opts){return {forms:2,flexForms:true,generate(level,
   else{task=form===0?'scale-inverse-length':'scale-inverse-ratio';expr=form===0?div(mul(real/100,100),scale):div(mul(real/100,100),cm);text=form===0?f(`A real road is ${real/100} m long. On a 1:${scale} map, how many cm?`,`Đường thật dài ${real/100} m. Trên bản đồ 1:${scale} dài bao nhiêu cm?`):f(`A ${real/100} m road is ${cm} cm on a map. Scale is 1: how much?`,`Đường thật ${real/100} m dài ${cm} cm trên bản đồ. Tỉ lệ 1: bao nhiêu?`);}
   errors=[cm,scale,real,real/100];
  }else if(suffix==='speed5'||suffix==='distance5'){
-  const speed=n*2,time=k,distance=speed*time,minutes=time*60;
+  const speed=mental&&suffix==='distance5'?n:n*2,time=k,distance=speed*time,minutes=time*60;
   const isSpeed=suffix==='speed5';
   if(level===0){task=`motion-direct-${form}`;expr=isSpeed?div(distance,time):form===0?mul(speed,time):div(distance,speed);text=isSpeed?f(`A ${form===0?'cyclist':'vehicle'} travels ${distance} km in ${time} hours. Speed in km/h?`,`${form===0?'Người đi xe':'Xe'} đi ${distance} km trong ${time} giờ. Vận tốc bao nhiêu km/giờ?`):form===0?f(`At ${speed} km/h for ${time} hours, how far in km?`,`Đi với vận tốc ${speed} km/giờ trong ${time} giờ. Quãng đường bao nhiêu km?`):f(`Travel ${distance} km at ${speed} km/h. How many hours?`,`Đi ${distance} km với vận tốc ${speed} km/giờ. Thời gian đi bao nhiêu giờ?`);}
-  else if(level===1){task=`motion-unit-${form}`;expr=isSpeed?div(distance,div(minutes,60)):form===0?mul(speed,div(minutes,60)):mul(div(distance,speed),60);text=isSpeed?f(`A ${form===0?'train':'bus'} travels ${distance} km in ${minutes} minutes. Speed in km/h?`,`${form===0?'Tàu':'Xe buýt'} đi ${distance} km trong ${minutes} phút. Vận tốc bao nhiêu km/giờ?`):form===0?f(`A bus travels at ${speed} km/h for ${minutes} minutes. Distance in km?`,`Xe buýt đi ${speed} km/giờ trong ${minutes} phút. Quãng đường bao nhiêu km?`):f(`At ${speed} km/h, how many minutes does ${distance} km take?`,`Đi ${distance} km với vận tốc ${speed} km/giờ mất bao nhiêu phút?`);}
+  else if(level===1){task=`motion-unit-${form}`;expr=isSpeed?div(distance,time):form===0?mul(speed,time):mul(div(distance,speed),60);text=isSpeed?f(`A ${form===0?'train':'bus'} travels ${distance} km in ${minutes} minutes. Speed in km/h?`,`${form===0?'Tàu':'Xe buýt'} đi ${distance} km trong ${minutes} phút. Vận tốc bao nhiêu km/giờ?`):form===0?f(`A bus travels at ${speed} km/h for ${minutes} minutes. Distance in km?`,`Xe buýt đi ${speed} km/giờ trong ${minutes} phút. Quãng đường bao nhiêu km?`):f(`At ${speed} km/h, how many minutes does ${distance} km take?`,`Đi ${distance} km với vận tốc ${speed} km/giờ mất bao nhiêu phút?`);}
   else{const faster=speed+m,secondDistance=faster*k;
    task=`motion-compare-${form}`;expr=isSpeed?sub(div(secondDistance,k),div(distance,time)):form===0?add(mul(speed,time),mul(faster,k)):sub(mul(faster,k),mul(speed,time));text=isSpeed?f(`${form===0?'Bus':'Vehicle'} A travels ${distance} km in ${time} hours. B travels ${secondDistance} km in ${k} hours. How many km/h faster is B?`,`${form===0?'Xe buýt':'Xe'} A đi ${distance} km trong ${time} giờ. B đi ${secondDistance} km trong ${k} giờ. B nhanh hơn A bao nhiêu km/giờ?`):form===0?f(`A journey has ${time} hours at ${speed} km/h, then ${k} hours at ${faster} km/h. Total distance? (km)`,`Hành trình đi ${time} giờ với ${speed} km/giờ, rồi ${k} giờ với ${faster} km/giờ. Tổng quãng đường (km)?`):f(`A goes for ${time} hours at ${speed} km/h, B for ${k} hours at ${faster} km/h. How many more km does B cover?`,`A đi ${time} giờ với ${speed} km/giờ, B đi ${k} giờ với ${faster} km/giờ. B đi xa hơn bao nhiêu km?`);}
   errors=[speed,distance,time,minutes];
  }
- return make(text,expr,task,r,en,opts,errors);
+ const result=make(text,expr,task,r,en,opts,errors);
+  if((suffix==='speed5'||suffix==='distance5')&&level===1)result.explanation=f(`Convert ${k*60} minutes to ${k} hours. ${format(expr)} = ${evaluate(expr)}.`,`Đổi ${k*60} phút thành ${k} giờ. ${format(expr)} = ${evaluate(expr)}.`);
+  return result;
 }};}

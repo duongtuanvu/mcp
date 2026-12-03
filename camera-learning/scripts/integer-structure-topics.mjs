@@ -36,7 +36,7 @@ function compose10(opts){return {forms:2,flexForms:true,generate(level,form,r,en
  const explanation=task==='move-one-part'?f(`The second group had ${b}; after moving one it has ${answer}.`,`Nhóm sau có ${total} bớt ${a} là ${b}; thêm một quân thành ${answer}.`):f(`The two parts make ${total}. The required number is ${answer}.`,`Hai phần gộp thành ${total}. Số cần tìm là ${answer}.`);
  return numeric(text,answer,10,values,task,values,r,en,opts,{reasoning:level+1,explanation});
  }};}
-function placeFamily(max,opts){return {forms:2,flexForms:true,generate(level,form,r,en){
+function placeFamily(max,opts,grade){return {forms:2,flexForms:true,generate(level,form,r,en){
  const f=bi(en),digits=Math.log10(max+1)>=9?9:Math.floor(Math.log10(max)),hi=digits===2?99:pow(digits)-1;
  const low=pow(digits-1),n0=int(r,low,hi);let n=n0;
  if(max===100&&level===0&&form===0&&r()<0.12){
@@ -51,7 +51,7 @@ function placeFamily(max,opts){return {forms:2,flexForms:true,generate(level,for
  else if(level===0){task='read-place-digit';answer=v;values=[n,p];text=f(`In ${n}, which digit is in the ${name} place?`,`Trong số ${n}, chữ số ở hàng ${name} là số nào?`);explanation=f(`The ${name} digit is ${v}.`,`Chữ số hàng ${name} là ${v}.`);}
  else if(level===1&&form===0){task='zero-place-digit';answer=v;values=[n,p];text=f(`Read ${n} carefully. Which digit is in the ${name} place?`,`Đọc kĩ số ${n}. Chữ số hàng ${name} là số nào?`);explanation=f(`Keep zero placeholders. The digit is ${v}.`,`Giữ đúng vị trí cả chữ số 0. Chữ số cần tìm là ${v}.`);}
  else if(level===1){task='place-value';answer=v*p;values=[n,p];text=f(`What is the value of the ${name} digit in ${n}?`,`Chữ số hàng ${name} trong ${n} có giá trị bao nhiêu?`);explanation=f(`The digit ${v} in the ${name} place represents ${answer}.`,`Chữ số ${v} ở hàng ${name} có giá trị ${answer}.`);}
- else if(form===0){task='rebuild-place';answer=n;values=[n-v*p,p,v];text=f(`A number has the same digits as ${n-v*p} except its ${name} digit is ${v}. What is the number?`,`Một số giữ nguyên các hàng của ${n-v*p}, riêng hàng ${name} là ${v}. Tìm số đó.`);explanation=f(`Replace the ${name} digit to get ${n}.`,`Thay đúng chữ số hàng ${name} được ${n}.`);}
+ else if(form===0){task='rebuild-place';answer=n;values=[n-v*p,p,v];text=f(`A number has the same digits as ${n-v*p} except its ${name} digit is ${v}. What is the number?`,`${[null,'Thẻ số','Số trên bảng','Mã tủ sách','Mã cuốn sách','Mã hồ sơ'][grade]} đang ghi ${n-v*p}. Đổi chữ số hàng ${name} thành ${v}, giữ các hàng khác. Số mới là bao nhiêu?`);explanation=f(`Replace the ${name} digit to get ${n}.`,`Thay đúng chữ số hàng ${name} được ${n}.`);}
  else{task='change-place';const w=choose(r,Array.from({length:10},(_,i)=>i).filter(x=>x!==v&&(j!==digits-1||x>0)));answer=n+(w-v)*p;values=[n,p,w];text=f(`Change only the ${name} digit of ${n} to ${w}. What number results?`,`Chỉ đổi chữ số hàng ${name} của ${n} thành ${w}. Được số nào?`);explanation=f(`Keep the other digits unchanged. The new number is ${answer}.`,`Giữ nguyên các hàng còn lại. Số mới là ${answer}.`);}
  // Digit questions use digit distractors, not unrelated multi-digit choices.
  const cap=['read-place-digit','zero-place-digit'].includes(task)?9:max;
@@ -71,9 +71,9 @@ export function integerStructureFamily(grade,suffix,opts){
  if(grade===1&&suffix==='num5')return counting(5,opts);
  if(grade===1&&suffix==='num10')return counting(10,opts);
  if(grade===1&&suffix==='compose10')return compose10(opts);
- if(suffix==='compose1000')return placeFamily(1000,opts);
- if(suffix==='place4')return placeFamily(1000000,opts);
+ if(suffix==='compose1000')return placeFamily(1000,opts,grade);
+ if(suffix==='place4')return placeFamily(1000000,opts,grade);
  if(roundingSpecs[suffix])return rounding(suffix,opts);
  const m=/^num(100|1000|10000|100000|1000000|999999999)$/.exec(suffix);
- return m?placeFamily(Number(m[1]),opts):null;
+ return m?placeFamily(Number(m[1]),opts,grade):null;
 }
