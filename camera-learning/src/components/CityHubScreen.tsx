@@ -1,3 +1,5 @@
+import {focusLabel} from '../game/focus.mjs';
+import './focus.css';
 import { avatarIndexOf } from './avatars';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
 import type { Profile } from '../types';
@@ -112,6 +114,7 @@ export function CityHubScreen({
     setShopNote(selectOrBuyOutfit(id).message);
   };
 
+  const modeFocus=(zone:WorldZoneId)=>zone==='arena'?focusLabel(data,profile.grade,profile.subject):zone==='dance'&&profile.subject!==0?'Tiếng Anh vận động':focusLabel(data,profile.grade,0);
   const enter = (zone: WorldZoneId) => {
     sfx.playPop();
     onEnterMode(zone);
@@ -189,7 +192,7 @@ export function CityHubScreen({
         <div className="hub-enter" role="status">
           <span className="hub-enter-text">
             <strong>{nearZone.title}</strong>
-            <small>{nearZone.subtitle}</small>
+            <small>{nearZone.subtitle}</small><small className="focus-mode-label">Hôm nay luyện: {modeFocus(nearZone.id)}</small>
           </span>
           <Button pulse icon={<IconPlay size={20} />} onClick={() => enter(nearZone.id)}>
             Vào chơi
@@ -222,7 +225,7 @@ export function CityHubScreen({
               </span>
               <span className="mode-card-text">
                 <strong>{z.title}</strong>
-                <small>{z.subtitle}</small>
+                <small>{z.subtitle}</small><small className="focus-mode-label">Hôm nay luyện: {modeFocus(z.id)}</small>
               </span>
             </button>
           );

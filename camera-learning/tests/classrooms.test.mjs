@@ -1,3 +1,4 @@
+import {generatePriorityPreviewBank} from '../scripts/curriculum-generator.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
@@ -7,8 +8,9 @@ let Miniflare,build;
 try{({Miniflare}=await import('miniflare'));({build}=await import('esbuild'));}catch{}
 test('Classrooms: owner isolation, consent, server scoring, idempotent submissions, revocation and cascade',{skip:!Miniflare||!build,timeout:120000},async()=>{
  const bundle=await build({entryPoints:[fileURLToPath(new URL('../worker/index.ts',import.meta.url))],bundle:true,format:'esm',target:'es2022',write:false,logLevel:'silent'});
- const questions=Array.from({length:500},(_,i)=>({id:i,subject:0,text:'Fixture question '+i,options:['A','B','C','D'],correct:0,category:'reasoning',explanation:'Fixture'}));
- const mf=new Miniflare({modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2025-10-01',d1Databases:{DB:'classes-test'},bindings:{AUTH_PEPPER:'p'.repeat(64)},serviceBindings:{ASSETS:async()=>new Response(JSON.stringify({grade:3,level:'medium',subject:0,version:BANK_VERSION,questions}),{headers:{'Content-Type':'application/json'}})}});
+ const bank=generatePriorityPreviewBank(3,'medium',0);
+ const questions=bank.questions.map((q,i)=>({...q,text:'Fixture question '+i,options:['A','B','C','D'],correct:0,visual:{format:'diagram-v1',width:100,height:80,primitives:[{type:'line',x1:10,y1:10,x2:90,y2:70,stroke:'#24374b',width:2}]}}));
+ const mf=new Miniflare({modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2025-10-01',d1Databases:{DB:'classes-test'},bindings:{AUTH_PEPPER:'p'.repeat(64)},serviceBindings:{ASSETS:async()=>new Response(JSON.stringify({...bank,version:BANK_VERSION,questions}),{headers:{'Content-Type':'application/json'}})}});
  const cookies={};
  const call=async(actor,path,method='GET',body)=>{
   const response=await mf.dispatchFetch('https://game.test/api/'+path,{method,headers:{Origin:'https://game.test',...(cookies[actor]?{Cookie:cookies[actor]}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body)});
@@ -40,7 +42,7 @@ test('Classrooms: owner isolation, consent, server scoring, idempotent submissio
   const work=base+'/work/'+a.data.id,report=base+'/assignments/'+a.data.id+'/report';
   assert.equal((await call('other',work+'?profileId='+profileId)).status,404);
   assert.equal((await call('parent',report)).status,404);
-  const w=await call('parent',work+'?profileId='+profileId);assert.equal(w.status,200);assert.equal(w.data.questions.length,5);assert.ok(w.data.questions.every(q=>!('correct' in q)));
+  const w=await call('parent',work+'?profileId='+profileId);assert.equal(w.status,200);assert.equal(w.data.questions.length,5);assert.ok(w.data.questions.every(q=>!('correct' in q)&&q.visual?.format==='diagram-v1'));
   const answers=w.data.questions.map(q=>q.options.indexOf('A'));
   assert.equal((await call('parent',work,'POST',{profileId,answers:[0],correct:5})).status,400);
   const scored=await call('parent',work,'POST',{profileId,answers,correct:0});assert.equal(scored.status,200);assert.equal(scored.data.submission.correct,5);

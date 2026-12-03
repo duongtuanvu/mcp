@@ -1,3 +1,5 @@
+import {generatePriorityPreviewBank} from '../scripts/curriculum-generator.mjs';
+import {questionContentKey} from '../src/game/rules.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateGradeBank } from '../scripts/studytv-generator.snapshot.mjs';
@@ -7,13 +9,13 @@ test('Assessment samples distinct prompts across all grade/level/subject banks w
  for(let grade=1;grade<=5;grade++)for(const level of ['medium','hard','very-hard']){
   const bank=generateGradeBank(grade,level);
   for(let subject=0;subject<4;subject++){
-   const original=bank.questions.filter(q=>q.subject===subject);
+   const original=subject===3?bank.questions.filter(q=>q.subject===subject):generatePriorityPreviewBank(grade,level,subject).questions;
    const selected=createAssessment(original);
    assert.equal(selected.length,ASSESSMENT_COUNT);
-   assert.equal(new Set(selected.map(q=>q.text.trim().replace(/\s+/g,' '))).size,ASSESSMENT_COUNT);
+   assert.equal(new Set(selected.map(questionContentKey)).size,ASSESSMENT_COUNT);
    for(const q of selected)assert.equal(q.options[q.correct],original.find(o=>o.id===q.id).options[original.find(o=>o.id===q.id).correct]);
    const topics=new Set(original.map(q=>q.category));
-   assert.equal(new Set(selected.map(q=>q.category)).size,topics.size);
+   assert.equal(new Set(selected.map(q=>q.category)).size,subject===3?topics.size:5);
    const result=summarizeAssessment(selected,selected.map(q=>q.correct),{...meta,grade,level,subject});
    assert.equal(result.correct,20);assert.equal(result.topics.reduce((n,t)=>n+t.total,0),20);
    assert.ok(!('answers' in result));

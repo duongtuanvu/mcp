@@ -1,3 +1,4 @@
+import {diagramDataUrl} from './game/question-visual.mjs';
 // Local image-only A4 PDF writer; no third-party service or font files.
 export function buildImagePdf(images) {
   if(!Array.isArray(images)||!images.length||images.length>100)throw Error('Invalid pages');
@@ -57,16 +58,18 @@ export async function exportWorksheetPdf({meta,questions,includeKey}) {
   if(page===1)draw(wrap('Họ tên: __________________________   Ngày: ______________',width-margin*2),margin,40);
   y+=12;ctx.strokeStyle='#555';ctx.beginPath();ctx.moveTo(margin,y);ctx.lineTo(width-margin,y);ctx.stroke();y+=42;
  };
- const block=async(lines)=>{
-  const need=lines.length*line+18;
+ const block=async(lines,visual,after=0)=>{
+   let img=null,w=0,h=0;
+   if(visual){img=new Image();img.src=diagramDataUrl(visual);await img.decode();const scale=Math.min((width-margin*2)/img.naturalWidth,300/img.naturalHeight,2);w=img.naturalWidth*scale;h=img.naturalHeight*scale;}
+  const need=lines.length*line+18+(img?h+24:0);
   if(y+need>bottom)await start(section);
   if(y+need>bottom)throw Error('Question too long');
-  for(const row of lines){font(row.bold);ctx.fillText(row.text,margin+(row.indent||0),y);y+=line;}y+=18;
+  for(const [i,row] of lines.entries()){if(img&&i===after){ctx.drawImage(img,(width-w)/2,y-18,w,h);y+=h+24;}font(row.bold);ctx.fillText(row.text,margin+(row.indent||0),y);y+=line;}y+=18;
  };
  const rows=(value,bold=false,indent=0)=>{font(bold);return wrap(value,width-margin*2-indent).map(text=>({text,bold,indent}));};
  try{
   await start('PHIẾU LUYỆN TẬP');
-  for(const [i,q] of questions.entries())await block([...rows('Câu '+(i+1)+'. '+q.text,true),...q.options.flatMap((o,j)=>rows('ABCD'[j]+'. '+o,false,24))]);
+  for(const [i,q] of questions.entries()){const heading=rows('Câu '+(i+1)+'. '+q.text,true);await block([...heading,...q.options.flatMap((o,j)=>rows('ABCD'[j]+'. '+o,false,24))],q.visual,heading.length);}
   if(includeKey){await start('ĐÁP ÁN VÀ LỜI GIẢI');for(const [i,q] of questions.entries())await block([...rows((i+1)+'. '+'ABCD'[q.correct]+'. '+q.options[q.correct],true),...rows(q.explanation,false,24)]);}
   await save();
   const blob=buildImagePdf(images),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='monster-math-lop-'+meta.grade+'-luyen-tap.pdf';

@@ -1,3 +1,5 @@
+import {CURRICULUM_VERSION,TOPIC_CATALOG} from './curriculum-index.mjs';
+import {diagramDataUrl} from './question-visual.mjs';
 export const GRADES = [1, 2, 3, 4, 5];
 export const LEVELS = [
   { id: 'medium', name: 'Vừa sức', icon: '🌱' },
@@ -18,10 +20,19 @@ export const MODE_LABELS = {
 };
 
 /** Bumped whenever the generated banks change shape; also busts the HTTP/service-worker cache. */
-export const BANK_VERSION = 3;
+export const BANK_VERSION = 4;
+export const bankVersionForSubject=subject=>subject===3?3:BANK_VERSION;
+export const questionTopic=q=>q.topic||q.category||'general';
+export const questionContentKey=q=>typeof q?.text==='string'?q.text.normalize('NFC').trim().replace(/\s+/gu,' ')+(q.visual?'|'+JSON.stringify(q.visual):''):null;
+export const questionIdentity=q=>Number.isSafeInteger(q?.id)?(q.sourceBankKey||'')+':'+q.id:null;
+export const isCurrentBankKey=key=>typeof key==='string'&&/^(?:[1-5]-(?:medium|hard|very-hard)-3|[1-5]-(?:medium|hard|very-hard)-[0-2]-v4)$/.test(key);
+export function cleanBankIdMap(value,perBank,maxBanks=24){
+ const entries=Object.entries(value&&typeof value==='object'?value:{}).filter(([k,v])=>isCurrentBankKey(k)&&Array.isArray(v)).slice(-maxBanks);
+ return Object.fromEntries(entries.map(([k,v])=>[k,[...new Set(v.filter(n=>Number.isSafeInteger(n)&&n>=0))].slice(0,perBank)]));
+}
 
 export function bankUrl(grade, level, subject) {
-  return '/banks/grade-' + grade + '-' + level + '-subject-' + subject + '.json?v=' + BANK_VERSION;
+  return '/banks/grade-' + grade + '-' + level + '-subject-' + subject + '.json?v=' + bankVersionForSubject(subject);
 }
 
 /** Language a question should be read aloud in. */
@@ -30,7 +41,7 @@ export function subjectLang(subject) {
 }
 
 export function bankKey(grade, level, subject) {
-  return grade + '-' + level + '-' + subject;
+  return grade+'-'+level+'-'+subject+(subject===3?'':'-v'+bankVersionForSubject(subject));
 }
 
 export function validateBank(bank, grade, level, subject) {
@@ -39,10 +50,10 @@ export function validateBank(bank, grade, level, subject) {
     bank.grade !== grade ||
     bank.level !== level ||
     bank.subject !== subject ||
-    !Array.isArray(bank.questions) ||
-    bank.questions.length !== 500
+    bank.version!==bankVersionForSubject(subject) || !Array.isArray(bank.questions) ||
+    (subject===3?bank.questions.length!==500:bank.curriculumVersion!==CURRICULUM_VERSION||!bank.questions.length)
   )
-    throw Error('Bộ câu hỏi không đúng lớp / cấp độ');
+    throw Error('BANK_METADATA_MISMATCH: Bộ câu hỏi không đúng lớp, cấp độ hoặc phiên bản');
   if (
     !bank.questions.every(
       (q) =>
@@ -55,7 +66,19 @@ export function validateBank(bank, grade, level, subject) {
         q.correct < 4
     )
   )
-    throw Error('Bộ câu hỏi có đáp án không hợp lệ');
+    throw Error('BANK_INVALID_OPTIONS: Bộ câu hỏi có đáp án không hợp lệ');
+  if(subject!==3){
+    const expected=new Map((TOPIC_CATALOG[grade+'-'+subject]||[]).map(t=>[t.id,t.semester]));
+    const counts=new Map(),ids=new Set(),content=new Set();
+    if(!expected.size)throw Error('BANK_UNKNOWN_CURRICULUM');
+    for(const q of bank.questions){
+      if(!expected.has(q.topic)||q.category!==q.topic||q.semester!==expected.get(q.topic)||!Number.isSafeInteger(q.id)||q.id<0||ids.has(q.id)||!q.text.trim()||!Array.isArray(q.options)||!q.options.every(o=>typeof o==='string'&&o.trim())||typeof q.explanation!=='string'||!q.explanation.trim())throw Error('BANK_INVALID_QUESTION: '+q.id);
+      const key=questionContentKey(q);if(content.has(key))throw Error('BANK_DUPLICATE_CONTENT: '+q.id);
+      if(q.visual)diagramDataUrl(q.visual);
+      ids.add(q.id);content.add(key);counts.set(q.topic,(counts.get(q.topic)||0)+1);
+    }
+    for(const topic of expected.keys())if((counts.get(topic)||0)<30)throw Error('BANK_TOPIC_SHORTAGE: '+topic);
+  }
   return bank.questions;
 }
 
@@ -65,49 +88,41 @@ export function validateBank(bank, grade, level, subject) {
  * - `avoidIds`: recently asked questions, skipped while the bank still has enough others.
  * Two questions with the same visible text never appear in one session.
  */
-export function chooseQuestions(bank, count = 5, rand = Math.random, options = {}) {
-  const { reviewIds = [], avoidIds = [], maxReview = 2 } = options;
-  const out = [],
-    usedIndex = new Set(),
-    usedText = new Set();
-  const take = (index) => {
-    const q = bank[index];
-    const text = typeof q?.text === 'string' ? q.text : null;
-    if (usedIndex.has(index) || (text !== null && usedText.has(text))) return false;
-    usedIndex.add(index);
-    if (text !== null) usedText.add(text);
-    out.push(q);
-    return true;
-  };
-
-  const indexById = new Map();
-  bank.forEach((q, index) => {
-    if (Number.isInteger(q?.id)) indexById.set(q.id, index);
-  });
-  let reviewed = 0;
-  for (const id of reviewIds) {
-    if (reviewed >= Math.min(maxReview, count)) break;
-    const index = indexById.get(id);
-    if (index !== undefined && take(index)) reviewed++;
+export function chooseQuestions(bank,count=5,rand=Math.random,options={}){
+ const {reviewIds=[],reviewQuestions=[],avoidIds=[],avoidKeys=[],maxReview=2,topics=[],weakTopicStats={}}=options;
+ const selected=[...new Set(Array.isArray(topics)?topics:[])].slice(0,3),focus=new Set(selected);
+ const out=[],objects=new Set(),ids=new Set(),texts=new Set();
+ const byId=new Map(bank.filter(q=>Number.isSafeInteger(q?.id)).map(q=>[q.id,q]));
+ const pending=[...reviewQuestions,...reviewIds.map(id=>byId.get(id)).filter(Boolean)];
+ const pendingIds=new Set(pending.map(questionIdentity).filter(Boolean)),avoid=new Set(avoidIds),avoidK=new Set(avoidKeys);
+ const eligible=q=>!!q&&!objects.has(q)&&(!questionIdentity(q)||!ids.has(questionIdentity(q)))&&(questionContentKey(q)===null||!texts.has(questionContentKey(q)));
+ const fresh=q=>!avoidK.has(questionIdentity(q))&&!avoid.has(q.id);
+ function take(q){if(out.length>=count||!eligible(q))return false;objects.add(q);const id=questionIdentity(q),text=questionContentKey(q);if(id)ids.add(id);if(text!==null)texts.add(text);out.push(q);return true;}
+ function draw(pool){const p=pool.filter(eligible);return p.length?take(p[Math.floor(rand()*p.length)]):false;}
+ // Randomized rounding: three or four focused questions in a five-question battle.
+ const raw=count*.7,quota=focus.size?Math.floor(raw)+(rand()<raw%1?1:0):0,reviewLimit=Math.min(count,focus.size?count-quota:maxReview);
+ if(focus.size){
+  const rotation=Math.floor(rand()*selected.length),order=selected.slice(rotation).concat(selected.slice(0,rotation));
+  let focused=0,progress=true;
+  while(focused<quota&&progress){progress=false;for(const t of order){if(focused>=quota)break;if(draw(bank.filter(q=>questionTopic(q)===t&&fresh(q)&&!pendingIds.has(questionIdentity(q))))){focused++;progress=true;}}}
+ }
+ let reviewed=0;for(const q of pending){if(reviewed>=reviewLimit)break;if(take(q))reviewed++;}
+ const rate=q=>{const t=questionTopic(q),s=weakTopicStats['s'+q.subject+':'+t]??weakTopicStats[t];return s&&Number.isFinite(s.total)&&s.total>0&&Number.isFinite(s.correct)?s.correct/s.total:Infinity;};
+ if(focus.size){
+  let remaining=reviewLimit-reviewed;
+  while(remaining>0&&out.length<count){
+   const outside=bank.filter(q=>eligible(q)&&fresh(q)&&!focus.has(questionTopic(q)));
+   const known=outside.filter(q=>Number.isFinite(rate(q)));
+   const pool=known.length?known:bank.filter(q=>eligible(q)&&fresh(q)&&Number.isFinite(rate(q)));
+   if(pool.length){const weakest=Math.min(...pool.map(rate));if(!draw(pool.filter(q=>rate(q)===weakest)))break;}
+   else if(!draw(outside)&&!draw(bank.filter(fresh)))break;
+   remaining--;
   }
-
-  const avoid = new Set(avoidIds);
-  const all = bank.map((_, index) => index).filter((index) => !usedIndex.has(index));
-  let pool = all.filter((index) => !avoid.has(bank[index]?.id));
-  if (pool.length < count - out.length) pool = all;
-  while (out.length < count && pool.length) {
-    const at = Math.floor(rand() * pool.length);
-    take(pool.splice(at, 1)[0]);
-  }
-
-  // Review questions should not always open the session.
-  if (reviewed > 0) {
-    for (let i = out.length - 1; i > 0; i--) {
-      const k = Math.floor(rand() * (i + 1));
-      [out[i], out[k]] = [out[k], out[i]];
-    }
-  }
-  return out;
+ }
+ while(out.length<count&&draw(bank.filter(fresh))){}
+ while(out.length<count&&draw(bank)){}
+ for(let i=out.length-1;i>0;i--){const j=Math.floor(rand()*(i+1));[out[i],out[j]]=[out[j],out[i]];}
+ return out;
 }
 
 /** Re-shuffle the four options each time a question is asked so positions cannot be memorised. */

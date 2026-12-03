@@ -1,3 +1,4 @@
+import {CURRICULUM_LABELS} from '../game/curriculum-index.mjs';
 export interface BuilderMission {
   id: 'foundation' | 'walls' | 'doors' | 'roof' | 'garden';
   stageTitle: string;
@@ -48,6 +49,7 @@ export type LearningStatsMap = Record<string, TopicStat>;
 
 /** Vietnamese labels for the topic/category keys stored in learningStats. */
 export const TOPIC_LABELS: Record<string, string> = {
+  ...CURRICULUM_LABELS,
   'word-problem': 'Toán có lời văn',
   reasoning: 'Quy luật & suy luận',
   geometry: 'Hình học',

@@ -69,15 +69,9 @@ Static files get cache/security headers from `public/_headers` (hashed assets im
 
 ## Question-bank provenance
 
-`scripts/studytv-generator.snapshot.mjs` started as a detached snapshot of StudyTV's generator (`studytv-gateway/src/question-generator.mjs`, blob `9a2500151df554a676c9355738bdbec600ccebda`) and has since diverged; it is a local content source, not a dependency. Changes made here (bank `version: 3`):
+Three priority subjects use gdpt2018-kntt-2026 and 45 version-4 banks (54,912 original questions, 32 per topic/level). Entries marked needsReview require teacher verification. English grades 1–2 currently emphasize vocabulary. Vietnamese retains 15 version-3 banks (7,500 items) from the StudyTV snapshot. Total: 60 banks, 62,412 items. Public v4 banks omit audit data and render restricted diagram primitives.
 
-- The correct option is placed with a seeded shuffle. Before, every maths answer was **A**, English **C**, Maths-in-English **D** and Vietnamese **B**.
-- Numeric distractors sit on both sides of the answer. Before, the answer was always the smallest number.
-- The filler prefix ("During a Monday lesson in the classroom, …") moved out of the sentence into a `context` chip, and each question has a stable `id` (used by review and "recently asked").
-
-5 grades × 3 levels × 4 subjects × 500 = 30,000 generated items, of which about **24,000 have distinct wording** (the rest differ only by scene label); a session never contains two items with the same sentence. Validation is structural (count, 4 distinct options, answer index, balance of answer positions) — **not a curriculum review**. Have a teacher audit grade fit and wording before marketing it as curriculum-aligned.
-
-Builder, Driving and Dance draw their questions from `src/learning/learningEngine.mjs`, with fresh numbers every game.
+Parents select up to three topics per grade/subject in ParentReport. Selection is stored in profile_state JSON as focusTopics; no migration. Arena targets roughly 70% selected lessons and 30% review, resolves pending reviews from their original difficulty and records first-attempt accuracy. Old v3 IDs for upgraded subjects are invalidated; Vietnamese queues remain usable. Builder/Driving use selected math items without replacing road safety; Dance uses math focus when the active subject is math. Historical assessments are retained, and v4 samples five topics per assessment. Reload old clients to use current banks.
 
 ## Camera and TV limitations
 

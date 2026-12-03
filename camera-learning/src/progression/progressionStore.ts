@@ -1,3 +1,4 @@
+import {sanitizeFocusTopics,normalizeFocusTopics} from '../game/focus.mjs';
 import { create } from 'zustand';
 import { sanitizeAssessmentHistory } from '../assessment/core.mjs';
 import type { AssessmentRecord } from '../assessment/types';
@@ -6,7 +7,7 @@ import { recordLearningAttempt } from '../learning/learningEngine.mjs';
 import type { LearningStatsMap } from '../learning/types';
 import type { Difficulty, SessionStats } from '../types';
 import { applyLearningSession, normalizeJourney } from './journey.mjs';
-import { adaptLevel, LEVEL_ORDER } from '../game/rules.mjs';
+import { adaptLevel, LEVEL_ORDER, cleanBankIdMap, isCurrentBankKey } from '../game/rules.mjs';
 import {
   applyMoves,
   dayKey,
@@ -105,6 +106,7 @@ export interface ProfileWorldData {
     arena: number;
   };
   learningStats: LearningStatsMap;
+  focusTopics: Record<string,string[]>;
   assessments: AssessmentRecord[];
   /** bankKey → ids of questions the child missed and should meet again. */
   reviewQueue: Record<string, number[]>;
@@ -135,6 +137,7 @@ function defaults(): ProfileWorldData {
     builtHouses: [],
     careerXp: { builder: 0, dance: 0, driving: 0, arena: 0 },
     learningStats: {},
+    focusTopics: {},
     assessments: [],
     reviewQueue: {},
     recentIds: {},
@@ -167,14 +170,8 @@ function levelMap(value: unknown): Record<string, LevelState> {
 const num = (v: unknown, fallback = 0) =>
   typeof v === 'number' && Number.isFinite(v) && v >= 0 ? Math.floor(v) : fallback;
 
-function idMap(value: unknown, perBank: number): Record<string, number[]> {
-  if (!value || typeof value !== 'object') return {};
-  const out: Record<string, number[]> = {};
-  for (const [key, list] of Object.entries(value as Record<string, unknown>).slice(0, MAX_BANKS)) {
-    if (Array.isArray(list))
-      out[key] = list.filter((n): n is number => Number.isInteger(n)).slice(0, perBank);
-  }
-  return out;
+function idMap(value:unknown,perBank:number):Record<string,number[]>{
+ return cleanBankIdMap(value,perBank,MAX_BANKS) as Record<string,number[]>;
 }
 
 /** Accepts anything (old localStorage shapes, server JSON) and returns a well-formed record. */
@@ -184,11 +181,11 @@ function sanitize(input: unknown): ProfileWorldData {
   const p = input as Partial<ProfileWorldData>;
   const strings = (v: unknown, fallback: string[]) =>
     Array.isArray(v) && v.length ? v.filter((x): x is string => typeof x === 'string') : fallback;
-  const stats: LearningStatsMap = {};
+  const stats: LearningStatsMap = Object.create(null);
   if (p.learningStats && typeof p.learningStats === 'object') {
-    for (const [topic, rec] of Object.entries(p.learningStats).slice(0, 80)) {
+    for (const [topic, rec] of Object.entries(p.learningStats).filter(([key])=>/^[\p{L}\p{N}_:-]{1,100}$/u.test(key)&&!['__proto__','constructor','prototype'].includes(key)).slice(0,800)) {
       if (rec && typeof rec === 'object')
-        stats[topic] = { correct: num(rec.correct), total: num(rec.total) };
+        stats[topic] = { correct: Math.min(num(rec.correct),num(rec.total)), total: num(rec.total) };
     }
   }
   return {
@@ -206,6 +203,7 @@ function sanitize(input: unknown): ProfileWorldData {
       arena: num(p.careerXp?.arena),
     },
     learningStats: stats,
+    focusTopics: sanitizeFocusTopics(p.focusTopics) as Record<string,string[]>,
     assessments: sanitizeAssessmentHistory(p.assessments) as AssessmentRecord[],
     reviewQueue: idMap(p.reviewQueue, REVIEW_PER_BANK),
     recentIds: idMap(p.recentIds, RECENT_PER_BANK),
@@ -250,6 +248,7 @@ interface ProgressionStoreState {
   flushSync: (keepalive?: boolean) => void;
   addReward: (career: keyof ProfileWorldData['careerXp'], coins: number, xp: number) => void;
   recordAttempt: (topic: string, isCorrect: boolean) => void;
+  setFocusTopics: (profileId:string,grade:number,subject:number,topics:string[])=>boolean;
   recordLearningSession: (id: string, stats: SessionStats) => void;
   saveAssessment: (profileId: string, record: AssessmentRecord) => boolean;
   removeAssessment: (profileId: string, id: string) => boolean;
@@ -280,7 +279,7 @@ export const useProgressionStore = create<ProgressionStoreState>((set, get) => {
     const { profileId, data, syncEnabled } = get();
     if (!syncEnabled) return;
     // Offline or signed out: the local copy stays newer and is pushed on the next change/load.
-    account.saveState(profileId, data, keepalive).catch(() => {});
+    account.saveState(profileId,data,keepalive&&new TextEncoder().encode(JSON.stringify({profileId,data})).length<60000).catch(()=>{});
   };
 
   const schedulePush = () => {
@@ -373,6 +372,15 @@ export const useProgressionStore = create<ProgressionStoreState>((set, get) => {
       if (journey.sessions !== data.journey.sessions) commit({ ...data, journey });
     },
 
+    setFocusTopics: (profileId,grade,subject,topics) => {
+      const state=get();
+      if(state.profileId!==profileId||!Number.isInteger(grade)||grade<1||grade>5||!Number.isInteger(subject)||subject<0||subject>3||!Array.isArray(topics))return false;
+      const normalized=normalizeFocusTopics(topics,grade,subject) as string[];
+      if(normalized.length!==new Set(topics).size)return false;
+      const next={...state.data.focusTopics},key=grade+'-'+subject;
+      if(normalized.length)next[key]=normalized;else delete next[key];
+      commit({...state.data,focusTopics:next});return true;
+    },
     recordAttempt: (topic, isCorrect) => {
       const { data } = get();
       commit({
@@ -382,6 +390,7 @@ export const useProgressionStore = create<ProgressionStoreState>((set, get) => {
     },
 
     recordQuestions: (bankKey, asked, missed, mastered) => {
+      if(!isCurrentBankKey(bankKey))return;
       const { data } = get();
       const cleared = new Set(mastered);
       const review = [
@@ -502,4 +511,12 @@ if (typeof document !== 'undefined') {
 
 export function getHeroLevel(xp: number): number {
   return Math.floor(Math.max(0, xp) / 100) + 1;
+}
+
+export function recordModeAttempt(mission:{topic:string;sourceId?:number;sourceBankKey?:string},subject:number,correct:boolean){
+ const store=useProgressionStore.getState();
+ store.recordAttempt(mission.sourceBankKey?'s'+subject+':'+mission.topic:mission.topic,correct);
+ if(mission.sourceBankKey&&typeof mission.sourceId==='number'&&Number.isSafeInteger(mission.sourceId)){
+  const id=mission.sourceId;store.recordQuestions(mission.sourceBankKey,[id],correct?[]:[id],correct?[id]:[]);
+ }
 }

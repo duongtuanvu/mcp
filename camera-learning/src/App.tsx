@@ -1,3 +1,4 @@
+import {FocusModeGate} from './components/FocusModeGate';
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { account } from './api';
 import type { ParentUser, Profile, Progress, SessionStats } from './types';
@@ -222,7 +223,7 @@ export default function App() {
       trackMoves(stats.moves);
       if (!active || demo) return;
       const difficulty =
-        stats.mode === 'dance'
+        stats.mode === 'dance' && stats.subject===1
           ? active.difficulty
           : effectiveLevel(active, useProgressionStore.getState().data.levels, stats.subject);
       void saveSession(active.id, playId, { ...stats, difficulty });
@@ -317,25 +318,13 @@ export default function App() {
             />
           )}
           {screen === 'builder' && (
-            <BuilderModeScreen
-              profile={mathProfile}
-              onBackToHub={() => setScreen('hub')}
-              onSaveSession={saveWorldSession}
-            />
+            <FocusModeGate profile={mathProfile} onBack={()=>setScreen('hub')}>{pool=><BuilderModeScreen profile={mathProfile} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
           )}
           {screen === 'dance' && (
-            <DanceModeScreen
-              profile={active}
-              onBackToHub={() => setScreen('hub')}
-              onSaveSession={saveWorldSession}
-            />
+            <FocusModeGate profile={mathProfile} enabled={active.subject===0} onBack={()=>setScreen('hub')}>{pool=><DanceModeScreen profile={pool.length?mathProfile:active} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
           )}
           {screen === 'driving' && (
-            <DrivingModeScreen
-              profile={mathProfile}
-              onBackToHub={() => setScreen('hub')}
-              onSaveSession={saveWorldSession}
-            />
+            <FocusModeGate profile={mathProfile} onBack={()=>setScreen('hub')}>{pool=><DrivingModeScreen profile={mathProfile} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
           )}
           {screen === 'game' && (
             <GameScreen profile={arenaProfile} onExit={() => setScreen('hub')} onDone={gameDone} />

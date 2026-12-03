@@ -1,3 +1,5 @@
+import {FocusSettings} from './FocusSettings';
+import './focus.css';
 import { useMemo, useState, lazy, Suspense, type ReactNode } from 'react';
 const LearningPlanPanel = lazy(() => import('../product/LearningPlanPanel').then(m => ({ default: m.LearningPlanPanel })));
 const AssessmentPanel = lazy(() => import('../assessment/ProfileAssessment').then(m => ({ default: m.ProfileAssessment })));
@@ -158,6 +160,7 @@ export function ParentReport({
         </div>
       </div>
 
+      {ownState&&<FocusSettings key={profile.id} profile={profile}/>}
       <Card as="section" className="report-panel" aria-labelledby="report-plan-title">
         <h2 id="report-plan-title">Lộ trình học của con</h2>
         <p className="report-sub">Gợi ý học hôm nay từ kết quả đánh giá; Premium thêm kế hoạch 7 ngày.</p>

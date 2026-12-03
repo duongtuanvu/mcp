@@ -507,12 +507,12 @@ async function api(req: Request, env: Env) {
   }
 
   if (method === 'PUT' && path === '/api/state') {
-    const d = await readBody(req, 60_000);
+    const d = await readBody(req, 150_000);
     const profile = await profileOf(env, user.id, String(d.profileId || ''));
     if (!d.data || typeof d.data !== 'object' || Array.isArray(d.data))
       throw new HttpError(400, 'Dữ liệu không hợp lệ');
     const raw = JSON.stringify(d.data);
-    if (raw.length > 48_000) throw new HttpError(413, 'Dữ liệu quá lớn');
+    if (encoder.encode(raw).length > 120_000) throw new HttpError(413, 'PROFILE_STATE_TOO_LARGE: Dữ liệu quá lớn');
     const t = now();
     await env.DB.prepare(
       'INSERT INTO profile_state(profile_id,user_id,data,updated_at) VALUES(?,?,?,?) ON CONFLICT(profile_id) DO UPDATE SET data=excluded.data,updated_at=excluded.updated_at'

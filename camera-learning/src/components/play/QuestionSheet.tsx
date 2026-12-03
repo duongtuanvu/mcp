@@ -1,3 +1,4 @@
+import {QuestionVisual} from '../QuestionVisual';
 import type { ReactNode } from 'react';
 import type { CameraGesturesHandle } from '../../vision/useCameraGestures';
 import { speechSupported } from '../../game/speech';
@@ -16,6 +17,7 @@ export interface SheetFeedback {
 export function QuestionSheet({
   tags,
   question,
+  visual,
   onSpeak,
   tools,
   hint,
@@ -29,6 +31,7 @@ export function QuestionSheet({
   /** Small chips above the question (scene context, "Ôn lại", step name). */
   tags?: ReactNode;
   question: string;
+  visual?: unknown;
   /** Replay the question aloud; the speaker button is hidden when speech is unavailable. */
   onSpeak?: () => void;
   /** Lifeline buttons (arena only). */
@@ -54,6 +57,7 @@ export function QuestionSheet({
         <h2 className="qsheet-question">{question}</h2>
         {tools && <div className="qsheet-tools">{tools}</div>}
       </div>
+      <QuestionVisual visual={visual} compact />
       {hint && !feedback?.text && (
         <Banner tone="reward" icon={<IconBulb />} className="qsheet-banner">
           <strong>Gợi ý:</strong> {cleanText(hint)}

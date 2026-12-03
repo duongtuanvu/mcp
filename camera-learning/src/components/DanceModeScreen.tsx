@@ -1,3 +1,5 @@
+import type {Question} from '../types';
+import {recordModeAttempt} from '../progression/progressionStore';
 import { avatarIndexOf } from './avatars';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Difficulty, Profile, SessionStats } from '../types';
@@ -72,10 +74,12 @@ export function DanceModeScreen({
   profile,
   onBackToHub,
   onSaveSession,
+  focusQuestions=[],
 }: {
   profile: Profile;
   onBackToHub: () => void;
   onSaveSession: (stats: SessionStats) => void;
+  focusQuestions?: Question[];
 }) {
   const [tempoMode, setTempoMode] = useState<Difficulty>(profile.difficulty);
   const [run, setRun] = useState(0);
@@ -86,7 +90,7 @@ export function DanceModeScreen({
     [profile.grade, tempoMode, run]
   );
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const midQuiz = useMemo(() => generateDanceQuiz(profile.grade), [profile.grade, run]);
+  const midQuiz = useMemo(() => generateDanceQuiz(profile.grade,Math.random,focusQuestions), [profile.grade, run]);
   const midPoint = Math.floor(routine.steps.length / 2);
   const padMoves = profile.grade <= 2 ? DANCE_MOVES.slice(0, 4) : DANCE_MOVES;
 
@@ -176,8 +180,8 @@ export function DanceModeScreen({
       addReward('dance', earnedCoins, 55);
       onSaveSession({
         mode: 'dance',
-        subject: 1,
-        // Only the English question counts as "học"; the poses are reported as movement.
+        subject: midQuiz.subject,
+        // Only the quiz counts as learning; poses count as movement.
         correct: quizFirstTry,
         asked: 1,
         mistakes: quizMissesRef.current,
@@ -186,7 +190,7 @@ export function DanceModeScreen({
         durationMs: Math.min(3600000, Date.now() - startAt.current),
       });
     },
-    [addReward, onSaveSession]
+    [addReward, onSaveSession,midQuiz.subject]
   );
 
   /** Move on to the next beat: `hit` = the child struck the pose in time. */
@@ -220,7 +224,7 @@ export function DanceModeScreen({
       if (nextIdx === midPoint && !s.quizDone) {
         setStepIdx(nextIdx);
         setQuizActive(true);
-        setStatusMsg('Thử thách tiếng Anh giữa bài! Chọn đáp án đúng để mở nửa sau bài nhảy.');
+        setStatusMsg('Thử thách giữa bài! Chọn đáp án đúng để mở nửa sau bài nhảy.');
         return;
       }
       if (nextIdx >= routine.steps.length) finish(nextHits);
@@ -240,14 +244,14 @@ export function DanceModeScreen({
         stateRef.current = { ...s, quizEliminated: [...s.quizEliminated, idx] };
         setQuizWrong(idx);
         setQuizEliminated([...s.quizEliminated, idx]);
-        if (firstAttempt) recordAttempt('english_actions', false);
+        if (firstAttempt) recordModeAttempt(midQuiz,midQuiz.subject,false);
         setStatusMsg(wrongFeedback(midQuiz, quizMissesRef.current));
         return;
       }
       stateRef.current = { ...s, quizActive: false, quizDone: true, quizEliminated: [] };
       sfx.playCorrect();
       ctrlRef.current?.triggerSuccessBurst();
-      if (firstAttempt) recordAttempt('english_actions', true);
+      if (firstAttempt) recordModeAttempt(midQuiz,midQuiz.subject,true);
       setQuizWrong(null);
       setQuizEliminated([]);
       setQuizActive(false);
@@ -357,7 +361,7 @@ export function DanceModeScreen({
     sheet = (
       <ActionSheet
         icon={<IconMusic size={40} />}
-        title={`Bài nhảy ${TEMPO_LABELS[tempoMode].toLowerCase()}: ${total} động tác + 1 câu hỏi tiếng Anh`}
+        title={`Bài nhảy ${TEMPO_LABELS[tempoMode].toLowerCase()}: ${total} động tác + 1 câu hỏi ${midQuiz.subject===0?'Toán':'tiếng Anh'}`}
         text={`Mỗi động tác có ${routine.moveSeconds} giây. Làm đúng tư thế và giữ yên nửa giây để ghi điểm — lỡ nhịp cũng không sao!`}
         actions={
           <Button size="lg" pulse icon={<IconPlay size={22} />} onClick={startSong} className="dance-start">
@@ -373,10 +377,11 @@ export function DanceModeScreen({
       <QuestionSheet
         tags={
           <Chip tone="info" icon={<IconStar size={16} />}>
-            Thử thách tiếng Anh giữa bài
+            Thử thách {midQuiz.subject===0?'Toán':'tiếng Anh'} giữa bài
           </Chip>
         }
         question={midQuiz.prompt}
+          visual={midQuiz.visual}
         onSpeak={() => speakQuestion(midQuiz.prompt, [...midQuiz.options])}
         options={midQuiz.options}
         camera={camera}

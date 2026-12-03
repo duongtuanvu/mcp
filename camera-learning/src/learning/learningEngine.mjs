@@ -1,3 +1,4 @@
+import {chooseQuestions,shuffleOptions} from '../game/rules.mjs';
 /**
  * Shared Educational Engine for Monster World 3D.
  * Decouples curriculum content & adaptive tracking from individual 3D game modes.
@@ -47,7 +48,15 @@ function shuffledItem(item, rand) {
 /**
  * MODE 01 — BUILDER WORLD: 5-step real construction challenges tailored to Grade 1-5.
  */
-export function generateBuilderMissions(grade = 3, difficulty = 'medium', rand = Math.random) {
+function focusedMission(mission,q){
+ return q?{...mission,topic:q.topic||q.category,prompt:q.text,options:q.options,correct:q.correct,explanation:q.explanation,visual:q.visual,sourceId:q.id,sourceBankKey:q.sourceBankKey}:{...mission,visual:undefined,sourceId:undefined,sourceBankKey:undefined};
+}
+function focusMissions(missions,questions,rand){
+ const count=missions.filter(m=>m.topic!=='road_safety').length;
+ const picked=chooseQuestions((questions||[]).filter(q=>q.subject===0&&q.topic),count,rand).map(q=>shuffleOptions(q,rand));let i=0;
+ return missions.map(m=>focusedMission(m,m.topic==='road_safety'?undefined:picked[i++]));
+}
+export function generateBuilderMissions(grade = 3, difficulty = 'medium', rand = Math.random, focusQuestions=[]) {
   const g = Math.min(5, Math.max(1, Number(grade) || 3));
   const tough = difficulty === 'very-hard' ? 2 : difficulty === 'hard' ? 1 : 0;
 
@@ -185,7 +194,7 @@ export function generateBuilderMissions(grade = 3, difficulty = 'medium', rand =
     explanation: `${trees} - ${planted} = ${remain} cây xanh nữa là hoàn thành ngôi nhà mơ ước!`,
   };
 
-  return [s1, s2, s3, s4, s5];
+  return focusMissions([s1,s2,s3,s4,s5],focusQuestions,rand);
 }
 
 /**
@@ -333,9 +342,11 @@ const DANCE_QUIZ_BANK = [
 ];
 
 /** One random English question about the moves, with its options freshly shuffled. */
-export function generateDanceQuiz(grade = 3, rand = Math.random) {
+export function generateDanceQuiz(grade = 3, rand = Math.random, focusQuestions=[]) {
   void grade;
-  return { topic: 'english_actions', subject: 1, ...shuffledItem(pick(rand, DANCE_QUIZ_BANK), rand) };
+  const q=chooseQuestions((focusQuestions||[]).filter(q=>q.subject===0&&q.topic),1,rand)[0];
+  if(q)return focusedMission({subject:0},shuffleOptions(q,rand));
+  return focusedMission({topic:'english_actions',subject:1,...shuffledItem(pick(rand,DANCE_QUIZ_BANK),rand)});
 }
 
 /** `moveSeconds` is how long the child has to strike each pose before the song moves on. */
@@ -426,7 +437,7 @@ const ROAD_SAFETY_BANK = [
   },
 ];
 
-export function generateDrivingMissions(grade = 3, difficulty = 'medium', rand = Math.random) {
+export function generateDrivingMissions(grade = 3, difficulty = 'medium', rand = Math.random, focusQuestions=[]) {
   const g = Math.min(5, Math.max(1, Number(grade) || 3));
   const tough = difficulty === 'very-hard' ? 2 : difficulty === 'hard' ? 1 : 0;
 
@@ -474,7 +485,7 @@ export function generateDrivingMissions(grade = 3, difficulty = 'medium', rand =
     rand
   );
 
-  return [
+  return focusMissions([
     {
       id: 'bakery',
       stopName: 'Tiệm Bánh Ngọt',
@@ -510,7 +521,7 @@ export function generateDrivingMissions(grade = 3, difficulty = 'medium', rand =
           ? `(${dist1} × 2) + ${dist2} = ${ans3} km — giao hàng y tế đúng giờ!`
           : `${dist1} + ${dist2} = ${ans3} km — giao hàng y tế đúng giờ!`,
     },
-  ];
+  ],focusQuestions,rand);
 }
 
 /**

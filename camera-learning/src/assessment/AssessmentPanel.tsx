@@ -1,8 +1,9 @@
+import {QuestionVisual} from '../components/QuestionVisual';
 import { useEffect, useRef, useState } from 'react';
 import type { Difficulty, Question } from '../types';
 import type { AssessmentRecord } from './types';
 import { ASSESSMENT_COUNT, createAssessment, summarizeAssessment, topicBand, practiceHref } from './core.mjs';
-import { GRADES, SUBJECTS, LEVELS, BANK_VERSION, bankUrl, validateBank } from '../game/rules.mjs';
+import { GRADES, SUBJECTS, LEVELS, bankVersionForSubject, bankUrl, validateBank } from '../game/rules.mjs';
 import { TOPIC_LABELS } from '../learning/types';
 import './assessment.css';
 
@@ -16,17 +17,19 @@ const topicName=(key:string)=>TOPIC_LABELS[key]||(key==='other'?'Khác':key.repl
 export function AssessmentSummary({record,links=true}:{record:AssessmentRecord;links?:boolean}){
  const rows=[...record.topics].sort((a,b)=>a.correct/a.total-b.correct/b.total||a.key.localeCompare(b.key));
  const review=rows.filter(t=>topicBand(t)==='review');
+ const current=record.bankVersion===bankVersionForSubject(record.subject);
  return <div className="assessment-summary">
-  <p className="assessment-kicker">Lớp {record.grade} · {subjectName(record.subject)} · {levelName(record.level)}</p>
+  <p className="assessment-kicker">Lớp {record.grade} · {subjectName(record.subject)} · {levelName(record.level)} · Bank v{record.bankVersion}</p>
+   {!current&&<p className="assessment-note">Ngân hàng cũ; hãy đánh giá lại để nhận gợi ý hiện tại.</p>}
   <div className="assessment-score"><strong>{record.correct}/{record.total}</strong><span>{Math.round(100*record.correct/record.total)}% câu đúng</span></div>
   <h3>Kết quả từng chủ đề</h3>
   <div className="assessment-topics">{rows.map(t=><article key={t.key} className="assessment-topic">
    <div><strong>{topicName(t.key)}</strong><span>{t.correct}/{t.total} câu đúng</span></div>
    <progress max={t.total} value={t.correct} aria-label={topicName(t.key)+': '+t.correct+'/'+t.total} />
    <p>{labels[topicBand(t)]}</p>
-   {links&&topicBand(t)!=='strong'&&<a href={practiceHref(record,t.key)} target="_blank" rel="noopener noreferrer">Luyện thêm chủ đề này (mở tab mới)</a>}
+   {links&&current&&topicBand(t)!=='strong'&&<a href={practiceHref(record,t.key)} target="_blank" rel="noopener noreferrer">Luyện thêm chủ đề này (mở tab mới)</a>}
   </article>)}</div>
-  {links&&<div className="assessment-advice"><h3>Gợi ý cho lần học tiếp theo</h3>
+  {links&&current&&<div className="assessment-advice"><h3>Gợi ý cho lần học tiếp theo</h3>
    <p>{review.length?'Ưu tiên chủ đề có tỷ lệ đúng thấp trong lần làm này.':'Chưa có chủ đề đủ dữ liệu để xác định cần ưu tiên ôn; tiếp tục luyện và thử lại bằng đề khác.'}</p>
    <a className="assessment-button" href={practiceHref(record)} target="_blank" rel="noopener noreferrer">Tạo đề luyện tập tổng hợp</a>
   </div>}
@@ -53,7 +56,7 @@ export function AssessmentPanel({initial,fixedGrade=false,onSave}:Props){
    const response=await fetch(bankUrl(settings.grade,settings.level,settings.subject),{signal:ctrl.signal,credentials:'omit'});
    if(!response.ok)throw Error('Không tải được bộ câu hỏi.');
    const data=await response.json();
-   if(data.version!==BANK_VERSION)throw Error('Phiên bản bộ câu hỏi chưa khớp.');
+   if(data.version!==bankVersionForSubject(settings.subject))throw Error('Phiên bản bộ câu hỏi chưa khớp.');
    const bank=validateBank(data,settings.grade,settings.level,settings.subject);
    const selected=createAssessment(bank) as Question[];
    if(ctrl.signal.aborted||controller.current!==ctrl)return;
@@ -81,17 +84,17 @@ export function AssessmentPanel({initial,fixedGrade=false,onSave}:Props){
    <label>Khối lớp<select disabled={loading||fixedGrade} value={settings.grade} onChange={e=>setSettings(s=>({...s,grade:Number(e.target.value)}))}>{GRADES.map((g:number)=><option key={g} value={g}>Lớp {g}</option>)}</select></label>
    <label>Môn học<select disabled={loading} value={settings.subject} onChange={e=>setSettings(s=>({...s,subject:Number(e.target.value)}))}>{SUBJECTS.map((s:{id:number;name:string})=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label>
    <label>Độ khó<select disabled={loading} value={settings.level} onChange={e=>setSettings(s=>({...s,level:e.target.value as Difficulty}))}>{LEVELS.map((l:{id:string;name:string})=><option key={l.id} value={l.id}>{l.name}</option>)}</select></label>
-  </div><p>20 câu được chọn từ các chủ đề hiện có. Không giới hạn thời gian; có thể xem lại trước khi nộp bài.</p><button type="button" className="assessment-button" disabled={loading} onClick={()=>void start()}>{loading?'Đang tải…':'Bắt đầu đánh giá'}</button></>}
+  </div><p>20 câu; bank v4 chọn 5 chủ đề, 4 câu/chủ đề, không đại diện toàn bộ chương trình lớp. Không giới hạn thời gian; có thể xem lại trước khi nộp bài.</p><button type="button" className="assessment-button" disabled={loading} onClick={()=>void start()}>{loading?'Đang tải…':'Bắt đầu đánh giá'}</button></>}
   {working&&q&&<>
    <p role="status">Câu {index+1}/{ASSESSMENT_COUNT} · Đã trả lời {answers.filter(a=>a!==null).length}/{ASSESSMENT_COUNT}</p>
    <progress max={ASSESSMENT_COUNT} value={answers.filter(a=>a!==null).length} aria-label="Số câu đã trả lời" />
-   <fieldset className="assessment-question"><legend>{q.text}</legend>{q.context&&<p className="assessment-note">{q.context}</p>}
+   <fieldset className="assessment-question"><legend>{q.text}</legend>{q.context&&<p className="assessment-note">{q.context}</p>}<QuestionVisual visual={q.visual}/>
     {q.options.map((option,i)=><label key={i} className="assessment-option"><input type="radio" name="assessment-answer" checked={answers[index]===i} onChange={()=>{setAnswers(a=>a.map((v,n)=>n===index?i:v));setError('');}} />{String.fromCharCode(65+i)}. {option}</label>)}
    </fieldset>
    <div className="assessment-actions"><button type="button" className="assessment-button secondary" disabled={index===0} onClick={()=>setIndex(i=>i-1)}>Câu trước</button><button type="button" className="assessment-button" disabled={index===questions.length-1} onClick={()=>setIndex(i=>i+1)}>Câu sau</button><button type="button" className="assessment-button" onClick={submit}>Nộp bài</button><button type="button" className="assessment-button secondary" onClick={cancel}>Dừng bài</button></div>
   </>}
   {record&&<><AssessmentSummary record={record}/>
-   <details><summary>Xem lại câu sai và lời giải</summary><ol className="assessment-review">{questions.map((question,i)=>answers[i]===question.correct?null:<li key={i}><strong>Câu {i+1}. {question.text}</strong><p>Đáp án của con: {question.options[answers[i]??0]}</p><p>Đáp án đúng: {question.options[question.correct]}. {question.explanation}</p></li>)}{record.correct===record.total&&<li>Tất cả câu đều đúng.</li>}</ol></details>
+   <details><summary>Xem lại câu sai và lời giải</summary><ol className="assessment-review">{questions.map((question,i)=>answers[i]===question.correct?null:<li key={i}><strong>Câu {i+1}. {question.text}</strong><QuestionVisual visual={question.visual}/><p>Đáp án của con: {question.options[answers[i]??0]}</p><p>Đáp án đúng: {question.options[question.correct]}. {question.explanation}</p></li>)}{record.correct===record.total&&<li>Tất cả câu đều đúng.</li>}</ol></details>
    <div className="assessment-actions">{onSave&&<button type="button" className="assessment-button" disabled={saved} onClick={()=>{if(onSave(record)){setSaved(true);setError('');}else setError('Không thể lưu vào hồ sơ đang chọn.');}}>{saved?'Đã lưu trên thiết bị':'Lưu vào hồ sơ bé'}</button>}<button type="button" className="assessment-button secondary" onClick={()=>{setRecord(null);setQuestions([]);setAnswers([]);setSaved(false);setError('');}}>Đánh giá lại</button></div>
    {saved&&<p className="assessment-note" role="status">Đã lưu bản tổng hợp trên thiết bị. Hệ thống sẽ thử đồng bộ theo cơ chế hồ sơ hiện có; chưa có xác nhận lưu trên máy chủ.</p>}
   </>}

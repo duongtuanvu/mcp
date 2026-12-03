@@ -1,4 +1,4 @@
-import { shuffleOptions, GRADES, SUBJECTS, LEVELS, BANK_VERSION } from '../game/rules.mjs';
+import { shuffleOptions, GRADES, SUBJECTS, LEVELS, bankVersionForSubject } from '../game/rules.mjs';
 import { distinctQuestions, gradeWorksheet } from '../practice-core.mjs';
 
 export const ASSESSMENT_COUNT=20;
@@ -15,7 +15,9 @@ export function createAssessment(bank,rand=Math.random){
  if(pool.length<ASSESSMENT_COUNT)throw Error('Chưa đủ 20 câu khác nhau để đánh giá môn này.');
  const groups=new Map();
  for(const q of pool){const key=topicKey(q);if(!groups.has(key))groups.set(key,[]);groups.get(key).push(q);}
- const queues=shuffle([...groups.values()],rand).map(q=>shuffle(q,rand));
+ const allQueues=shuffle([...groups.values()],rand).map(q=>shuffle(q,rand));
+ const eligible=allQueues.filter(q=>q.length>=4);
+ const queues=pool.some(q=>q.topic&&q.topic===q.category)&&eligible.length>=5?eligible.slice(0,5):allQueues;
  const selected=[];
  while(selected.length<ASSESSMENT_COUNT){
   for(const queue of queues){if(queue.length&&selected.length<ASSESSMENT_COUNT)selected.push(queue.pop());}
@@ -35,7 +37,7 @@ export function summarizeAssessment(questions,answers,meta){
   const key=topicKey(q),row=groups.get(key)||{key,correct:0,total:0};
   row.total++;if(score.items[i].ok)row.correct++;groups.set(key,row);
  });
- const record={id:meta.id,createdAt:meta.createdAt,grade:meta.grade,subject:meta.subject,level:meta.level,bankVersion:BANK_VERSION,method:1,correct:score.correct,total:score.total,topics:[...groups.values()].sort((a,b)=>a.key.localeCompare(b.key))};
+ const record={id:meta.id,createdAt:meta.createdAt,grade:meta.grade,subject:meta.subject,level:meta.level,bankVersion:bankVersionForSubject(meta.subject),method:1,correct:score.correct,total:score.total,topics:[...groups.values()].sort((a,b)=>a.key.localeCompare(b.key))};
  const valid=sanitizeAssessmentHistory([record]);
  if(!valid.length)throw Error('Kết quả đánh giá không hợp lệ.');
  return valid[0];
@@ -63,6 +65,6 @@ export function sanitizeAssessmentHistory(input){
 }
 export function practiceHref(record,key=''){
  const params=new URLSearchParams({grade:String(record.grade),subject:String(record.subject),level:record.level,count:'10'});
- if(validTopic(key)&&key!=='other')params.set('topic',key);
+ if(validTopic(key)&&key!=='other'&&(record.bankVersion===undefined||record.bankVersion===bankVersionForSubject(record.subject)))params.set('topic',key);
  return '/tao-de-thi/?'+params;
 }

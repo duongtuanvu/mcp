@@ -1,18 +1,17 @@
+import {loadFocusedBattle,groupQuestionResults,focusLabel} from '../game/focus.mjs';
+import {questionIdentity} from '../game/rules.mjs';
+import './focus.css';
 import { avatarIndexOf } from './avatars';
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import type { Profile, Question, QuestionBank, SessionStats } from '../types';
+import type { Profile, Question, SessionStats } from '../types';
 import { dispatchGameCommand, mountGame } from '../game/MonsterScene';
 import {
   bankKey,
-  bankUrl,
   answerCoins,
   calculateRewards,
   correctAnswerFeedback,
   isFastAnswer,
-  chooseQuestions,
-  shuffleOptions,
   subjectLang,
-  validateBank,
   LEVELS,
 } from '../game/rules.mjs';
 import { hintFor, wrongFeedback } from '../learning/hints.mjs';
@@ -128,8 +127,9 @@ export function GameScreen({
   const playId = useRef(crypto.randomUUID());
   const handled = useRef(false);
   const movesRef = useRef(0);
-  const missedIdsRef = useRef<Set<number>>(new Set());
-  const reviewIdsRef = useRef<Set<number>>(new Set());
+  const missedIdsRef = useRef<Set<string>>(new Set());
+  const reviewIdsRef = useRef<Set<string>>(new Set());
+  const [todayFocus,setTodayFocus]=useState(()=>focusLabel(useProgressionStore.getState().data,profile.grade,profile.subject));
   const key = bankKey(profile.grade, profile.difficulty, profile.subject);
   const lang = subjectLang(profile.subject);
 
@@ -153,23 +153,12 @@ export function GameScreen({
     const run = async () => {
       try {
         setLoadError('');
-        const response = await fetch(bankUrl(profile.grade, profile.difficulty, profile.subject), {
-          signal: controller.signal,
-        });
-        if (!response.ok) throw Error('Không tải được câu hỏi. Hãy thử lại khi có mạng.');
-        const bank = (await response.json()) as QuestionBank;
-        const all = validateBank(bank, profile.grade, profile.difficulty, profile.subject);
-        const { reviewQueue, recentIds } = useProgressionStore.getState().data;
-        const review = reviewQueue[key] || [];
-        const questions = (
-          chooseQuestions(all, QUESTIONS_PER_BATTLE, Math.random, {
-            reviewIds: review,
-            avoidIds: recentIds[key] || [],
-          }) as Question[]
-        ).map((q) => shuffleOptions(q) as Question);
-        if (controller.signal.aborted) return;
-        reviewIdsRef.current = new Set(review);
-        missedIdsRef.current = new Set();
+        const data=useProgressionStore.getState().data;
+        const result=await loadFocusedBattle({grade:profile.grade,level:profile.difficulty,subject:profile.subject,count:QUESTIONS_PER_BATTLE,data,signal:controller.signal});
+        if(controller.signal.aborted)return;
+        const questions=result.questions as Question[];
+        setTodayFocus(focusLabel(data,profile.grade,profile.subject));
+        reviewIdsRef.current=result.reviewKeys as Set<string>;missedIdsRef.current=new Set();
         setState({ ...initial, questions, phase: 'question', bossSpeech: world.storyIntro });
         dispatchGameCommand('READY');
       } catch (error) {
@@ -255,7 +244,7 @@ export function GameScreen({
       const question = s.questions[s.index];
       if (s.phase !== 'question' || !question) return;
       if (s.eliminated.includes(choice)) return;
-      const topic = 's' + profile.subject + ':' + (question.category || 'general');
+      const topic = 's' + profile.subject + ':' + (question.topic || question.category || 'general');
       const firstAttempt = s.missesCurrent === 0;
 
       if (choice !== question.correct) {
@@ -277,7 +266,7 @@ export function GameScreen({
         dispatchGameCommand('WRONG');
         if (firstAttempt) {
           useProgressionStore.getState().recordAttempt(topic, false);
-          if (Number.isInteger(question.id)) missedIdsRef.current.add(question.id as number);
+          const id=questionIdentity(question);if(id)missedIdsRef.current.add(id);
         }
         return;
       }
@@ -398,14 +387,8 @@ export function GameScreen({
         current.misses,
         current.bonusCoins
       );
-      const asked = current.questions
-        .map((item) => item.id)
-        .filter((id): id is number => Number.isInteger(id));
-      const missed = [...missedIdsRef.current];
-      const mastered = asked.filter(
-        (id) => reviewIdsRef.current.has(id) && !missedIdsRef.current.has(id)
-      );
-      useProgressionStore.getState().recordQuestions(key, asked, missed, mastered);
+      const groups=groupQuestionResults(current.questions,missedIdsRef.current,reviewIdsRef.current);
+      for(const row of groups)useProgressionStore.getState().recordQuestions(row.key,row.asked,row.missed,row.mastered);
       setState((prev) => ({ ...prev, phase: 'complete' }));
       onDone({
         playId: playId.current,
@@ -446,7 +429,7 @@ export function GameScreen({
     state.phase === 'reward' || state.phase === 'opening' || state.phase === 'complete'
       ? 0
       : Math.max(0, totalQuestions - state.index - (state.phase === 'animating' ? 1 : 0));
-  const isReview = Boolean(q && Number.isInteger(q.id) && reviewIdsRef.current.has(q.id as number));
+  const isReview=Boolean(q&&reviewIdsRef.current.has(questionIdentity(q)||''));
   const superCombo = state.streak >= 2;
   const playing = state.phase !== 'loading' && state.phase !== 'complete';
 
@@ -477,6 +460,7 @@ export function GameScreen({
             ) : undefined
           }
           question={q.text}
+          visual={q.visual}
           onSpeak={() => speakQuestion(q.text, q.options, lang)}
           tools={
             <>
@@ -591,6 +575,7 @@ export function GameScreen({
             >
               {difficulty?.name}
             </Chip>
+            <Chip className="focus-today-chip">Hôm nay luyện: {todayFocus}</Chip>
             {superCombo && (
               <Chip tone="reward" className="combo-chip" icon={<IconFlame size={18} />}>
                 x{state.streak}
@@ -614,6 +599,7 @@ export function GameScreen({
         <div className="lesson-notice" role="status">
           <span className="ui-loader" />
           <strong>Đang mở cổng {world.worldName}…</strong>
+          <small>Hôm nay luyện: {todayFocus}</small>
         </div>
       )}
       {loadError && (

@@ -1,3 +1,5 @@
+import type {Question} from '../types';
+import {recordModeAttempt} from '../progression/progressionStore';
 import { avatarIndexOf } from './avatars';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import type { Profile, SessionStats } from '../types';
@@ -43,14 +45,16 @@ export function BuilderModeScreen({
   profile,
   onBackToHub,
   onSaveSession,
+  focusQuestions=[],
 }: {
   profile: Profile;
   onBackToHub: () => void;
   onSaveSession: (stats: SessionStats) => void;
+  focusQuestions?: Question[];
 }) {
   // Fresh numbers every time the child enters the building site.
   const missions = useMemo(
-    () => generateBuilderMissions(profile.grade, profile.difficulty),
+    () => generateBuilderMissions(profile.grade, profile.difficulty,Math.random,focusQuestions),
     [profile.grade, profile.difficulty]
   );
 
@@ -121,14 +125,14 @@ export function BuilderModeScreen({
         setMissesCurrent(s.missesCurrent + 1);
         setEliminated([...s.eliminated, idx]);
         setWrongChoice(idx);
-        if (firstAttempt) recordAttempt(mission.topic, false);
+        if (firstAttempt) recordModeAttempt(mission,0,false);
         setFeedbackGood(false);
         setFeedback(wrongFeedback({ ...mission, subject: 0 }, s.missesCurrent + 1));
         return;
       }
 
       sfx.playCorrect();
-      if (firstAttempt) recordAttempt(mission.topic, true);
+      if (firstAttempt) recordModeAttempt(mission,0,true);
       const nextFirstTry = s.firstTryCount + (firstAttempt ? 1 : 0);
       const earnedCoins = s.roundCoins + answerCoins(s.missesCurrent);
       setRoundCoins(earnedCoins);
@@ -286,6 +290,7 @@ export function BuilderModeScreen({
               </Chip>
             }
             question={currentMission.prompt}
+            visual={currentMission.visual}
             onSpeak={() => speakQuestion(currentMission.prompt, [...currentMission.options])}
             options={currentMission.options}
             camera={camera}

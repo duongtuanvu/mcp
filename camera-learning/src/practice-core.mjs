@@ -1,15 +1,16 @@
-import { chooseQuestions, shuffleOptions } from './game/rules.mjs';
+import { chooseQuestions, shuffleOptions, questionContentKey } from './game/rules.mjs';
+import {CURRICULUM_LABELS} from './game/curriculum-index.mjs';
 export const LETTERS=['A','B','C','D'];
 const LABELS={
  'word-problem':'Toán có lời văn',reasoning:'Tư duy và suy luận',geometry:'Hình học',vocabulary:'Từ vựng',grammar:'Ngữ pháp / từ loại',punctuation:'Dấu câu',
  'contextual-vocabulary':'Từ vựng theo ngữ cảnh','subject-verb-agreement':'Hòa hợp chủ ngữ và động từ','reading-inference':'Đọc hiểu và suy luận','event-order':'Trình tự sự việc',questions:'Câu hỏi','reading-reasoning':'Đọc hiểu và lập luận','timeline-inference':'Suy luận thời gian','grammar-in-context':'Ngữ pháp theo ngữ cảnh','multi-sentence-reading':'Đọc hiểu nhiều câu','cause-effect-reading':'Đọc hiểu nguyên nhân – kết quả'
 };
-export const topicLabel=key=>LABELS[key]||String(key||'Khác').replace(/-/g,' ');
+export const topicLabel=key=>CURRICULUM_LABELS[key]||LABELS[key]||String(key||'Khác').replace(/-/g,' ');
 export function distinctQuestions(bank,topic=''){
  const seen=new Set();
  return bank.filter(q=>{
   if(topic&&q.category!==topic)return false;
-  const key=q.text.normalize('NFC').trim().replace(/\s+/g,' ');
+  const key=questionContentKey(q);
   if(seen.has(key))return false;
   seen.add(key);return true;
  });

@@ -1,3 +1,5 @@
+import type {Question} from '../types';
+import {recordModeAttempt} from '../progression/progressionStore';
 import { avatarIndexOf } from './avatars';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import type { Profile, SessionStats } from '../types';
@@ -54,15 +56,17 @@ export function DrivingModeScreen({
   profile,
   onBackToHub,
   onSaveSession,
+  focusQuestions=[],
 }: {
   profile: Profile;
   onBackToHub: () => void;
   onSaveSession: (stats: SessionStats) => void;
+  focusQuestions?: Question[];
 }) {
   const [run, setRun] = useState(0);
   // New numbers and a new road-safety question for every delivery run.
   const missions = useMemo(
-    () => generateDrivingMissions(profile.grade, profile.difficulty),
+    () => generateDrivingMissions(profile.grade, profile.difficulty,Math.random,focusQuestions),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [profile.grade, profile.difficulty, run]
   );
@@ -195,14 +199,14 @@ export function DrivingModeScreen({
         setMissesCurrent(s.missesCurrent + 1);
         setEliminated([...s.eliminated, idx]);
         setWrongChoice(idx);
-        if (firstAttempt) recordAttempt(mission.topic, false);
+        if (firstAttempt) recordModeAttempt(mission,0,false);
         setFeedback(wrongFeedback({ ...mission, subject: 0 }, s.missesCurrent + 1));
         return;
       }
 
       sfx.playCorrect();
       ctrlRef.current?.celebrateDelivery();
-      if (firstAttempt) recordAttempt(mission.topic, true);
+      if (firstAttempt) recordModeAttempt(mission,0,true);
       const nextFirstTry = s.firstTryCount + (firstAttempt ? 1 : 0);
       const earnedCoins = s.roundCoins + answerCoins(s.missesCurrent, 25);
       setRoundCoins(earnedCoins);
@@ -327,6 +331,7 @@ export function DrivingModeScreen({
           </Chip>
         }
         question={currentMission.prompt}
+            visual={currentMission.visual}
         onSpeak={() => speakQuestion(currentMission.prompt, [...currentMission.options])}
         options={currentMission.options}
         camera={camera}

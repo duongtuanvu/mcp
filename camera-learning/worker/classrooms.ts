@@ -1,10 +1,10 @@
-import { BANK_VERSION, bankUrl, validateBank } from '../src/game/rules.mjs';
+import { bankVersionForSubject, bankUrl, validateBank } from '../src/game/rules.mjs';
 import { createWorksheet } from '../src/practice-core.mjs';
 type Env={DB:D1Database;ASSETS:Fetcher};
 type Ctx={readBody:(r:Request,limit?:number)=>Promise<Record<string,unknown>>;json:(v:unknown,status?:number)=>Response;fail:(status:number,message:string)=>never;rateLimit:(purpose:string,max:number,ms:number)=>Promise<void>};
 type ClassRow={id:string;title:string;grade:number};
 type Member={id:string;classroom_id:string};
-type Question={text:string;context?:string;options:string[];correct:number};
+type Question={text:string;context?:string;visual?:unknown;options:string[];correct:number};
 type Assignment={id:string;classroom_id:string;title:string;total:number;due_at:number;questions:string};
 const uid=()=>crypto.randomUUID();
 const ID='([0-9a-f-]{36})';
@@ -93,11 +93,11 @@ export async function classroomApi(req:Request,env:Env,userId:string,ctx:Ctx):Pr
   const response=await env.ASSETS.fetch(new Request(new URL(bankUrl(c.grade,level,subject),req.url)));
   if(!response.ok)return fail(503,'Chưa tải được ngân hàng câu hỏi');
   const bank=await response.json() as {version:number};
-  if(bank.version!==BANK_VERSION)return fail(503,'Phiên bản ngân hàng chưa khớp');
-  const questions:Question[]=createWorksheet(validateBank(bank,c.grade,level,subject),{count}).map(q=>({text:q.text,context:q.context,options:q.options,correct:q.correct}));
+  if(bank.version!==bankVersionForSubject(subject))return fail(503,'Phiên bản ngân hàng chưa khớp');
+  const questions:Question[]=createWorksheet(validateBank(bank,c.grade,level,subject),{count}).map(q=>({text:q.text,context:q.context,visual:q.visual,options:q.options,correct:q.correct}));
   const id=uid(),raw=JSON.stringify(questions);
-  if(raw.length>48000)return fail(400,'Bài giao quá dài');
-  const inserted=await DB.prepare('INSERT INTO classroom_assignments(id,classroom_id,title,subject,level,bank_version,questions,total,due_at,created_at) SELECT ?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM classroom_assignments WHERE classroom_id=?)<30').bind(id,c.id,title,subject,level,BANK_VERSION,raw,count,due,t,c.id).run();
+  if(raw.length>240000)return fail(400,'BANK_ASSIGNMENT_SIZE: Bài giao quá dài. Hãy giảm số câu.');
+  const inserted=await DB.prepare('INSERT INTO classroom_assignments(id,classroom_id,title,subject,level,bank_version,questions,total,due_at,created_at) SELECT ?,?,?,?,?,?,?,?,?,? WHERE (SELECT COUNT(*) FROM classroom_assignments WHERE classroom_id=?)<30').bind(id,c.id,title,subject,level,bankVersionForSubject(subject),raw,count,due,t,c.id).run();
   if(!inserted.meta.changes)return fail(409,'Tối đa 30 bài giao mỗi lớp');
   return json({id},201);
  }
@@ -124,7 +124,7 @@ export async function classroomApi(req:Request,env:Env,userId:string,ctx:Ctx):Pr
   if(Date.now()>=a.due_at)return fail(409,'Bài giao đã hết hạn');
   const questions=JSON.parse(a.questions) as Question[];
   if(!Array.isArray(questions)||questions.length!==a.total)return fail(503,'Bài giao không hợp lệ');
-  if(method==='GET')return json({title:a.title,dueAt:a.due_at,questions:questions.map(q=>({text:q.text,context:q.context,options:q.options}))});
+  if(method==='GET')return json({title:a.title,dueAt:a.due_at,questions:questions.map(q=>({text:q.text,context:q.context,visual:q.visual,options:q.options}))});
   const answers=d?.answers;
   if(!Array.isArray(answers)||answers.length!==a.total||answers.some(n=>!Number.isInteger(n)||n<0||n>3))return fail(400,'Cần trả lời đủ tất cả câu hỏi');
   const correct=questions.reduce((n,q,i)=>n+(q.correct===answers[i]?1:0),0);

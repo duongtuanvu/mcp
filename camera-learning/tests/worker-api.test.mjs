@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
+import { TOPIC_CATALOG } from '../src/game/curriculum-index.mjs';
 
 let Miniflare, build;
 try {
@@ -222,13 +223,21 @@ test(
       assert.equal(r.status, 200);
       assert.equal(r.data.data, null);
       assert.equal(r.data.playedTodayMs, 360000);
-      const world = { coins: 165, xp: 60, selectedOutfit: 'rose', reviewQueue: { '3-hard-3': [4, 9] }, updatedAt: 123 };
+      const topicIds=TOPIC_CATALOG['3-0'].slice(0,3).map(t=>t.id);
+      const englishIds=TOPIC_CATALOG['3-1'].slice(0,1).map(t=>t.id);
+      const learningStats=Object.fromEntries(Object.entries(TOPIC_CATALOG).flatMap(([key,topics])=>key.endsWith('-3')?[]:topics.map(t=>['s'+key.split('-')[1]+':'+t.id,{correct:17,total:23}])));
+      assert.equal(Object.keys(learningStats).length,572);
+      const world = { coins: 165, xp: 60, selectedOutfit: 'rose', focusTopics: {'3-0':topicIds,'3-1':englishIds}, learningStats, reviewQueue: { '3-hard-3': [4, 9], '3-medium-0-v4':[123456789012], '3-hard-0-v4':[234567890123] }, updatedAt: 123 };
       assert.equal((await call('state', 'PUT', { profileId: girl, data: world })).status, 200);
       r = await call('state?profileId=' + girl);
       assert.deepEqual(r.data.data, world);
       assert.ok(r.data.updatedAt > 0);
       assert.equal((await call('state', 'PUT', { profileId: girl, data: [1, 2] })).status, 400);
-      assert.equal((await call('state', 'PUT', { profileId: girl, data: { blob: 'x'.repeat(50000) } })).status, 413);
+      assert.equal((await call('state', 'PUT', { profileId: girl, data: { blob: 'x'.repeat(120001) } })).status, 413);
+      assert.equal((await call('state', 'PUT', { profileId: girl, data: { blob: '\u0111'.repeat(60001) } })).status, 413);
+      assert.equal((await call('state', 'PUT', { profileId: girl, data: { blob: 'x'.repeat(150001) } })).status, 413);
+      r=await call('state?profileId='+girl);
+      assert.deepEqual(r.data.data,world,'Rejected oversized state must not overwrite existing profile');
 
       // Another family cannot read or write this child's data.
       const parentCookie = cookie;

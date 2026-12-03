@@ -37,6 +37,11 @@ export interface Question {
   correct: number;
   explanation: string;
   category?: string;
+  topic?: string;
+  topicName?: string;
+  semester?: number;
+  visual?: unknown;
+  sourceBankKey?: string;
 }
 
 export interface QuestionBank {

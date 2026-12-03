@@ -1,4 +1,5 @@
-import { GRADES, LEVELS, SUBJECTS, bankUrl, validateBank, BANK_VERSION } from './game/rules.mjs';
+import {diagramDataUrl} from './game/question-visual.mjs';
+import { GRADES, LEVELS, SUBJECTS, bankUrl, validateBank, bankVersionForSubject } from './game/rules.mjs';
 import { LETTERS,topicLabel,listTopics,distinctQuestions,createWorksheet,gradeWorksheet } from './practice-core.mjs';
 import './practice.css';
 const root=document.querySelector('[data-practice]');
@@ -14,6 +15,8 @@ function initialize(root){
  pick(grade,query.get('grade'));pick(subject,query.get('subject'));pick(level,query.get('level'));if(count)pick(count,query.get('count'));
  const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
  const say=text=>{status.textContent=text;};
+ const diagram=q=>{const img=el('img','practice-diagram');img.src=diagramDataUrl(q.visual);img.alt='Hình minh họa câu hỏi';img.style.cssText='display:block;max-width:100%;width:520px;height:auto;margin:8px auto;';return img;};
+ const updateCounts=()=>{if(!count)return;const max=distinctQuestions(bank,topic.value).length;for(const option of count.options)option.disabled=Number(option.value)>max;if(count.selectedOptions[0]?.disabled){const valid=[...count.options].filter(o=>!o.disabled);if(valid.length)count.value=valid.at(-1).value;}};
  const metadata=()=>({grade:Number(grade.value),subject:SUBJECTS.find(s=>s.id===Number(subject.value)).name,level:LEVELS.find(l=>l.id===level.value).name,topic:topic.value?topicLabel(topic.value):'Tổng hợp'});
  const title=m=>'Luyện tập lớp '+m.grade+' · '+m.subject+' · '+m.level+' · '+m.topic;
  const clear=()=>{questions=[];answers=[];submitted=false;meta=null;output.replaceChildren();actions.hidden=true;result.textContent='';};
@@ -23,7 +26,7 @@ function initialize(root){
   const art=el('article','portal-card practice-question');
   if(q.context)art.append(el('p','exam-meta',q.context));
   const field=el('fieldset','practice-question-field');
-  field.append(el('legend',null,'Câu '+(i+1)+'. '+q.text));
+  field.append(el('legend',null,'Câu '+(i+1)+'. '+q.text));if(q.visual)field.append(diagram(q));
   const options=el('div','practice-options');
   q.options.forEach((option,index)=>{
    const label=el(interactive?'label':'div','practice-option');
@@ -59,16 +62,16 @@ function initialize(root){
    const g=Number(grade.value),s=Number(subject.value),l=level.value;
    if(!GRADES.includes(g)||!LEVELS.some(x=>x.id===l)||!SUBJECTS.some(x=>x.id===s))throw Error('Thiết lập không hợp lệ.');
    const res=await fetch(bankUrl(g,l,s),{signal:controller.signal,credentials:'omit'});if(!res.ok)throw Error('Không tải được bộ câu hỏi.');
-   const data=await res.json();if(data.version!==BANK_VERSION)throw Error('Phiên bản câu hỏi chưa khớp.');
+   const data=await res.json();if(data.version!==bankVersionForSubject(s))throw Error('Phiên bản câu hỏi chưa khớp.');
    const loaded=validateBank(data,g,l,s);if(rev!==revision)return;
    bank=loaded;topic.replaceChildren(new Option('Tất cả chủ đề',''),...listTopics(bank).map(t=>new Option(t.label+' ('+t.count+')',t.key)));
-   pick(topic,query.get('topic'));query.delete('topic');controls(true);say('Có '+distinctQuestions(bank,topic.value).length+' câu khác nhau.');
+   pick(topic,query.get('topic'));query.delete('topic');updateCounts();controls(true);say('Có '+distinctQuestions(bank,topic.value).length+' câu khác nhau.');
    if(mode==='library')renderLibrary();
   }catch{if(rev!==revision)return;say('Không tải được bài tập. Kiểm tra mạng và thử lại.');const retry=el('button','cta secondary','Thử lại');retry.type='button';retry.onclick=()=>void load();output.replaceChildren(retry);}
   finally{clearTimeout(timer);if(pending===controller)pending=null;}
  }
  [grade,subject,level].forEach(n=>n.addEventListener('change',()=>void load()));
- topic.addEventListener('change',()=>{page=0;say('Có '+distinctQuestions(bank,topic.value).length+' câu khác nhau.');if(mode==='library')renderLibrary();else clear();});
+ topic.addEventListener('change',()=>{page=0;updateCounts();say('Có '+distinctQuestions(bank,topic.value).length+' câu khác nhau.');if(mode==='library')renderLibrary();else clear();});
  if(mode==='library'){
   actions.querySelector('[data-practice-prev]').onclick=()=>{page--;renderLibrary();output.scrollIntoView({block:'start'});};
   actions.querySelector('[data-practice-next]').onclick=()=>{page++;renderLibrary();output.scrollIntoView({block:'start'});};
@@ -81,13 +84,13 @@ function initialize(root){
    submitted=true;renderWorksheet();result.textContent='Kết quả: '+score.correct+'/'+score.total+' câu đúng ('+score.percent+'%). Đã trả lời '+score.answered+'/'+score.total+'.';result.scrollIntoView({block:'nearest'});
   };
   const model=()=>({meta:{...meta},questions:questions.slice(),includeKey:actions.querySelector('[data-practice-key]').checked});
-  actions.querySelector('[data-practice-print]').onclick=()=>{
+  actions.querySelector('[data-practice-print]').onclick=async()=>{
    if(!questions.length)return;const m=model(),print=el('section','practice-print');
    print.append(el('h1',null,'MONSTER MATH — PHIẾU LUYỆN TẬP'),el('p',null,title(m.meta)),el('p',null,'Họ tên: ________________________   Ngày: ______________'));
-   m.questions.forEach((q,i)=>{const block=el('div','practice-print-question');block.append(el('h3',null,'Câu '+(i+1)+'. '+q.text));q.options.forEach((o,j)=>block.append(el('p',null,LETTERS[j]+'. '+o)));print.append(block);});
+   m.questions.forEach((q,i)=>{const block=el('div','practice-print-question');block.append(el('h3',null,'Câu '+(i+1)+'. '+q.text));if(q.visual)block.append(diagram(q));q.options.forEach((o,j)=>block.append(el('p',null,LETTERS[j]+'. '+o)));print.append(block);});
    if(m.includeKey){const key=el('section','practice-print-key');key.append(el('h2',null,'Đáp án và lời giải'));m.questions.forEach((q,i)=>key.append(el('p','practice-print-answer',(i+1)+'. '+answerText(q))));print.append(key);}
    document.querySelectorAll('.practice-print').forEach(n=>n.remove());document.body.append(print);
-   window.addEventListener('afterprint',()=>print.remove(),{once:true});window.print();
+   try{await Promise.all([...print.querySelectorAll('img')].map(img=>img.decode()));window.addEventListener('afterprint',()=>print.remove(),{once:true});window.print();}catch{print.remove();say('BANK_DIAGRAM_PRINT: Không tải được hình để in.');}
   };
   const pdf=actions.querySelector('[data-practice-pdf]');
   pdf.onclick=async()=>{if(exporting||!questions.length)return;exporting=true;pdf.disabled=true;const m=model();
