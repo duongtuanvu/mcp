@@ -41,10 +41,11 @@ jobs:
             if node scripts/verify-seo-production.mjs > seo-production-verify.log 2>&1; then
               cat seo-production-verify.log
               exit 0
+            else
+              status=$?
+              cat seo-production-verify.log
+              if [ "$status" -ne 75 ]; then exit "$status"; fi
             fi
-            status=$?
-            cat seo-production-verify.log
-            if [ "$status" -ne 75 ]; then exit "$status"; fi
             sleep 10
           done
           exit 75
