@@ -127,7 +127,7 @@ test('the actual TTS queue uses expanded notation for the question and shuffled 
 });
 
 test('new content has a new bank URL and old review IDs cannot select a different revised question',()=>{
-  assert.equal(BANK_VERSION,7);
-  assert.ok(bankUrl(3,'very-hard',0).endsWith('?v=7'));
-  assert.deepEqual(cleanBankIdMap({'3-hard-0-v6':[1],'3-hard-0-v7':[2],'3-hard-3':[3]},30),{'3-hard-0-v7':[2],'3-hard-3':[3]});
+  assert.equal(BANK_VERSION,8);
+  assert.ok(bankUrl(3,'very-hard',0).endsWith('?v=8'));
+  assert.deepEqual(cleanBankIdMap({'3-hard-0-v6':[0],'3-hard-0-v7':[1],'3-hard-0-v8':[2],'3-hard-3':[3]},30),{'3-hard-0-v8':[2],'3-hard-3':[3]});
 });
