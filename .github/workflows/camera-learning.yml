@@ -36,9 +36,8 @@ jobs:
       - name: Verify production SEO after Cloudflare auto-deploy
         continue-on-error: true
         run: |
-          # Cloudflare Workers Builds only deploys commits that touch this app.
-          # Compare against the latest commit that changed camera-learning, not a docs/workflow-only commit.
-          export SEO_EXPECTED_REVISION="$(git log -1 --format=%H -- .)"
+          # Match the latest deployable app change. Docs and audit/verification-only scripts do not trigger Workers Builds.
+          export SEO_EXPECTED_REVISION="$(git log -1 --format=%H -- . ':!docs/**' ':!scripts/audit-seo-content.mjs' ':!scripts/verify-seo-production.mjs')"
           for attempt in $(seq 1 18); do
             echo "Production verification attempt ${attempt}/18"
             if node scripts/verify-seo-production.mjs > seo-production-verify.log 2>&1; then
