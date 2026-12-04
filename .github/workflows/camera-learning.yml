@@ -28,9 +28,20 @@ jobs:
       - run: npm install --no-audit --no-fund
       - run: npm test
       - run: npm run build
+      - name: Audit generated question-bank content (non-blocking triage)
+        continue-on-error: true
+        run: node scripts/audit-seo-content.mjs > seo-content-audit.json
       - run: npx wrangler deploy --dry-run
       - uses: actions/upload-artifact@v4
         with:
           name: monster-math-static-site
           path: camera-learning/dist
           retention-days: 7
+      - name: Upload SEO content audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monster-math-seo-content-audit
+          path: camera-learning/seo-content-audit.json
+          if-no-files-found: warn
+          retention-days: 14
