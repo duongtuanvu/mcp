@@ -22,7 +22,7 @@ import { arithmeticDistractors, computationForAudit } from './distractor-quality
 export const curriculum = JSON.parse(readFileSync(new URL('../data/curriculum.json', import.meta.url), 'utf8'));
 export const LEVELS = Object.freeze(['medium', 'hard', 'very-hard']);
 export const QUESTIONS_PER_TOPIC = 32; // exactly 8 correct answers at each A–D position
-export const TARGET_BANK_VERSION = 8;
+export const TARGET_BANK_VERSION = 9;
 
 function hash(value) {
   let h = 2166136261;

@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { generateGradeBank } from '../scripts/studytv-generator.snapshot.mjs';
 import { distinctQuestions,listTopics,createWorksheet,gradeWorksheet } from '../src/practice-core.mjs';
-import { buildImagePdf } from '../src/practice-pdf.mjs';
+import { buildImagePdf,wrapWorksheetText } from '../src/practice-pdf.mjs';
 test('Reuse all existing banks with valid answer mapping and no duplicate text',()=>{
  for(let g=1;g<=5;g++)for(const level of ['medium','hard','very-hard']){
   const bank=generateGradeBank(g,level);
@@ -28,4 +28,11 @@ test('A4 PDF encoder creates correct object offsets and page tree',async()=>{
  const entries=text.slice(xref).split('\n').slice(3,11);
  assert.equal(entries.length,8);entries.forEach((entry,i)=>{const offset=Number(entry.slice(0,10));assert.ok(text.slice(offset).startsWith((i+1)+' 0 obj'));});
  assert.throws(()=>buildImagePdf([]));
+});
+
+test('PDF keeps data groups on separate lines and still wraps long symbols',()=>{
+ const text='Số sách của bốn nhóm:\nA: 12\nB: 8\nC: 6\nD: 10';
+ assert.deepEqual(wrapWorksheetText(text,100,s=>s.length),text.split('\n'));
+ assert.deepEqual(wrapWorksheetText('A: ■■■■■■■■■',6,s=>s.length),['A:','■■■■■■','■■■']);
+ assert.deepEqual(wrapWorksheetText('Hai   nhóm có tổng số sách',12,s=>s.length),['Hai nhóm có','tổng số sách']);
 });
