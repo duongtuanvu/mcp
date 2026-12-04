@@ -1,4 +1,5 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
+import { applyPortalShell } from './portal-shell.mjs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -44,8 +45,20 @@ function renderExamPages(template,data){
 function renderPracticePages(template){
  const origin='https://hoc.linhsumi.io.vn';
  const grades=Array.from({length:5},(_,i)=>i+1);
- const links=grades.map(g=>`<a class="portal-card practice-grade" href="/kho-bai-tap/lop-${g}/"><span>${g}</span><strong>Lớp ${g}</strong><small>4 môn · 3 mức độ</small></a>`).join('');
- const controls=(g,mode)=>`<section class="portal-section" data-practice="${mode}"><div class="portal-card practice-controls"><h2>${mode==='library'?'Chọn bài tập':'Thiết lập đề luyện tập'}</h2><div class="practice-fields"><div><label for="practice-grade">Lớp</label><select id="practice-grade">${grades.map(x=>`<option value="${x}"${x===g?' selected':''}>Lớp ${x}</option>`).join('')}</select></div><div><label for="practice-subject">Môn học</label><select id="practice-subject"><option value="0">Toán</option><option value="1">Tiếng Anh</option><option value="2">Toán tiếng Anh</option><option value="3">Tiếng Việt</option></select></div><div><label for="practice-level">Độ khó</label><select id="practice-level"><option value="medium">Vừa sức</option><option value="hard">Nâng cao</option><option value="very-hard">Thử thách</option></select></div><div><label for="practice-topic">Chủ đề</label><select id="practice-topic" disabled><option value="">Tất cả chủ đề</option></select></div>${mode==='create'?'<div><label for="practice-count">Số câu</label><select id="practice-count"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option><option>40</option><option>50</option></select></div>':''}</div><p data-practice-status role="status" class="practice-status">Đang tải bộ câu hỏi…</p>${mode==='create'?'<div class="actions"><button class="cta" type="button" data-practice-generate disabled>Tạo đề mới</button></div>':''}<noscript><p>Cần bật JavaScript để xem bài tập.</p></noscript></div><div data-practice-output class="practice-output"></div><div class="actions practice-actions" data-practice-actions hidden>${mode==='library'?'<button type="button" class="cta secondary" data-practice-prev>Trang trước</button><span data-practice-page></span><button type="button" class="cta secondary" data-practice-next>Trang sau</button><a class="cta" data-practice-create href="/tao-de-thi/">Tạo đề từ chủ đề này</a>':'<button type="button" class="cta" data-practice-submit>Nộp bài</button><button type="button" class="cta secondary" data-practice-print>In / lưu PDF</button><button type="button" class="cta secondary" data-practice-pdf>Tải PDF A4</button><label class="practice-check"><input type="checkbox" data-practice-key checked /> Kèm đáp án và lời giải</label>'}</div><p data-practice-result class="practice-result" role="status"></p></section>`;
+ const controls=(g,mode)=>`<section class="portal-section practice-app" data-practice="${mode}">
+<div class="portal-card practice-controls"><div class="practice-control-heading"><h2>${mode==='library'?'Con muốn ôn phần nào?':'Một đề ôn vừa sức'}</h2>${mode==='create'?'<span class="practice-step">1. Thiết lập · 2. Xem đề</span>':''}</div>
+<div class="practice-fields">
+<div class="practice-field-grade"><label for="practice-grade">Lớp</label><select id="practice-grade">${grades.map(x=>`<option value="${x}"${x===g?' selected':''}>Lớp ${x}</option>`).join('')}</select></div>
+<div class="practice-field-subject"><label for="practice-subject">Môn học</label><select id="practice-subject"><option value="0">Toán</option><option value="1">Tiếng Anh</option><option value="2">Toán tiếng Anh</option><option value="3">Tiếng Việt</option></select></div>
+<div><label for="practice-level">Mức độ</label><select id="practice-level"><option value="medium">Vừa sức</option><option value="hard">Nâng cao</option><option value="very-hard">Thử thách</option></select></div>
+<div><label for="practice-topic">Chủ đề</label><select id="practice-topic" disabled><option value="">Tất cả chủ đề</option></select></div>
+${mode==='create'?'<div class="practice-field-count"><label for="practice-count">Số câu</label><select id="practice-count"><option>5</option><option selected>10</option><option>15</option><option>20</option><option>30</option><option>40</option><option>50</option></select></div>':''}</div>
+<p data-practice-status role="status" class="practice-status">Đang tải bộ câu hỏi…</p>
+${mode==='create'?'<aside class="practice-summary" data-practice-summary></aside><div class="actions"><button class="cta" type="button" data-practice-generate disabled>Tạo đề</button></div><p class="exam-meta">Làm trực tuyến hoặc tải PDF A4.</p>':''}
+<noscript><p>Cần bật JavaScript để xem bài tập.</p></noscript></div>
+<div data-practice-output class="practice-output" tabindex="-1"></div>
+<div class="actions practice-actions" data-practice-actions hidden>${mode==='library'?'<button type="button" class="cta secondary" data-practice-prev>Trang trước</button><span data-practice-page></span><button type="button" class="cta secondary" data-practice-next>Trang sau</button><a class="cta" data-practice-create href="/tao-de-thi/">Tạo đề từ chủ đề này</a>':'<button type="button" class="cta" data-practice-start>Làm trực tuyến</button><button type="button" class="cta" data-practice-submit hidden>Nộp bài</button><button type="button" class="cta secondary" data-practice-edit>Sửa thiết lập</button><div class="practice-export"><button type="button" class="cta secondary" data-practice-print>In / lưu PDF</button><button type="button" class="cta secondary" data-practice-pdf>Tải PDF A4</button><label class="practice-check"><input type="checkbox" data-practice-key checked /> Kèm đáp án và lời giải khi tải PDF</label></div>'}</div>
+<p data-practice-result class="practice-result" role="status" aria-live="polite"></p></section>`;
  const note='<p class="exam-note">Bài luyện tập từ ngân hàng Monster Math hiện có, chưa được giáo viên kiểm định toàn bộ. Không phải đề thi chính thức của các kỳ thi quốc tế. Không cần đăng nhập; bài làm không lưu vào hồ sơ.</p>';
  const intro=(title,desc)=>`<section class="page-intro"><p class="portal-eyebrow">Luyện tập miễn phí · Lớp 1–5</p><h1>${title}</h1><p class="lead">${desc}</p></section>`;
  function page(path,title,desc,body){
@@ -57,15 +70,17 @@ function renderPracticePages(template){
   return h.slice(0,h.indexOf(marker)+marker.length)+'\n'+body+'\n'+h.slice(h.indexOf('</main>'));
  }
  const out={};
- out['kho-bai-tap/index.html']=page('/kho-bai-tap/','Kho bài tập tiểu học lớp 1–5 có đáp án – Monster Math','Bài tập Toán, Tiếng Anh, Toán tiếng Anh và Tiếng Việt theo lớp, chủ đề và độ khó.',intro('Kho bài tập tiểu học','Chọn lớp, môn và chủ đề để luyện từng câu, xem đáp án và lời giải.')+`<section class="portal-section"><h2>Chọn lớp của con</h2><div class="practice-grades">${links}</div></section>`+controls(3,'library')+note);
+ out['kho-bai-tap/index.html']=page('/kho-bai-tap/','Kho bài tập tiểu học lớp 1–5 có đáp án – Monster Math','Bài tập Toán, Tiếng Anh, Toán tiếng Anh và Tiếng Việt theo lớp, chủ đề và độ khó.',intro('Kho bài tập','Chọn chủ đề, luyện từng câu, hiểu từng lời giải.')+controls(3,'library')+`<nav class="practice-grade-links" aria-label="Bài tập theo lớp">${grades.map(g=>`<a href="/kho-bai-tap/lop-${g}/">Bài tập lớp ${g}</a>`).join('')}</nav>`+note);
  for(const g of grades){const p=`/kho-bai-tap/lop-${g}/`;out[p.slice(1)+'index.html']=page(p,`Bài tập lớp ${g} có đáp án – Monster Math`,`Bài luyện tập lớp ${g} theo môn, chủ đề và độ khó, có lời giải.`,intro(`Bài tập lớp ${g}`,`Luyện tập lớp ${g} theo môn và mức độ phù hợp.`)+'<p><a href="/kho-bai-tap/">← Xem tất cả các lớp</a></p>'+controls(g,'library')+note);}
- out['tao-de-thi/index.html']=page('/tao-de-thi/','Tạo đề luyện tập tiểu học và tải PDF A4 – Monster Math','Tạo đề ngẫu nhiên 5–50 câu, chấm điểm trực tuyến hoặc tải PDF A4 có đáp án.',intro('Tạo đề luyện tập miễn phí','Tạo đề ngẫu nhiên, làm bài trực tuyến hoặc in giấy A4 cho con.')+controls(3,'create')+note);
+ out['tao-de-thi/index.html']=page('/tao-de-thi/','Tạo đề luyện tập tiểu học và tải PDF A4 – Monster Math','Tạo đề ngẫu nhiên 5–50 câu, chấm điểm trực tuyến hoặc tải PDF A4 có đáp án.',intro('Tạo đề luyện tập','Một buổi ôn tập phù hợp với con. Làm trực tuyến hoặc tải PDF.')+controls(3,'create')+note);
  return out;
 }
 const outputs = {...renderExamPages(template,data), ...renderPracticePages(template)};
+for (const path of ['index.html','404.html','gioi-thieu/index.html','huong-dan/index.html','lien-he/index.html','bao-mat/index.html','danh-gia-nang-luc/index.html','lop-hoc/index.html','goi-hoc/index.html']) outputs[path] = await readFile(resolve(root,path),'utf8');
+for (const path of Object.keys(outputs)) outputs[path] = applyPortalShell(outputs[path], '/'+path.replace(/index\.html$/,''));
 const origin = 'https://hoc.linhsumi.io.vn';
-const urls = ['/', '/gioi-thieu/', '/huong-dan/', '/lien-he/', '/bao-mat/', '/danh-gia-nang-luc/', '/lop-hoc/', '/goi-hoc/', ...Object.keys(outputs).map(path=>'/'+path.replace(/index\.html$/,''))];
-outputs['public/sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+urls.map(path=>'  <url><loc>'+origin+path+'</loc></url>').join('\n')+'\n</urlset>\n';
+const urls = ['/', '/gioi-thieu/', '/huong-dan/', '/lien-he/', '/bao-mat/', '/danh-gia-nang-luc/', '/lop-hoc/', '/goi-hoc/', ...Object.keys(outputs).filter(path=>path!=='404.html').map(path=>'/'+path.replace(/index\.html$/,''))];
+outputs['public/sitemap.xml'] = '<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n'+[...new Set(urls)].map(path=>'  <url><loc>'+origin+path+'</loc></url>').join('\n')+'\n</urlset>\n';
 for (const [path, content] of Object.entries(outputs)) {
  const target = resolve(root,path);
  if (process.argv.includes('--check')) {

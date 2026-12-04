@@ -213,3 +213,20 @@ if (fermatOpen && fermatPanel) {
     }finally{clearTimeout(timer);if(pending===controller){pending=null;busy=false;ready();}}
   });
 }
+
+// Native details navigation works without JS; enhancements close menus predictably.
+const mobileMenu = document.querySelector('#portal-mobile-menu');
+document.querySelectorAll('[data-more-menu]').forEach(link => link.addEventListener('click', event => {
+ event.preventDefault();
+ if (mobileMenu) { mobileMenu.open = !mobileMenu.open; mobileMenu.scrollIntoView({block:'start'}); mobileMenu.querySelector('summary').focus(); }
+}));
+const navGroups = [...document.querySelectorAll('.nav-group')];
+navGroups.forEach(group => group.addEventListener('toggle', () => {
+ if (group.open) navGroups.filter(other => other !== group).forEach(other => { other.open=false; });
+}));
+document.addEventListener('keydown', event => {
+ if(event.key!=='Escape')return;
+ const open=[...navGroups,mobileMenu].find(group=>group?.open&&group.contains(document.activeElement));
+ if(open){open.open=false;open.querySelector('summary').focus();}
+});
+document.addEventListener('click',event=>navGroups.forEach(group=>{if(!group.contains(event.target))group.open=false;}));
