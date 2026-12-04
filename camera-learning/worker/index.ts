@@ -40,7 +40,7 @@ class HttpError extends Error {
   }
 }
 
-const MODES = ['arena', 'builder', 'dance', 'driving'];
+const MODES = ['arena', 'builder', 'dance', 'driving', 'football', 'market', 'cooking', 'farm', 'detective', 'space'];
 const PROFILE_COLUMNS =
   'id,name,grade,difficulty,subject,gender,avatar,daily_limit_min AS dailyLimitMin,break_every_min AS breakEveryMin,auto_level AS autoLevel,created_at';
 const DIFFICULTIES = ['medium', 'hard', 'very-hard'];

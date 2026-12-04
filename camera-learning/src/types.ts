@@ -1,6 +1,7 @@
 export type Difficulty = 'medium' | 'hard' | 'very-hard';
 export type Gender = 'boy' | 'girl';
-export type GameMode = 'arena' | 'builder' | 'dance' | 'driving';
+export type AdventureMode = 'football' | 'market' | 'cooking' | 'farm' | 'detective' | 'space';
+export type GameMode = 'arena' | 'builder' | 'dance' | 'driving' | AdventureMode;
 
 export interface ParentUser {
   id: string;

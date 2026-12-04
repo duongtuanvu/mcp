@@ -95,13 +95,14 @@ export function PlayShell({
   children?: ReactNode;
 }) {
   // Theme is presentation only: all camera state, controls and game rules stay in their screens.
-  const theme = className?.split(' ').find(name => ['hub-page', 'arena-page', 'builder-page', 'dance-page', 'driving-page', 'tutorial-page'].includes(name));
+  const theme = className?.split(' ').find(name => ['hub-page', 'arena-page', 'builder-page', 'dance-page', 'driving-page', 'tutorial-page', 'adventure-mode-page'].includes(name));
   const themeTitles: Record<string, string> = {
     'arena-page': 'Đấu trường quái vật',
     'builder-page': 'Khu xây dựng',
     'dance-page': 'Sân khấu nhảy',
     'driving-page': 'Thành phố lái xe',
     'tutorial-page': 'Tập cử chỉ',
+    'adventure-mode-page': label,
   };
   const modeTitle = theme ? themeTitles[theme] : undefined;
   const compactLesson = Boolean(modeTitle);

@@ -18,6 +18,12 @@ export const MODE_LABELS = {
   builder: { name: 'Xây nhà', icon: '🏗️' },
   dance: { name: 'Nhảy múa', icon: '💃' },
   driving: { name: 'Lái xe', icon: '🚗' },
+  football: { name: 'Sân bóng Monster', icon: '⚽' },
+  market: { name: 'Siêu thị nhí', icon: '🛒' },
+  cooking: { name: 'Vua đầu bếp', icon: '🍳' },
+  farm: { name: 'Nông trại vui vẻ', icon: '🌾' },
+  detective: { name: 'Thám tử Monster', icon: '🔎' },
+  space: { name: 'Trạm vũ trụ', icon: '🚀' },
 };
 
 /** Bumped whenever the generated banks change shape; also busts the HTTP/service-worker cache. */

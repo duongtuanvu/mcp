@@ -1,7 +1,8 @@
 import {FocusModeGate} from './components/FocusModeGate';
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { account } from './api';
-import type { ParentUser, Profile, Progress, SessionStats } from './types';
+import type { AdventureMode, ParentUser, Profile, Progress, SessionStats } from './types';
+import { isAdventureMode } from './game/adventure/adventureCatalog.mjs';
 import { GRADES, SUBJECTS, effectiveLevel } from './game/rules.mjs';
 import type { SessionResult } from './components/GameScreen';
 import type { WorldZoneId } from './game/world-hub/CityHubScene';
@@ -52,7 +53,10 @@ const DrivingModeScreen = lazy(() =>
   import('./components/DrivingModeScreen').then((m) => ({ default: m.DrivingModeScreen }))
 );
 
+const AdventureModeScreen = lazy(() => import('./components/AdventureModeScreen').then(m=>({default:m.AdventureModeScreen})));
+
 type Screen =
+  | AdventureMode
   | 'home'
   | 'hub'
   | 'tutorial'
@@ -210,7 +214,7 @@ export default function App() {
     setScreen(directArena ? 'game' : practised ? 'hub' : 'tutorial');
   };
 
-  const enterZoneMode = (zone: WorldZoneId) => {
+  const enterZoneMode = (zone: WorldZoneId | AdventureMode) => {
     if (zone === 'arena') setScreen('game');
     else setScreen(zone);
   };
@@ -292,7 +296,7 @@ export default function App() {
       screen === 'builder' ||
       screen === 'dance' ||
       screen === 'driving' ||
-      screen === 'game');
+      screen === 'game' || isAdventureMode(screen));
   if (playing && active) {
     // With auto level on, each mode plays at the level the child has earned in that subject.
     const arenaProfile = { ...active, difficulty: effectiveLevel(active, levels, active.subject) };
@@ -325,6 +329,9 @@ export default function App() {
           )}
           {screen === 'driving' && (
             <FocusModeGate profile={mathProfile} onBack={()=>setScreen('hub')}>{pool=><DrivingModeScreen profile={mathProfile} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
+          )}
+          {isAdventureMode(screen) && (
+            <FocusModeGate key={screen} profile={mathProfile} onBack={()=>setScreen('hub')}>{pool=><AdventureModeScreen key={screen} mode={screen as AdventureMode} profile={mathProfile} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
           )}
           {screen === 'game' && (
             <GameScreen profile={arenaProfile} onExit={() => setScreen('hub')} onDone={gameDone} />

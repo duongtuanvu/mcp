@@ -28,6 +28,7 @@ export function QuestionSheet({
   camera,
   wrongChoice,
   eliminated,
+  locked = false,
   onSelect,
   feedback,
 }: {
@@ -47,6 +48,7 @@ export function QuestionSheet({
   camera: CameraGesturesHandle;
   wrongChoice?: number | null;
   eliminated?: number[];
+  locked?: boolean;
   onSelect: (index: number) => void;
   feedback?: SheetFeedback | null;
 }) {
@@ -86,6 +88,7 @@ export function QuestionSheet({
         camera={camera}
         wrongChoice={wrongChoice}
         eliminated={eliminated}
+        locked={locked}
         onSelect={onSelect}
       />
     </div>

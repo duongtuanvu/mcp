@@ -9,7 +9,8 @@ export const RANKS = Object.freeze([
   { name: 'Bậc thầy Monster', emoji: '💎', xp: 3000 },
   { name: 'Huyền thoại Monster', emoji: '👑', xp: 5000 },
 ]);
-const MODES = ['arena', 'builder', 'dance', 'driving'];
+import { ALL_GAME_MODES } from '../game/adventure/adventureCatalog.mjs';
+const MODES = ALL_GAME_MODES;
 const count = (value) => Number.isSafeInteger(value) && value >= 0 ? value : 0;
 export const vietnamDay = (date = new Date()) => new Date(date.getTime() + 7 * 3600000).toISOString().slice(0, 10);
 const shift = (day, n) => new Date(Date.parse(day + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10);
@@ -35,7 +36,14 @@ export const BADGES = Object.freeze([
   { id: 'builder', emoji: '🏗️', name: 'Kiến trúc sư nhí', hint: 'Hoàn thành 5 buổi xây dựng', target: 5, metric: 'builder' },
   { id: 'dance', emoji: '🎵', name: 'Vũ công nhí', hint: 'Hoàn thành 5 bài nhảy', target: 5, metric: 'dance' },
   { id: 'driving', emoji: '🚗', name: 'Tài xế tài ba', hint: 'Hoàn thành 5 chuyến xe', target: 5, metric: 'driving' },
-  { id: 'explorer', emoji: '🧭', name: 'Khám phá bốn phương', hint: 'Thử cả 4 trò chơi', target: 4, metric: 'modes' },
+  { id: 'explorer', emoji: '🧭', name: 'Khám phá bốn phương', hint: 'Thử 4 trò chơi ban đầu', target: 4, metric: 'modes' },
+  { id:'football',emoji:'⚽',name:'Sân bóng Monster',hint:'Hoàn thành 5 buổi chơi',target:5,metric:'football' },
+  { id:'market',emoji:'🛒',name:'Siêu thị nhí',hint:'Hoàn thành 5 buổi chơi',target:5,metric:'market' },
+  { id:'cooking',emoji:'🍳',name:'Vua đầu bếp',hint:'Hoàn thành 5 buổi chơi',target:5,metric:'cooking' },
+  { id:'farm',emoji:'🌾',name:'Nông trại vui vẻ',hint:'Hoàn thành 5 buổi chơi',target:5,metric:'farm' },
+  { id:'detective',emoji:'🔎',name:'Thám tử Monster',hint:'Hoàn thành 5 buổi chơi',target:5,metric:'detective' },
+  { id:'space',emoji:'🚀',name:'Trạm vũ trụ',hint:'Hoàn thành 5 buổi chơi',target:5,metric:'space' },
+  { id:'explorer-ten',emoji:'🌍',name:'Khám phá toàn thế giới',hint:'Thử cả 10 trò chơi',target:10,metric:'allModes' },
   { id: 'rank', emoji: '💎', name: 'Bậc thầy Monster', hint: 'Tích lũy 3.000 XP', target: 3000, metric: 'xp' },
 ]);
 
@@ -102,7 +110,7 @@ export function applyLearningSession(raw, id, stats, today = vietnamDay()) {
 }
 export function badgeProgress(raw, xp) {
   const s = normalizeJourney(raw);
-  const values = { ...s.modes, best: s.best, sessions: s.sessions, asked: s.asked, correct: s.correct, perfect: s.perfect, modes: Object.values(s.modes).filter(n => n > 0).length, xp: count(xp) };
+  const values = { ...s.modes, best: s.best, sessions: s.sessions, asked: s.asked, correct: s.correct, perfect: s.perfect, modes: ['arena','builder','dance','driving'].filter(mode=>s.modes[mode]>0).length, allModes: Object.values(s.modes).filter(n => n > 0).length, xp: count(xp) };
   return BADGES.map(badge => {
     const progress = Math.min(badge.target, values[badge.metric] || 0);
     return { ...badge, progress, owned: progress >= badge.target };

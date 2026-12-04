@@ -498,4 +498,10 @@ export const MODE_ICONS = {
   builder: IconHouse,
   dance: IconMusic,
   driving: IconWheel,
+  football: IconTarget,
+  market: IconCoin,
+  cooking: IconHouse,
+  farm: IconHouse,
+  detective: IconTarget,
+  space: IconBolt,
 } as const;

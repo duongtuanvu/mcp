@@ -104,6 +104,12 @@ export interface ProfileWorldData {
     dance: number;
     driving: number;
     arena: number;
+    football: number;
+    market: number;
+    cooking: number;
+    farm: number;
+    detective: number;
+    space: number;
   };
   learningStats: LearningStatsMap;
   focusTopics: Record<string,string[]>;
@@ -135,7 +141,7 @@ function defaults(): ProfileWorldData {
     selectedCar: 'starter',
     unlockedCars: ['starter'],
     builtHouses: [],
-    careerXp: { builder: 0, dance: 0, driving: 0, arena: 0 },
+    careerXp: { builder: 0, dance: 0, driving: 0, arena: 0, football: 0, market: 0, cooking: 0, farm: 0, detective: 0, space: 0 },
     learningStats: {},
     focusTopics: {},
     assessments: [],
@@ -201,6 +207,12 @@ function sanitize(input: unknown): ProfileWorldData {
       dance: num(p.careerXp?.dance),
       driving: num(p.careerXp?.driving),
       arena: num(p.careerXp?.arena),
+      football: num(p.careerXp?.football),
+      market: num(p.careerXp?.market),
+      cooking: num(p.careerXp?.cooking),
+      farm: num(p.careerXp?.farm),
+      detective: num(p.careerXp?.detective),
+      space: num(p.careerXp?.space),
     },
     learningStats: stats,
     focusTopics: sanitizeFocusTopics(p.focusTopics) as Record<string,string[]>,

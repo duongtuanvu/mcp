@@ -2,7 +2,11 @@ import {focusLabel} from '../game/focus.mjs';
 import './focus.css';
 import { avatarIndexOf } from './avatars';
 import { useEffect, useRef, useState, type PointerEvent as ReactPointerEvent } from 'react';
-import type { Profile } from '../types';
+import type { AdventureMode, Profile } from '../types';
+import { ADVENTURE_MODES } from '../game/adventure/adventureCatalog.mjs';
+import type { CSSProperties } from 'react';
+import './adventure-modes.css';
+import { AdventureArt } from './AdventureArt';
 import {
   CITY_ZONES,
   type CityHubController,
@@ -53,7 +57,7 @@ export function CityHubScreen({
   onOpenTutorial,
 }: {
   profile: Profile;
-  onEnterMode: (mode: WorldZoneId) => void;
+  onEnterMode: (mode: WorldZoneId | AdventureMode) => void;
   onExit: () => void;
   onOpenTutorial: () => void;
 }) {
@@ -64,6 +68,7 @@ export function CityHubScreen({
   const [showWardrobe, setShowWardrobe] = useState(false);
   const [showStickers, setShowStickers] = useState(false);
   const [showJourney, setShowJourney] = useState(false);
+  const [showDistrict,setShowDistrict]=useState(false);
   const [toast, setToast] = useState('');
   /** Result of the last tap in the wardrobe (worn, bought, not enough coins). */
   const [shopNote, setShopNote] = useState('');
@@ -186,6 +191,7 @@ export function CityHubScreen({
         ) : undefined
       }
     >
+      {!showDistrict && <>
       <IllustratedHub avatar={avatarIndexOf(profile)} suitColor={activeOutfit.suitColor} capeColor={activeOutfit.capeColor} controllerRef={ctrlRef} onNearZone={setNearZone} onEnterZone={enter} />
       {nearZone && (
         <div className="hub-enter" role="status">
@@ -216,6 +222,13 @@ export function CityHubScreen({
       </div>
 
 
+      </>}
+      <button type="button" className="adventure-district-button" aria-pressed={showDistrict} onClick={()=>{sfx.playPop();setNearZone(null);setShowDistrict(v=>!v);}}>{showDistrict?'← Trung tâm · 4 map':'Khu phiêu lưu · 6 map →'}</button>
+      {showDistrict && <section className="adventure-district" aria-label="Khu phiêu lưu Monster">
+        <h2 className="adventure-district-heading">Khu phiêu lưu Monster</h2>
+        <p className="adventure-district-subtitle">Chọn địa điểm để chơi bằng camera · {focusLabel(data,profile.grade,0)}</p>
+        <div className="adventure-district-grid">{ADVENTURE_MODES.map(m=><button key={m.id} type="button" className="adventure-district-card" style={{'--district-color':m.color} as CSSProperties} onClick={()=>{sfx.playPop();onEnterMode(m.id as AdventureMode);}}><AdventureArt mode={m.id as AdventureMode} completed={2} preview/><strong>{m.title}</strong><small>{m.subtitle}</small><small>Cấp nghề {Math.floor(data.careerXp[m.id as AdventureMode]/100)+1}</small></button>)}</div>
+      </section>}
       {showJourney && <JourneyPanel data={data} onClose={() => setShowJourney(false)} />}
 
       {showWardrobe && (

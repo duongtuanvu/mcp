@@ -1,0 +1,102 @@
+.adventure-district-button{position:absolute;z-index:7;top:8px;right:8px;max-width:48%;border:2px solid #6b4b88;border-radius:16px;background:#fff1c5;color:#42285f;font:inherit;font-size:clamp(12px,2vw,15px);font-weight:900;padding:8px 12px;box-shadow:0 3px 0 #6b4b88;cursor:pointer}
+.adventure-district-button:focus-visible,.adventure-district-card:focus-visible{outline:3px solid #2876c4;outline-offset:3px}
+.adventure-district{position:absolute;inset:0;z-index:2;display:flex;flex-direction:column;gap:8px;padding:48px 12px 12px;overflow:auto;background:linear-gradient(160deg,#c7eafa,#fff5d3 65%,#c9e5a6);color:#40275e;overscroll-behavior:contain}
+.adventure-district-heading{margin:0;text-align:center;font-size:clamp(16px,3vw,24px);font-weight:900}
+.adventure-district-subtitle{margin:0;text-align:center;font-size:clamp(11px,2vw,14px);font-weight:700}
+.adventure-district-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;max-width:960px;width:100%;margin:0 auto;align-content:start}
+.adventure-district-card{min-width:0;display:grid;justify-items:center;gap:4px;border:2px solid var(--district-color);border-bottom-width:5px;border-radius:16px;background:#fff9e9;color:#3e2a57;padding:6px;font:inherit;text-align:center;cursor:pointer;box-shadow:0 3px 8px #37215314}
+.adventure-district-card:hover{background:#fffdf4}
+.adventure-district-card svg{display:block;width:100%;aspect-ratio:600/340;max-height:116px}
+.adventure-district-card strong{font-size:clamp(12px,2.4vw,16px);line-height:1.2}
+.adventure-district-card small{font-size:clamp(10px,1.7vw,12px);line-height:1.2}
+.adventure-mode-page .game-viewport{min-height:0;background:#e9def5}
+.adventure-game-scene{position:absolute;inset:0;overflow:hidden;display:grid;place-items:center;background:radial-gradient(ellipse at center,#fff4d3,#d9e8f5)}
+.adventure-game-scene.scene-space{background:radial-gradient(ellipse at center,#7b72ba,#32446f)}
+.mm-scene-stage{position:relative;aspect-ratio:600/340;height:100%;max-width:100%;max-height:100%;container-type:size}
+.mm-scene-art{display:block;width:100%;height:100%}
+.mm-scene-mascot{position:absolute;left:5%;bottom:12%;width:28%;pointer-events:none;filter:drop-shadow(0 3px 1px #39284b28)}
+.mm-scene-mascot svg{display:block;width:100%;height:auto;max-height:48cqh}
+.mm-scene-status,.mm-scene-prompt{position:absolute;left:50%;transform:translateX(-50%);max-width:70%;width:max-content;box-sizing:border-box;text-align:center;border:2px solid #76558a;border-radius:999px;background:#fff5d8;color:#40275e;font-weight:900;padding:3px 10px;font-size:clamp(10px,4.3cqh,18px);line-height:1.2}
+.mm-scene-status{bottom:10%;z-index:1}
+.mm-scene-prompt{top:5%;max-width:64%;background:#fffdf1;font-weight:800}
+.mm-scene-progress{position:absolute;bottom:3%;left:50%;transform:translateX(-50%);display:flex;gap:5px}
+.mm-scene-progress span{width:clamp(7px,3cqh,14px);aspect-ratio:1;border:2px solid #fff5db;border-radius:50%;background:#8e80a6;box-sizing:border-box}
+.mm-scene-progress .is-done{background:#f4c849;box-shadow:0 0 0 1px #986b36}
+.mm-act,.mm-rocket-launch,.mm-chest-open{transform-box:fill-box;transform-origin:center}
+.mm-act-football{animation:mm-kick .65s ease-out both}
+.mm-act-market,.mm-act-farm{animation:mm-collect .55s cubic-bezier(.18,.9,.45,1.15) both}
+.mm-act-cooking{animation:mm-serve .58s ease-out both}
+.mm-act-detective{animation:mm-unlock .58s ease-out both}
+.mm-act-space{animation:mm-fuel .55s ease-out both}
+.mm-mascot-motion{animation:mm-cheer .55s ease-out both}
+.mm-rocket-launch{animation:mm-launch 1.4s ease-in-out both}
+.mm-chest-open{transform-origin:50% 100%;animation:mm-open .65s ease-out both}
+@keyframes mm-kick{0%{transform:translate(-110px,40px) scale(1.2)}65%{transform:translate(40px,-60px) scale(.72)}100%{transform:none}}
+@keyframes mm-collect{0%{transform:translateY(-75px) rotate(-10deg);opacity:.2}100%{transform:none;opacity:1}}
+@keyframes mm-serve{0%{transform:translateX(-90px);opacity:0}75%{transform:translateX(5px)}100%{transform:none;opacity:1}}
+@keyframes mm-unlock{0%{transform:rotate(-40deg) scale(.5);opacity:0}70%{transform:rotate(10deg) scale(1.2)}100%{transform:none;opacity:1}}
+@keyframes mm-fuel{0%{opacity:.1;transform:scaleX(.1)}60%{opacity:1;transform:scale(1.25)}100%{transform:none}}
+@keyframes mm-cheer{0%,100%{transform:translateY(0)}40%{transform:translateY(-14%) rotate(-5deg)}}
+@keyframes mm-launch{0%{transform:none}35%{transform:translateY(-9px)}100%{transform:translateY(-68px)}}
+@keyframes mm-open{0%{transform:none}100%{transform:translateY(-9px) scaleY(.6) rotate(-8deg)}}
+@media(min-width:600px){.adventure-district-grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(orientation:landscape) and (max-height:480px){.adventure-district{padding-top:36px;gap:4px}.adventure-district-card svg{max-height:70px}.adventure-district-card{gap:2px}.adventure-district-button{padding:4px 8px}.mm-scene-status,.mm-scene-prompt{padding:2px 6px}}
+@media(prefers-reduced-motion:reduce){.mm-act,.mm-mascot-motion,.mm-rocket-launch,.mm-chest-open{animation:none}.mm-rocket-launch{transform:translateY(-48px)}.mm-chest-open{transform:translateY(-9px) scaleY(.6) rotate(-8deg)}}
+
+/* Lightweight 2.5D depth: layered shadows, a perspective floor and foreground mascot. */
+.mm-scene-stage{isolation:isolate;transform-style:preserve-3d}
+.mm-scene-stage::before{content:"";position:absolute;z-index:0;left:9%;right:9%;bottom:1%;height:15%;border-radius:50%;background:radial-gradient(ellipse,rgba(48,35,66,.22),rgba(48,35,66,0) 70%);filter:blur(7px);transform:rotateX(58deg);pointer-events:none}
+.mm-scene-art{position:relative;z-index:1;filter:drop-shadow(0 8px 12px rgba(48,35,66,.16));transform:perspective(900px) rotateX(1deg);transform-origin:center bottom}
+.mm-scene-mascot{z-index:3;transform:translateZ(18px);filter:drop-shadow(0 7px 5px rgba(48,35,66,.3))}
+.mm-scene-mascot .mm-mascot-idle{transform-origin:50% 100%;animation:mm-bob 3.2s ease-in-out infinite}
+.mm-scene-status,.mm-scene-prompt,.mm-scene-progress{z-index:4}
+.mm-scene-sparkles{position:absolute;z-index:2;inset:16% 12% 14%;pointer-events:none;animation:mm-sparkle .7s ease-out both}
+.mm-scene-sparkles::before,.mm-scene-sparkles::after{position:absolute;color:#fff3a8;text-shadow:0 2px 5px rgba(90,65,100,.25);font-size:clamp(18px,5cqh,30px);line-height:1}
+.mm-scene-sparkles::before{content:"✦";left:36%;top:18%}
+.mm-scene-sparkles::after{content:"✧";right:22%;bottom:18%;font-size:clamp(15px,4cqh,24px)}
+@keyframes mm-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-3%)}}
+@keyframes mm-sparkle{0%{opacity:0;transform:scale(.7)}35%{opacity:1;transform:scale(1.04)}100%{opacity:0;transform:scale(1.16)}}
+
+@media(max-width:480px){
+  .adventure-district{padding:44px 8px max(8px,env(safe-area-inset-bottom));gap:6px}
+  .adventure-district-grid{gap:8px}
+  .adventure-district-card{padding:5px;border-radius:13px}
+  .adventure-district-card svg{max-height:94px}
+  .adventure-mode-page .mm-scene-mascot{left:3%;width:27%;bottom:11%}
+  .mm-scene-prompt{max-width:65%;padding:3px 7px;font-size:clamp(10px,3.7cqh,15px)}
+  .mm-scene-status{max-width:76%;font-size:clamp(10px,3.8cqh,16px)}
+}
+@media(min-width:1200px) and (min-height:700px){
+  .adventure-mode-page .mm-scene-prompt{font-size:clamp(15px,1.35vw,22px);padding:6px 14px}
+  .adventure-mode-page .mm-scene-status{font-size:clamp(15px,1.4vw,22px);padding:5px 14px}
+  .adventure-district-card svg{max-height:140px}
+}
+@media(orientation:landscape) and (max-height:480px){
+  .adventure-mode-page .mm-scene-mascot{left:3%;width:22%;bottom:7%}
+  .adventure-mode-page .mm-scene-prompt{top:4%;max-width:60%}
+  .adventure-mode-page .mm-scene-status{bottom:8%}
+  .adventure-mode-page .mm-scene-progress{bottom:2%}
+}
+@media(hover:hover){
+  .adventure-district-card{transition:transform .16s ease,box-shadow .16s ease}
+  .adventure-district-card:hover{transform:translateY(-2px);box-shadow:0 7px 14px #37215320}
+}
+@media(prefers-reduced-motion:reduce){
+  .mm-mascot-idle,.mm-scene-sparkles{animation:none}
+  .mm-scene-art{transform:none}
+}
+
+
+/* Fit the illustration to BOTH available dimensions; avoid portrait squashing. */
+.adventure-game-scene{container-type:size;box-sizing:border-box}
+.mm-scene-stage{width:min(100cqw,176.470588cqh);height:auto;max-width:100%;max-height:100%;aspect-ratio:600/340}
+.adventure-mode-page .answer-transition-locked:not(.answer-eliminated){opacity:.78;cursor:default;transform:none}
+.mm-scene-retry{position:absolute;z-index:5;left:6%;top:15%;background:#fff4dc;color:#80512c;border:2px solid #c78b51;border-radius:12px;padding:4px 8px;font-weight:900;font-size:clamp(10px,3.8cqh,17px);pointer-events:none;animation:mm-retry .35s ease-out both}
+.mm-scene-complete .mm-scene-status{background:#fff0a6;border-color:#d5a743;color:#684521}
+.mm-scene-complete .mm-scene-sparkles{animation:mm-sparkle 1.4s ease-out both}
+.mm-football-goal{transform-box:fill-box;transform-origin:center;animation:mm-goal-flight .9s ease-out both}
+@keyframes mm-goal-flight{0%{transform:translate(-52px,71px) scale(1.38);opacity:1}45%{transform:translate(0,-14px) scale(1);opacity:1}70%{transform:none;opacity:1}100%{transform:none;opacity:0}}
+@keyframes mm-retry{0%{transform:translateX(-5px);opacity:0}50%{transform:translateX(4px);opacity:1}100%{transform:none;opacity:1}}
+@media(orientation:portrait) and (max-width:600px){.adventure-game-scene{padding-top:46px}.adventure-mode-page .mm-scene-prompt{max-width:82%}.adventure-mode-page .mm-scene-status{max-width:82%}}
+@media(orientation:landscape) and (max-height:480px){.adventure-game-scene{padding-top:40px}}
+@media(prefers-reduced-motion:reduce){.mm-scene-retry,.mm-football-goal{animation:none}.mm-football-goal{display:none}.mm-scene-complete .mm-scene-sparkles{animation:none}}

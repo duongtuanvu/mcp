@@ -16,6 +16,7 @@ export function CameraAnswerGrid({
   camera,
   wrongChoice = null,
   eliminated = [],
+  locked = false,
   onSelect,
 }: {
   options: string[];
@@ -24,9 +25,10 @@ export function CameraAnswerGrid({
   camera: CameraGesturesHandle;
   wrongChoice?: number | null;
   eliminated?: number[];
+  locked?: boolean;
   onSelect: (index: number) => void;
 }) {
-  const aim = camera.status === 'ready' && camera.tracking ? camera.aimIndex : null;
+  const aim = !locked && camera.status === 'ready' && camera.tracking ? camera.aimIndex : null;
   const body = camera.answerMode === 'body';
   const showGesture = camera.status !== 'off';
   const longest = options.reduce((max, o) => Math.max(max, o.length), 0);
@@ -47,13 +49,14 @@ export function CameraAnswerGrid({
           <button
             key={index}
             type="button"
-            disabled={isEliminated}
+            disabled={locked || isEliminated}
             aria-label={optionLabels?.[option]?'ABCD'[index]+'. '+optionLabels[option]:undefined}
             className={cx(
               'answer',
               isWrong && 'answer-wrong',
               isAiming && 'answer-aiming',
-              isEliminated && 'answer-eliminated'
+              isEliminated && 'answer-eliminated',
+              locked && 'answer-transition-locked'
             )}
             onClick={() => onSelect(index)}
           >
