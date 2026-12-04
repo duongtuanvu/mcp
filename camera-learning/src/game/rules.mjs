@@ -21,7 +21,7 @@ export const MODE_LABELS = {
 };
 
 /** Bumped whenever the generated banks change shape; also busts the HTTP/service-worker cache. */
-export const BANK_VERSION = 7;
+export const BANK_VERSION = 8;
 export const bankVersionForSubject=subject=>subject===3?3:BANK_VERSION;
 export const questionTopic=q=>q.topic||q.category||'general';
 export const questionContentKey=q=>typeof q?.text==='string'?q.text.normalize('NFC').trim().replace(/\s+/gu,' ')+(q.visual?'|'+JSON.stringify(q.visual):'')+listeningContentKey(q):null;

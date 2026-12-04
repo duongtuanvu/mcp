@@ -294,6 +294,11 @@ test('new curriculum handlers work across independent seeds, preserve grade limi
     if(row.topic.endsWith('hour1')){assert.doesNotMatch(q.text,/\b(?:[1-5][0-9]|[1-9])\s*phút\b|:\s*(?!00)\d{2}/u);if(a.rule==='clock-format')assert.equal(a.values.minutes,0);}
     if(row.topic.endsWith('cm1')&&level==='very-hard'){const [,end,start]=a.expr;assert.ok(end%10>=start%10,q.text);}
     if(row.topic.endsWith('word2step3')&&level==='very-hard')assert.ok(['two-step-find-other-after-gift','two-step-find-first-gift','two-step-find-box-size'].includes(a.task));
+     if(row.topic.endsWith('word2step3')||row.topic.endsWith('word3step4')){
+      const boxCount=q.text.match(/(?:^|\s)(\d+)\s+(?:hộp|boxes)\b/iu);
+      if(boxCount)assert.ok(Number(boxCount[1])>=2,'Single-box multiplication is not a meaningful multi-step task: '+q.text);
+      assert.doesNotMatch(q.text,/Có 1 hộp,\s*mỗi hộp|trong 1 hộp đầu/iu);
+     }
     if(a.kind==='early-english'){assert.ok(a.rows.every(row=>row.length===3));assert.doesNotMatch(q.text,/\b(?:grammar|tense|conjugate)\b|ngữ pháp|chia động từ/iu);}
    }
    assert.deepEqual(counts,[8,8,8,8]);

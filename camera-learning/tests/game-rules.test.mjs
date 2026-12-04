@@ -116,8 +116,8 @@ test('First miss gives a strategy hint, the worked answer only after the second 
 });
 
 test('Focused battles average 70 percent, avoid recent prompts and review the source difficulty',()=>{
- const bank=Array.from({length:60},(_,id)=>({id,subject:0,text:'Q'+id,topic:id<30?'a':id<45?'b':'c',sourceBankKey:'3-hard-0-v7'}));
- const old={...bank[2],text:'Old easy question',sourceBankKey:'3-medium-0-v7',topic:'b'};
+ const bank=Array.from({length:60},(_,id)=>({id,subject:0,text:'Q'+id,topic:id<30?'a':id<45?'b':'c',sourceBankKey:'3-hard-0-v8'}));
+ const old={...bank[2],text:'Old easy question',sourceBankKey:'3-medium-0-v8',topic:'b'};
  let total=0;
  for(let i=1;i<=200;i++){
   const result=chooseQuestions(bank,5,seeded(i*7919),{topics:['a'],reviewQuestions:[old],avoidIds:[0,1,2],weakTopicStats:{b:{correct:1,total:8},c:{correct:6,total:8}}});
@@ -137,7 +137,7 @@ test('Three selected topics rotate; shortfall and duplicate prompts are handled'
 test('Persisted topics are grade and subject scoped; stale v3 IDs are removed',()=>{
  const ids=availableTopics(3,0).slice(0,4).map(t=>t.id);
  assert.deepEqual(sanitizeFocusTopics({'3-0':ids,'4-0':[ids[0]],'3-1':[ids[0]],invalid:ids}),{'3-0':ids.slice(0,3)});
- assert.deepEqual(cleanBankIdMap({'3-medium-0':[1],'3-medium-3':[1],'3-hard-0-v7':[2,2,-1]},30),{'3-medium-3':[1],'3-hard-0-v7':[2]});
+ assert.deepEqual(cleanBankIdMap({'3-medium-0':[1],'3-medium-3':[1],'3-hard-0-v8':[2,2,-1]},30),{'3-medium-3':[1],'3-hard-0-v8':[2]});
 });
 test('Cross-level review loads original bank and masters the correct source ID',async()=>{
  const grade=3,subject=0,level='hard',oldLevel='medium';

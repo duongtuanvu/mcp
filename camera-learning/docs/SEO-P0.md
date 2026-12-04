@@ -9,7 +9,7 @@ Base implementation: `13558275077c6d71eeb6141698125c71ea5cfec2`. Target branch: 
 - Visible breadcrumbs and crawlable links between grade landing pages.
 - Build revision metadata for production/source traceability.
 - Read-only production verification script: HTTP status/content type, robots, sitemap, canonical, noindex, schema presence, 404 and revision.
-- Question-bank triage script; it does not edit content or clear `needsReview`. CI runs it after bank generation and uploads its JSON report as a separate artifact. The audit is non-blocking because flagged content requires editorial review, not an automatic production build failure.
+- Question-bank triage script; it does not edit content or clear `needsReview`. CI runs it after bank generation and uploads its JSON report as a separate artifact. Initial run audited 60 banks / 62,412 questions: no structural failures, missing explanations or explicit `needsReview`; 8 wording flags were found in multi-step box questions. The generator now requires at least two equal boxes for these tasks, bank version is bumped to v8 to invalidate stale cache, and a regression test guards this invariant. The audit remains non-blocking because flagged content requires editorial review, not an automatic production build failure.
 - Existing Vite MPA and Cloudflare Workers + D1 architecture retained. No D1 migration or runtime SEO database request.
 
 ## Production verification — 2026-12-04

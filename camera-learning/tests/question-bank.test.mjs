@@ -73,7 +73,7 @@ test('Question sentences no longer carry the filler "lesson" prefix',()=>{
 
 import {generatePriorityPreviewBank} from '../scripts/curriculum-generator.mjs';
 import {validateBank,bankVersionForSubject,bankUrl,questionContentKey} from '../src/game/rules.mjs';
-test('Mixed v4/v3 build validates every generated bank',()=>{
+test('Mixed v8/v3 build validates every generated bank',()=>{
  let total=0;
  for(let grade=1;grade<=5;grade++)for(const level of levels)for(const subject of [0,1,2,3]){
   const bank=subject===3?{grade,level,subject,version:3,questions:generateGradeBank(grade,level).questions.filter(q=>q.subject===3)}:generatePriorityPreviewBank(grade,level,subject);

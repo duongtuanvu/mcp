@@ -106,7 +106,7 @@ function components(suffix,opts){return handler((level,form,r,en)=>{
  return result({text,expr:vals[idx],task,r,en,opts,max:100,errors:vals,explanation:f(`In ${equation}, the ${names[idx]} is ${vals[idx]}.`,`Trong ${equation}, ${names[idx]} là ${vals[idx]}.`),metrics:{reasoning:level+1,component:{values:vals,index:idx}}});
 });}
 function multiStep(suffix,opts){return handler((level,form,r,en)=>{
- const f=bi(en),[obj,vi]=pick(r,things),three=suffix==='word3step4',max=three?1000:100,a=int(r,3,three?[40,80,120][level]:[12,19,24][level]),b=int(r,2,three?40:10),c=int(r,1,three?20:5),d=int(r,1,three?30:5);let text,expr,task;
+ const f=bi(en),[obj,vi]=pick(r,things),three=suffix==='word3step4',max=three?1000:100,a=int(r,3,three?[40,80,120][level]:[12,19,24][level]),b=int(r,2,three?40:10),c=int(r,2,three?20:5),d=int(r,1,three?30:5);let text,expr,task;
  if(suffix==='expression3'){
   if(level===0){task=['sum-difference','difference-sum','product-quotient'][form];expr=form===0?sub(add(a,b),c):form===1?add(sub(a,Math.min(c,a)),b):div(mul(a,b),b);text=f(`Evaluate ${format(expr)}.`,`Tính giá trị biểu thức ${format(expr)}.`);}
   else if(level===1){task=['precedence','parenthesized-sum','parenthesized-difference'][form];expr=form===0?add(a,mul(b,c)):form===1?mul(add(a,b),c):mul(sub(a,Math.min(c,a)),b);const rendered=form===0?`${a} + ${b} × ${c}`:form===1?`(${a} + ${b}) × ${c}`:`(${a} - ${Math.min(c,a)}) × ${b}`;text=f(`Evaluate ${rendered}.`,`Tính giá trị biểu thức ${rendered}.`);}
