@@ -31,6 +31,23 @@ jobs:
       - name: Audit generated question-bank content (non-blocking triage)
         continue-on-error: true
         run: node scripts/audit-seo-content.mjs > seo-content-audit.json
+      - name: Verify production SEO after Cloudflare auto-deploy
+        continue-on-error: true
+        env:
+          SEO_EXPECTED_REVISION: ${{ github.sha }}
+        run: |
+          for attempt in $(seq 1 18); do
+            echo "Production verification attempt ${attempt}/18"
+            if node scripts/verify-seo-production.mjs > seo-production-verify.log 2>&1; then
+              cat seo-production-verify.log
+              exit 0
+            fi
+            status=$?
+            cat seo-production-verify.log
+            if [ "$status" -ne 75 ]; then exit "$status"; fi
+            sleep 10
+          done
+          exit 75
       - run: npx wrangler deploy --dry-run
       - uses: actions/upload-artifact@v4
         with:

@@ -4,12 +4,20 @@ async function get(path){
   const response=await fetch(ORIGIN+path,{redirect:'manual',signal:AbortSignal.timeout(15000),headers:{'User-Agent':'MonsterMath-SEO-Audit/1.0'}});
   return {status:response.status,headers:response.headers,body:await response.text()};
 }
+const expectedRevision=process.env.SEO_EXPECTED_REVISION;
+const home=await get('/');
+if(home.status!==200) fail('SEO_HTTP_HOME',home.status);
+const homeRevision=inspectHtml(home.body).revision;
+if(expectedRevision && homeRevision!==expectedRevision){
+  console.error('SEO_REVISION_NOT_DEPLOYED: expected '+expectedRevision+', got '+(homeRevision??'missing'));
+  process.exit(75);
+}
 const sitemap=await get('/sitemap.xml');
 if(sitemap.status!==200) fail('SEO_HTTP_SITEMAP',sitemap.status);
 const routes=routesFromSitemap(sitemap.body),entries=[],errors=[],revisions=new Set();
 for(const route of routes){
   try{
-    const r=await get(route);
+    const r=route==='/'?home:await get(route);
     if(r.status!==200) fail('SEO_HTTP_STATUS',route+' '+r.status);
     if(!r.headers.get('content-type')?.includes('text/html')) fail('SEO_HTTP_TYPE',route);
     if(isNoindex(r.headers.get('x-robots-tag'))) fail('SEO_HTTP_NOINDEX',route);
