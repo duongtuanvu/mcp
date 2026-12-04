@@ -28,6 +28,26 @@ jobs:
         with:
           node-version: '22'
       - run: npm install --no-audit --no-fund
+      # One-time asset preparation; only public illustration bytes are emitted.
+      - name: Prepare responsive hero variants
+        run: |
+          python3 -m pip install --target "$RUNNER_TEMP/mm-pillow" Pillow==11.3.0
+          PYTHONPATH="$RUNNER_TEMP/mm-pillow" python3 - <<'PY'
+          from PIL import Image
+          from io import BytesIO
+          import base64
+          with Image.open("public/art/learning-adventure.webp") as original:
+              for width in (480, 800):
+                  height = round(original.height * width / original.width)
+                  image = original.resize((width, height), Image.Resampling.LANCZOS)
+                  output = BytesIO()
+                  image.save(output, format="WEBP", quality=55, method=6)
+                  data = base64.b64encode(output.getvalue()).decode("ascii")
+                  print(f"MM_HERO_BEGIN {width} {len(output.getvalue())}")
+                  for i in range(0, len(data), 2048):
+                      print(f"MM_HERO_CHUNK {width} {i//2048} {data[i:i+2048]}")
+                  print(f"MM_HERO_END {width}")
+          PY
       - run: npm test
       - run: npm run build
       - name: Audit generated question-bank content (non-blocking triage)

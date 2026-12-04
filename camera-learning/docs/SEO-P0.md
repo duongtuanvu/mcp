@@ -25,13 +25,13 @@ Production serves bank v8. Build-time revision metadata is now checked against t
   - Grade 3 practice mobile: Performance 100, FCP 1.5s, LCP 1.5s, TBT 0ms, CLS 0.014.
   - Grade 3 practice desktop: Performance 100, FCP 0.4s, LCP 0.4s, TBT 0ms, CLS 0.005.
 - PageSpeed reports show no CrUX field data. Do not treat Lighthouse lab scores as real-user Core Web Vitals.
-- Google Search Console is not authenticated in the connected browser. Property ownership, sitemap submission, URL inspection and index coverage remain pending owner access.
+- Google Search Console (2026-12-04): verified owner confirmed, sitemap submitted with Success and 28 discovered URLs. Homepage and /kho-bai-tap/ were unknown to Google; indexing requests for both were accepted. Page indexing and crawl stats were still processing. No claim that these pages are already indexed.
 
 ## Remaining P0 gates
 
 1. Review the v8 audit artifact and teacher-review flagged content before publishing topic-level landing pages. The current heuristic audit reports 0 flags but is not a substitute for pedagogical review.
 2. CI now runs the read-only production verifier after the Cloudflare auto-deploy, waiting for the expected revision; it checks HTTP 200 for all sitemap URLs, HTTP 404 for a nonexistent URL, game noindex, robots, schema and revision consistency.
-3. Sign in to the Google account that owns Search Console; verify the domain property, submit `https://hoc.linhsumi.io.vn/sitemap.xml`, inspect representative URLs and review indexing exclusions.
+3. Search Console onboarding completed; review indexing coverage and crawl data when Google has processed them.
 4. Improve and re-measure homepage mobile LCP (current 3.2s lab result) before calling performance target met.
 5. Field CWV remain unmeasurable until CrUX has enough real-user traffic.
 
@@ -40,3 +40,8 @@ No topic/subject page expansion until question content has been editorially revi
 ## Deployment and safety
 
 The target branch triggers Cloudflare Workers Builds. Branch updates therefore deploy production. No D1 migrations, secrets, Cloudflare settings or runtime APIs were changed by the SEO implementation.
+
+## Follow-up — 2026-12-04
+
+- Latest app baseline `1f93a78`: six camera adventure maps; 146/146 tests passed and Workers Builds: hoc succeeded. Initial production verifier timed out before deploy, so re-verification is required.
+- Latest pre-optimization homepage mobile lab: performance 94, LCP 3.0s, FCP 1.5s, TBT 0ms, CLS 0.011. Google Fonts stylesheet now loads without blocking initial render; original hero retained pending optimized responsive assets.
