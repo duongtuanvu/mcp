@@ -4,6 +4,8 @@ import { badgeProgress, journeyView, rankForXp, vietnamDay } from '../progressio
 import { STICKERS, movementToday } from '../progression/goals.mjs';
 import { Chip, IconFlame, IconLock, ProgressBar, Sheet } from '../ui';
 import './journey.css';
+import { MascotArt } from './MascotArt';
+import { DEFAULT_MASCOT } from '../game/character/mascots';
 
 export function JourneyPanel({ data, onClose }: { data: ProfileWorldData; onClose: () => void }) {
   const [day, setDay] = useState(vietnamDay);
@@ -21,10 +23,7 @@ export function JourneyPanel({ data, onClose }: { data: ProfileWorldData; onClos
   return (
     <Sheet title="Hành trình của con" icon={<IconFlame />} size="lg" onClose={onClose}>
       <div className="journey">
-        <section className="journey-hero">
-          <div><span aria-hidden="true">🔥</span><strong>{view.streak} ngày</strong><small>Chuỗi học tập</small></div>
-          <div><span aria-hidden="true">{rank.current.emoji}</span><strong>{rank.current.name}</strong><small>{data.xp.toLocaleString('vi-VN')} XP</small></div>
-        </section>
+        <section className="journey-hero"><div className="journey-mascot"><MascotArt index={DEFAULT_MASCOT}/></div><div><span className="eyebrow">Hành trình của con</span><strong>{view.streak} ngày chăm học</strong><small>Mỗi buổi học là một bước tiến.</small></div></section>
         <div className="journey-calendar" aria-label="Lịch học tuần này">
           {view.calendar.map((d, i) => (
             <div key={d.day} className={d.today ? 'is-today' : ''}>
@@ -34,16 +33,17 @@ export function JourneyPanel({ data, onClose }: { data: ProfileWorldData; onClos
           ))}
         </div>
         <p className="ui-field-hint">Kỷ lục: {view.best} ngày. Học một buổi để thắp lửa hôm nay. Nghỉ một ngày không làm mất XP hay huy hiệu.</p>
+        <section className="journey-rank"><div><strong>{rank.current.emoji} {rank.current.name}</strong><span>{data.xp.toLocaleString('vi-VN')} XP</span></div>
         {rank.next ? <>
           <ProgressBar value={data.xp - rank.current.xp} max={rank.next.xp - rank.current.xp} tone="blue" label="Tiến độ lên hạng" />
           <p className="ui-field-hint">Còn {Math.max(0, rank.next.xp - data.xp)} XP đến {rank.next.name}</p>
-        </> : <Chip tone="good">Đã đạt hạng cao nhất</Chip>}
+        </> : <Chip tone="good">Đã đạt hạng cao nhất</Chip>}</section>
         {(['day','week'] as const).map(period => {
           const missions = view.missions.filter(m => m.period === period);
           return <section key={period}>
             <h3>{period === 'day' ? 'Nhiệm vụ hôm nay' : 'Nhiệm vụ tuần này'} <small>{missions.filter(m => m.progress >= m.target).length}/{missions.length}</small></h3>
             <div className="journey-missions">
-              {missions.map(m => <div className="journey-mission" key={m.id}>
+              {missions.map(m => <div className={"journey-mission"+(m.progress>=m.target?" is-done":"")} key={m.id}>
                 <div><strong>{m.name}</strong><span>{m.progress >= m.target ? '✓ Xong' : Math.min(m.progress,m.target) + '/' + m.target}</span></div>
                 <ProgressBar value={m.progress} max={m.target} label={m.name} />
               </div>)}
@@ -66,6 +66,7 @@ export function JourneyPanel({ data, onClose }: { data: ProfileWorldData; onClos
             })}
           </div>
         </section>
+        <button type="button" className="ui-btn ui-btn-primary journey-continue" onClick={onClose}>Tiếp tục khám phá</button>
       </div>
     </Sheet>
   );

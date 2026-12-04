@@ -38,3 +38,19 @@ export function gradeWorksheet(questions,answers){
  });
  return {correct,answered,total:questions.length,percent:questions.length?Math.round(correct*100/questions.length):0,items};
 }
+
+/** One immutable attempt; paging never shuffles questions or loses answers. */
+export function worksheetSession(questions=[]) {
+ return {questions:questions.slice(),answers:Array(questions.length).fill(null),flags:[],index:0,submitted:false};
+}
+export function updateWorksheetSession(state,event) {
+ const validIndex=i=>Number.isInteger(i)&&i>=0&&i<state.questions.length;
+ if(event.type==='go')return validIndex(event.index)?{...state,index:event.index}:state;
+ if(state.submitted)return state;
+ if(event.type==='answer'&&validIndex(event.index)&&Number.isInteger(event.answer)&&event.answer>=0&&event.answer<state.questions[event.index].options.length){
+  return {...state,answers:state.answers.map((a,i)=>i===event.index?event.answer:a)};
+ }
+ if(event.type==='flag'&&validIndex(event.index))return {...state,flags:state.flags.includes(event.index)?state.flags.filter(i=>i!==event.index):[...state.flags,event.index]};
+ if(event.type==='submit'&&state.questions.length)return {...state,submitted:true};
+ return state;
+}

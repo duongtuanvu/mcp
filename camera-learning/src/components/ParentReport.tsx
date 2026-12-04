@@ -131,8 +131,8 @@ export function ParentReport({
       </button>
       <div className="page-head">
         <div>
-          <span className="eyebrow">Báo cáo dành cho phụ huynh</span>
-          <h1>Học tập và vận động của {profile.name}</h1>
+          <span className="eyebrow">Báo cáo của {profile.name} · Dành cho phụ huynh</span>
+          <h1>Con học thế nào?</h1>
           <p className="muted report-facts">
             Lớp {profile.grade} ·{' '}
             {SUBJECTS.find((x: { id: number }) => x.id === profile.subject)?.name} ·{' '}
@@ -160,21 +160,6 @@ export function ParentReport({
         </div>
       </div>
 
-      {ownState&&<FocusSettings key={profile.id} profile={profile}/>}
-      <Card as="section" className="report-panel" aria-labelledby="report-plan-title">
-        <h2 id="report-plan-title">Lộ trình học của con</h2>
-        <p className="report-sub">Gợi ý học hôm nay từ kết quả đánh giá; Premium thêm kế hoạch 7 ngày.</p>
-        {ownState && <Button variant="secondary" onClick={() => setPlanOpen(v => !v)}>{planOpen ? 'Đóng lộ trình' : 'Xem lộ trình cá nhân'}</Button>}
-        {ownState && planOpen && <Suspense fallback={<p role="status">Đang tải lộ trình…</p>}><LearningPlanPanel key={profile.id} profile={profile} onAssess={() => setAssessmentOpen(true)} /></Suspense>}
-      </Card>
-
-      <Card as="section" className="report-panel" aria-labelledby="report-assessment-title">
-        <h2 id="report-assessment-title">Đánh giá năng lực và bài ôn tập</h2>
-        <p className="report-sub">Làm bài 20 câu theo môn, xem gợi ý theo chủ đề và chọn lưu vào hồ sơ này. Kết quả tách biệt với điểm chơi camera.</p>
-        {ownState && <Button variant="secondary" onClick={() => setAssessmentOpen(v => !v)}>{assessmentOpen ? 'Đóng đánh giá' : 'Mở đánh giá và lịch sử'}</Button>}
-        {!ownState && <p className="report-sub">Đang chuẩn bị hồ sơ.</p>}
-        {ownState && assessmentOpen && <Suspense fallback={<p role="status">Đang tải bài đánh giá…</p>}><AssessmentPanel key={profile.id} profile={profile} /></Suspense>}
-      </Card>
 
       {!progress || !summary ? (
         <Card className="report-loading" role="status">
@@ -182,6 +167,7 @@ export function ParentReport({
         </Card>
       ) : (
         <>
+          <p className="report-sub">Tổng quan từ khi bắt đầu</p>
           <div className="stat-grid report-stats">
             <Stat icon={<IconClock size={24} />} value={duration(summary.durationMs)} name="Tổng thời gian chơi" />
             <Stat icon={<IconTarget size={24} />} value={overall === null ? '—' : overall + '%'} name="Đúng ngay lần đầu" />
@@ -189,47 +175,63 @@ export function ParentReport({
             <Stat icon={<IconCheck size={24} />} value={summary.sessions || 0} name="Lượt chơi hoàn thành" />
           </div>
 
-          {ownState && (
-            <Card as="section" className="report-panel" aria-labelledby="report-move-title">
-              <h2 id="report-move-title">Mục tiêu vận động mỗi ngày</h2>
-              <div className="meter-row goal-row">
-                <span className="meter-name">Hôm nay</span>
-                <span className="meter-track" aria-hidden="true">
-                  <span className="meter-fill" style={{ width: goalPct + '%' }} />
-                </span>
-                <span className="meter-value">
-                  {movement.moves}/{dailyGoal}
-                  {movement.goalMet && (
-                    <span className="meter-done">
-                      <IconCheck size={16} /> Đạt
-                    </span>
+
+          <Card as="section" className="report-panel" aria-labelledby="report-topic-title">
+            <h2 id="report-topic-title">Nên ôn gì tiếp theo?</h2>
+            {!ownState || ranked.length === 0 ? (
+              <p className="report-sub">
+                Cần thêm vài lượt chơi để nhận xét theo từng dạng bài (tối thiểu 3 câu mỗi dạng).
+              </p>
+            ) : (
+              <div className="topic-columns">
+                <div>
+                  <h3 className="topic-head topic-weak">
+                    <IconWarning size={18} /> Cần luyện thêm
+                  </h3>
+                  {weak.length === 0 ? (
+                    <p className="report-sub">Chưa có dạng bài nào dưới 80%. Tuyệt vời!</p>
+                  ) : (
+                    <ul className="topic-list">
+                      {weak.map((t) => (
+                        <li key={t.topic}>
+                          <span>{topicLabel(t.topic)}</span>
+                          <strong>
+                            {t.accuracy}% <small>({t.total} câu)</small>
+                          </strong>
+                        </li>
+                      ))}
+                    </ul>
                   )}
-                </span>
+                </div>
+                <div>
+                  <h3 className="topic-head topic-strong">
+                    <IconCheck size={18} /> Làm tốt
+                  </h3>
+                  {strong.length === 0 ? (
+                    <p className="report-sub">Chưa có dạng bài nào đạt 80% trở lên.</p>
+                  ) : (
+                    <ul className="topic-list">
+                      {strong.map((t) => (
+                        <li key={t.topic}>
+                          <span>{topicLabel(t.topic)}</span>
+                          <strong>
+                            {t.accuracy}% <small>({t.total} câu)</small>
+                          </strong>
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
               </div>
+            )}
+            <a className="ui-link" href={"/kho-bai-tap/?"+new URLSearchParams({grade:String(profile.grade),subject:String(profile.subject)})}>Mở kho bài tập theo lớp và môn của con</a>
+            {reviewCount > 0 && (
               <p className="report-sub">
-                Chuỗi hiện tại: <strong>{movement.streak} ngày</strong> · Kỷ lục:{' '}
-                <strong>{movement.bestStreak} ngày</strong> · Tổng cộng:{' '}
-                <strong>{movement.totalMoves} động tác</strong> · Sticker:{' '}
-                <strong>
-                  {movement.stickers.length}/{STICKERS.length}
-                </strong>
+                Có <strong>{reviewCount} câu trả lời sai</strong> đang chờ ôn lại — chúng sẽ tự xuất hiện
+                trong các trận Đấu trường tiếp theo cho tới khi bé làm đúng ngay lần đầu.
               </p>
-              <div className="goal-picker">
-                <Segmented<number>
-                  label="Mục tiêu mỗi ngày"
-                  wrap
-                  value={dailyGoal}
-                  onChange={setDailyGoal}
-                  options={DAILY_GOAL_CHOICES.map((goal: number) => ({ value: goal, label: goal + ' động tác' }))}
-                />
-              </div>
-              <p className="report-sub">
-                Một động tác là một cú đấm, một lần giơ tay, một tư thế nhảy, một lần rẽ vô lăng hoặc một
-                câu trả lời bằng cả người (đếm ngón tay không tính). Đạt mục tiêu được +30 xu và giữ chuỗi
-                ngày.
-              </p>
-            </Card>
-          )}
+            )}
+          </Card>
 
           <div className="report-grid">
             <Card as="section" className="report-panel" aria-labelledby="report-week-title">
@@ -345,63 +347,8 @@ export function ParentReport({
             </Card>
           </div>
 
-          <Card as="section" className="report-panel" aria-labelledby="report-topic-title">
-            <h2 id="report-topic-title">Điểm mạnh và phần cần luyện thêm</h2>
-            {!ownState || ranked.length === 0 ? (
-              <p className="report-sub">
-                Cần thêm vài lượt chơi để nhận xét theo từng dạng bài (tối thiểu 3 câu mỗi dạng).
-              </p>
-            ) : (
-              <div className="topic-columns">
-                <div>
-                  <h3 className="topic-head topic-weak">
-                    <IconWarning size={18} /> Cần luyện thêm
-                  </h3>
-                  {weak.length === 0 ? (
-                    <p className="report-sub">Chưa có dạng bài nào dưới 80%. Tuyệt vời!</p>
-                  ) : (
-                    <ul className="topic-list">
-                      {weak.map((t) => (
-                        <li key={t.topic}>
-                          <span>{topicLabel(t.topic)}</span>
-                          <strong>
-                            {t.accuracy}% <small>({t.total} câu)</small>
-                          </strong>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-                <div>
-                  <h3 className="topic-head topic-strong">
-                    <IconCheck size={18} /> Làm tốt
-                  </h3>
-                  {strong.length === 0 ? (
-                    <p className="report-sub">Chưa có dạng bài nào đạt 80% trở lên.</p>
-                  ) : (
-                    <ul className="topic-list">
-                      {strong.map((t) => (
-                        <li key={t.topic}>
-                          <span>{topicLabel(t.topic)}</span>
-                          <strong>
-                            {t.accuracy}% <small>({t.total} câu)</small>
-                          </strong>
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              </div>
-            )}
-            {reviewCount > 0 && (
-              <p className="report-sub">
-                Có <strong>{reviewCount} câu trả lời sai</strong> đang chờ ôn lại — chúng sẽ tự xuất hiện
-                trong các trận Đấu trường tiếp theo cho tới khi bé làm đúng ngay lần đầu.
-              </p>
-            )}
-          </Card>
 
-          <Card as="section" className="report-panel" aria-labelledby="report-history-title">
+          <details className="report-settings"><summary>Nhật ký các buổi học</summary><Card as="section" className="report-panel" aria-labelledby="report-history-title">
             <h2 id="report-history-title">Nhật ký 30 lượt chơi gần nhất</h2>
             {progress.history.length === 0 ? (
               <p className="report-sub">Chưa có lượt chơi nào. Hãy bắt đầu trò chơi đầu tiên nhé!</p>
@@ -433,9 +380,68 @@ export function ParentReport({
                 })}
               </ul>
             )}
-          </Card>
+          </Card></details>
         </>
       )}
+      <details className="report-settings"><summary>Thời gian, vận động và nhắc nghỉ</summary>          {ownState && (
+            <Card as="section" className="report-panel" aria-labelledby="report-move-title">
+              <h2 id="report-move-title">Mục tiêu vận động mỗi ngày</h2>
+              <div className="meter-row goal-row">
+                <span className="meter-name">Hôm nay</span>
+                <span className="meter-track" aria-hidden="true">
+                  <span className="meter-fill" style={{ width: goalPct + '%' }} />
+                </span>
+                <span className="meter-value">
+                  {movement.moves}/{dailyGoal}
+                  {movement.goalMet && (
+                    <span className="meter-done">
+                      <IconCheck size={16} /> Đạt
+                    </span>
+                  )}
+                </span>
+              </div>
+              <p className="report-sub">
+                Chuỗi hiện tại: <strong>{movement.streak} ngày</strong> · Kỷ lục:{' '}
+                <strong>{movement.bestStreak} ngày</strong> · Tổng cộng:{' '}
+                <strong>{movement.totalMoves} động tác</strong> · Sticker:{' '}
+                <strong>
+                  {movement.stickers.length}/{STICKERS.length}
+                </strong>
+              </p>
+              <div className="goal-picker">
+                <Segmented<number>
+                  label="Mục tiêu mỗi ngày"
+                  wrap
+                  value={dailyGoal}
+                  onChange={setDailyGoal}
+                  options={DAILY_GOAL_CHOICES.map((goal: number) => ({ value: goal, label: goal + ' động tác' }))}
+                />
+              </div>
+              <p className="report-sub">
+                Một động tác là một cú đấm, một lần giơ tay, một tư thế nhảy, một lần rẽ vô lăng hoặc một
+                câu trả lời bằng cả người (đếm ngón tay không tính). Đạt mục tiêu được +30 xu và giữ chuỗi
+                ngày.
+              </p>
+            </Card>
+          )}
+
+      {ownState&&<FocusSettings key={profile.id} profile={profile}/>}
+      </details>
+      <Card as="section" className="report-panel" aria-labelledby="report-plan-title">
+        <h2 id="report-plan-title">Lộ trình học của con</h2>
+        <p className="report-sub">Gợi ý học hôm nay từ kết quả đánh giá; Premium thêm kế hoạch 7 ngày.</p>
+        {ownState && <Button variant="secondary" onClick={() => setPlanOpen(v => !v)}>{planOpen ? 'Đóng lộ trình' : 'Xem lộ trình cá nhân'}</Button>}
+        {ownState && planOpen && <Suspense fallback={<p role="status">Đang tải lộ trình…</p>}><LearningPlanPanel key={profile.id} profile={profile} onAssess={() => setAssessmentOpen(true)} /></Suspense>}
+      </Card>
+
+      <Card as="section" className="report-panel" aria-labelledby="report-assessment-title">
+        <h2 id="report-assessment-title">Đánh giá năng lực và bài ôn tập</h2>
+        <p className="report-sub">Làm bài 20 câu theo môn, xem gợi ý theo chủ đề và chọn lưu vào hồ sơ này. Kết quả tách biệt với điểm chơi camera.</p>
+        {ownState && <Button variant="secondary" onClick={() => setAssessmentOpen(v => !v)}>{assessmentOpen ? 'Đóng đánh giá' : 'Mở đánh giá và lịch sử'}</Button>}
+        {!ownState && <p className="report-sub">Đang chuẩn bị hồ sơ.</p>}
+        {ownState && assessmentOpen && <Suspense fallback={<p role="status">Đang tải bài đánh giá…</p>}><AssessmentPanel key={profile.id} profile={profile} /></Suspense>}
+      </Card>
+
     </main>
   );
 }
