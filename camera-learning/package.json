@@ -7,7 +7,7 @@
     "dev": "npm run exams:build && npm run bank:build && vite",
     "dev:worker": "npm run bank:build && wrangler dev",
     "bank:build": "node scripts/build-banks.mjs",
-    "build": "npm run exams:build && npm run bank:build && npm run vision:build && tsc --noEmit && vite build",
+    "build": "npm run exams:build && npm run bank:build && npm run vision:build && tsc --noEmit && vite build && node scripts/build-seo.mjs",
     "test": "npm run exams:check && node --test tests/*.test.mjs",
     "check": "npm run test && npm run build",
     "deploy": "npm run build && wrangler deploy",
@@ -15,7 +15,9 @@
     "db:remote": "wrangler d1 migrations apply monster-math-db --remote",
     "vision:build": "node scripts/prepare-vision.mjs",
     "exams:build": "node scripts/build-exams.mjs",
-    "exams:check": "node scripts/build-exams.mjs --check"
+    "exams:check": "node scripts/build-exams.mjs --check",
+    "seo:verify": "node scripts/verify-seo-production.mjs",
+    "seo:content:audit": "node scripts/audit-seo-content.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "0.10.22-rc.20250304",
