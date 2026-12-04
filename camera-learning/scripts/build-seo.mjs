@@ -2,7 +2,7 @@ import {readFile,writeFile,readdir} from 'node:fs/promises';
 import {execFileSync} from 'node:child_process';
 import {fileURLToPath} from 'node:url';
 import {resolve} from 'node:path';
-import {ORIGIN,NOINDEX_FILES,fail,routesFromSitemap,htmlFile,validatePage,validateRegistry,inspectHtml,isNoindex,enhancePage} from './seo-core.mjs';
+import {ORIGIN,NOINDEX_FILES,fail,routesFromSitemap,htmlFile,validatePage,validateRegistry,inspectHtml,isNoindex,enhancePage,optimizeHomepage} from './seo-core.mjs';
 const root=fileURLToPath(new URL('../',import.meta.url)), dist=resolve(root,'dist');
 const read=path=>readFile(resolve(dist,path),'utf8');
 function revision(){
@@ -34,6 +34,14 @@ for(const file of NOINDEX_FILES) if(!isNoindex(inspectHtml(await read(file)).rob
 const robots=await read('robots.txt');
 if(!robots.includes('Sitemap: '+ORIGIN+'/sitemap.xml')||!robots.includes('Disallow: /api/')||!robots.includes('Disallow: /admin')) fail('SEO_ROBOTS','sitemap or private rules missing');
 const registry=new Map(entries.map(e=>[e.route,e])), sha=revision();
-const output=entries.map(entry=>[htmlFile(entry.route),enhancePage(originals.get(entry.route),entry,registry,sha)]);
+const output=entries.map(entry=>{
+  const html=enhancePage(originals.get(entry.route),entry,registry,sha);
+  return [htmlFile(entry.route),entry.route==='/'?optimizeHomepage(html):html];
+});
+for(const [file,max] of [['art/learning-adventure-480-v1.webp',20000],['art/learning-adventure-800-v1.webp',40000]]){
+  const bytes=await readFile(resolve(dist,file));
+  if(bytes.length>max || bytes.toString('ascii',0,4)!=='RIFF' || bytes.toString('ascii',8,12)!=='WEBP')
+    fail('SEO_HERO_ASSET_BUDGET',file+' '+bytes.length+' bytes');
+}
 for(const [file,html] of output) await writeFile(resolve(dist,file),html,'utf8');
 console.log('SEO_BUILD_OK:',entries.length,'indexable pages;',NOINDEX_FILES.length,'noindex; revision:',sha??'unavailable');

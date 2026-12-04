@@ -116,3 +116,28 @@ export function enhancePage(html, entry, registry, revision) {
   }
   return html;
 }
+
+
+/** Optimize only the built homepage; source index.html is also the shared page generator template. */
+export function optimizeHomepage(html) {
+  const fonts = [...html.matchAll(/<link\b[^>]*>/gi)].filter(m=>{
+    const a=attrs(m[0]);
+    return a.rel==='stylesheet' && a.href?.startsWith('https://fonts.googleapis.com/css2?');
+  });
+  if(fonts.length!==1) fail('SEO_HOME_FONT_LINK','expected one Google Fonts stylesheet');
+  const font=fonts[0][0];
+  if(attrs(font).media) fail('SEO_HOME_FONT_MEDIA','stylesheet already transformed');
+  const deferred=font.replace(/\s*\/?>$/, ' media="print" onload="this.media=\'all\'">');
+  html=html.replace(font,()=>deferred+'\n<noscript>'+font+'</noscript>');
+  const heroes=tags(html,'img').filter(a=>a.class?.split(/\s+/).includes('hero-illustration'));
+  const hero=heroes[0];
+  if(heroes.length!==1 || !hero.srcset || !hero.sizes || hero.fetchpriority!=='high' ||
+      hero.width!=='1200' || hero.height!=='800' || !hero.alt?.trim()) {
+    fail('SEO_HOME_HERO','missing responsive dimensions, source set, priority or alt');
+  }
+  const preload='<link rel="preload" as="image" imagesrcset="'+escapeHtml(hero.srcset)+
+    '" imagesizes="'+escapeHtml(hero.sizes)+'" fetchpriority="high">';
+  // Omitting href avoids downloading the wrong candidate in browsers without responsive preload.
+  if(!/<\/head>/i.test(html)) fail('SEO_HOME_HEAD','head missing');
+  return html.replace(/<\/head>/i,()=>preload+'\n</head>');
+}

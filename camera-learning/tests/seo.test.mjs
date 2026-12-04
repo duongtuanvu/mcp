@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {ORIGIN,routesFromSitemap,htmlFile,validatePage,validateRegistry,enhancePage,inspectHtml,isNoindex} from '../scripts/seo-core.mjs';
+import {readFile} from 'node:fs/promises';
+import {ORIGIN,routesFromSitemap,htmlFile,validatePage,validateRegistry,enhancePage,inspectHtml,isNoindex,optimizeHomepage} from '../scripts/seo-core.mjs';
 const xml=paths=>'<urlset>'+paths.map(p=>'<url><loc>'+ORIGIN+p+'</loc></url>').join('')+'</urlset>';
 const page=(route,title,description,heading=title)=>'<html lang="vi"><head><title>'+title+'</title><meta name="description" content="'+description+'"><link rel="canonical" href="'+ORIGIN+route+'"><meta property="og:title" content="'+title+'"><meta property="og:description" content="'+description+'"><meta property="og:url" content="'+ORIGIN+route+'"></head><body><main><h1>'+heading+'</h1></main></body></html>';
 test('canonical sitemap routes, duplicates and query URLs',()=>{
@@ -30,4 +31,23 @@ test('visible breadcrumbs and escaped schema, revision, grade links',()=>{
  const graph=JSON.parse(raw)['@graph'];
  assert.equal(graph.find(x=>x['@type']==='BreadcrumbList').itemListElement.length,3);
  assert.throws(()=>enhancePage(out,entries[2],registry,sha),/SEO_ALREADY_ENHANCED/);
+});
+
+
+test('homepage fonts do not block rendering; responsive preload and image use the same candidates',async()=>{
+  const input=await readFile(new URL('../index.html',import.meta.url),'utf8');
+  const output=optimizeHomepage(input);
+  assert.match(output,/media="print" onload="this\.media='all'"/);
+  assert.match(output,/<noscript><link rel="stylesheet" href="https:\/\/fonts\.googleapis\.com\//);
+  const srcset=input.match(/\bsrcset="([^"]+)"/)[1],sizes=input.match(/\bsizes="([^"]+)"/)[1];
+  assert.ok(output.includes('imagesrcset="'+srcset+'"'));
+  assert.ok(output.includes('imagesizes="'+sizes+'"'));
+  assert.equal((output.match(/rel="preload" as="image"/g)||[]).length,1);
+  assert.throws(()=>optimizeHomepage(input.replace('class="hero-illustration"','class="other"')),/SEO_HOME_HERO/);
+  for(const [width,max] of [[480,20000],[800,40000]]){
+    const bytes=await readFile(new URL('../public/art/learning-adventure-'+width+'-v1.webp',import.meta.url));
+    assert.ok(bytes.length<=max,'SEO_HERO_ASSET_BUDGET '+width);
+    assert.equal(bytes.toString('ascii',0,4),'RIFF');
+    assert.equal(bytes.toString('ascii',8,12),'WEBP');
+  }
 });

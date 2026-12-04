@@ -44,4 +44,6 @@ The target branch triggers Cloudflare Workers Builds. Branch updates therefore d
 ## Follow-up — 2026-12-04
 
 - Latest app baseline `1f93a78`: six camera adventure maps; 146/146 tests passed and Workers Builds: hoc succeeded. Initial production verifier timed out before deploy, so re-verification is required.
-- Latest pre-optimization homepage mobile lab: performance 94, LCP 3.0s, FCP 1.5s, TBT 0ms, CLS 0.011. Google Fonts stylesheet now loads without blocking initial render; original hero retained pending optimized responsive assets.
+- Latest pre-optimization homepage mobile lab: performance 94, LCP 3.0s, FCP 1.5s, TBT 0ms, CLS 0.011. Homepage font stylesheet deferred only in the built homepage, preserving the shared HTML template for generated exam/practice pages. Responsive WebP candidates: 480px 13,104 bytes and 800px 26,580 bytes (original 1200px 105,292 bytes retained for large/high-DPR displays). Responsive preload and image candidate lists match; fixed dimensions and accessible alt are preserved. Post-deployment remeasurement is required.
+
+- CI production check is skipped for pull requests, runs after artifacts are uploaded, retries deployment revision mismatch up to 60 attempts, and reports failure instead of masking an unsuccessful verification. No runtime, D1, game logic or bank changes in this optimization.
