@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
 import {fileURLToPath} from 'node:url';
 let Miniflare,build;try{({Miniflare}=await import('miniflare'));({build}=await import('esbuild'));}catch{}
-test('Product API: default free, legacy admin disabled, expiry and cross-profile access',{skip:!Miniflare||!build,timeout:120000},async()=>{
+test('Product API: all plans free, legacy admin disabled and profile ownership preserved',{skip:!Miniflare||!build,timeout:120000},async()=>{
  const bundle=await build({entryPoints:[fileURLToPath(new URL('../worker/index.ts',import.meta.url))],bundle:true,format:'esm',target:'es2022',write:false,logLevel:'silent'});
  const admin='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa';
  const mf=new Miniflare({modules:true,script:bundle.outputFiles[0].text,compatibilityDate:'2025-10-01',d1Databases:{DB:'product-test'},bindings:{AUTH_PEPPER:'p'.repeat(64),PRODUCT_ADMIN_IDS:admin}});
@@ -32,7 +32,7 @@ test('Product API: default free, legacy admin disabled, expiry and cross-profile
   const profile=await call('parent','profiles','POST',{name:'Fixture',grade:3,difficulty:'medium',subject:0});assert.equal(profile.status,201);
   const id=profile.data.profile.id,userId=p.data.user.id;
   const path='product/weekly-plan?profileId='+id;
-  assert.equal((await call('parent',path)).status,403);
+  assert.equal((await call('parent',path)).status,200);
   const body={userId,action:'grant',days:30,confirm:true};
   assert.equal((await call('parent','product/admin/entitlement','POST',body)).status,410);
   assert.equal((await call('admin','product/admin/entitlement','POST',body)).status,410);
@@ -42,7 +42,7 @@ test('Product API: default free, legacy admin disabled, expiry and cross-profile
   const result=await call('parent',path);assert.equal(result.status,200);assert.equal(result.data.tasks.length,7);
   assert.equal((await call('other',path)).status,404);
   await db.prepare('UPDATE product_entitlements SET expires_at=? WHERE user_id=?').bind(Date.now()-1,userId).run();
-  assert.equal((await call('parent',path)).status,403);
+  assert.equal((await call('parent',path)).status,200);
   assert.equal((await call('parent','product/status')).data.plan,'free');
   assert.equal((await call('parent','auth/delete-account','POST',{password})).status,200);
   assert.equal((await db.prepare('SELECT COUNT(*) n FROM product_entitlement_audit WHERE target_id=?').bind(userId).first()).n,0);

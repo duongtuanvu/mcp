@@ -183,3 +183,7 @@ Cloudflare One setup (required, not created by source deployment):
 5. Add Cache Rule bypass for /admin, /admin/*, /api/admin, /api/admin/* if any broad cache-everything policy exists. Worker sends no-store, CSP, noindex; SW v6 never caches admin/API. An old SW may cache generic shell only, not /api/* data. Never cache admin API responses or add admin links to sitemap.
 
 Dashboard includes aggregate account/profile/Free/Premium/class/assignment/contact totals and rolling 7-day activity; exact-email account search, grant/revoke Premium with existing audit, latest 30 contact messages. No child identity list, no account deletion, billing or raw D1 console. Manual refresh only, rate limited; COUNT queries still have D1 row-read cost. Contact messages may contain information supplied voluntarily by users; only authorized admin may see them. New audit companion table stores the verified admin email and Access subject with each entitlement change (no game account needed); old audit rows remain intact. Target-account deletion cascades. Self-grant by matching email is denied. No actual Cloudflare Access policy configured by repository changes.
+
+
+## Current product model: free learning and advertising
+All learning features are free. Historical Premium instructions above are superseded; entitlement mutations are retired. See [free and ads](docs/free-and-ads.md) for activation and privacy checks.

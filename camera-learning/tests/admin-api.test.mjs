@@ -23,12 +23,12 @@ test('Admin route requires signed Access identity and explicit allowlist; legacy
  const req=(path,jwt,method='GET',body,origin=host,base=host)=>mf.dispatchFetch(base+path,{method,headers:{Origin:origin,...(jwt?{'Cf-Access-Jwt-Assertion':jwt}:{}),...(body!==undefined?{'Content-Type':'application/json'}:{})},body:body===undefined?undefined:JSON.stringify(body),redirect:'manual'});
  try{
   const db=await mf.getD1Database('DB');
-  for(const file of ['0001_init.sql','0002_profiles_modes_state.sql','0003_contact.sql','0004_classrooms.sql','0005_product.sql','0006_admin_reporting.sql','0007_access_admin_audit.sql']){
+  for(const file of ['0001_init.sql','0002_profiles_modes_state.sql','0003_contact.sql','0004_classrooms.sql','0005_product.sql','0006_admin_reporting.sql','0007_access_admin_audit.sql','0008_site_ad_settings.sql']){
    const sql=(await readFile(new URL('../migrations/'+file,import.meta.url),'utf8')).split('\n').filter(l=>!l.trim().startsWith('--')).join('\n').split(';').map(s=>s.trim()).filter(Boolean);
    for(const stmt of sql)await db.prepare(stmt).run();
   }
   for(const [id,email] of [[parent,'parent@example.test']])await db.prepare('INSERT INTO users(id,email,password_salt,password_hash,recovery_salt,recovery_hash,created_at,password_updated_at) VALUES(?,?,?,?,?,?,?,?)').bind(id,email,'fixture','fixture','fixture','fixture',Date.now(),Date.now()).run();
-  for(const p of ['/admin','/admin/','/admin/app.js','/admin/app.css','/api/admin/overview','/api/admin/contacts'])assert.equal((await req(p)).status,401,p);
+  for(const p of ['/admin','/admin/','/admin/app.js','/admin/app.css','/api/admin/overview','/api/admin/contacts','/api/admin/ads'])assert.equal((await req(p)).status,401,p);
   assert.equal((await req('/admin/','fake')).status,403);
   assert.equal((await req('/admin/',parentToken)).status,403);
   assert.equal((await req('/admin/',token('admin@example.test',{aud:['b'.repeat(64)]}))).status,403);
@@ -39,15 +39,33 @@ test('Admin route requires signed Access identity and explicit allowlist; legacy
   assert.equal((await req('/api/product/admin/entitlement',adminToken,'POST',action)).status,410);
   assert.equal((await req('/api/admin/entitlement',parentToken,'POST',action)).status,403);
   assert.equal((await req('/api/admin/entitlement',adminToken,'POST',action,'https://evil.example.test')).status,403);
-  assert.equal((await req('/api/admin/entitlement',adminToken,'POST',{...action,userId:admin})).status,404);
-  assert.equal((await db.prepare('SELECT COUNT(*) n FROM users WHERE email=?').bind('admin@example.test').first()).n,0);
-  assert.equal((await req('/api/admin/entitlement',adminToken,'POST',action)).status,200);
-  const info=await req('/api/admin/lookup',adminToken,'POST',{email:'parent@example.test'});assert.equal(info.status,200);const data=await info.json();assert.equal(data.plan,'premium');assert.equal(data.audit.length,1);assert.equal(data.audit[0].actor_email,'admin@example.test');
-  const actor=await db.prepare('SELECT actor_email,actor_subject FROM product_entitlement_access_actors').first();assert.equal(actor.actor_email,'admin@example.test');assert.equal(actor.actor_subject,'fixture-user');
-  assert.equal((await req('/api/admin/entitlement',adminToken,'POST',{userId:parent,action:'revoke',confirm:true})).status,200);
-  assert.equal((await db.prepare('SELECT COUNT(*) n FROM product_entitlement_audit WHERE target_id=?').bind(parent).first()).n,2);
-  await db.prepare('INSERT INTO users(id,email,password_salt,password_hash,recovery_salt,recovery_hash,created_at,password_updated_at) VALUES(?,?,?,?,?,?,?,?)').bind(admin,'admin@example.test','fixture','fixture','fixture','fixture',Date.now(),Date.now()).run();
-  assert.equal((await req('/api/admin/entitlement',adminToken,'POST',{...action,userId:admin})).status,403);
-  await db.prepare('DELETE FROM users WHERE id=?').bind(parent).run();assert.equal((await db.prepare('SELECT COUNT(*) n FROM product_entitlement_access_actors').first()).n,0);
+  assert.equal((await req('/api/admin/entitlement',adminToken,'POST',action)).status,410);
+  assert.equal((await req('/api/admin/entitlement',adminToken,'POST',{...action,action:'revoke'})).status,410);
+  await db.prepare('INSERT INTO product_entitlements(user_id,expires_at,updated_at) VALUES(?,?,?)').bind(parent,Date.now()+86400000,Date.now()).run();
+  const info=await req('/api/admin/lookup',adminToken,'POST',{email:'parent@example.test'});assert.equal(info.status,200);assert.equal((await info.json()).plan,'free');
+  assert.equal((await db.prepare('SELECT COUNT(*) n FROM product_entitlements').first()).n,1);
+  assert.equal((await db.prepare('SELECT COUNT(*) n FROM product_entitlement_audit').first()).n,0);
+  const d=await req('/api/admin/ads',adminToken);assert.equal(d.status,200);assert.equal((await d.json()).config.enabled,false);
+  const config={enabled:true,publisherId:'ca-pub-1234567890123456',slotTop:'1234567890',slotBottom:'0987654321',pages:['home','library'],privacyReady:true};
+  assert.equal((await req('/api/admin/ads',parentToken,'POST',config)).status,403);
+  assert.equal((await req('/api/admin/ads',adminToken,'POST',config,'https://evil.example.test')).status,403);
+  assert.equal((await req('/api/admin/ads',adminToken,'POST',{...config,publisherId:'<script>'})).status,400);
+  assert.equal((await req('/api/admin/ads',adminToken,'POST',{...config,privacyReady:false})).status,400);
+  const saved=await req('/api/admin/ads',adminToken,'POST',config);assert.equal(saved.status,200);assert.deepEqual((await saved.json()).config,config);
+  assert.deepEqual((await (await req('/api/admin/ads',adminToken)).json()).config,config);
+  // Explicit CF metadata makes the geo gate deterministic, independent of host IP.
+  const publicConfig=(country,headers={},base=host)=>mf.dispatchFetch(base+'/api/ads/config',{cf:{country},headers});
+  const publicRes=await publicConfig('VN');assert.equal(publicRes.status,200);
+  assert.deepEqual(await publicRes.json(),config);
+  assert.match(publicRes.headers.get('cache-control'),/no-store/);
+  for(const r of [
+   await publicConfig('US',{'CF-IPCountry':'VN'}),
+   await publicConfig('XX'),
+   await publicConfig('VN',{Cookie:'mm_session=fixture'}),
+   await publicConfig('VN',{},'https://preview.example.test')
+  ]){assert.equal(r.status,200);assert.equal((await r.json()).enabled,false);}
+  const txt=await req('/ads.txt');assert.equal(txt.status,200);assert.match(await txt.text(),/^google.com, pub-1234567890123456, DIRECT, f08c47fec0942fa0/);
+  assert.equal((await req('/api/admin/ads',adminToken,'POST',{...config,enabled:false})).status,200);
+  assert.equal((await (await req('/api/admin/ads',adminToken)).json()).config.enabled,false);
  }finally{await mf.dispose();}
 });

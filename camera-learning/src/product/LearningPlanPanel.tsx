@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { api } from '../api';
 import type { Profile } from '../types';
 import { useProgressionStore } from '../progression/progressionStore';
@@ -8,7 +8,7 @@ import { buildLearningPlan } from './learning-plan.mjs';
 import './product.css';
 type Task={day:number;kind:'practice'|'assess'|'reassess'|'rest';minutes:number;topic:string|null;href:string|null;correct?:number;total?:number};
 type Plan={grade:number;subject:number;level:string;evidenceAt:number|null;tasks:Task[]};
-export type ProductStatus={plan:'free'|'premium';expiresAt:number|null;admin:boolean;billingEnabled:false};
+export type ProductStatus={plan:'free';expiresAt:null;admin:boolean;billingEnabled:false};
 const subjectName=(id:number)=>SUBJECTS.find((s:{id:number})=>s.id===id)?.name||'Môn học';
 const levelName=(id:string)=>LEVELS.find((s:{id:string})=>s.id===id)?.name||id;
 const label=(key:string)=>TOPIC_LABELS[key]||key.replace(/-/g,' ');
@@ -27,13 +27,15 @@ function Tasks({plan,onAssess}:{plan:Plan;onAssess:()=>void}){
 }
 export function LearningPlanPanel({profile,onAssess}:{profile:Profile;onAssess:()=>void}){
  const history=useProgressionStore(s=>s.profileId===profile.id?s.data.assessments:null);
- const [status,setStatus]=useState<ProductStatus|null>(null),[weekly,setWeekly]=useState<Plan|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
- useEffect(()=>{let alive=true;if(profile.id!=='demo')void api<ProductStatus>('product/status').then(r=>{if(alive)setStatus(r);}).catch(()=>{if(alive)setError('Chưa kiểm tra được gói tài khoản. Gợi ý hôm nay vẫn dùng được.');});return()=>{alive=false;};},[profile.id]);
- async function loadWeek(){setBusy(true);setError('');setWeekly(null);try{setWeekly(await api<Plan>('product/weekly-plan?profileId='+encodeURIComponent(profile.id)));}catch(e){setError(e instanceof Error?e.message:'Chưa tải được lộ trình.');}finally{setBusy(false);}}
+ const [weekly,setWeekly]=useState<Plan|null>(null),[error,setError]=useState(''),[busy,setBusy]=useState(false);
+ async function loadWeek(){setBusy(true);setError('');setWeekly(null);try{
+  if(profile.id==='demo')setWeekly(buildLearningPlan(profile,history||[],7) as Plan);
+  else setWeekly(await api<Plan>('product/weekly-plan?profileId='+encodeURIComponent(profile.id)));
+ }catch{setWeekly(buildLearningPlan(profile,history||[],7) as Plan);setError('Đang dùng kết quả đánh giá trên thiết bị vì chưa đồng bộ được.');}finally{setBusy(false);}}
  const daily=buildLearningPlan(profile,history||[],1) as Plan;
  return <div className="product-stack"><Tasks plan={daily} onAssess={onAssess}/>
- {status?.plan==='premium'&&<><button type="button" className="product-button" disabled={busy} onClick={()=>void loadWeek()}>{busy?'Đang tải…':'Tạo lộ trình 7 ngày từ dữ liệu đã đồng bộ'}</button>{weekly&&<Tasks plan={weekly} onAssess={onAssess}/>}</>}
- {status?.plan==='free'&&<p>Lộ trình 7 ngày dành cho Premium. <a href="/goi-hoc/" target="_blank" rel="noopener noreferrer">Xem gói học</a>.</p>}
+ <button type="button" className="product-button" disabled={busy} onClick={()=>void loadWeek()}>{busy?'Đang tải…':'Tạo lộ trình 7 ngày miễn phí'}</button>
+ {weekly&&<Tasks plan={weekly} onAssess={onAssess}/>}
  {error&&<p role="alert" className="product-note">{error}</p>}
  </div>;
 }

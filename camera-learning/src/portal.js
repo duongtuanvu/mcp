@@ -1,4 +1,6 @@
 // Public pages remain readable without JavaScript. No game, camera or account imports.
+import {pageForAds} from './ads/config.mjs';
+if(pageForAds(location.pathname)&&!location.search&&!location.hash)void import('./ads/portal-ads.js').then(({startPortalAds})=>startPortalAds()).catch(()=>{});
 if (import.meta.env.PROD && 'serviceWorker' in navigator) {
   window.addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
 }

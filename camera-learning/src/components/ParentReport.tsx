@@ -429,7 +429,7 @@ export function ParentReport({
       </details>
       <Card as="section" className="report-panel" aria-labelledby="report-plan-title">
         <h2 id="report-plan-title">Lộ trình học của con</h2>
-        <p className="report-sub">Gợi ý học hôm nay từ kết quả đánh giá; Premium thêm kế hoạch 7 ngày.</p>
+        <p className="report-sub">Gợi ý học hôm nay và lộ trình 7 ngày miễn phí từ kết quả đánh giá.</p>
         {ownState && <Button variant="secondary" onClick={() => setPlanOpen(v => !v)}>{planOpen ? 'Đóng lộ trình' : 'Xem lộ trình cá nhân'}</Button>}
         {ownState && planOpen && <Suspense fallback={<p role="status">Đang tải lộ trình…</p>}><LearningPlanPanel key={profile.id} profile={profile} onAssess={() => setAssessmentOpen(true)} /></Suspense>}
       </Card>

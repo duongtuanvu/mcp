@@ -3,7 +3,7 @@ const groups = [
   ['Học & chơi', [['/choi/', 'Chơi bằng camera'], ['/huong-dan/', 'Hướng dẫn chơi']]],
   ['Bài tập', [['/kho-bai-tap/', 'Kho bài tập'], ['/tao-de-thi/', 'Tạo đề luyện tập'], ['/danh-gia-nang-luc/', 'Đánh giá năng lực']]],
   ['Kỳ thi', [['/tra-cuu-diem-thi/', 'Tra cứu điểm thi'], ['/lich-thi/', 'Lịch thi']]],
-  ['Phụ huynh', [['/choi/', 'Hồ sơ và báo cáo'], ['/lop-hoc/', 'Lớp học'], ['/goi-hoc/', 'Gói học'], ['/gioi-thieu/', 'Giới thiệu'], ['/lien-he/', 'Liên hệ']]],
+  ['Phụ huynh', [['/choi/', 'Hồ sơ và báo cáo'], ['/lop-hoc/', 'Lớp học'], ['/goi-hoc/', 'Học miễn phí'], ['/gioi-thieu/', 'Giới thiệu'], ['/lien-he/', 'Liên hệ']]],
 ];
 export function portalIcon(name) {
   const paths = {

@@ -5,9 +5,9 @@ import { buildLearningPlan } from '../src/product/learning-plan.mjs';
 import { BANK_VERSION } from '../src/game/rules.mjs';
 const now=Date.now(),profile={grade:3,subject:0,difficulty:'medium'};
 const record={id:'fixture',createdAt:now-3600000,grade:3,subject:0,level:'medium',bankVersion:BANK_VERSION,method:1,correct:12,total:20,topics:[{key:'geometry',correct:2,total:8},{key:'reasoning',correct:2,total:4},{key:'word-problem',correct:8,total:8}]};
-test('Entitlement expiry and exact admin allowlist, fail closed',()=>{
+test('Learning is free regardless of historical entitlement; admin allowlist remains exact',()=>{
  const id='aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',other='bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb';
- assert.equal(activePlan(null,now),'free');assert.equal(activePlan(now,now),'free');assert.equal(activePlan(now+1,now),'premium');assert.equal(activePlan(String(now+1),now),'free');
+ assert.equal(activePlan(null,now),'free');assert.equal(activePlan(now,now),'free');assert.equal(activePlan(now+1,now),'free');assert.equal(activePlan(String(now+1),now),'free');
  for(const config of [undefined,'','*',other,id+'x'])assert.equal(isProductAdmin(config,id),false);
  assert.equal(isProductAdmin(other+', '+id,id),true);
 });

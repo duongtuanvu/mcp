@@ -4,6 +4,7 @@ import { lookupPayload, requestLookup, parseFermatRecords, FermatUpstreamError }
 import { classroomApi } from "./classrooms";
 import { productApi } from "./product";
 import { adminRoute, isAdminPath } from "./admin";
+import { publicAdsConfig, adsTxt } from "./ads";
 interface Env {
   DB: D1Database;
   ASSETS: Fetcher;
@@ -614,6 +615,15 @@ export default {
         readBody, json, fail: (status, message) => { throw new HttpError(status, message); },
         mutationSafe, rateLimit: (purpose, max, ms) => rateLimit(request, env, purpose, max, ms)
       });
+      if(path==='/api/ads/config'){
+        if(request.method!=='GET')return json({error:'MM_ADS_METHOD_NOT_ALLOWED'},405,{Allow:'GET'});
+        return json(await publicAdsConfig(request,env.DB));
+      }
+      if(path==='/ads.txt'){
+        if(request.method!=='GET'&&request.method!=='HEAD')return new Response(null,{status:405,headers:{Allow:'GET, HEAD'}});
+        const body=await adsTxt(env.DB);
+        return new Response(request.method==='HEAD'?null:body,{status:body?200:404,headers:{'Content-Type':'text/plain; charset=utf-8','Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+      }
       if (!path.startsWith('/api/')) return env.ASSETS.fetch(request);
       if (new URL(request.url).pathname === '/api/exams/fermat/catalog' && request.method === 'GET') return await fermatCatalog();
       if (typeof env.AUTH_PEPPER !== 'string' || env.AUTH_PEPPER.length < 32)
