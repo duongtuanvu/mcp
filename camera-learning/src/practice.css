@@ -22,3 +22,5 @@ body.practice-solving .portal-header,body.practice-solving .portal-bottom-nav,bo
 @page{size:A4;margin:15mm}@media print{body:has(>.practice-print)>:not(.practice-print){display:none!important}.practice-print{display:block!important;color:#111;background:#fff;font-family:Arial,sans-serif;font-size:11pt;line-height:1.45}.practice-print h1{font-size:18pt;margin-bottom:10pt}.practice-print h2{font-size:16pt}.practice-print-question,.practice-print-answer{break-inside:avoid;page-break-inside:avoid;margin:10pt 0}.practice-print-question h3{font-size:11pt;margin:0 0 4pt}.practice-print-key{break-before:page;page-break-before:always}}
 
 .practice-actions>.practice-status{width:100%;margin:0}.practice-actions>.practice-status:empty{display:none}.practice-app[data-view=preview] .practice-actions{background:#fff;padding:18px;border:1px solid var(--line);border-radius:16px}.practice-app[data-view=preview] .practice-actions>[data-practice-start]{flex:1}.practice-app[data-view=work] [data-practice-edit]{font-size:13px;min-height:44px;border:0;box-shadow:none;background:transparent}
+
+.practice-question-field legend,.practice-print-question h3{white-space:pre-line}

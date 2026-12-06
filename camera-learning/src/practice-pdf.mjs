@@ -28,6 +28,22 @@ export function buildImagePdf(images) {
   return new Blob(parts,{type:'application/pdf'});
 }
 
+// Preserve explicit data rows while wrapping prose and long unbroken symbols.
+export function wrapWorksheetText(value,max,measure){
+ const lines=[];
+ for(const paragraph of String(value).split(/\r?\n/)){
+  let current='';
+  for(const word of paragraph.trim().split(/\s+/)){
+   if(!word)continue;const candidate=current?current+' '+word:word;
+   if(measure(candidate)<=max){current=candidate;continue;}
+   if(current){lines.push(current);current='';}
+   for(const char of word){if(current&&measure(current+char)>max){lines.push(current);current='';}current+=char;}
+  }
+  if(current)lines.push(current);
+ }
+ return lines;
+}
+
 export async function exportWorksheetPdf({meta,questions,includeKey}) {
  if(!questions.length||questions.length>50)throw Error('Invalid worksheet');
  const width=1240,height=1754,margin=86,line=37,bottom=height-105;
@@ -35,16 +51,7 @@ export async function exportWorksheetPdf({meta,questions,includeKey}) {
  const ctx=canvas.getContext('2d');if(!ctx)throw Error('Canvas unavailable');
  const images=[];let y=0,page=0,section='';
  const font=(bold=false,size=29)=>{ctx.font=(bold?'bold ':'')+size+'px Arial, sans-serif';};
- const wrap=(value,max)=>{
-  const lines=[];let current='';
-  for(const word of String(value).replace(/\s+/g,' ').trim().split(' ')){
-   if(!word)continue;const candidate=current?current+' '+word:word;
-   if(ctx.measureText(candidate).width<=max){current=candidate;continue;}
-   if(current){lines.push(current);current='';}
-   for(const char of word){if(current&&ctx.measureText(current+char).width>max){lines.push(current);current='';}current+=char;}
-  }
-  if(current)lines.push(current);return lines;
- };
+ const wrap=(value,max)=>wrapWorksheetText(value,max,text=>ctx.measureText(text).width);
  const draw=(lines,x,step=line)=>{for(const text of lines){ctx.fillText(text,x,y);y+=step;}};
  const save=async()=>{
   if(page===0)return;font(false,23);ctx.fillStyle='#555';ctx.fillText('Monster Math  |  hoc.linhsumi.io.vn',margin,height-46);

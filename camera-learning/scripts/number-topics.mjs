@@ -21,7 +21,7 @@ export function numberFamily(suffix,numericOptions){
     else if(level===0){
      kind='greater-than';const bound=int(r,low+2,high-1);answer=int(r,bound+1,high);
      values=[bound,answer];wrong=sample(r,low,bound,3).map(String);
-     text=f(`Which number is greater than ${bound}? Choose from ${[answer,...wrong].sort((a,b)=>Number(a)-Number(b)).join(', ')}.`,`Số nào lớn hơn ${bound}? Chọn trong ${[answer,...wrong].sort((a,b)=>Number(a)-Number(b)).join(', ')}.`);
+     text=f(`Which number is greater than ${bound}? Choose from ${[answer,...wrong].sort((a,b)=>Number(a)-Number(b)).join(', ')}.`,`Trong các số ${[answer,...wrong].sort((a,b)=>Number(a)-Number(b)).join(', ')}, số nào lớn hơn ${bound}?`);
      return {text,answer,wrong,explanation:f(`${answer} is greater than ${bound}.`,`${answer} lớn hơn ${bound}.`),audit:{kind:'number',task:kind,values,magnitude:answer,reasoning:1}};
     }else{kind='second-largest';answer=sorted[1];text=f(`Put ${values.join(', ')} in order from largest to smallest. Which is second?`,`Sắp xếp ${values.join(', ')} từ lớn đến bé. Số đứng thứ hai là số nào?`);}
     wrong=numericOptions(answer,max,values.filter(v=>v!==answer),r);
