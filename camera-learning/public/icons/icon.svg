@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#7c5dfa"/>
+      <stop offset="1" stop-color="#2b1a8f"/>
+    </linearGradient>
+    <linearGradient id="body" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#5ef0c8"/>
+      <stop offset="1" stop-color="#18b99a"/>
+    </linearGradient>
+  </defs>
+  <rect width="512" height="512" fill="url(#bg)"/>
+  <g fill="#ffd32a">
+    <path d="M92 96l9 22 24 2-18 16 6 23-21-13-21 13 6-23-18-16 24-2z"/>
+    <path d="M424 318l7 16 18 2-14 12 5 17-16-10-16 10 5-17-14-12 18-2z"/>
+    <circle cx="410" cy="110" r="9"/>
+    <circle cx="104" cy="372" r="7"/>
+  </g>
+  <!-- horns -->
+  <path d="M170 196c-22-28-24-58-12-84 26 12 46 34 52 66z" fill="#ff9f1a"/>
+  <path d="M342 196c22-28 24-58 12-84-26 12-46 34-52 66z" fill="#ff9f1a"/>
+  <!-- body -->
+  <path d="M256 150c84 0 138 58 138 136 0 80-56 124-138 124s-138-44-138-124c0-78 54-136 138-136z" fill="url(#body)"/>
+  <ellipse cx="256" cy="344" rx="84" ry="46" fill="#d6fff3" opacity=".55"/>
+  <!-- eyes -->
+  <circle cx="206" cy="258" r="40" fill="#fff"/>
+  <circle cx="306" cy="258" r="40" fill="#fff"/>
+  <circle cx="214" cy="264" r="20" fill="#241b5e"/>
+  <circle cx="298" cy="264" r="20" fill="#241b5e"/>
+  <circle cx="222" cy="256" r="7" fill="#fff"/>
+  <circle cx="306" cy="256" r="7" fill="#fff"/>
+  <!-- smile + tooth -->
+  <path d="M206 322c14 26 86 26 100 0" fill="none" stroke="#241b5e" stroke-width="12" stroke-linecap="round"/>
+  <path d="M244 336h24v18a12 12 0 0 1-24 0z" fill="#fff"/>
+  <!-- cheeks -->
+  <circle cx="164" cy="306" r="16" fill="#ff8fb1" opacity=".75"/>
+  <circle cx="348" cy="306" r="16" fill="#ff8fb1" opacity=".75"/>
+</svg>

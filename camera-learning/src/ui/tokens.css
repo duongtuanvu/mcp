@@ -1,0 +1,90 @@
+/* Design tokens — the single source for colour, type, spacing and shape.
+   Flat bright fills on white, 2px borders, chunky controls with a 4px bottom edge. */
+:root {
+  /* Leaf green — go / continue / correct */
+  --green-100: #e4f8d8;
+  --green-300: #a5e481;
+  --green-500: #61c92b;
+  --green-600: #4aa81b;
+  --green-700: #2a7a0c;
+  --green-800: #1f5f08;
+  --green-ink: #113a05;
+
+  /* Blue — selection / info */
+  --blue-100: #e1f1ff;
+  --blue-300: #9ccdfa;
+  --blue-500: #2b8fe8;
+  --blue-600: #1a73d9;
+  --blue-700: #1565c0;
+  --blue-800: #0f4f99;
+
+  /* Red — wrong / destructive */
+  --red-100: #ffe6e3;
+  --red-300: #f9aaa4;
+  --red-500: #ee4b42;
+  --red-600: #d93a32;
+  --red-700: #c62821;
+  --red-800: #a01e18;
+
+  /* Yellow — rewards */
+  --yellow-100: #fff4cc;
+  --yellow-300: #ffe07a;
+  --yellow-500: #ffc933;
+  --yellow-600: #e0a400;
+  --yellow-800: #7a5000;
+  --yellow-ink: #4a3200;
+
+  /* Purple — brand accent only */
+  --purple-100: #eeeaff;
+  --purple-500: #6d4df2;
+  --purple-600: #5438c9;
+  --purple-700: #4a31b5;
+
+  /* Neutrals */
+  --ink-900: #1d2433;
+  --ink-700: #3a4354;
+  --ink-500: #5f6878;
+  --line: #e4e8ee;
+  --line-strong: #cbd2dc;
+  --surface: #ffffff;
+  --surface-2: #f5f7fa;
+  --scrim: rgba(29, 36, 51, 0.55);
+  --swatch-edge: rgba(29, 36, 51, 0.25);
+
+  /* Shape */
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 16px;
+  --r-pill: 999px;
+  --bw: 2px;
+  --edge: 4px;
+
+  /* Spacing (4px grid) */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 24px;
+  --sp-6: 32px;
+  --sp-7: 48px;
+
+  /* Type */
+  /* Fallbacks are chosen for full Vietnamese coverage at heavy weights (Segoe UI Black has none). */
+  --font: 'Nunito', ui-rounded, 'SF Pro Rounded', -apple-system, 'Roboto', 'Helvetica Neue', Arial, sans-serif;
+  --fs-xs: 0.8125rem;
+  --fs-sm: 0.875rem;
+  --fs-md: 1rem;
+  --fs-lg: 1.1875rem;
+  --fs-xl: 1.5rem;
+  --fs-2xl: 2rem;
+  --fs-3xl: 2.5rem;
+  /* Question text must be readable from TV distance. */
+  --fs-question: clamp(1.25rem, 1rem + 1.7vw, 2.25rem);
+
+  /* Sizing */
+  --tap: 44px;
+  --topbar-h: 64px;
+  --focus: 0 0 0 3px var(--surface), 0 0 0 6px var(--blue-600);
+  --shadow-pop: 0 8px 24px rgba(29, 36, 51, 0.16);
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

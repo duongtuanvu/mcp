@@ -1,0 +1,9 @@
+.mm-ad-banner{display:block;box-sizing:border-box;width:100%;max-width:970px;margin:28px auto;padding:10px 0;min-width:0;overflow:hidden;border-block:1px solid #e1e5ee}
+.mm-ad-caption{margin:0 0 8px;text-align:center;font-size:12px;color:#586579}
+.mm-ad-banner .adsbygoogle{width:100%;min-height:90px}
+.mm-ad-banner:has(ins[data-ad-status="unfilled"]){display:none}
+.mm-ad-notice{margin:24px auto;padding:14px 16px;max-width:970px;background:#fff;border:1px solid #dce2ed;border-radius:12px;color:#354052;font-size:14px}
+.mm-ad-notice p{margin:0 0 10px}.mm-ad-choices{display:flex;flex-wrap:wrap;align-items:center;gap:10px}
+.mm-ad-choice{font:inherit;min-height:44px;padding:9px 14px;cursor:pointer;border:1px solid #4d5d7b;border-radius:8px;background:#f3f5f9;color:#26354a}
+.mm-ad-choice:disabled{opacity:.65;cursor:wait}
+@media print{.mm-ad-banner,.mm-ad-notice{display:none!important}}

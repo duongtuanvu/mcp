@@ -1,0 +1,19 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "monster-math-web",
+  "main": "worker/index.ts",
+  "keep_vars": true,
+  "compatibility_date": "2026-11-01",
+  "assets": {
+    "directory": "./dist",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*", "/admin", "/admin/*", "/ads.txt"]
+  },
+  "d1_databases": [{
+    "binding": "DB",
+    "database_name": "monster-math-db",
+    "database_id": "d8270c82-b5d0-42fd-82dc-4bb831c652de",
+    "migrations_dir": "migrations"
+  }]
+}

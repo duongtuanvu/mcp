@@ -1,0 +1,17 @@
+/* Entry stylesheet: the design system lives in src/ui/.
+   tokens → base → components, then the two screen families. */
+@import './ui/tokens.css';
+@import './ui/base.css';
+@import './ui/components.css';
+@import './ui/play.css';
+@import './ui/app.css';
+
+@import './ui/mascots.css';
+
+@import './ui/adventure.css';
+
+@import './ui/premium-play.css';
+
+@import './ui/compact-lesson.css';
+
+@import './ui/layout-refresh.css';

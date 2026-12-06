@@ -1,0 +1,79 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
+const origin = 'https://hoc.linhsumi.io.vn';
+const examData = JSON.parse(await read('data/exams.json'));
+const pages = ['/', '/gioi-thieu/', '/huong-dan/', '/lien-he/', '/bao-mat/', '/tra-cuu-diem-thi/', '/lich-thi/', '/kho-bai-tap/', '/tao-de-thi/', '/danh-gia-nang-luc/', '/lop-hoc/', '/goi-hoc/', ...[1,2,3,4,5].map(g=>'/kho-bai-tap/lop-'+g+'/'), ...examData.exams.map(e=>'/tra-cuu-diem-thi/'+e.id+'/')];
+test('Public pages contain crawlable content, canonical URL, navigation and no game entry', async () => {
+  const sitemap = await read('public/sitemap.xml');
+  for (const path of pages) {
+    const html = await read(path.slice(1) + 'index.html');
+    assert.match(html, /<html lang="vi">/);
+    assert.equal((html.match(/<h1>/g) || []).length, 1);
+    assert.ok(html.includes('rel="canonical" href="' + origin + path + '"'));
+    assert.ok(html.includes('href="/choi/"'));
+    assert.ok(html.includes('name="description"'));
+    assert.ok(html.includes('property="og:title"'));
+    assert.ok(!html.includes('/src/main.tsx'));
+    assert.ok(sitemap.includes('<loc>' + origin + path + '</loc>'));
+    for (const [,href] of html.matchAll(/href="(\/[^"]*)"/g)) {
+      if (href.endsWith('/')) assert.ok([...pages, '/choi/'].includes(href), href);
+    }
+  }
+  assert.ok(!sitemap.includes('/choi/'));
+});
+test('Game entry and PWA still load game; missing URLs are not SPA soft 404', async () => {
+  const game = await read('choi/index.html');
+  assert.match(game, /src="\/src\/main.tsx"/);
+  assert.match(game, /noindex, follow/);
+  const manifest = JSON.parse(await read('public/manifest.webmanifest'));
+  assert.equal(manifest.id, '/');
+  assert.equal(manifest.start_url, '/choi/');
+  assert.match(await read('wrangler.jsonc'), /"not_found_handling": "404-page"/);
+  const sw = await read('public/sw.js');
+  assert.match(sw, /cache\.put\(request, response\.clone\(\)\)/);
+  assert.ok(!sw.includes("cache.put('/',"));
+  assert.match(sw, /url\.pathname\.startsWith\('\/api\/'\)/);
+});
+
+test('Exam catalog has unique slugs, sourced events and only approved Fermat lookup forms', async () => {
+  const ids = new Set();
+  for (const e of examData.exams) {
+    assert.match(e.id, /^[a-z0-9-]+$/); assert.ok(!ids.has(e.id)); ids.add(e.id);
+    assert.ok(['direct','portal','account'].includes(e.kind));
+    for (const link of [e.source,e.lookup,...e.events.map(event=>event.source)]) assert.equal(new URL(link).protocol,'https:');
+    for (const event of e.events) {
+      assert.match(event.start,/^\d{4}-\d{2}-\d{2}$/);
+      assert.equal(new Date(event.start+'T00:00:00Z').toISOString().slice(0,10),event.start);
+      if (event.end) assert.ok(event.end>=event.start);
+      assert.ok(['announced','tentative'].includes(event.status));
+    }
+    const html = await read('tra-cuu-diem-thi/'+e.id+'/index.html');
+    assert.ok(html.includes(e.lookup)); assert.ok(html.includes('rel="noopener noreferrer"'));
+    const supported = ['timo','hkimo'].includes(e.id);
+    assert.equal(html.includes('<form'), supported, e.id + ': unexpected form');
+    const apiPaths = [...html.matchAll(/\/api\/[^\s"'<>]*/g)].map(match => match[0]);
+    assert.deepEqual(apiPaths, supported ? ['/api/exams/fermat/lookup'] : [], e.id + ': unexpected API endpoint');
+  }
+});
+
+
+test('Fermat pages have native lookup and direct fallback, not iframe', async () => {
+  for (const e of examData.exams) {
+    const html=await read('tra-cuu-diem-thi/'+e.id+'/index.html');
+    const supported=['timo','hkimo'].includes(e.id);
+    assert.equal(html.includes('data-fermat-form'),supported);
+    assert.ok(!html.includes('<iframe'));
+    if(supported) {
+      assert.match(html,/Tra cứu trực tiếp trên Fermat/);
+      assert.match(html,/id="fermat-consent"/);
+      assert.match(html,/action="\/api\/exams\/fermat\/lookup"/);
+      assert.match(html,/id="fermat-birth" type="text" inputmode="numeric"/);
+      assert.match(html,/dấu \/ tự động xuất hiện/);
+    }
+  }
+  const js=await read('src/portal.js');
+  assert.match(js,/\/api\/exams\/fermat\/catalog/);
+  assert.ok(!js.includes('frame.contentDocument'));
+});

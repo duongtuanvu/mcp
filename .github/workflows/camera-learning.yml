@@ -1,0 +1,67 @@
+name: Monster Math camera game
+on:
+  push:
+    branches:
+      - feature/monster-math-camera-web
+    paths:
+      - 'camera-learning/**'
+      - '.github/workflows/camera-learning.yml'
+  pull_request:
+    branches:
+      - feature/monster-math-camera-web
+    paths:
+      - 'camera-learning/**'
+      - '.github/workflows/camera-learning.yml'
+  workflow_dispatch:
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: camera-learning
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-audit --no-fund
+      - run: npm test
+      - run: npm run build
+      - name: Audit generated question-bank content (non-blocking triage)
+        continue-on-error: true
+        run: node scripts/audit-seo-content.mjs > seo-content-audit.json
+      - run: npx wrangler deploy --dry-run
+      - uses: actions/upload-artifact@v4
+        with:
+          name: monster-math-static-site
+          path: camera-learning/dist
+          retention-days: 7
+      - name: Upload SEO content audit report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: monster-math-seo-content-audit
+          path: camera-learning/seo-content-audit.json
+          if-no-files-found: warn
+          retention-days: 14
+      - name: Verify production SEO after Cloudflare auto-deploy
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/feature/monster-math-camera-web'
+        run: |
+          # Match the latest deployable app change. Docs and audit/verification-only scripts do not trigger Workers Builds.
+          export SEO_EXPECTED_REVISION="$(git log -1 --format=%H -- . ':!docs/**' ':!scripts/audit-seo-content.mjs' ':!scripts/verify-seo-production.mjs')"
+          for attempt in $(seq 1 60); do
+            echo "Production verification attempt ${attempt}/60"
+            if node scripts/verify-seo-production.mjs > seo-production-verify.log 2>&1; then
+              cat seo-production-verify.log
+              exit 0
+            else
+              status=$?
+              cat seo-production-verify.log
+              if [ "$status" -ne 75 ]; then exit "$status"; fi
+            fi
+            sleep 10
+          done
+          exit 75

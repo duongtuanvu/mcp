@@ -1,0 +1,139 @@
+/* Monster Math play screens: calm chrome, one bright focal point.
+   The 3D world is painted quieter (see calmScenery in threeCore), the frame around it is
+   neutral, and the question card is the highest-contrast thing on screen. Colour roles:
+     green  = go / primary action / progress      blue   = selection, aiming, info
+     yellow = coins and rewards only               red    = wrong
+   The four answer tints only label A–D; their text is always dark ink.
+   All selectors are scoped to the themed play screens (PlayShell adds .premium-play). */
+.premium-play {
+  --calm-bg: #eceff6;
+  --calm-panel: #ffffff;
+  --calm-line: #dde2ec;
+  --calm-ink: #1f2537;
+  --calm-ink-soft: #4d5568;
+  background: var(--calm-bg);
+}
+
+/* ───────────── Top bar ───────────── */
+.premium-play .lesson-top {
+  background: var(--calm-panel);
+  border-bottom: 1px solid var(--calm-line);
+  box-shadow: 0 1px 0 #1f253708;
+  color: var(--calm-ink);
+}
+.premium-play .lesson-top-mid.has-mode-title {flex-direction:column;gap:5px;justify-content:center;align-items:stretch}
+.premium-play .premium-mode-title {
+  display:block;color:var(--calm-ink);font-size:clamp(14px,1.6vw,20px);font-weight:900;line-height:1.1;
+  text-align:center;overflow-wrap:anywhere;
+}
+.premium-play .lesson-top-mid.has-mode-title .ui-progress {width:100%;max-width:520px;height:8px;flex:0 0 8px;min-height:0;margin:0 auto}
+.premium-play .lesson-top :is(.lesson-leave,.lesson-gear,.wardrobe-button) {
+  background:var(--calm-panel);color:var(--ink-700);
+  border:2px solid var(--line-strong);border-bottom-width:4px;border-radius:14px;
+}
+.premium-play .lesson-top :is(.lesson-leave,.lesson-gear,.wardrobe-button):hover:not(:disabled) {background:var(--surface-2);color:var(--ink-900)}
+.premium-play .lesson-top .ui-chip {background:var(--calm-panel);border-color:var(--line-strong);color:var(--calm-ink)}
+.premium-play .lesson-top .coin-counter {background:var(--yellow-100);border-color:#f3dc8f;color:var(--yellow-800)!important}
+.premium-play .ui-progress {background:#e3e7ef;border:0;border-radius:999px;overflow:hidden}
+.premium-play .ui-progress-fill {background:var(--green-500);border-radius:999px}
+
+/* ───────────── Viewport and its overlays ───────────── */
+.premium-play .lesson-body {background:var(--calm-bg)}
+.premium-play:not(.hub-page) .game-viewport {background:#c9d3e6}
+.premium-play .lesson-hud .ui-chip {
+  background:#ffffffeb;color:var(--calm-ink);border:1px solid var(--calm-line);
+  box-shadow:0 2px 6px #1f253718;border-radius:12px;
+}
+.premium-play .lesson-hud .ui-chip-btn {min-height:var(--tap);border-bottom:3px solid var(--line-strong)}
+.premium-play .lesson-hud .ui-chip-reward {background:var(--yellow-100);color:var(--yellow-800);border-color:#f3dc8f}
+.premium-play .lesson-hud .ui-chip-good {background:var(--green-100);color:var(--green-800);border-color:var(--green-300)}
+.premium-play .lesson-hud .ui-chip-bad {background:var(--red-100);color:var(--red-800);border-color:var(--red-300)}
+.premium-play .speech-bubble {background:#ffffffee;border:1px solid var(--calm-line);color:var(--calm-ink);box-shadow:0 2px 8px #1f253720}
+.premium-play .cam-pip {border-radius:14px;border:3px solid var(--ring);box-shadow:0 2px 8px #1f253730}
+.premium-play .cam-pip.is-idle {border:2px solid var(--line-strong);border-bottom-width:4px;box-shadow:none}
+.premium-play .cam-pip-off {background:var(--calm-panel);color:var(--ink-700)}
+.premium-play .cam-pip.is-error .cam-pip-off {color:var(--red-700)}
+
+/* ───────────── The sheet: the focal card ───────────── */
+.premium-play .lesson-sheet {
+  color:var(--calm-ink);background:var(--calm-panel);
+  border:1px solid var(--calm-line);border-radius:20px;
+  box-shadow:0 6px 24px #1f25371f;
+}
+.premium-play .qsheet-top {padding:2px 4px;background:transparent;border:0;box-shadow:none}
+.premium-play .qsheet-question {color:var(--calm-ink);font-weight:900;letter-spacing:-.01em}
+.premium-play .qsheet-tags .ui-chip {background:var(--surface-2);color:var(--calm-ink-soft);border:1px solid var(--calm-line);font-weight:800}
+.premium-play .qsheet-speak {background:var(--blue-100);color:var(--blue-700);border:2px solid var(--blue-300);border-bottom-width:3px;border-radius:12px}
+.premium-play .qsheet-tools .ui-iconbtn {background:var(--calm-panel);color:var(--ink-700);border:2px solid var(--line-strong);border-bottom-width:3px;border-radius:12px}
+
+/* Answers: soft tint per letter, dark centred text, one strong state colour at a time. */
+.premium-play .answer {--ans-tint:#e7f3fb;--ans-edge:#8cc3e3;--ans-badge:#2f7fb3}
+.premium-play .answer:nth-child(2) {--ans-tint:#fdf4d8;--ans-edge:#e3c46f;--ans-badge:#a87a12}
+.premium-play .answer:nth-child(3) {--ans-tint:#fbe9f1;--ans-edge:#e0a5c1;--ans-badge:#b04f80}
+.premium-play .answer:nth-child(4) {--ans-tint:#e9f5df;--ans-edge:#a9d18c;--ans-badge:#4d8a2c}
+.premium-play .answer {
+  justify-content:center;background:var(--ans-tint);color:var(--calm-ink);
+  border:2px solid var(--ans-edge);border-bottom-width:5px;border-radius:16px;box-shadow:none;
+  font-weight:900;transition:filter .12s,transform .08s,background .12s;
+}
+.premium-play .answer:hover:not(:disabled) {filter:brightness(.98);background:var(--ans-tint)}
+.premium-play .answer-text {text-align:center;color:var(--calm-ink)}
+.premium-play .answer-letter {border:0;background:var(--ans-badge);color:#fff;border-radius:9px;box-shadow:none}
+.premium-play .answer-gesture {color:var(--ans-badge)}
+.premium-play .answer-aiming {
+  --ans-tint:#dcecff;--ans-edge:var(--blue-600);--ans-badge:var(--blue-700);
+  box-shadow:0 0 0 3px #1a73d955;
+}
+.premium-play .answer-fill {background:#9ccdfa88}
+.premium-play .answer-eliminated {--ans-tint:#f1f2f5;--ans-edge:#d9dce3;--ans-badge:#a3a9b6;opacity:.7}
+.premium-play .answer-eliminated .answer-text {color:#8a90a0}
+.premium-play .answer-wrong {--ans-tint:var(--red-100);--ans-edge:var(--red-300);--ans-badge:var(--red-600);opacity:1}
+.premium-play .answer-wrong .answer-text {color:var(--red-800)}
+.premium-play :is(.coach-line,.qsheet-banner) {border-radius:12px}
+.premium-play .asheet-title {color:var(--calm-ink);font-weight:900}
+.premium-play .asheet-text {color:var(--calm-ink-soft)}
+.premium-play .asheet-icon {background:var(--surface-2);color:var(--ink-700);border:1px solid var(--calm-line);border-radius:16px}
+.premium-play .asheet-good .asheet-icon {background:var(--green-100);color:var(--green-800)}
+.premium-play .asheet-reward .asheet-icon {background:var(--yellow-100);color:var(--yellow-800)}
+.premium-play .ui-btn {text-transform:none;letter-spacing:0;font-weight:900}
+
+/* Dance intro: the tempo choice and a full-width start button sit under the description. */
+/* (Specific enough to beat the portrait/compact sheet rules that push actions to the right.) */
+.premium-play.dance-page .lesson-sheet .dance-intro .asheet-main {flex-wrap:wrap}
+.premium-play.dance-page .lesson-sheet .dance-intro .asheet-copy {flex:1 1 220px}
+.premium-play.dance-page .lesson-sheet .dance-intro .asheet-actions {flex:1 1 100%;flex-direction:column;align-items:stretch;gap:8px;margin-left:0;width:100%}
+.premium-play.dance-page .lesson-sheet .dance-intro .asheet-actions > * {flex:none;width:100%}
+/* A full-width button must not grow out of its scrolling sheet: pulse with a glow, not a scale. */
+.premium-play .lesson-sheet .ui-btn-wide.ui-btn-pulse:not(:disabled) {animation:wide-pulse 1.6s ease-in-out infinite}
+@keyframes wide-pulse {0%,100% {box-shadow:0 0 0 0 #61c92b00} 50% {box-shadow:0 0 0 5px #61c92b40}}
+
+/* ───────────── Touch controls (driving pedals, dance pads, hub D-pad) ───────────── */
+.premium-play :is(.drive-btn,.pose-pad,.dpad-btn) {
+  background:#ffffffee;color:var(--ink-700);border:2px solid var(--line-strong);border-bottom-width:4px;
+  box-shadow:0 2px 6px #1f253722;border-radius:14px;
+}
+.premium-play .drive-btn.gas {background:var(--green-500);border-color:var(--green-600);color:var(--green-ink)}
+.premium-play .pose-pad.is-current {background:var(--blue-100);border-color:var(--blue-500);color:var(--blue-800)}
+
+/* ───────────── Dialogs and the hub's "enter" card ───────────── */
+.premium-play .lesson-notice,.premium-play .ui-sheet {border:1px solid var(--calm-line);box-shadow:0 8px 28px #1f25372e;border-radius:20px}
+.premium-play .hub-enter {background:var(--calm-panel);border:1px solid var(--calm-line);box-shadow:0 6px 20px #1f253726}
+.premium-play :is(button,[role=button]):focus-visible {outline:3px solid var(--blue-600);outline-offset:2px}
+
+/* ───────────── Narrow screens ───────────── */
+@media(orientation:portrait) {
+  .premium-play:not(.hub-page):is(:not(.tv-mode),:fullscreen) .lesson-sheet {
+    width:calc(100% - 12px);margin:0 6px max(6px,env(safe-area-inset-bottom));border-radius:18px;padding:10px 10px 12px;
+  }
+  .premium-play .qsheet-question {font-size:clamp(1.15rem,4.8vw,1.75rem)}
+  .premium-play .answer {border-radius:14px;padding:5px 7px;gap:5px;min-height:56px}
+  .premium-play .answer-letter {width:26px;height:26px;border-radius:8px}
+  .premium-play .answer-text {font-size:clamp(1.05rem,4.6vw,1.5rem)}
+}
+@media(orientation:landscape) and (max-height:480px) {
+  .premium-play .lesson-sheet {border-radius:16px;padding:6px 8px}
+  .premium-play .answer {border-radius:13px;border-bottom-width:4px}
+  .premium-play .premium-mode-title {font-size:14px}
+  .premium-play .lesson-top-mid.has-mode-title .ui-progress {height:6px;flex-basis:6px}
+}
+@media(prefers-reduced-motion:reduce){.premium-play :is(.answer,.pose-pad,.ui-btn){transition:none}}
