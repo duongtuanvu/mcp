@@ -1,1 +1,808 @@
-{"schemaVersion":1,"grade":2,"subject":3,"level":"medium","questions":[{"id":2000001,"subject":3,"topic":"vi-g2-reading-theme01","category":"vi-g2-reading-theme01","text":"Lan muốn tập buộc dây giày. Dây hay tuột. Lan nhờ mẹ chỉ và tập lại. Lan tự buộc được dây. Lan muốn làm gì?","options":["tập buộc dây giày","chuẩn bị bài đọc","làm diều với bạn","giúp bà dọn bàn"],"correct":0,"explanation":"Câu đầu nêu mục đích: tập buộc dây giày."},{"id":2000002,"subject":3,"topic":"vi-g2-reading-theme01","category":"vi-g2-reading-theme01","text":"Lan muốn tập buộc dây giày. Dây hay tuột. Lan nhờ mẹ chỉ và tập lại. Lan tự buộc được dây. Khó khăn ban đầu là gì?","options":["Lan đọc còn vấp","Dây hay tuột","Giấy diều bị rách","Một chiếc cốc còn bẩn"],"correct":1,"explanation":"Câu thứ hai nêu: Dây hay tuột."},{"id":2000003,"subject":3,"topic":"vi-g2-reading-theme01","category":"vi-g2-reading-theme01","text":"Lan muốn tập buộc dây giày. Dây hay tuột. Lan nhờ mẹ chỉ và tập lại. Lan tự buộc được dây. Lan xử lý thế nào?","options":["Lan đọc từng câu thật chậm","Lan dán thêm giấy và thử lại","Lan nhờ mẹ chỉ và tập lại","Lan rửa cốc rồi lau khô"],"correct":2,"explanation":"Câu thứ ba nêu: Lan nhờ mẹ chỉ và tập lại."},{"id":2000004,"subject":3,"topic":"vi-g2-reading-theme01","category":"vi-g2-reading-theme01","text":"Lan muốn tập buộc dây giày. Dây hay tuột. Lan nhờ mẹ chỉ và tập lại. Lan tự buộc được dây. Kết quả được kể là gì?","options":["Lan đọc rõ hơn","Diều bay lên","Bàn sạch gọn","Lan tự buộc được dây"],"correct":3,"explanation":"Câu cuối nêu: Lan tự buộc được dây."},{"id":2000005,"subject":3,"topic":"vi-g2-reading-theme02","category":"vi-g2-reading-theme02","text":"Nam muốn chuẩn bị bài đọc. Nam đọc còn vấp. Nam đọc từng câu thật chậm. Nam đọc rõ hơn. Nam muốn làm gì?","options":["chuẩn bị bài đọc","tập buộc dây giày","làm diều với bạn","giúp bà dọn bàn"],"correct":0,"explanation":"Câu đầu nêu mục đích: chuẩn bị bài đọc."},{"id":2000006,"subject":3,"topic":"vi-g2-reading-theme02","category":"vi-g2-reading-theme02","text":"Nam muốn chuẩn bị bài đọc. Nam đọc còn vấp. Nam đọc từng câu thật chậm. Nam đọc rõ hơn. Khó khăn ban đầu là gì?","options":["Dây hay tuột","Nam đọc còn vấp","Giấy diều bị rách","Một chiếc cốc còn bẩn"],"correct":1,"explanation":"Câu thứ hai nêu: Nam đọc còn vấp."},{"id":2000007,"subject":3,"topic":"vi-g2-reading-theme02","category":"vi-g2-reading-theme02","text":"Nam muốn chuẩn bị bài đọc. Nam đọc còn vấp. Nam đọc từng câu thật chậm. Nam đọc rõ hơn. Nam xử lý thế nào?","options":["Nam nhờ mẹ chỉ và tập lại","Nam dán thêm giấy và thử lại","Nam đọc từng câu thật chậm","Nam rửa cốc rồi lau khô"],"correct":2,"explanation":"Câu thứ ba nêu: Nam đọc từng câu thật chậm."},{"id":2000008,"subject":3,"topic":"vi-g2-reading-theme02","category":"vi-g2-reading-theme02","text":"Nam muốn chuẩn bị bài đọc. Nam đọc còn vấp. Nam đọc từng câu thật chậm. Nam đọc rõ hơn. Kết quả được kể là gì?","options":["Nam tự buộc được dây","Diều bay lên","Bàn sạch gọn","Nam đọc rõ hơn"],"correct":3,"explanation":"Câu cuối nêu: Nam đọc rõ hơn."},{"id":2000009,"subject":3,"topic":"vi-g2-reading-theme03","category":"vi-g2-reading-theme03","text":"Mai muốn làm diều với bạn. Giấy diều bị rách. Mai dán thêm giấy và thử lại. Diều bay lên. Mai muốn làm gì?","options":["làm diều với bạn","tập buộc dây giày","chuẩn bị bài đọc","giúp bà dọn bàn"],"correct":0,"explanation":"Câu đầu nêu mục đích: làm diều với bạn."},{"id":2000010,"subject":3,"topic":"vi-g2-reading-theme03","category":"vi-g2-reading-theme03","text":"Mai muốn làm diều với bạn. Giấy diều bị rách. Mai dán thêm giấy và thử lại. Diều bay lên. Khó khăn ban đầu là gì?","options":["Dây hay tuột","Giấy diều bị rách","Mai đọc còn vấp","Một chiếc cốc còn bẩn"],"correct":1,"explanation":"Câu thứ hai nêu: Giấy diều bị rách."},{"id":2000011,"subject":3,"topic":"vi-g2-reading-theme03","category":"vi-g2-reading-theme03","text":"Mai muốn làm diều với bạn. Giấy diều bị rách. Mai dán thêm giấy và thử lại. Diều bay lên. Mai xử lý thế nào?","options":["Mai nhờ mẹ chỉ và tập lại","Mai đọc từng câu thật chậm","Mai dán thêm giấy và thử lại","Mai rửa cốc rồi lau khô"],"correct":2,"explanation":"Câu thứ ba nêu: Mai dán thêm giấy và thử lại."},{"id":2000012,"subject":3,"topic":"vi-g2-reading-theme03","category":"vi-g2-reading-theme03","text":"Mai muốn làm diều với bạn. Giấy diều bị rách. Mai dán thêm giấy và thử lại. Diều bay lên. Kết quả được kể là gì?","options":["Mai tự buộc được dây","Mai đọc rõ hơn","Bàn sạch gọn","Diều bay lên"],"correct":3,"explanation":"Câu cuối nêu: Diều bay lên."},{"id":2000013,"subject":3,"topic":"vi-g2-reading-theme04","category":"vi-g2-reading-theme04","text":"An muốn giúp bà dọn bàn. Một chiếc cốc còn bẩn. An rửa cốc rồi lau khô. Bàn sạch gọn. An muốn làm gì?","options":["giúp bà dọn bàn","tập buộc dây giày","chuẩn bị bài đọc","làm diều với bạn"],"correct":0,"explanation":"Câu đầu nêu mục đích: giúp bà dọn bàn."},{"id":2000014,"subject":3,"topic":"vi-g2-reading-theme04","category":"vi-g2-reading-theme04","text":"An muốn giúp bà dọn bàn. Một chiếc cốc còn bẩn. An rửa cốc rồi lau khô. Bàn sạch gọn. Khó khăn ban đầu là gì?","options":["Dây hay tuột","Một chiếc cốc còn bẩn","An đọc còn vấp","Giấy diều bị rách"],"correct":1,"explanation":"Câu thứ hai nêu: Một chiếc cốc còn bẩn."},{"id":2000015,"subject":3,"topic":"vi-g2-reading-theme04","category":"vi-g2-reading-theme04","text":"An muốn giúp bà dọn bàn. Một chiếc cốc còn bẩn. An rửa cốc rồi lau khô. Bàn sạch gọn. An xử lý thế nào?","options":["An nhờ mẹ chỉ và tập lại","An đọc từng câu thật chậm","An rửa cốc rồi lau khô","An dán thêm giấy và thử lại"],"correct":2,"explanation":"Câu thứ ba nêu: An rửa cốc rồi lau khô."},{"id":2000016,"subject":3,"topic":"vi-g2-reading-theme04","category":"vi-g2-reading-theme04","text":"An muốn giúp bà dọn bàn. Một chiếc cốc còn bẩn. An rửa cốc rồi lau khô. Bàn sạch gọn. Kết quả được kể là gì?","options":["An tự buộc được dây","An đọc rõ hơn","Diều bay lên","Bàn sạch gọn"],"correct":3,"explanation":"Câu cuối nêu: Bàn sạch gọn."},{"id":2000017,"subject":3,"topic":"vi-g2-reading-theme05","category":"vi-g2-reading-theme05","text":"Hoa muốn chụp ảnh bông hoa. Gió làm hoa rung. Hoa đợi gió lặng. Ảnh rõ nét. Hoa muốn làm gì?","options":["chụp ảnh bông hoa","tập buộc dây giày","chuẩn bị bài đọc","làm diều với bạn"],"correct":0,"explanation":"Câu đầu nêu mục đích: chụp ảnh bông hoa."},{"id":2000018,"subject":3,"topic":"vi-g2-reading-theme05","category":"vi-g2-reading-theme05","text":"Hoa muốn chụp ảnh bông hoa. Gió làm hoa rung. Hoa đợi gió lặng. Ảnh rõ nét. Khó khăn ban đầu là gì?","options":["Dây hay tuột","Gió làm hoa rung","Hoa đọc còn vấp","Giấy diều bị rách"],"correct":1,"explanation":"Câu thứ hai nêu: Gió làm hoa rung."},{"id":2000019,"subject":3,"topic":"vi-g2-reading-theme05","category":"vi-g2-reading-theme05","text":"Hoa muốn chụp ảnh bông hoa. Gió làm hoa rung. Hoa đợi gió lặng. Ảnh rõ nét. Hoa xử lý thế nào?","options":["Hoa nhờ mẹ chỉ và tập lại","Hoa đọc từng câu thật chậm","Hoa đợi gió lặng","Hoa dán thêm giấy và thử lại"],"correct":2,"explanation":"Câu thứ ba nêu: Hoa đợi gió lặng."},{"id":2000020,"subject":3,"topic":"vi-g2-reading-theme05","category":"vi-g2-reading-theme05","text":"Hoa muốn chụp ảnh bông hoa. Gió làm hoa rung. Hoa đợi gió lặng. Ảnh rõ nét. Kết quả được kể là gì?","options":["Hoa tự buộc được dây","Hoa đọc rõ hơn","Diều bay lên","Ảnh rõ nét"],"correct":3,"explanation":"Câu cuối nêu: Ảnh rõ nét."},{"id":2000021,"subject":3,"topic":"vi-g2-reading-theme06","category":"vi-g2-reading-theme06","text":"Bình muốn chăm cây ở lớp. Đất trong chậu khô. Bình tưới một ít nước. Đất ẩm hơn. Bình muốn làm gì?","options":["chăm cây ở lớp","tập buộc dây giày","chuẩn bị bài đọc","làm diều với bạn"],"correct":0,"explanation":"Câu đầu nêu mục đích: chăm cây ở lớp."},{"id":2000022,"subject":3,"topic":"vi-g2-reading-theme06","category":"vi-g2-reading-theme06","text":"Bình muốn chăm cây ở lớp. Đất trong chậu khô. Bình tưới một ít nước. Đất ẩm hơn. Khó khăn ban đầu là gì?","options":["Dây hay tuột","Đất trong chậu khô","Bình đọc còn vấp","Giấy diều bị rách"],"correct":1,"explanation":"Câu thứ hai nêu: Đất trong chậu khô."},{"id":2000023,"subject":3,"topic":"vi-g2-reading-theme06","category":"vi-g2-reading-theme06","text":"Bình muốn chăm cây ở lớp. Đất trong chậu khô. Bình tưới một ít nước. Đất ẩm hơn. Bình xử lý thế nào?","options":["Bình nhờ mẹ chỉ và tập lại","Bình đọc từng câu thật chậm","Bình tưới một ít nước","Bình dán thêm giấy và thử lại"],"correct":2,"explanation":"Câu thứ ba nêu: Bình tưới một ít nước."},{"id":2000024,"subject":3,"topic":"vi-g2-reading-theme06","category":"vi-g2-reading-theme06","text":"Bình muốn chăm cây ở lớp. Đất trong chậu khô. Bình tưới một ít nước. Đất ẩm hơn. Kết quả được kể là gì?","options":["Bình tự buộc được dây","Bình đọc rõ hơn","Diều bay lên","Đất ẩm hơn"],"correct":3,"explanation":"Câu cuối nêu: Đất ẩm hơn."},{"id":2000025,"subject":3,"topic":"vi-g2-reading-theme07","category":"vi-g2-reading-theme07","text":"Minh muốn mời bạn tham gia trò chơi. Bạn chưa hiểu luật. Minh giải thích từng bước. Bạn cùng chơi. Minh muốn làm gì?","options":["mời bạn tham gia trò chơi","tập buộc dây giày","chuẩn bị bài đọc","làm diều với bạn"],"correct":0,"explanation":"Câu đầu nêu mục đích: mời bạn tham gia trò chơi."},{"id":2000026,"subject":3,"topic":"vi-g2-reading-theme07","category":"vi-g2-reading-theme07","text":"Minh muốn mời bạn tham gia trò chơi. Bạn chưa hiểu luật. Minh giải thích từng bước. Bạn cùng chơi. Khó khăn ban đầu là gì?","options":["Dây hay tuột","Bạn chưa hiểu luật","Minh đọc còn vấp","Giấy diều bị rách"],"correct":1,"explanation":"Câu thứ hai nêu: Bạn chưa hiểu luật."},{"id":2000027,"subject":3,"topic":"vi-g2-reading-theme07","category":"vi-g2-reading-theme07","text":"Minh muốn mời bạn tham gia trò chơi. Bạn chưa hiểu luật. Minh giải thích từng bước. Bạn cùng chơi. Minh xử lý thế nào?","options":["Minh nhờ mẹ chỉ và tập lại","Minh đọc từng câu thật chậm","Minh giải thích từng bước","Minh dán thêm giấy và thử lại"],"correct":2,"explanation":"Câu thứ ba nêu: Minh giải thích từng bước."},{"id":2000028,"subject":3,"topic":"vi-g2-reading-theme07","category":"vi-g2-reading-theme07","text":"Minh muốn mời bạn tham gia trò chơi. Bạn chưa hiểu luật. Minh giải thích từng bước. Bạn cùng chơi. Kết quả được kể là gì?","options":["Minh tự buộc được dây","Minh đọc rõ hơn","Diều bay lên","Bạn cùng chơi"],"correct":3,"explanation":"Câu cuối nêu: Bạn cùng chơi."},{"id":2000029,"subject":3,"topic":"vi-g2-reading-theme08","category":"vi-g2-reading-theme08","text":"Hà muốn tìm hiểu nghề làm gốm. Hà chưa biết nặn đất. Hà xem nghệ nhân làm mẫu. Hà hiểu cách tạo hình. Hà muốn làm gì?","options":["tìm hiểu nghề làm gốm","tập buộc dây giày","chuẩn bị bài đọc","làm diều với bạn"],"correct":0,"explanation":"Câu đầu nêu mục đích: tìm hiểu nghề làm gốm."},{"id":2000030,"subject":3,"topic":"vi-g2-reading-theme08","category":"vi-g2-reading-theme08","text":"Hà muốn tìm hiểu nghề làm gốm. Hà chưa biết nặn đất. Hà xem nghệ nhân làm mẫu. Hà hiểu cách tạo hình. Khó khăn ban đầu là gì?","options":["Dây hay tuột","Hà chưa biết nặn đất","Hà đọc còn vấp","Giấy diều bị rách"],"correct":1,"explanation":"Câu thứ hai nêu: Hà chưa biết nặn đất."},{"id":2000031,"subject":3,"topic":"vi-g2-reading-theme08","category":"vi-g2-reading-theme08","text":"Hà muốn tìm hiểu nghề làm gốm. Hà chưa biết nặn đất. Hà xem nghệ nhân làm mẫu. Hà hiểu cách tạo hình. Hà xử lý thế nào?","options":["Hà nhờ mẹ chỉ và tập lại","Hà đọc từng câu thật chậm","Hà xem nghệ nhân làm mẫu","Hà dán thêm giấy và thử lại"],"correct":2,"explanation":"Câu thứ ba nêu: Hà xem nghệ nhân làm mẫu."},{"id":2000032,"subject":3,"topic":"vi-g2-reading-theme08","category":"vi-g2-reading-theme08","text":"Hà muốn tìm hiểu nghề làm gốm. Hà chưa biết nặn đất. Hà xem nghệ nhân làm mẫu. Hà hiểu cách tạo hình. Kết quả được kể là gì?","options":["Hà tự buộc được dây","Hà đọc rõ hơn","Diều bay lên","Hà hiểu cách tạo hình"],"correct":3,"explanation":"Câu cuối nêu: Hà hiểu cách tạo hình."},{"id":2000033,"subject":3,"topic":"vi-g2-reading-theme09","category":"vi-g2-reading-theme09","text":"Vy muốn vẽ cảnh quê. Vy chưa nhớ màu mái nhà. Vy quan sát nhà trong làng. Bức tranh có màu phù hợp. Vy muốn làm gì?","options":["vẽ cảnh quê","tập buộc dây giày","chuẩn bị bài đọc","làm diều với bạn"],"correct":0,"explanation":"Câu đầu nêu mục đích: vẽ cảnh quê."},{"id":2000034,"subject":3,"topic":"vi-g2-reading-theme09","category":"vi-g2-reading-theme09","text":"Vy muốn vẽ cảnh quê. Vy chưa nhớ màu mái nhà. Vy quan sát nhà trong làng. Bức tranh có màu phù hợp. Khó khăn ban đầu là gì?","options":["Dây hay tuột","Vy chưa nhớ màu mái nhà","Vy đọc còn vấp","Giấy diều bị rách"],"correct":1,"explanation":"Câu thứ hai nêu: Vy chưa nhớ màu mái nhà."},{"id":2000035,"subject":3,"topic":"vi-g2-reading-theme09","category":"vi-g2-reading-theme09","text":"Vy muốn vẽ cảnh quê. Vy chưa nhớ màu mái nhà. Vy quan sát nhà trong làng. Bức tranh có màu phù hợp. Vy xử lý thế nào?","options":["Vy nhờ mẹ chỉ và tập lại","Vy đọc từng câu thật chậm","Vy quan sát nhà trong làng","Vy dán thêm giấy và thử lại"],"correct":2,"explanation":"Câu thứ ba nêu: Vy quan sát nhà trong làng."},{"id":2000036,"subject":3,"topic":"vi-g2-reading-theme09","category":"vi-g2-reading-theme09","text":"Vy muốn vẽ cảnh quê. Vy chưa nhớ màu mái nhà. Vy quan sát nhà trong làng. Bức tranh có màu phù hợp. Kết quả được kể là gì?","options":["Vy tự buộc được dây","Vy đọc rõ hơn","Diều bay lên","Bức tranh có màu phù hợp"],"correct":3,"explanation":"Câu cuối nêu: Bức tranh có màu phù hợp."},{"id":2000037,"subject":3,"topic":"vi-g2-spelling","category":"vi-g2-spelling","text":"Chọn cụm từ viết đúng chỉ việc thư giãn sau khi làm việc.","options":["nghỉ ngơi","ngỉ ngơi","nghĩ ngơi","nghỉ ngơy"],"correct":0,"explanation":"Cụm từ viết đúng là “nghỉ ngơi”."},{"id":2000038,"subject":3,"topic":"vi-g2-spelling","category":"vi-g2-spelling","text":"Chọn cụm từ viết đúng chỉ tính chịu khó học tập.","options":["trăm chỉ","chăm chỉ","chăm trỉ","chăm chĩ"],"correct":1,"explanation":"Cụm từ viết đúng là “chăm chỉ”."},{"id":2000039,"subject":3,"topic":"vi-g2-spelling","category":"vi-g2-spelling","text":"Chọn cụm từ viết đúng chỉ việc bảo vệ đồ dùng.","options":["dữ gìn","giữ dìn","giữ gìn","giử gìn"],"correct":2,"explanation":"Cụm từ viết đúng là “giữ gìn”."},{"id":2000040,"subject":3,"topic":"vi-g2-spelling","category":"vi-g2-spelling","text":"Chọn cụm từ viết đúng chỉ trạng thái không bẩn.","options":["xạch sẽ","sạch sẻ","xạch sẻ","sạch sẽ"],"correct":3,"explanation":"Cụm từ viết đúng là “sạch sẽ”."},{"id":2000041,"subject":3,"topic":"vi-g2-spelling","category":"vi-g2-spelling","text":"Chọn cụm từ viết đúng chỉ vẻ đẹp dễ thương.","options":["xinh xắn","sinh xắn","xinh sắn","xinh xắng"],"correct":0,"explanation":"Cụm từ viết đúng là “xinh xắn”."},{"id":2000042,"subject":3,"topic":"vi-g2-spelling","category":"vi-g2-spelling","text":"Chọn cụm từ viết đúng chỉ màu sắc sáng nổi bật.","options":["dực rỡ","rực rỡ","rực rở","dực rở"],"correct":1,"explanation":"Cụm từ viết đúng là “rực rỡ”."},{"id":2000043,"subject":3,"topic":"vi-g2-spelling","category":"vi-g2-spelling","text":"Chọn cụm từ viết đúng chỉ việc thuật lại một câu chuyện.","options":["kễ chuyện","kể chuyễn","kể chuyện","kễ chuyễn"],"correct":2,"explanation":"Cụm từ viết đúng là “kể chuyện”."},{"id":2000044,"subject":3,"topic":"vi-g2-spelling","category":"vi-g2-spelling","text":"Chọn cụm từ viết đúng chỉ việc dùng chổi làm sạch sàn.","options":["qét nhà","quết nhà","quét nhả","quét nhà"],"correct":3,"explanation":"Cụm từ viết đúng là “quét nhà”."},{"id":2000045,"subject":3,"topic":"vi-g2-word-objects","category":"vi-g2-word-objects","text":"Lan đang đọc sách hay. Từ “sách” thuộc nhóm nào?","options":["sự vật","hoạt động","đặc điểm","số lượng"],"correct":0,"explanation":"“sách” thuộc nhóm sự vật."},{"id":2000046,"subject":3,"topic":"vi-g2-sentence-types","category":"vi-g2-sentence-types","text":"Câu “Lan đang đọc sách.” nêu điều gì?","options":["đặc điểm của Lan","hoạt động của Lan","giới thiệu Lan","một câu hỏi"],"correct":1,"explanation":"Câu kể việc Lan đang đọc."},{"id":2000047,"subject":3,"topic":"vi-g2-word-objects","category":"vi-g2-word-objects","text":"Nam đang vẽ tranh đẹp. Từ “vẽ” thuộc nhóm nào?","options":["sự vật","đặc điểm","hoạt động","số lượng"],"correct":2,"explanation":"“vẽ” thuộc nhóm hoạt động."},{"id":2000048,"subject":3,"topic":"vi-g2-sentence-types","category":"vi-g2-sentence-types","text":"Câu “Nam đang vẽ tranh.” nêu điều gì?","options":["đặc điểm của Nam","giới thiệu Nam","một câu hỏi","hoạt động của Nam"],"correct":3,"explanation":"Câu kể việc Nam đang vẽ."},{"id":2000049,"subject":3,"topic":"vi-g2-word-objects","category":"vi-g2-word-objects","text":"Mai đang tưới cây non. Từ “non” thuộc nhóm nào?","options":["đặc điểm","sự vật","hoạt động","số lượng"],"correct":0,"explanation":"“non” thuộc nhóm đặc điểm."},{"id":2000050,"subject":3,"topic":"vi-g2-sentence-types","category":"vi-g2-sentence-types","text":"Câu “Mai đang tưới cây.” nêu điều gì?","options":["đặc điểm của Mai","hoạt động của Mai","giới thiệu Mai","một câu hỏi"],"correct":1,"explanation":"Câu kể việc Mai đang tưới."},{"id":2000051,"subject":3,"topic":"vi-g2-word-objects","category":"vi-g2-word-objects","text":"An đang gấp giấy mỏng. Từ “giấy” thuộc nhóm nào?","options":["hoạt động","đặc điểm","sự vật","số lượng"],"correct":2,"explanation":"“giấy” thuộc nhóm sự vật."},{"id":2000052,"subject":3,"topic":"vi-g2-sentence-types","category":"vi-g2-sentence-types","text":"Câu “An đang gấp giấy.” nêu điều gì?","options":["đặc điểm của An","giới thiệu An","một câu hỏi","hoạt động của An"],"correct":3,"explanation":"Câu kể việc An đang gấp."},{"id":2000053,"subject":3,"topic":"vi-g2-word-objects","category":"vi-g2-word-objects","text":"Hoa đang chọn vải đỏ. Từ “chọn” thuộc nhóm nào?","options":["hoạt động","sự vật","đặc điểm","số lượng"],"correct":0,"explanation":"“chọn” thuộc nhóm hoạt động."},{"id":2000054,"subject":3,"topic":"vi-g2-sentence-types","category":"vi-g2-sentence-types","text":"Câu “Hoa đang chọn vải.” nêu điều gì?","options":["đặc điểm của Hoa","hoạt động của Hoa","giới thiệu Hoa","một câu hỏi"],"correct":1,"explanation":"Câu kể việc Hoa đang chọn."},{"id":2000055,"subject":3,"topic":"vi-g2-word-objects","category":"vi-g2-word-objects","text":"Bình đang lau bàn bẩn. Từ “bẩn” thuộc nhóm nào?","options":["sự vật","hoạt động","đặc điểm","số lượng"],"correct":2,"explanation":"“bẩn” thuộc nhóm đặc điểm."},{"id":2000056,"subject":3,"topic":"vi-g2-sentence-types","category":"vi-g2-sentence-types","text":"Câu “Bình đang lau bàn.” nêu điều gì?","options":["đặc điểm của Bình","giới thiệu Bình","một câu hỏi","hoạt động của Bình"],"correct":3,"explanation":"Câu kể việc Bình đang lau."},{"id":2000057,"subject":3,"topic":"vi-g2-word-objects","category":"vi-g2-word-objects","text":"Minh đang xếp ghế nhỏ. Từ “ghế” thuộc nhóm nào?","options":["sự vật","hoạt động","đặc điểm","số lượng"],"correct":0,"explanation":"“ghế” thuộc nhóm sự vật."},{"id":2000058,"subject":3,"topic":"vi-g2-sentence-types","category":"vi-g2-sentence-types","text":"Câu “Minh đang xếp ghế.” nêu điều gì?","options":["đặc điểm của Minh","hoạt động của Minh","giới thiệu Minh","một câu hỏi"],"correct":1,"explanation":"Câu kể việc Minh đang xếp."},{"id":2000059,"subject":3,"topic":"vi-g2-word-objects","category":"vi-g2-word-objects","text":"Hà đang rửa cốc bẩn. Từ “rửa” thuộc nhóm nào?","options":["sự vật","đặc điểm","hoạt động","số lượng"],"correct":2,"explanation":"“rửa” thuộc nhóm hoạt động."},{"id":2000060,"subject":3,"topic":"vi-g2-sentence-types","category":"vi-g2-sentence-types","text":"Câu “Hà đang rửa cốc.” nêu điều gì?","options":["đặc điểm của Hà","giới thiệu Hà","một câu hỏi","hoạt động của Hà"],"correct":3,"explanation":"Câu kể việc Hà đang rửa."},{"id":2000061,"subject":3,"topic":"vi-g2-word-objects","category":"vi-g2-word-objects","text":"Vy đang cắt dây dài. Từ “dài” thuộc nhóm nào?","options":["đặc điểm","sự vật","hoạt động","số lượng"],"correct":0,"explanation":"“dài” thuộc nhóm đặc điểm."},{"id":2000062,"subject":3,"topic":"vi-g2-sentence-types","category":"vi-g2-sentence-types","text":"Câu “Vy đang cắt dây.” nêu điều gì?","options":["đặc điểm của Vy","hoạt động của Vy","giới thiệu Vy","một câu hỏi"],"correct":1,"explanation":"Câu kể việc Vy đang cắt."},{"id":2000063,"subject":3,"topic":"vi-g2-word-objects","category":"vi-g2-word-objects","text":"Tú đang mang túi nặng. Từ “túi” thuộc nhóm nào?","options":["hoạt động","đặc điểm","sự vật","số lượng"],"correct":2,"explanation":"“túi” thuộc nhóm sự vật."},{"id":2000064,"subject":3,"topic":"vi-g2-sentence-types","category":"vi-g2-sentence-types","text":"Câu “Tú đang mang túi.” nêu điều gì?","options":["đặc điểm của Tú","giới thiệu Tú","một câu hỏi","hoạt động của Tú"],"correct":3,"explanation":"Câu kể việc Tú đang mang."},{"id":2000065,"subject":3,"topic":"vi-g2-word-objects","category":"vi-g2-word-objects","text":"Huy đang mở hộp to. Từ “mở” thuộc nhóm nào?","options":["hoạt động","sự vật","đặc điểm","số lượng"],"correct":0,"explanation":"“mở” thuộc nhóm hoạt động."},{"id":2000066,"subject":3,"topic":"vi-g2-sentence-types","category":"vi-g2-sentence-types","text":"Câu “Huy đang mở hộp.” nêu điều gì?","options":["đặc điểm của Huy","hoạt động của Huy","giới thiệu Huy","một câu hỏi"],"correct":1,"explanation":"Câu kể việc Huy đang mở."},{"id":2000067,"subject":3,"topic":"vi-g2-word-objects","category":"vi-g2-word-objects","text":"Linh đang nhặt lá khô. Từ “khô” thuộc nhóm nào?","options":["sự vật","hoạt động","đặc điểm","số lượng"],"correct":2,"explanation":"“khô” thuộc nhóm đặc điểm."},{"id":2000068,"subject":3,"topic":"vi-g2-sentence-types","category":"vi-g2-sentence-types","text":"Câu “Linh đang nhặt lá.” nêu điều gì?","options":["đặc điểm của Linh","giới thiệu Linh","một câu hỏi","hoạt động của Linh"],"correct":3,"explanation":"Câu kể việc Linh đang nhặt."},{"id":2000069,"subject":3,"topic":"vi-g2-punctuation","category":"vi-g2-punctuation","text":"Điền dấu kết thúc phù hợp: “Bạn đang đọc gì___”","options":["?",".","!",","],"correct":0,"explanation":"Đây là câu hỏi, dùng dấu ?."},{"id":2000070,"subject":3,"topic":"vi-g2-punctuation","category":"vi-g2-punctuation","text":"Điền dấu kết thúc phù hợp: “Em thích đọc sách___”","options":["?",".","!",","],"correct":1,"explanation":"Đây là câu kể, dùng dấu .."},{"id":2000071,"subject":3,"topic":"vi-g2-punctuation","category":"vi-g2-punctuation","text":"Điền dấu kết thúc phù hợp: “Ôi, bông hoa đẹp quá___”","options":[".","?","!",","],"correct":2,"explanation":"Đây là câu cảm, dùng dấu !."},{"id":2000072,"subject":3,"topic":"vi-g2-punctuation","category":"vi-g2-punctuation","text":"Điền dấu kết thúc phù hợp: “Mẹ đang nấu cơm___”","options":["?","!",",","."],"correct":3,"explanation":"Đây là câu kể, dùng dấu .."},{"id":2000073,"subject":3,"topic":"vi-g2-punctuation","category":"vi-g2-punctuation","text":"Điền dấu kết thúc phù hợp: “Ai đang gõ cửa___”","options":["?",".","!",","],"correct":0,"explanation":"Đây là câu hỏi, dùng dấu ?."},{"id":2000074,"subject":3,"topic":"vi-g2-punctuation","category":"vi-g2-punctuation","text":"Điền dấu kết thúc phù hợp: “Hôm nay trời nắng___”","options":["?",".","!",","],"correct":1,"explanation":"Đây là câu kể, dùng dấu .."},{"id":2000075,"subject":3,"topic":"vi-g2-punctuation","category":"vi-g2-punctuation","text":"Điền dấu kết thúc phù hợp: “Bạn có khỏe không___”","options":[".","!","?",","],"correct":2,"explanation":"Đây là câu hỏi, dùng dấu ?."},{"id":2000076,"subject":3,"topic":"vi-g2-punctuation","category":"vi-g2-punctuation","text":"Điền dấu kết thúc phù hợp: “Chao ôi, trời đẹp quá___”","options":[".","?",",","!"],"correct":3,"explanation":"Đây là câu cảm, dùng dấu !."}]}
+{
+  "schemaVersion": 1,
+  "grade": 2,
+  "subject": 3,
+  "level": "medium",
+  "questions": [
+    {
+      "id": 71020000000,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn cách viết đúng của từ chỉ thời gian không đi học vào mùa hè.",
+      "options": [
+        "nghỉ hè",
+        "ngỉ hè",
+        "nghỉ nghè",
+        "ngỉ ghè"
+      ],
+      "correct": 0,
+      "explanation": "Trước i dùng ngh.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000001,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn cách viết đúng của từ chỉ đồ để ngồi làm từ gỗ.",
+      "options": [
+        "gế gỗ",
+        "ghế gỗ",
+        "ghế ghỗ",
+        "gế ghỗ"
+      ],
+      "correct": 1,
+      "explanation": "Trước ê dùng gh.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000002,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn cách viết đúng của từ chỉ hoạt động kể lại một câu chuyện.",
+      "options": [
+        "cể chuyện",
+        "kể truyện",
+        "kể chuyện",
+        "cể truyện"
+      ],
+      "correct": 2,
+      "explanation": "Trước ê dùng k.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000003,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn cách viết đúng của từ chỉ thái độ chịu khó học tập.",
+      "options": [
+        "trăm chỉ",
+        "chăm trỉ",
+        "trăm trỉ",
+        "chăm chỉ"
+      ],
+      "correct": 3,
+      "explanation": "Chăm chỉ viết với ch.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000004,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn cách viết đúng của từ chỉ trạng thái không có bụi bẩn.",
+      "options": [
+        "sạch sẽ",
+        "xạch sẽ",
+        "sạch xẽ",
+        "xạch xẽ"
+      ],
+      "correct": 0,
+      "explanation": "Sạch sẽ viết với s.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000005,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn cách viết đúng của từ chỉ vẻ ngoài đẹp.",
+      "options": [
+        "sinh đẹp",
+        "xinh đẹp",
+        "xinh đệp",
+        "sinh đệp"
+      ],
+      "correct": 1,
+      "explanation": "Xinh đẹp viết với x.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000006,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn cách viết đúng của từ chỉ nơi ở của gia đình.",
+      "options": [
+        "nghôi nhà",
+        "ngôi nà",
+        "ngôi nhà",
+        "nghôi nà"
+      ],
+      "correct": 2,
+      "explanation": "Trước ô dùng ng.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000007,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn cách viết đúng của từ chỉ con gà còn nhỏ.",
+      "options": [
+        "ghà con",
+        "gà côn",
+        "ghà côn",
+        "gà con"
+      ],
+      "correct": 3,
+      "explanation": "Trước a dùng g.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000008,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn cách viết đúng của từ chỉ nơi học sinh đến học.",
+      "options": [
+        "trường học",
+        "chường học",
+        "trườn học",
+        "chườn học"
+      ],
+      "correct": 0,
+      "explanation": "Trường học viết với tr.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000009,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn cách viết đúng của từ chỉ hành động hỗ trợ người khác.",
+      "options": [
+        "dúp đỡ",
+        "giúp đỡ",
+        "giúp đở",
+        "dúp đở"
+      ],
+      "correct": 1,
+      "explanation": "Giúp đỡ viết với gi và dấu ngã.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000010,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong câu “Lan tưới hoa.”, từ nào chỉ hoạt động?",
+      "options": [
+        "Lan",
+        "hoa",
+        "tưới",
+        "đẹp"
+      ],
+      "correct": 2,
+      "explanation": "“tưới” chỉ việc làm của Lan.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000011,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong câu “Nam đá bóng.”, từ nào chỉ hoạt động?",
+      "options": [
+        "Nam",
+        "bóng",
+        "tròn",
+        "đá"
+      ],
+      "correct": 3,
+      "explanation": "“đá” chỉ việc làm của Nam.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000012,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong câu “Mai đọc sách.”, từ nào chỉ hoạt động?",
+      "options": [
+        "đọc",
+        "Mai",
+        "sách",
+        "dày"
+      ],
+      "correct": 0,
+      "explanation": "“đọc” chỉ việc làm của Mai.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000013,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong câu “Hà gấp giấy.”, từ nào chỉ hoạt động?",
+      "options": [
+        "Hà",
+        "gấp",
+        "giấy",
+        "mỏng"
+      ],
+      "correct": 1,
+      "explanation": "“gấp” chỉ việc làm của Hà.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000014,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong câu “Bố sửa xe.”, từ nào chỉ hoạt động?",
+      "options": [
+        "Bố",
+        "xe",
+        "sửa",
+        "cũ"
+      ],
+      "correct": 2,
+      "explanation": "“sửa” chỉ việc làm của Bố.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000015,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong câu “Bà kể chuyện.”, từ nào chỉ hoạt động?",
+      "options": [
+        "Bà",
+        "chuyện",
+        "hay",
+        "kể"
+      ],
+      "correct": 3,
+      "explanation": "“kể” chỉ việc làm của Bà.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000016,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong câu “Ông trồng rau.”, từ nào chỉ hoạt động?",
+      "options": [
+        "trồng",
+        "Ông",
+        "rau",
+        "tươi"
+      ],
+      "correct": 0,
+      "explanation": "“trồng” chỉ việc làm của Ông.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000017,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong câu “An vẽ tranh.”, từ nào chỉ hoạt động?",
+      "options": [
+        "An",
+        "vẽ",
+        "tranh",
+        "đẹp"
+      ],
+      "correct": 1,
+      "explanation": "“vẽ” chỉ việc làm của An.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000018,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong câu “Chi lau bàn.”, từ nào chỉ hoạt động?",
+      "options": [
+        "Chi",
+        "bàn",
+        "lau",
+        "sạch"
+      ],
+      "correct": 2,
+      "explanation": "“lau” chỉ việc làm của Chi.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000019,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong câu “Bình xếp ghế.”, từ nào chỉ hoạt động?",
+      "options": [
+        "Bình",
+        "ghế",
+        "ngay ngắn",
+        "xếp"
+      ],
+      "correct": 3,
+      "explanation": "“xếp” chỉ việc làm của Bình.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000020,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào kể một hoạt động của Nam?",
+      "options": [
+        "Nam đang đọc sách.",
+        "Nam là học sinh.",
+        "Nam rất cao.",
+        "Nam đọc sách ở đâu?"
+      ],
+      "correct": 0,
+      "explanation": "Câu “Nam đang đọc sách.” kể một việc làm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000021,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào kể một hoạt động của Lan?",
+      "options": [
+        "Lan là lớp trưởng.",
+        "Lan quét nhà.",
+        "Lan rất vui.",
+        "Lan làm gì?"
+      ],
+      "correct": 1,
+      "explanation": "Câu “Lan quét nhà.” kể một việc làm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000022,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào kể một hoạt động của Mai?",
+      "options": [
+        "Mai là bạn của em.",
+        "Mai rất chăm chỉ.",
+        "Mai tưới hoa.",
+        "Mai có khỏe không?"
+      ],
+      "correct": 2,
+      "explanation": "Câu “Mai tưới hoa.” kể một việc làm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000023,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào kể một hoạt động của Bố?",
+      "options": [
+        "Bố là giáo viên.",
+        "Bố rất khỏe.",
+        "Bố đi đâu?",
+        "Bố sửa xe."
+      ],
+      "correct": 3,
+      "explanation": "Câu “Bố sửa xe.” kể một việc làm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000024,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào kể một hoạt động của Mẹ?",
+      "options": [
+        "Mẹ nấu cơm.",
+        "Mẹ là bác sĩ.",
+        "Mẹ rất hiền.",
+        "Mẹ về lúc nào?"
+      ],
+      "correct": 0,
+      "explanation": "Câu “Mẹ nấu cơm.” kể một việc làm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000025,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào kể một hoạt động của Bà?",
+      "options": [
+        "Bà là bà nội của em.",
+        "Bà gấp áo.",
+        "Bà rất dịu dàng.",
+        "Bà đang làm gì?"
+      ],
+      "correct": 1,
+      "explanation": "Câu “Bà gấp áo.” kể một việc làm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000026,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào kể một hoạt động của Hà?",
+      "options": [
+        "Hà là học sinh lớp 2.",
+        "Hà rất khéo léo.",
+        "Hà vẽ tranh.",
+        "Hà thích gì?"
+      ],
+      "correct": 2,
+      "explanation": "Câu “Hà vẽ tranh.” kể một việc làm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000027,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào kể một hoạt động của Bình?",
+      "options": [
+        "Bình là tổ trưởng.",
+        "Bình rất nhanh nhẹn.",
+        "Bình có bao nhiêu bút?",
+        "Bình xếp ghế."
+      ],
+      "correct": 3,
+      "explanation": "Câu “Bình xếp ghế.” kể một việc làm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000028,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào kể một hoạt động của An?",
+      "options": [
+        "An viết bài.",
+        "An là bạn cùng bàn.",
+        "An rất cẩn thận.",
+        "An đi học chưa?"
+      ],
+      "correct": 0,
+      "explanation": "Câu “An viết bài.” kể một việc làm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000029,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào kể một hoạt động của Chi?",
+      "options": [
+        "Chi là lớp phó.",
+        "Chi lau bảng.",
+        "Chi rất vui vẻ.",
+        "Chi tên đầy đủ là gì?"
+      ],
+      "correct": 1,
+      "explanation": "Câu “Chi lau bảng.” kể một việc làm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000030,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam nhặt được thẻ thư viện ở sân trường. Bạn mang thẻ đến cô thủ thư để tìm chủ nhân. Nam nhặt được gì?",
+      "options": [
+        "Chiếc áo",
+        "Quả bóng",
+        "Thẻ thư viện",
+        "Quyển vở"
+      ],
+      "correct": 2,
+      "explanation": "Dựa vào nội dung: Nam nhặt được thẻ thư viện ở sân trường. Bạn mang thẻ đến cô thủ thư để tìm chủ nhân. Câu trả lời phù hợp là “Thẻ thư viện”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000031,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Lan thấy cây héo vì đất khô. Bạn tưới nước mỗi sáng. Sau vài ngày cây tươi lại. Cây lúc đầu thế nào?",
+      "options": [
+        "Đang ra quả",
+        "Đã chết",
+        "Rất tươi",
+        "Bị héo"
+      ],
+      "correct": 3,
+      "explanation": "Dựa vào nội dung: Lan thấy cây héo vì đất khô. Bạn tưới nước mỗi sáng. Sau vài ngày cây tươi lại. Câu trả lời phù hợp là “Bị héo”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000032,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Mai quên mang thước. Hà cho Mai mượn một chiếc. Hai bạn cùng hoàn thành bài. Mai quên gì?",
+      "options": [
+        "Thước",
+        "Sách",
+        "Bút màu",
+        "Áo"
+      ],
+      "correct": 0,
+      "explanation": "Dựa vào nội dung: Mai quên mang thước. Hà cho Mai mượn một chiếc. Hai bạn cùng hoàn thành bài. Câu trả lời phù hợp là “Thước”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000033,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bé thấy em khóc vì đồ chơi hỏng. Bé ngồi xuống cùng em sửa đồ chơi. Em vui trở lại. Vì sao em khóc?",
+      "options": [
+        "Đói",
+        "Đồ chơi hỏng",
+        "Trời mưa",
+        "Mất sách"
+      ],
+      "correct": 1,
+      "explanation": "Dựa vào nội dung: Bé thấy em khóc vì đồ chơi hỏng. Bé ngồi xuống cùng em sửa đồ chơi. Em vui trở lại. Câu trả lời phù hợp là “Đồ chơi hỏng”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000034,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Ông kể chuyện ngày xưa cho An. An chưa hiểu một đoạn nên lễ phép hỏi lại. Ai kể chuyện?",
+      "options": [
+        "An",
+        "Bà",
+        "Ông",
+        "Mẹ"
+      ],
+      "correct": 2,
+      "explanation": "Dựa vào nội dung: Ông kể chuyện ngày xưa cho An. An chưa hiểu một đoạn nên lễ phép hỏi lại. Câu trả lời phù hợp là “Ông”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000035,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình xếp sách lên kệ theo từng loại. Bạn đặt sách truyện một bên, sách khoa học một bên. Bình xếp gì?",
+      "options": [
+        "Bút",
+        "Áo",
+        "Giày",
+        "Sách"
+      ],
+      "correct": 3,
+      "explanation": "Dựa vào nội dung: Bình xếp sách lên kệ theo từng loại. Bạn đặt sách truyện một bên, sách khoa học một bên. Câu trả lời phù hợp là “Sách”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000036,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Trời nắng, Chi đội mũ khi ra sân. Chi cũng nhắc bạn mang nước uống. Chi đội gì?",
+      "options": [
+        "Mũ",
+        "Khăn",
+        "Găng tay",
+        "Áo mưa"
+      ],
+      "correct": 0,
+      "explanation": "Dựa vào nội dung: Trời nắng, Chi đội mũ khi ra sân. Chi cũng nhắc bạn mang nước uống. Câu trả lời phù hợp là “Mũ”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000037,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hoa mang túi vải đi chợ cùng mẹ. Hai mẹ con không cần lấy thêm túi nhựa. Hoa mang gì?",
+      "options": [
+        "Túi giấy rách",
+        "Túi vải",
+        "Quyển sách",
+        "Bút"
+      ],
+      "correct": 1,
+      "explanation": "Dựa vào nội dung: Hoa mang túi vải đi chợ cùng mẹ. Hai mẹ con không cần lấy thêm túi nhựa. Câu trả lời phù hợp là “Túi vải”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000038,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Cả lớp trồng hoa. Cô giáo chia mỗi tổ phụ trách một luống. Các tổ cùng làm xong trước giờ nghỉ. Cả lớp trồng gì?",
+      "options": [
+        "Lúa",
+        "Ngô",
+        "Hoa",
+        "Khoai"
+      ],
+      "correct": 2,
+      "explanation": "Dựa vào nội dung: Cả lớp trồng hoa. Cô giáo chia mỗi tổ phụ trách một luống. Các tổ cùng làm xong trước giờ nghỉ. Câu trả lời phù hợp là “Hoa”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000039,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Mẹ nhờ Linh dọn bàn ăn. Linh đặt bát đũa ngay ngắn rồi mời cả nhà ăn cơm. Linh dọn gì?",
+      "options": [
+        "Tủ sách",
+        "Sân nhà",
+        "Giường",
+        "Bàn ăn"
+      ],
+      "correct": 3,
+      "explanation": "Dựa vào nội dung: Mẹ nhờ Linh dọn bàn ăn. Linh đặt bát đũa ngay ngắn rồi mời cả nhà ăn cơm. Câu trả lời phù hợp là “Bàn ăn”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000040,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn dấu kết thúc câu “Bạn có khỏe không”.",
+      "options": [
+        "?",
+        ".",
+        ",",
+        ":"
+      ],
+      "correct": 0,
+      "explanation": "Câu hỏi dùng dấu chấm hỏi.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000041,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn dấu kết thúc câu “Hôm nay trời đẹp”.",
+      "options": [
+        "?",
+        ".",
+        ",",
+        ":"
+      ],
+      "correct": 1,
+      "explanation": "Câu kể dùng dấu chấm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000042,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn dấu kết thúc câu “Ai trực nhật hôm nay”.",
+      "options": [
+        ".",
+        ",",
+        "?",
+        ":"
+      ],
+      "correct": 2,
+      "explanation": "Câu hỏi dùng dấu chấm hỏi.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000043,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn dấu kết thúc câu “Em rất thích đọc sách”.",
+      "options": [
+        "?",
+        ",",
+        ":",
+        "."
+      ],
+      "correct": 3,
+      "explanation": "Câu kể dùng dấu chấm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000044,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn dấu kết thúc câu “Bạn đến lúc nào”.",
+      "options": [
+        "?",
+        ".",
+        ",",
+        ":"
+      ],
+      "correct": 0,
+      "explanation": "Câu hỏi dùng dấu chấm hỏi.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000045,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn dấu kết thúc câu “Cô giáo bước vào lớp”.",
+      "options": [
+        "?",
+        ".",
+        ",",
+        ":"
+      ],
+      "correct": 1,
+      "explanation": "Câu kể dùng dấu chấm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000046,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn dấu kết thúc câu “Bạn đọc sách ở đâu”.",
+      "options": [
+        ".",
+        ",",
+        "?",
+        ":"
+      ],
+      "correct": 2,
+      "explanation": "Câu hỏi dùng dấu chấm hỏi.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000047,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn dấu kết thúc câu “Nam đang tưới cây”.",
+      "options": [
+        "?",
+        ",",
+        ":",
+        "."
+      ],
+      "correct": 3,
+      "explanation": "Câu kể dùng dấu chấm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000048,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn dấu kết thúc câu “Em có bao nhiêu quyển sách”.",
+      "options": [
+        "?",
+        ".",
+        ",",
+        ":"
+      ],
+      "correct": 0,
+      "explanation": "Câu hỏi dùng dấu chấm hỏi.",
+      "effort": "mental"
+    },
+    {
+      "id": 71020000049,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn dấu kết thúc câu “Bé đang đọc truyện”.",
+      "options": [
+        "?",
+        ".",
+        ",",
+        ":"
+      ],
+      "correct": 1,
+      "explanation": "Câu kể dùng dấu chấm.",
+      "effort": "mental"
+    }
+  ]
+}
