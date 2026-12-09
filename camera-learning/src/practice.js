@@ -19,7 +19,7 @@ function initialize(root){
  const el=(tag,cls,text)=>{const node=document.createElement(tag);if(cls)node.className=cls;if(text!==undefined)node.textContent=text;return node;};
  const button=(text,cls,action)=>{const node=el('button',cls,text);node.type='button';node.onclick=action;return node;};
  const say=text=>{status.textContent=text;};
- const diagram=q=>{const img=el('img','practice-diagram');img.src=diagramDataUrl(q.visual);img.alt='Hình minh họa câu hỏi';return img;};
+ const diagram=q=>{const img=el('img','practice-diagram');img.src=diagramDataUrl(q.visual);img.alt=q.visual?.alt||'Hình minh họa câu hỏi';return img;};
  const metadata=()=>({grade:Number(grade.value),subject:SUBJECTS.find(s=>s.id===Number(subject.value)).name,level:LEVELS.find(l=>l.id===level.value).name,topic:topic.value?topicLabel(topic.value):'Tổng hợp'});
  const title=m=>'Lớp '+m.grade+' · '+m.subject+' · '+m.level;
  const answerText=q=>LETTERS[q.correct]+'. '+q.options[q.correct]+' — '+q.explanation;
@@ -89,7 +89,7 @@ function initialize(root){
   }
   const i=session.index,q=questions[i],top=el('div','practice-work-heading');
   top.append(button('Về xem đề','text-action',()=>{setView('preview');renderWorksheet();focusOutput();}),el('span','exam-meta',title(meta)));
-  if(speechSupported())top.append(button('Nghe câu hỏi','practice-speak',()=>speakQuestion(accessibleQuestionText(q),q.options,Number(subject.value)===2?'en-US':'vi-VN',undefined,q.speech)));
+  if(speechSupported())top.append(button('Nghe câu hỏi','practice-speak',()=>speakQuestion(accessibleQuestionText(q),q.options,[1,2].includes(Number(subject.value))?'en-US':'vi-VN',undefined,q.speech)));
   output.append(top);
   if(submitted){const score=gradeWorksheet(questions,answers);const scoreBox=el('section','practice-score');scoreBox.append(el('strong',null,score.correct+'/'+score.total+' câu đúng'),el('span',null,'Cùng xem lời giải để hiểu bài hơn nhé.'));output.append(scoreBox);}
   output.append(el('h2','practice-current-title','Câu '+(i+1)+' / '+questions.length));

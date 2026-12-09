@@ -36,8 +36,8 @@ try {
  assert.match(response.headers.get('cache-control'),/max-age=60/);
  const data=await (await r(pool)).json();
  assert.equal(data.source,'json');
- assert.equal(data.bank.questions.length,20);
- assert.equal((await (await r('/api/study/question-bank?key=3_0_hard')).json()).source,'generated');
+ assert.equal(data.bank.questions.length,2080);
+ assert.equal((await (await r('/api/study/question-bank?key=3_0_hard')).json()).source,'json');
  assert.equal((await r('/api/study/question-bank?key=03_0_medium')).status,400);
  assert.equal((await post('/api/admin/study-question-file?key=3_0_medium',{})).status,410);
  assert.equal((await post(config,{enabled:false})).status,200);
