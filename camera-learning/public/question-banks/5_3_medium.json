@@ -1,1 +1,808 @@
-{"schemaVersion":1,"grade":5,"subject":3,"level":"medium","questions":[{"id":5000001,"subject":3,"topic":"vi-g5-reading-theme01","category":"vi-g5-reading-theme01","text":"Lan muốn tổ chức buổi đọc sách. Một số bạn chưa tìm được truyện yêu thích. Lan khảo sát sở thích rồi chia sách theo nhóm. Nhiều bạn tham gia hơn. Lan muốn làm gì?","options":["tổ chức buổi đọc sách","quan sát sự thay đổi của ao","cải thiện bài thuyết trình","dựng tiết mục kịch"],"correct":0,"explanation":"Câu đầu nêu mục đích: tổ chức buổi đọc sách."},{"id":5000002,"subject":3,"topic":"vi-g5-reading-theme01","category":"vi-g5-reading-theme01","text":"Lan muốn tổ chức buổi đọc sách. Một số bạn chưa tìm được truyện yêu thích. Lan khảo sát sở thích rồi chia sách theo nhóm. Nhiều bạn tham gia hơn. Khó khăn ban đầu là gì?","options":["Chỉ quan sát một ngày không đủ thông tin","Một số bạn chưa tìm được truyện yêu thích","Bản đầu có nhiều ý nhưng thiếu dẫn chứng","Hai diễn viên chưa phối hợp nhịp nhàng"],"correct":1,"explanation":"Câu thứ hai nêu: Một số bạn chưa tìm được truyện yêu thích."},{"id":5000003,"subject":3,"topic":"vi-g5-reading-theme01","category":"vi-g5-reading-theme01","text":"Lan muốn tổ chức buổi đọc sách. Một số bạn chưa tìm được truyện yêu thích. Lan khảo sát sở thích rồi chia sách theo nhóm. Nhiều bạn tham gia hơn. Lan xử lý thế nào?","options":["Lan ghi lại mực nước mỗi tuần","Lan sắp xếp lại ý và bổ sung ví dụ có nguồn","Lan khảo sát sở thích rồi chia sách theo nhóm","Lan tập riêng đoạn chuyển cảnh rồi ghép lại"],"correct":2,"explanation":"Câu thứ ba nêu: Lan khảo sát sở thích rồi chia sách theo nhóm."},{"id":5000004,"subject":3,"topic":"vi-g5-reading-theme01","category":"vi-g5-reading-theme01","text":"Lan muốn tổ chức buổi đọc sách. Một số bạn chưa tìm được truyện yêu thích. Lan khảo sát sở thích rồi chia sách theo nhóm. Nhiều bạn tham gia hơn. Kết quả được kể là gì?","options":["Lan nhận thấy sự thay đổi qua thời gian","Bài thuyết trình thuyết phục hơn","Tiết mục liền mạch hơn","Nhiều bạn tham gia hơn"],"correct":3,"explanation":"Câu cuối nêu: Nhiều bạn tham gia hơn."},{"id":5000005,"subject":3,"topic":"vi-g5-reading-theme02","category":"vi-g5-reading-theme02","text":"Nam muốn quan sát sự thay đổi của ao. Chỉ quan sát một ngày không đủ thông tin. Nam ghi lại mực nước mỗi tuần. Nam nhận thấy sự thay đổi qua thời gian. Nam muốn làm gì?","options":["quan sát sự thay đổi của ao","tổ chức buổi đọc sách","cải thiện bài thuyết trình","dựng tiết mục kịch"],"correct":0,"explanation":"Câu đầu nêu mục đích: quan sát sự thay đổi của ao."},{"id":5000006,"subject":3,"topic":"vi-g5-reading-theme02","category":"vi-g5-reading-theme02","text":"Nam muốn quan sát sự thay đổi của ao. Chỉ quan sát một ngày không đủ thông tin. Nam ghi lại mực nước mỗi tuần. Nam nhận thấy sự thay đổi qua thời gian. Khó khăn ban đầu là gì?","options":["Một số bạn chưa tìm được truyện yêu thích","Chỉ quan sát một ngày không đủ thông tin","Bản đầu có nhiều ý nhưng thiếu dẫn chứng","Hai diễn viên chưa phối hợp nhịp nhàng"],"correct":1,"explanation":"Câu thứ hai nêu: Chỉ quan sát một ngày không đủ thông tin."},{"id":5000007,"subject":3,"topic":"vi-g5-reading-theme02","category":"vi-g5-reading-theme02","text":"Nam muốn quan sát sự thay đổi của ao. Chỉ quan sát một ngày không đủ thông tin. Nam ghi lại mực nước mỗi tuần. Nam nhận thấy sự thay đổi qua thời gian. Nam xử lý thế nào?","options":["Nam khảo sát sở thích rồi chia sách theo nhóm","Nam sắp xếp lại ý và bổ sung ví dụ có nguồn","Nam ghi lại mực nước mỗi tuần","Nam tập riêng đoạn chuyển cảnh rồi ghép lại"],"correct":2,"explanation":"Câu thứ ba nêu: Nam ghi lại mực nước mỗi tuần."},{"id":5000008,"subject":3,"topic":"vi-g5-reading-theme02","category":"vi-g5-reading-theme02","text":"Nam muốn quan sát sự thay đổi của ao. Chỉ quan sát một ngày không đủ thông tin. Nam ghi lại mực nước mỗi tuần. Nam nhận thấy sự thay đổi qua thời gian. Kết quả được kể là gì?","options":["Nhiều bạn tham gia hơn","Bài thuyết trình thuyết phục hơn","Tiết mục liền mạch hơn","Nam nhận thấy sự thay đổi qua thời gian"],"correct":3,"explanation":"Câu cuối nêu: Nam nhận thấy sự thay đổi qua thời gian."},{"id":5000009,"subject":3,"topic":"vi-g5-reading-theme03","category":"vi-g5-reading-theme03","text":"Mai muốn cải thiện bài thuyết trình. Bản đầu có nhiều ý nhưng thiếu dẫn chứng. Mai sắp xếp lại ý và bổ sung ví dụ có nguồn. Bài thuyết trình thuyết phục hơn. Mai muốn làm gì?","options":["cải thiện bài thuyết trình","tổ chức buổi đọc sách","quan sát sự thay đổi của ao","dựng tiết mục kịch"],"correct":0,"explanation":"Câu đầu nêu mục đích: cải thiện bài thuyết trình."},{"id":5000010,"subject":3,"topic":"vi-g5-reading-theme03","category":"vi-g5-reading-theme03","text":"Mai muốn cải thiện bài thuyết trình. Bản đầu có nhiều ý nhưng thiếu dẫn chứng. Mai sắp xếp lại ý và bổ sung ví dụ có nguồn. Bài thuyết trình thuyết phục hơn. Khó khăn ban đầu là gì?","options":["Một số bạn chưa tìm được truyện yêu thích","Bản đầu có nhiều ý nhưng thiếu dẫn chứng","Chỉ quan sát một ngày không đủ thông tin","Hai diễn viên chưa phối hợp nhịp nhàng"],"correct":1,"explanation":"Câu thứ hai nêu: Bản đầu có nhiều ý nhưng thiếu dẫn chứng."},{"id":5000011,"subject":3,"topic":"vi-g5-reading-theme03","category":"vi-g5-reading-theme03","text":"Mai muốn cải thiện bài thuyết trình. Bản đầu có nhiều ý nhưng thiếu dẫn chứng. Mai sắp xếp lại ý và bổ sung ví dụ có nguồn. Bài thuyết trình thuyết phục hơn. Mai xử lý thế nào?","options":["Mai khảo sát sở thích rồi chia sách theo nhóm","Mai ghi lại mực nước mỗi tuần","Mai sắp xếp lại ý và bổ sung ví dụ có nguồn","Mai tập riêng đoạn chuyển cảnh rồi ghép lại"],"correct":2,"explanation":"Câu thứ ba nêu: Mai sắp xếp lại ý và bổ sung ví dụ có nguồn."},{"id":5000012,"subject":3,"topic":"vi-g5-reading-theme03","category":"vi-g5-reading-theme03","text":"Mai muốn cải thiện bài thuyết trình. Bản đầu có nhiều ý nhưng thiếu dẫn chứng. Mai sắp xếp lại ý và bổ sung ví dụ có nguồn. Bài thuyết trình thuyết phục hơn. Kết quả được kể là gì?","options":["Nhiều bạn tham gia hơn","Mai nhận thấy sự thay đổi qua thời gian","Tiết mục liền mạch hơn","Bài thuyết trình thuyết phục hơn"],"correct":3,"explanation":"Câu cuối nêu: Bài thuyết trình thuyết phục hơn."},{"id":5000013,"subject":3,"topic":"vi-g5-reading-theme04","category":"vi-g5-reading-theme04","text":"An muốn dựng tiết mục kịch. Hai diễn viên chưa phối hợp nhịp nhàng. An tập riêng đoạn chuyển cảnh rồi ghép lại. Tiết mục liền mạch hơn. An muốn làm gì?","options":["dựng tiết mục kịch","tổ chức buổi đọc sách","quan sát sự thay đổi của ao","cải thiện bài thuyết trình"],"correct":0,"explanation":"Câu đầu nêu mục đích: dựng tiết mục kịch."},{"id":5000014,"subject":3,"topic":"vi-g5-reading-theme04","category":"vi-g5-reading-theme04","text":"An muốn dựng tiết mục kịch. Hai diễn viên chưa phối hợp nhịp nhàng. An tập riêng đoạn chuyển cảnh rồi ghép lại. Tiết mục liền mạch hơn. Khó khăn ban đầu là gì?","options":["Một số bạn chưa tìm được truyện yêu thích","Hai diễn viên chưa phối hợp nhịp nhàng","Chỉ quan sát một ngày không đủ thông tin","Bản đầu có nhiều ý nhưng thiếu dẫn chứng"],"correct":1,"explanation":"Câu thứ hai nêu: Hai diễn viên chưa phối hợp nhịp nhàng."},{"id":5000015,"subject":3,"topic":"vi-g5-reading-theme04","category":"vi-g5-reading-theme04","text":"An muốn dựng tiết mục kịch. Hai diễn viên chưa phối hợp nhịp nhàng. An tập riêng đoạn chuyển cảnh rồi ghép lại. Tiết mục liền mạch hơn. An xử lý thế nào?","options":["An khảo sát sở thích rồi chia sách theo nhóm","An ghi lại mực nước mỗi tuần","An tập riêng đoạn chuyển cảnh rồi ghép lại","An sắp xếp lại ý và bổ sung ví dụ có nguồn"],"correct":2,"explanation":"Câu thứ ba nêu: An tập riêng đoạn chuyển cảnh rồi ghép lại."},{"id":5000016,"subject":3,"topic":"vi-g5-reading-theme04","category":"vi-g5-reading-theme04","text":"An muốn dựng tiết mục kịch. Hai diễn viên chưa phối hợp nhịp nhàng. An tập riêng đoạn chuyển cảnh rồi ghép lại. Tiết mục liền mạch hơn. Kết quả được kể là gì?","options":["Nhiều bạn tham gia hơn","An nhận thấy sự thay đổi qua thời gian","Bài thuyết trình thuyết phục hơn","Tiết mục liền mạch hơn"],"correct":3,"explanation":"Câu cuối nêu: Tiết mục liền mạch hơn."},{"id":5000017,"subject":3,"topic":"vi-g5-reading-theme05","category":"vi-g5-reading-theme05","text":"Hoa muốn đề xuất giúp người cao tuổi. Nhu cầu của mọi người không giống nhau. Hoa hỏi từng người trước khi phân công nhóm. Việc hỗ trợ phù hợp hơn. Hoa muốn làm gì?","options":["đề xuất giúp người cao tuổi","tổ chức buổi đọc sách","quan sát sự thay đổi của ao","cải thiện bài thuyết trình"],"correct":0,"explanation":"Câu đầu nêu mục đích: đề xuất giúp người cao tuổi."},{"id":5000018,"subject":3,"topic":"vi-g5-reading-theme05","category":"vi-g5-reading-theme05","text":"Hoa muốn đề xuất giúp người cao tuổi. Nhu cầu của mọi người không giống nhau. Hoa hỏi từng người trước khi phân công nhóm. Việc hỗ trợ phù hợp hơn. Khó khăn ban đầu là gì?","options":["Một số bạn chưa tìm được truyện yêu thích","Nhu cầu của mọi người không giống nhau","Chỉ quan sát một ngày không đủ thông tin","Bản đầu có nhiều ý nhưng thiếu dẫn chứng"],"correct":1,"explanation":"Câu thứ hai nêu: Nhu cầu của mọi người không giống nhau."},{"id":5000019,"subject":3,"topic":"vi-g5-reading-theme05","category":"vi-g5-reading-theme05","text":"Hoa muốn đề xuất giúp người cao tuổi. Nhu cầu của mọi người không giống nhau. Hoa hỏi từng người trước khi phân công nhóm. Việc hỗ trợ phù hợp hơn. Hoa xử lý thế nào?","options":["Hoa khảo sát sở thích rồi chia sách theo nhóm","Hoa ghi lại mực nước mỗi tuần","Hoa hỏi từng người trước khi phân công nhóm","Hoa sắp xếp lại ý và bổ sung ví dụ có nguồn"],"correct":2,"explanation":"Câu thứ ba nêu: Hoa hỏi từng người trước khi phân công nhóm."},{"id":5000020,"subject":3,"topic":"vi-g5-reading-theme05","category":"vi-g5-reading-theme05","text":"Hoa muốn đề xuất giúp người cao tuổi. Nhu cầu của mọi người không giống nhau. Hoa hỏi từng người trước khi phân công nhóm. Việc hỗ trợ phù hợp hơn. Kết quả được kể là gì?","options":["Nhiều bạn tham gia hơn","Hoa nhận thấy sự thay đổi qua thời gian","Bài thuyết trình thuyết phục hơn","Việc hỗ trợ phù hợp hơn"],"correct":3,"explanation":"Câu cuối nêu: Việc hỗ trợ phù hợp hơn."},{"id":5000021,"subject":3,"topic":"vi-g5-reading-theme06","category":"vi-g5-reading-theme06","text":"Bình muốn giới thiệu món ăn quê hương. Có nhiều cách kể về nguồn gốc món ăn. Bình ghi rõ lời kể của từng người và không khẳng định điều chưa kiểm chứng. Bài giới thiệu phân biệt được sự kiện và lời kể. Bình muốn làm gì?","options":["giới thiệu món ăn quê hương","tổ chức buổi đọc sách","quan sát sự thay đổi của ao","cải thiện bài thuyết trình"],"correct":0,"explanation":"Câu đầu nêu mục đích: giới thiệu món ăn quê hương."},{"id":5000022,"subject":3,"topic":"vi-g5-reading-theme06","category":"vi-g5-reading-theme06","text":"Bình muốn giới thiệu món ăn quê hương. Có nhiều cách kể về nguồn gốc món ăn. Bình ghi rõ lời kể của từng người và không khẳng định điều chưa kiểm chứng. Bài giới thiệu phân biệt được sự kiện và lời kể. Khó khăn ban đầu là gì?","options":["Một số bạn chưa tìm được truyện yêu thích","Có nhiều cách kể về nguồn gốc món ăn","Chỉ quan sát một ngày không đủ thông tin","Bản đầu có nhiều ý nhưng thiếu dẫn chứng"],"correct":1,"explanation":"Câu thứ hai nêu: Có nhiều cách kể về nguồn gốc món ăn."},{"id":5000023,"subject":3,"topic":"vi-g5-reading-theme06","category":"vi-g5-reading-theme06","text":"Bình muốn giới thiệu món ăn quê hương. Có nhiều cách kể về nguồn gốc món ăn. Bình ghi rõ lời kể của từng người và không khẳng định điều chưa kiểm chứng. Bài giới thiệu phân biệt được sự kiện và lời kể. Bình xử lý thế nào?","options":["Bình khảo sát sở thích rồi chia sách theo nhóm","Bình ghi lại mực nước mỗi tuần","Bình ghi rõ lời kể của từng người và không khẳng định điều chưa kiểm chứng","Bình sắp xếp lại ý và bổ sung ví dụ có nguồn"],"correct":2,"explanation":"Câu thứ ba nêu: Bình ghi rõ lời kể của từng người và không khẳng định điều chưa kiểm chứng."},{"id":5000024,"subject":3,"topic":"vi-g5-reading-theme06","category":"vi-g5-reading-theme06","text":"Bình muốn giới thiệu món ăn quê hương. Có nhiều cách kể về nguồn gốc món ăn. Bình ghi rõ lời kể của từng người và không khẳng định điều chưa kiểm chứng. Bài giới thiệu phân biệt được sự kiện và lời kể. Kết quả được kể là gì?","options":["Nhiều bạn tham gia hơn","Bình nhận thấy sự thay đổi qua thời gian","Bài thuyết trình thuyết phục hơn","Bài giới thiệu phân biệt được sự kiện và lời kể"],"correct":3,"explanation":"Câu cuối nêu: Bài giới thiệu phân biệt được sự kiện và lời kể."},{"id":5000025,"subject":3,"topic":"vi-g5-reading-theme07","category":"vi-g5-reading-theme07","text":"Minh muốn làm bài tìm hiểu lịch sử. Hai tài liệu ghi khác nhau về một chi tiết. Minh đối chiếu nguồn và nêu phần chưa chắc chắn. Bài làm trung thực hơn. Minh muốn làm gì?","options":["làm bài tìm hiểu lịch sử","tổ chức buổi đọc sách","quan sát sự thay đổi của ao","cải thiện bài thuyết trình"],"correct":0,"explanation":"Câu đầu nêu mục đích: làm bài tìm hiểu lịch sử."},{"id":5000026,"subject":3,"topic":"vi-g5-reading-theme07","category":"vi-g5-reading-theme07","text":"Minh muốn làm bài tìm hiểu lịch sử. Hai tài liệu ghi khác nhau về một chi tiết. Minh đối chiếu nguồn và nêu phần chưa chắc chắn. Bài làm trung thực hơn. Khó khăn ban đầu là gì?","options":["Một số bạn chưa tìm được truyện yêu thích","Hai tài liệu ghi khác nhau về một chi tiết","Chỉ quan sát một ngày không đủ thông tin","Bản đầu có nhiều ý nhưng thiếu dẫn chứng"],"correct":1,"explanation":"Câu thứ hai nêu: Hai tài liệu ghi khác nhau về một chi tiết."},{"id":5000027,"subject":3,"topic":"vi-g5-reading-theme07","category":"vi-g5-reading-theme07","text":"Minh muốn làm bài tìm hiểu lịch sử. Hai tài liệu ghi khác nhau về một chi tiết. Minh đối chiếu nguồn và nêu phần chưa chắc chắn. Bài làm trung thực hơn. Minh xử lý thế nào?","options":["Minh khảo sát sở thích rồi chia sách theo nhóm","Minh ghi lại mực nước mỗi tuần","Minh đối chiếu nguồn và nêu phần chưa chắc chắn","Minh sắp xếp lại ý và bổ sung ví dụ có nguồn"],"correct":2,"explanation":"Câu thứ ba nêu: Minh đối chiếu nguồn và nêu phần chưa chắc chắn."},{"id":5000028,"subject":3,"topic":"vi-g5-reading-theme07","category":"vi-g5-reading-theme07","text":"Minh muốn làm bài tìm hiểu lịch sử. Hai tài liệu ghi khác nhau về một chi tiết. Minh đối chiếu nguồn và nêu phần chưa chắc chắn. Bài làm trung thực hơn. Kết quả được kể là gì?","options":["Nhiều bạn tham gia hơn","Minh nhận thấy sự thay đổi qua thời gian","Bài thuyết trình thuyết phục hơn","Bài làm trung thực hơn"],"correct":3,"explanation":"Câu cuối nêu: Bài làm trung thực hơn."},{"id":5000029,"subject":3,"topic":"vi-g5-reading-theme08","category":"vi-g5-reading-theme08","text":"Hà muốn tìm cách tiết kiệm nước. Các bạn đưa ra nhiều đề xuất. Hà chọn cách đo lượng nước trước và sau thử nghiệm. Nhóm có bằng chứng để so sánh hiệu quả. Hà muốn làm gì?","options":["tìm cách tiết kiệm nước","tổ chức buổi đọc sách","quan sát sự thay đổi của ao","cải thiện bài thuyết trình"],"correct":0,"explanation":"Câu đầu nêu mục đích: tìm cách tiết kiệm nước."},{"id":5000030,"subject":3,"topic":"vi-g5-reading-theme08","category":"vi-g5-reading-theme08","text":"Hà muốn tìm cách tiết kiệm nước. Các bạn đưa ra nhiều đề xuất. Hà chọn cách đo lượng nước trước và sau thử nghiệm. Nhóm có bằng chứng để so sánh hiệu quả. Khó khăn ban đầu là gì?","options":["Một số bạn chưa tìm được truyện yêu thích","Các bạn đưa ra nhiều đề xuất","Chỉ quan sát một ngày không đủ thông tin","Bản đầu có nhiều ý nhưng thiếu dẫn chứng"],"correct":1,"explanation":"Câu thứ hai nêu: Các bạn đưa ra nhiều đề xuất."},{"id":5000031,"subject":3,"topic":"vi-g5-reading-theme08","category":"vi-g5-reading-theme08","text":"Hà muốn tìm cách tiết kiệm nước. Các bạn đưa ra nhiều đề xuất. Hà chọn cách đo lượng nước trước và sau thử nghiệm. Nhóm có bằng chứng để so sánh hiệu quả. Hà xử lý thế nào?","options":["Hà khảo sát sở thích rồi chia sách theo nhóm","Hà ghi lại mực nước mỗi tuần","Hà chọn cách đo lượng nước trước và sau thử nghiệm","Hà sắp xếp lại ý và bổ sung ví dụ có nguồn"],"correct":2,"explanation":"Câu thứ ba nêu: Hà chọn cách đo lượng nước trước và sau thử nghiệm."},{"id":5000032,"subject":3,"topic":"vi-g5-reading-theme08","category":"vi-g5-reading-theme08","text":"Hà muốn tìm cách tiết kiệm nước. Các bạn đưa ra nhiều đề xuất. Hà chọn cách đo lượng nước trước và sau thử nghiệm. Nhóm có bằng chứng để so sánh hiệu quả. Kết quả được kể là gì?","options":["Nhiều bạn tham gia hơn","Hà nhận thấy sự thay đổi qua thời gian","Bài thuyết trình thuyết phục hơn","Nhóm có bằng chứng để so sánh hiệu quả"],"correct":3,"explanation":"Câu cuối nêu: Nhóm có bằng chứng để so sánh hiệu quả."},{"id":5000033,"subject":3,"topic":"vi-g5-spelling","category":"vi-g5-spelling","text":"Chọn cụm từ viết đúng chỉ việc thư giãn sau khi làm việc.","options":["nghỉ ngơi","ngỉ ngơi","nghĩ ngơi","nghỉ ngơy"],"correct":0,"explanation":"Cụm từ viết đúng là “nghỉ ngơi”."},{"id":5000034,"subject":3,"topic":"vi-g5-spelling","category":"vi-g5-spelling","text":"Chọn cụm từ viết đúng chỉ tính chịu khó học tập.","options":["trăm chỉ","chăm chỉ","chăm trỉ","chăm chĩ"],"correct":1,"explanation":"Cụm từ viết đúng là “chăm chỉ”."},{"id":5000035,"subject":3,"topic":"vi-g5-spelling","category":"vi-g5-spelling","text":"Chọn cụm từ viết đúng chỉ việc bảo vệ đồ dùng.","options":["dữ gìn","giữ dìn","giữ gìn","giử gìn"],"correct":2,"explanation":"Cụm từ viết đúng là “giữ gìn”."},{"id":5000036,"subject":3,"topic":"vi-g5-spelling","category":"vi-g5-spelling","text":"Chọn cụm từ viết đúng chỉ trạng thái không bẩn.","options":["xạch sẽ","sạch sẻ","xạch sẻ","sạch sẽ"],"correct":3,"explanation":"Cụm từ viết đúng là “sạch sẽ”."},{"id":5000037,"subject":3,"topic":"vi-g5-spelling","category":"vi-g5-spelling","text":"Chọn cụm từ viết đúng chỉ vẻ đẹp dễ thương.","options":["xinh xắn","sinh xắn","xinh sắn","xinh xắng"],"correct":0,"explanation":"Cụm từ viết đúng là “xinh xắn”."},{"id":5000038,"subject":3,"topic":"vi-g5-spelling","category":"vi-g5-spelling","text":"Chọn cụm từ viết đúng chỉ màu sắc sáng nổi bật.","options":["dực rỡ","rực rỡ","rực rở","dực rở"],"correct":1,"explanation":"Cụm từ viết đúng là “rực rỡ”."},{"id":5000039,"subject":3,"topic":"vi-g5-spelling","category":"vi-g5-spelling","text":"Chọn cụm từ viết đúng chỉ việc thuật lại một câu chuyện.","options":["kễ chuyện","kể chuyễn","kể chuyện","kễ chuyễn"],"correct":2,"explanation":"Cụm từ viết đúng là “kể chuyện”."},{"id":5000040,"subject":3,"topic":"vi-g5-spelling","category":"vi-g5-spelling","text":"Chọn cụm từ viết đúng chỉ việc dùng chổi làm sạch sàn.","options":["qét nhà","quết nhà","quét nhả","quét nhà"],"correct":3,"explanation":"Cụm từ viết đúng là “quét nhà”."},{"id":5000041,"subject":3,"topic":"vi-g5-language-w01","category":"vi-g5-language-w01","text":"Lan đang đọc sách hay. Từ “sách” thuộc nhóm nào?","options":["danh từ","động từ","tính từ","không thuộc ba nhóm trên"],"correct":0,"explanation":"“sách” thuộc nhóm danh từ."},{"id":5000042,"subject":3,"topic":"vi-g5-language-w02","category":"vi-g5-language-w02","text":"Trong “Lan đang đọc sách. Bạn ấy rất vui.”, từ ngữ nào thay cho Lan?","options":["đọc","bạn ấy","sách","vui"],"correct":1,"explanation":"“bạn ấy” thay cho Lan."},{"id":5000043,"subject":3,"topic":"vi-g5-language-w01","category":"vi-g5-language-w01","text":"Nam đang vẽ tranh đẹp. Từ “vẽ” thuộc nhóm nào?","options":["danh từ","tính từ","động từ","không thuộc ba nhóm trên"],"correct":2,"explanation":"“vẽ” thuộc nhóm động từ."},{"id":5000044,"subject":3,"topic":"vi-g5-language-w02","category":"vi-g5-language-w02","text":"Trong “Nam đang vẽ tranh. Bạn ấy rất vui.”, từ ngữ nào thay cho Nam?","options":["vẽ","tranh","vui","bạn ấy"],"correct":3,"explanation":"“bạn ấy” thay cho Nam."},{"id":5000045,"subject":3,"topic":"vi-g5-language-w01","category":"vi-g5-language-w01","text":"Mai đang tưới cây non. Từ “non” thuộc nhóm nào?","options":["tính từ","danh từ","động từ","không thuộc ba nhóm trên"],"correct":0,"explanation":"“non” thuộc nhóm tính từ."},{"id":5000046,"subject":3,"topic":"vi-g5-language-w02","category":"vi-g5-language-w02","text":"Trong “Mai đang tưới cây. Bạn ấy rất vui.”, từ ngữ nào thay cho Mai?","options":["tưới","bạn ấy","cây","vui"],"correct":1,"explanation":"“bạn ấy” thay cho Mai."},{"id":5000047,"subject":3,"topic":"vi-g5-language-w01","category":"vi-g5-language-w01","text":"An đang gấp giấy mỏng. Từ “giấy” thuộc nhóm nào?","options":["động từ","tính từ","danh từ","không thuộc ba nhóm trên"],"correct":2,"explanation":"“giấy” thuộc nhóm danh từ."},{"id":5000048,"subject":3,"topic":"vi-g5-language-w02","category":"vi-g5-language-w02","text":"Trong “An đang gấp giấy. Bạn ấy rất vui.”, từ ngữ nào thay cho An?","options":["gấp","giấy","vui","bạn ấy"],"correct":3,"explanation":"“bạn ấy” thay cho An."},{"id":5000049,"subject":3,"topic":"vi-g5-language-w01","category":"vi-g5-language-w01","text":"Hoa đang chọn vải đỏ. Từ “chọn” thuộc nhóm nào?","options":["động từ","danh từ","tính từ","không thuộc ba nhóm trên"],"correct":0,"explanation":"“chọn” thuộc nhóm động từ."},{"id":5000050,"subject":3,"topic":"vi-g5-language-w02","category":"vi-g5-language-w02","text":"Trong “Hoa đang chọn vải. Bạn ấy rất vui.”, từ ngữ nào thay cho Hoa?","options":["chọn","bạn ấy","vải","vui"],"correct":1,"explanation":"“bạn ấy” thay cho Hoa."},{"id":5000051,"subject":3,"topic":"vi-g5-language-w01","category":"vi-g5-language-w01","text":"Bình đang lau bàn bẩn. Từ “bẩn” thuộc nhóm nào?","options":["danh từ","động từ","tính từ","không thuộc ba nhóm trên"],"correct":2,"explanation":"“bẩn” thuộc nhóm tính từ."},{"id":5000052,"subject":3,"topic":"vi-g5-language-w02","category":"vi-g5-language-w02","text":"Trong “Bình đang lau bàn. Bạn ấy rất vui.”, từ ngữ nào thay cho Bình?","options":["lau","bàn","vui","bạn ấy"],"correct":3,"explanation":"“bạn ấy” thay cho Bình."},{"id":5000053,"subject":3,"topic":"vi-g5-language-w01","category":"vi-g5-language-w01","text":"Minh đang xếp ghế nhỏ. Từ “ghế” thuộc nhóm nào?","options":["danh từ","động từ","tính từ","không thuộc ba nhóm trên"],"correct":0,"explanation":"“ghế” thuộc nhóm danh từ."},{"id":5000054,"subject":3,"topic":"vi-g5-language-w02","category":"vi-g5-language-w02","text":"Trong “Minh đang xếp ghế. Bạn ấy rất vui.”, từ ngữ nào thay cho Minh?","options":["xếp","bạn ấy","ghế","vui"],"correct":1,"explanation":"“bạn ấy” thay cho Minh."},{"id":5000055,"subject":3,"topic":"vi-g5-language-w01","category":"vi-g5-language-w01","text":"Hà đang rửa cốc bẩn. Từ “rửa” thuộc nhóm nào?","options":["danh từ","tính từ","động từ","không thuộc ba nhóm trên"],"correct":2,"explanation":"“rửa” thuộc nhóm động từ."},{"id":5000056,"subject":3,"topic":"vi-g5-language-w02","category":"vi-g5-language-w02","text":"Trong “Hà đang rửa cốc. Bạn ấy rất vui.”, từ ngữ nào thay cho Hà?","options":["rửa","cốc","vui","bạn ấy"],"correct":3,"explanation":"“bạn ấy” thay cho Hà."},{"id":5000057,"subject":3,"topic":"vi-g5-language-w01","category":"vi-g5-language-w01","text":"Vy đang cắt dây dài. Từ “dài” thuộc nhóm nào?","options":["tính từ","danh từ","động từ","không thuộc ba nhóm trên"],"correct":0,"explanation":"“dài” thuộc nhóm tính từ."},{"id":5000058,"subject":3,"topic":"vi-g5-language-w02","category":"vi-g5-language-w02","text":"Trong “Vy đang cắt dây. Bạn ấy rất vui.”, từ ngữ nào thay cho Vy?","options":["cắt","bạn ấy","dây","vui"],"correct":1,"explanation":"“bạn ấy” thay cho Vy."},{"id":5000059,"subject":3,"topic":"vi-g5-language-w01","category":"vi-g5-language-w01","text":"Tú đang mang túi nặng. Từ “túi” thuộc nhóm nào?","options":["động từ","tính từ","danh từ","không thuộc ba nhóm trên"],"correct":2,"explanation":"“túi” thuộc nhóm danh từ."},{"id":5000060,"subject":3,"topic":"vi-g5-language-w02","category":"vi-g5-language-w02","text":"Trong “Tú đang mang túi. Bạn ấy rất vui.”, từ ngữ nào thay cho Tú?","options":["mang","túi","vui","bạn ấy"],"correct":3,"explanation":"“bạn ấy” thay cho Tú."},{"id":5000061,"subject":3,"topic":"vi-g5-language-w01","category":"vi-g5-language-w01","text":"Huy đang mở hộp to. Từ “mở” thuộc nhóm nào?","options":["động từ","danh từ","tính từ","không thuộc ba nhóm trên"],"correct":0,"explanation":"“mở” thuộc nhóm động từ."},{"id":5000062,"subject":3,"topic":"vi-g5-language-w02","category":"vi-g5-language-w02","text":"Trong “Huy đang mở hộp. Bạn ấy rất vui.”, từ ngữ nào thay cho Huy?","options":["mở","bạn ấy","hộp","vui"],"correct":1,"explanation":"“bạn ấy” thay cho Huy."},{"id":5000063,"subject":3,"topic":"vi-g5-language-w01","category":"vi-g5-language-w01","text":"Linh đang nhặt lá khô. Từ “khô” thuộc nhóm nào?","options":["danh từ","động từ","tính từ","không thuộc ba nhóm trên"],"correct":2,"explanation":"“khô” thuộc nhóm tính từ."},{"id":5000064,"subject":3,"topic":"vi-g5-language-w02","category":"vi-g5-language-w02","text":"Trong “Linh đang nhặt lá. Bạn ấy rất vui.”, từ ngữ nào thay cho Linh?","options":["nhặt","lá","vui","bạn ấy"],"correct":3,"explanation":"“bạn ấy” thay cho Linh."},{"id":5000065,"subject":3,"topic":"vi-g5-language-w05","category":"vi-g5-language-w05","text":"Từ nào gần nghĩa với “chăm chỉ”?","options":["siêng năng","lười biếng","gan dạ","trung thực"],"correct":0,"explanation":"“chăm chỉ” và “siêng năng” có nghĩa gần nhau."},{"id":5000066,"subject":3,"topic":"vi-g5-language-w05","category":"vi-g5-language-w05","text":"Từ nào gần nghĩa với “dũng cảm”?","options":["nhút nhát","gan dạ","siêng năng","trung thực"],"correct":1,"explanation":"“dũng cảm” và “gan dạ” có nghĩa gần nhau."},{"id":5000067,"subject":3,"topic":"vi-g5-language-w05","category":"vi-g5-language-w05","text":"Từ nào gần nghĩa với “thật thà”?","options":["gian dối","siêng năng","trung thực","gan dạ"],"correct":2,"explanation":"“thật thà” và “trung thực” có nghĩa gần nhau."},{"id":5000068,"subject":3,"topic":"vi-g5-language-w05","category":"vi-g5-language-w05","text":"Từ nào gần nghĩa với “vui vẻ”?","options":["buồn bã","siêng năng","gan dạ","hớn hở"],"correct":3,"explanation":"“vui vẻ” và “hớn hở” có nghĩa gần nhau."},{"id":5000069,"subject":3,"topic":"vi-g5-language-w05","category":"vi-g5-language-w05","text":"Từ nào gần nghĩa với “nhanh nhẹn”?","options":["lanh lợi","chậm chạp","siêng năng","gan dạ"],"correct":0,"explanation":"“nhanh nhẹn” và “lanh lợi” có nghĩa gần nhau."},{"id":5000070,"subject":3,"topic":"vi-g5-language-w05","category":"vi-g5-language-w05","text":"Từ nào gần nghĩa với “hiền lành”?","options":["hung dữ","hiền hậu","siêng năng","gan dạ"],"correct":1,"explanation":"“hiền lành” và “hiền hậu” có nghĩa gần nhau."},{"id":5000071,"subject":3,"topic":"vi-g5-language-w05","category":"vi-g5-language-w05","text":"Từ nào gần nghĩa với “yên tĩnh”?","options":["ồn ào","siêng năng","tĩnh lặng","gan dạ"],"correct":2,"explanation":"“yên tĩnh” và “tĩnh lặng” có nghĩa gần nhau."},{"id":5000072,"subject":3,"topic":"vi-g5-language-w05","category":"vi-g5-language-w05","text":"Từ nào gần nghĩa với “rộng rãi”?","options":["chật hẹp","siêng năng","gan dạ","thoáng đãng"],"correct":3,"explanation":"“rộng rãi” và “thoáng đãng” có nghĩa gần nhau."},{"id":5000073,"subject":3,"topic":"vi-g5-language-w07","category":"vi-g5-language-w07","text":"Từ “chân” trong “chân bàn” có nghĩa nào?","options":["bộ phận nâng đỡ phía dưới","lỗ nhỏ trên lưới","phần nhô ra phía trước","phần ở vị trí bắt đầu"],"correct":0,"explanation":"Trong cụm từ này, “chân” có nghĩa là bộ phận nâng đỡ phía dưới."},{"id":5000074,"subject":3,"topic":"vi-g5-language-w07","category":"vi-g5-language-w07","text":"Từ “mắt” trong “mắt lưới” có nghĩa nào?","options":["bộ phận nâng đỡ phía dưới","lỗ nhỏ trên lưới","phần nhô ra phía trước","phần ở vị trí bắt đầu"],"correct":1,"explanation":"Trong cụm từ này, “mắt” có nghĩa là lỗ nhỏ trên lưới."},{"id":5000075,"subject":3,"topic":"vi-g5-language-w07","category":"vi-g5-language-w07","text":"Từ “mũi” trong “mũi thuyền” có nghĩa nào?","options":["bộ phận nâng đỡ phía dưới","lỗ nhỏ trên lưới","phần nhô ra phía trước","phần ở vị trí bắt đầu"],"correct":2,"explanation":"Trong cụm từ này, “mũi” có nghĩa là phần nhô ra phía trước."},{"id":5000076,"subject":3,"topic":"vi-g5-language-w07","category":"vi-g5-language-w07","text":"Từ “đầu” trong “đầu đường” có nghĩa nào?","options":["bộ phận nâng đỡ phía dưới","lỗ nhỏ trên lưới","phần nhô ra phía trước","phần ở vị trí bắt đầu"],"correct":3,"explanation":"Trong cụm từ này, “đầu” có nghĩa là phần ở vị trí bắt đầu."},{"id":5000077,"subject":3,"topic":"vi-g5-language-w07","category":"vi-g5-language-w07","text":"Từ “tay” trong “tay ghế” có nghĩa nào?","options":["phần để đặt tay","bộ phận nâng đỡ phía dưới","lỗ nhỏ trên lưới","phần nhô ra phía trước"],"correct":0,"explanation":"Trong cụm từ này, “tay” có nghĩa là phần để đặt tay."},{"id":5000078,"subject":3,"topic":"vi-g5-language-w07","category":"vi-g5-language-w07","text":"Từ “lưng” trong “lưng ghế” có nghĩa nào?","options":["bộ phận nâng đỡ phía dưới","phần tựa phía sau","lỗ nhỏ trên lưới","phần nhô ra phía trước"],"correct":1,"explanation":"Trong cụm từ này, “lưng” có nghĩa là phần tựa phía sau."},{"id":5000079,"subject":3,"topic":"vi-g5-language-w07","category":"vi-g5-language-w07","text":"Từ “cổ” trong “cổ chai” có nghĩa nào?","options":["bộ phận nâng đỡ phía dưới","lỗ nhỏ trên lưới","phần hẹp gần miệng chai","phần nhô ra phía trước"],"correct":2,"explanation":"Trong cụm từ này, “cổ” có nghĩa là phần hẹp gần miệng chai."},{"id":5000080,"subject":3,"topic":"vi-g5-language-w07","category":"vi-g5-language-w07","text":"Từ “miệng” trong “miệng giếng” có nghĩa nào?","options":["bộ phận nâng đỡ phía dưới","lỗ nhỏ trên lưới","phần nhô ra phía trước","phần mở phía trên"],"correct":3,"explanation":"Trong cụm từ này, “miệng” có nghĩa là phần mở phía trên."},{"id":5000081,"subject":3,"topic":"vi-g5-language-w16","category":"vi-g5-language-w16","text":"Trong “Vì trời mưa nên sân ướt.”, cặp kết từ là gì?","options":["Vì – nên","Tuy – nhưng","Nếu – thì","Không chỉ – mà còn"],"correct":0,"explanation":"Cặp “Vì – nên” nối hai vế theo quan hệ nguyên nhân – kết quả."},{"id":5000082,"subject":3,"topic":"vi-g5-language-w16","category":"vi-g5-language-w16","text":"Trong “Tuy trời lạnh nhưng Lan vẫn đi học.”, cặp kết từ là gì?","options":["Vì – nên","Tuy – nhưng","Nếu – thì","Không chỉ – mà còn"],"correct":1,"explanation":"Cặp “Tuy – nhưng” nối hai vế theo quan hệ tương phản."},{"id":5000083,"subject":3,"topic":"vi-g5-language-w16","category":"vi-g5-language-w16","text":"Trong “Nếu chăm luyện tập thì em sẽ tiến bộ.”, cặp kết từ là gì?","options":["Vì – nên","Tuy – nhưng","Nếu – thì","Không chỉ – mà còn"],"correct":2,"explanation":"Cặp “Nếu – thì” nối hai vế theo quan hệ điều kiện – kết quả."},{"id":5000084,"subject":3,"topic":"vi-g5-language-w16","category":"vi-g5-language-w16","text":"Trong “Vì quên ô nên Nam bị ướt.”, cặp kết từ là gì?","options":["Tuy – nhưng","Nếu – thì","Không chỉ – mà còn","Vì – nên"],"correct":3,"explanation":"Cặp “Vì – nên” nối hai vế theo quan hệ nguyên nhân – kết quả."},{"id":5000085,"subject":3,"topic":"vi-g5-language-w16","category":"vi-g5-language-w16","text":"Trong “Tuy đường xa nhưng Mai vẫn đến đúng giờ.”, cặp kết từ là gì?","options":["Tuy – nhưng","Vì – nên","Nếu – thì","Không chỉ – mà còn"],"correct":0,"explanation":"Cặp “Tuy – nhưng” nối hai vế theo quan hệ tương phản."},{"id":5000086,"subject":3,"topic":"vi-g5-language-w16","category":"vi-g5-language-w16","text":"Trong “Nếu tưới nước vừa đủ thì cây có đủ nước.”, cặp kết từ là gì?","options":["Vì – nên","Nếu – thì","Tuy – nhưng","Không chỉ – mà còn"],"correct":1,"explanation":"Cặp “Nếu – thì” nối hai vế theo quan hệ điều kiện – kết quả."},{"id":5000087,"subject":3,"topic":"vi-g5-language-w16","category":"vi-g5-language-w16","text":"Trong “Vì đèn đã tắt nên phòng tối.”, cặp kết từ là gì?","options":["Tuy – nhưng","Nếu – thì","Vì – nên","Không chỉ – mà còn"],"correct":2,"explanation":"Cặp “Vì – nên” nối hai vế theo quan hệ nguyên nhân – kết quả."},{"id":5000088,"subject":3,"topic":"vi-g5-language-w16","category":"vi-g5-language-w16","text":"Trong “Tuy bài khó nhưng An không bỏ cuộc.”, cặp kết từ là gì?","options":["Vì – nên","Nếu – thì","Không chỉ – mà còn","Tuy – nhưng"],"correct":3,"explanation":"Cặp “Tuy – nhưng” nối hai vế theo quan hệ tương phản."}]}
+{
+  "schemaVersion": 1,
+  "grade": 5,
+  "subject": 3,
+  "level": "medium",
+  "questions": [
+    {
+      "id": 71050000000,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Tết là dịp gìn giữ … tốt đẹp.”",
+      "options": [
+        "truyền thống",
+        "chuyền thống",
+        "truyền thốn",
+        "chuyền thốn"
+      ],
+      "correct": 0,
+      "explanation": "Cách viết đúng là “truyền thống”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000001,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Nhóm tìm được cách giải rất …”",
+      "options": [
+        "xáng tạo",
+        "sáng tạo",
+        "sáng tảo",
+        "xáng tảo"
+      ],
+      "correct": 1,
+      "explanation": "Cách viết đúng là “sáng tạo”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000002,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Nhóm … tài liệu trước khi thuyết trình.”",
+      "options": [
+        "ngiên cứu",
+        "nghiên cưu",
+        "nghiên cứu",
+        "ngiên cưu"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “nghiên cứu”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000003,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Em nên học hỏi thay vì …”",
+      "options": [
+        "gen tị",
+        "ghen tĩ",
+        "gen tĩ",
+        "ghen tị"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “ghen tị”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000004,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Học sinh gửi … cải thiện thư viện.”",
+      "options": [
+        "kiến nghị",
+        "ciến nghị",
+        "kiến ngị",
+        "ciến ngị"
+      ],
+      "correct": 0,
+      "explanation": "Cách viết đúng là “kiến nghị”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000005,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Bạn cần … lý do lựa chọn.”",
+      "options": [
+        "dải thích",
+        "giải thích",
+        "giãi thích",
+        "dãi thích"
+      ],
+      "correct": 1,
+      "explanation": "Cách viết đúng là “giải thích”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000006,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Bài trình bày có bố cục …”",
+      "options": [
+        "dõ ràng",
+        "rỏ ràng",
+        "rõ ràng",
+        "dỏ ràng"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “rõ ràng”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000007,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Cần kiểm tra để số liệu …”",
+      "options": [
+        "trính xác",
+        "chính sác",
+        "trính sác",
+        "chính xác"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “chính xác”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000008,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Cả lớp cùng … nội quy.”",
+      "options": [
+        "xây dựng",
+        "sây dựng",
+        "xây rựng",
+        "sây rựng"
+      ],
+      "correct": 0,
+      "explanation": "Cách viết đúng là “xây dựng”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000009,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Buổi lễ nhằm … người có đóng góp.”",
+      "options": [
+        "tôn dinh",
+        "tôn vinh",
+        "tôn vỉnh",
+        "tôn dỉnh"
+      ],
+      "correct": 1,
+      "explanation": "Cách viết đúng là “tôn vinh”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000010,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “bền vững”?",
+      "options": [
+        "nhất thời",
+        "tạm bợ",
+        "lâu bền",
+        "vội vã"
+      ],
+      "correct": 2,
+      "explanation": "“lâu bền” có nghĩa gần với “bền vững”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000011,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “tự lập”?",
+      "options": [
+        "phụ thuộc",
+        "dựa dẫm",
+        "lệ thuộc",
+        "tự chủ"
+      ],
+      "correct": 3,
+      "explanation": "“tự chủ” có nghĩa gần với “tự lập”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000012,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “đồng cảm”?",
+      "options": [
+        "thấu hiểu",
+        "vô cảm",
+        "thờ ơ",
+        "lạnh nhạt"
+      ],
+      "correct": 0,
+      "explanation": "“thấu hiểu” có nghĩa gần với “đồng cảm”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000013,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “minh bạch”?",
+      "options": [
+        "mập mờ",
+        "rõ ràng",
+        "mơ hồ",
+        "bí mật"
+      ],
+      "correct": 1,
+      "explanation": "“rõ ràng” có nghĩa gần với “minh bạch”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000014,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “hài hòa”?",
+      "options": [
+        "lệch lạc",
+        "rối loạn",
+        "cân đối",
+        "chắp vá"
+      ],
+      "correct": 2,
+      "explanation": "“cân đối” có nghĩa gần với “hài hòa”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000015,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “công bằng”?",
+      "options": [
+        "thiên vị",
+        "thiên lệch",
+        "cảm tính",
+        "công tâm"
+      ],
+      "correct": 3,
+      "explanation": "“công tâm” có nghĩa gần với “công bằng”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000016,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “chủ động”?",
+      "options": [
+        "tích cực",
+        "thụ động",
+        "chậm trễ",
+        "lười nhác"
+      ],
+      "correct": 0,
+      "explanation": "“tích cực” có nghĩa gần với “chủ động”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000017,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “tận tâm”?",
+      "options": [
+        "hời hợt",
+        "hết lòng",
+        "qua loa",
+        "lơ là"
+      ],
+      "correct": 1,
+      "explanation": "“hết lòng” có nghĩa gần với “tận tâm”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000018,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “gìn giữ”?",
+      "options": [
+        "phá hủy",
+        "hủy hoại",
+        "bảo tồn",
+        "vứt bỏ"
+      ],
+      "correct": 2,
+      "explanation": "“bảo tồn” có nghĩa gần với “gìn giữ”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000019,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “trung thực”?",
+      "options": [
+        "gian dối",
+        "khoe khoang",
+        "lơ đãng",
+        "thật thà"
+      ],
+      "correct": 3,
+      "explanation": "“thật thà” có nghĩa gần với “trung thực”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000020,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Lan đọc xong cuốn sách. Bạn ấy kể lại câu chuyện. Từ ngữ “Bạn ấy” chỉ ai hoặc vật nào?",
+      "options": [
+        "Lan",
+        "cuốn sách",
+        "câu chuyện",
+        "tác giả"
+      ],
+      "correct": 0,
+      "explanation": "“Bạn ấy” chỉ lại “Lan” ở câu trước.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000021,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Nam và Bình cùng dọn lớp. Hai bạn lau bảng trước. Từ ngữ “Hai bạn” chỉ ai hoặc vật nào?",
+      "options": [
+        "lớp",
+        "Nam và Bình",
+        "bảng",
+        "cô giáo"
+      ],
+      "correct": 1,
+      "explanation": "“Hai bạn” chỉ lại “Nam và Bình” ở câu trước.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000022,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Mẹ mua một giỏ cam. Mẹ đặt nó trên bàn. Từ ngữ “nó” chỉ ai hoặc vật nào?",
+      "options": [
+        "Mẹ",
+        "bàn",
+        "giỏ cam",
+        "quả táo"
+      ],
+      "correct": 2,
+      "explanation": "“nó” chỉ lại “giỏ cam” ở câu trước.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000023,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Cô giáo hướng dẫn cả lớp. Cô nhắc các em kiểm tra bài. Từ ngữ “Cô” chỉ ai hoặc vật nào?",
+      "options": [
+        "cả lớp",
+        "bài",
+        "các em",
+        "Cô giáo"
+      ],
+      "correct": 3,
+      "explanation": "“Cô” chỉ lại “Cô giáo” ở câu trước.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000024,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Hà và Mai đến thư viện. Họ mượn hai quyển truyện. Từ ngữ “Họ” chỉ ai hoặc vật nào?",
+      "options": [
+        "Hà và Mai",
+        "thư viện",
+        "quyển truyện",
+        "thủ thư"
+      ],
+      "correct": 0,
+      "explanation": "“Họ” chỉ lại “Hà và Mai” ở câu trước.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000025,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Chi tìm thấy chiếc thước. Bạn đem nó trả lại cho An. Từ ngữ “nó” chỉ ai hoặc vật nào?",
+      "options": [
+        "Chi",
+        "chiếc thước",
+        "An",
+        "bạn"
+      ],
+      "correct": 1,
+      "explanation": "“nó” chỉ lại “chiếc thước” ở câu trước.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000026,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Ông trồng một cây xoài. Ông chăm sóc nó mỗi ngày. Từ ngữ “nó” chỉ ai hoặc vật nào?",
+      "options": [
+        "Ông",
+        "mỗi ngày",
+        "cây xoài",
+        "vườn"
+      ],
+      "correct": 2,
+      "explanation": "“nó” chỉ lại “cây xoài” ở câu trước.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000027,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Bình và em làm một chiếc diều. Hai anh em đem nó ra sân. Từ ngữ “nó” chỉ ai hoặc vật nào?",
+      "options": [
+        "Bình và em",
+        "sân",
+        "hai anh em",
+        "chiếc diều"
+      ],
+      "correct": 3,
+      "explanation": "“nó” chỉ lại “chiếc diều” ở câu trước.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000028,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Hoa viết thư cho bà. Bạn gửi bức thư ấy vào sáng thứ Hai. Từ ngữ “bức thư ấy” chỉ ai hoặc vật nào?",
+      "options": [
+        "thư Hoa viết cho bà",
+        "Hoa",
+        "bà",
+        "sáng thứ Hai"
+      ],
+      "correct": 0,
+      "explanation": "“bức thư ấy” chỉ lại “thư Hoa viết cho bà” ở câu trước.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000029,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Linh và các bạn thu gom giấy. Các em đem giấy đến điểm tái chế. Từ ngữ “Các em” chỉ ai hoặc vật nào?",
+      "options": [
+        "giấy",
+        "Linh và các bạn",
+        "điểm tái chế",
+        "cô giáo"
+      ],
+      "correct": 1,
+      "explanation": "“Các em” chỉ lại “Linh và các bạn” ở câu trước.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000030,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Vì trời mưa lớn nên trận đấu phải hoãn.” sử dụng cặp kết từ nào?",
+      "options": [
+        "Tuy … nhưng",
+        "Nếu … thì",
+        "Vì … nên",
+        "Không những … mà còn"
+      ],
+      "correct": 2,
+      "explanation": "Cặp kết từ được sử dụng là Vì … nên.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000031,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Tuy Nam đã chuẩn bị kĩ nhưng bạn vẫn kiểm tra bài.” sử dụng cặp kết từ nào?",
+      "options": [
+        "Vì … nên",
+        "Nếu … thì",
+        "Không những … mà còn",
+        "Tuy … nhưng"
+      ],
+      "correct": 3,
+      "explanation": "Cặp kết từ được sử dụng là Tuy … nhưng.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000032,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Nếu mọi người phân loại rác đúng cách thì việc tái chế sẽ thuận lợi hơn.” sử dụng cặp kết từ nào?",
+      "options": [
+        "Nếu … thì",
+        "Vì … nên",
+        "Tuy … nhưng",
+        "Không những … mà còn"
+      ],
+      "correct": 0,
+      "explanation": "Cặp kết từ được sử dụng là Nếu … thì.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000033,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Lan không những đọc sách mà còn ghi chép điều mới.” sử dụng cặp kết từ nào?",
+      "options": [
+        "Vì … nên",
+        "Không những … mà còn",
+        "Tuy … nhưng",
+        "Nếu … thì"
+      ],
+      "correct": 1,
+      "explanation": "Cặp kết từ được sử dụng là Không những … mà còn.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000034,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Vì cây thiếu nước nên lá cây héo.” sử dụng cặp kết từ nào?",
+      "options": [
+        "Tuy … nhưng",
+        "Nếu … thì",
+        "Vì … nên",
+        "Không những … mà còn"
+      ],
+      "correct": 2,
+      "explanation": "Cặp kết từ được sử dụng là Vì … nên.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000035,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Tuy đường đến trường khá xa nhưng An luôn đến đúng giờ.” sử dụng cặp kết từ nào?",
+      "options": [
+        "Vì … nên",
+        "Nếu … thì",
+        "Không những … mà còn",
+        "Tuy … nhưng"
+      ],
+      "correct": 3,
+      "explanation": "Cặp kết từ được sử dụng là Tuy … nhưng.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000036,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Nếu cả nhóm hợp tác thì công việc sẽ hoàn thành nhanh.” sử dụng cặp kết từ nào?",
+      "options": [
+        "Nếu … thì",
+        "Vì … nên",
+        "Tuy … nhưng",
+        "Không những … mà còn"
+      ],
+      "correct": 0,
+      "explanation": "Cặp kết từ được sử dụng là Nếu … thì.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000037,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Bình không những giúp bạn hiểu bài mà còn động viên bạn.” sử dụng cặp kết từ nào?",
+      "options": [
+        "Vì … nên",
+        "Không những … mà còn",
+        "Tuy … nhưng",
+        "Nếu … thì"
+      ],
+      "correct": 1,
+      "explanation": "Cặp kết từ được sử dụng là Không những … mà còn.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000038,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Vì Chi quên áo mưa nên bạn bị ướt trên đường về.” sử dụng cặp kết từ nào?",
+      "options": [
+        "Tuy … nhưng",
+        "Nếu … thì",
+        "Vì … nên",
+        "Không những … mà còn"
+      ],
+      "correct": 2,
+      "explanation": "Cặp kết từ được sử dụng là Vì … nên.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000039,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Tuy bài toán khó nhưng Mai kiên trì tìm cách giải.” sử dụng cặp kết từ nào?",
+      "options": [
+        "Vì … nên",
+        "Nếu … thì",
+        "Không những … mà còn",
+        "Tuy … nhưng"
+      ],
+      "correct": 3,
+      "explanation": "Cặp kết từ được sử dụng là Tuy … nhưng.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000040,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Trường tổ chức tuần giảm rác nhựa. Nhóm Lan đề xuất đặt bình nước lớn ở mỗi tầng và ghi số cốc nhựa sử dụng mỗi ngày. Sau một tuần số cốc giảm rõ. Hoạt động của trường nhằm mục đích gì?",
+      "options": [
+        "Giảm rác nhựa",
+        "Tăng bán cốc",
+        "Trang trí lớp",
+        "Thi uống nước"
+      ],
+      "correct": 0,
+      "explanation": "Chi tiết trong đoạn cho biết: Giảm rác nhựa.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000041,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam đọc hai bài về một di tích: bài đầu kể chuyện dân gian, bài sau ghi niên đại và nguồn tài liệu. Nam phân biệt chi tiết có căn cứ với truyền thuyết trước khi trình bày. Nam đọc về chủ đề gì?",
+      "options": [
+        "Thể thao",
+        "Di tích",
+        "Nấu ăn",
+        "Chuyến xe"
+      ],
+      "correct": 1,
+      "explanation": "Chi tiết trong đoạn cho biết: Di tích.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000042,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Câu lạc bộ sách khảo sát sở thích, chia sách theo thể loại rồi tổ chức giới thiệu. Các bạn được tự chọn sách thay vì phải đọc cùng một cuốn. Câu lạc bộ khảo sát gì?",
+      "options": [
+        "Chiều cao",
+        "Điểm thể dục",
+        "Sở thích đọc sách",
+        "Màu áo"
+      ],
+      "correct": 2,
+      "explanation": "Chi tiết trong đoạn cho biết: Sở thích đọc sách.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000043,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hà quan sát nước ao ở ba vị trí cùng thời điểm mỗi ngày, ghi màu nước và thời tiết. Khi báo cáo, bạn không kết luận chất lượng nước chỉ từ màu sắc. Hà tìm hiểu gì?",
+      "options": [
+        "Màu áo",
+        "Thực đơn",
+        "Lịch thi",
+        "Nước ao"
+      ],
+      "correct": 3,
+      "explanation": "Chi tiết trong đoạn cho biết: Nước ao.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000044,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình chuẩn bị bài nói về làm gốm. Bạn phỏng vấn nghệ nhân, chụp ảnh khi được phép và ghi công đoạn. Trong bài, Bình nêu rõ nguồn phỏng vấn. Bình nói về nghề gì?",
+      "options": [
+        "Làm gốm",
+        "Trồng lúa",
+        "Lái xe",
+        "Dệt vải"
+      ],
+      "correct": 0,
+      "explanation": "Chi tiết trong đoạn cho biết: Làm gốm.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000045,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Chi phụ trách một phần vở kịch. Hai diễn viên phối hợp chưa nhịp nhàng. Chi đề nghị tập riêng đoạn chuyển cảnh, nghe góp ý và đổi cách ra hiệu. Tổng duyệt trôi chảy. Chi phụ trách hoạt động gì?",
+      "options": [
+        "Thi bơi",
+        "Vở kịch",
+        "Đọc báo",
+        "Vẽ tranh"
+      ],
+      "correct": 1,
+      "explanation": "Chi tiết trong đoạn cho biết: Vở kịch.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000046,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "An viết bài kêu gọi giữ gìn công viên. Bản đầu ít ví dụ. Sau góp ý, An bổ sung số thùng rác và những việc người dân có thể làm. Bài cụ thể hơn. An viết về vấn đề gì?",
+      "options": [
+        "Mua đồ chơi",
+        "Sinh nhật",
+        "Giữ gìn công viên",
+        "Thể thao"
+      ],
+      "correct": 2,
+      "explanation": "Chi tiết trong đoạn cho biết: Giữ gìn công viên.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000047,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hoa và em làm hộp bút từ bìa cũ. Hộp đầu bị đổ do đáy nhỏ. Hai chị em làm đáy rộng, dán góc chắc hơn; hộp mới đứng vững. Hai chị em làm đồ vật gì?",
+      "options": [
+        "Túi vải",
+        "Thuyền",
+        "Khung ảnh",
+        "Hộp bút"
+      ],
+      "correct": 3,
+      "explanation": "Chi tiết trong đoạn cho biết: Hộp bút.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000048,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Linh nghe tin thư viện sắp đóng cửa. Bạn không chia sẻ ngay mà đọc thông báo chính thức và hỏi cô thủ thư. Thư viện chỉ đóng một buổi để xếp sách. Tin đồn nói về nơi nào?",
+      "options": [
+        "Thư viện",
+        "Bệnh viện",
+        "Công viên",
+        "Nhà ga"
+      ],
+      "correct": 0,
+      "explanation": "Chi tiết trong đoạn cho biết: Thư viện.",
+      "effort": "mental"
+    },
+    {
+      "id": 71050000049,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Tổ Mai giới thiệu sản phẩm tái chế. Mỗi bạn có sở trường vẽ, viết, trình bày hoặc lắp ráp. Tổ phân công theo thế mạnh rồi cùng xem lại. Mọi người đều đóng góp. Tổ Mai chuẩn bị hoạt động gì?",
+      "options": [
+        "Thi chạy",
+        "Giới thiệu sản phẩm tái chế",
+        "Bán bánh",
+        "Học đàn"
+      ],
+      "correct": 1,
+      "explanation": "Chi tiết trong đoạn cho biết: Giới thiệu sản phẩm tái chế.",
+      "effort": "mental"
+    }
+  ]
+}

@@ -1,1 +1,808 @@
-{"schemaVersion":1,"grade":4,"subject":3,"level":"hard","questions":[{"id":4100001,"subject":3,"topic":"vi-g4-reading-theme01","category":"vi-g4-reading-theme01","text":"Lan muốn hoàn thành tranh chung. Các bạn thích những màu khác nhau. Lan chia phần để mỗi bạn tự chọn màu. Bức tranh giữ nét riêng của từng bạn. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Các bạn thích những màu khác nhau → Lan chia phần để mỗi bạn tự chọn màu","Lan chia phần để mỗi bạn tự chọn màu → Các bạn thích những màu khác nhau","Bức tranh giữ nét riêng của từng bạn → Lan chia phần để mỗi bạn tự chọn màu","Biển chỉ dẫn có hai hướng → Lan chia phần để mỗi bạn tự chọn màu"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":4100002,"subject":3,"topic":"vi-g4-reading-theme01","category":"vi-g4-reading-theme01","text":"Lan muốn hoàn thành tranh chung. Các bạn thích những màu khác nhau. Lan chia phần để mỗi bạn tự chọn màu. Bức tranh giữ nét riêng của từng bạn. Vì sao Lan cần tìm cách xử lý?","options":["Biển chỉ dẫn có hai hướng","Các bạn thích những màu khác nhau","Cầu giấy dễ bị võng","Lan chỉ biết công việc qua phim"],"correct":1,"explanation":"Cần giải quyết khó khăn “Các bạn thích những màu khác nhau”."},{"id":4100003,"subject":3,"topic":"vi-g4-reading-theme01","category":"vi-g4-reading-theme01","text":"Lan muốn hoàn thành tranh chung. Các bạn thích những màu khác nhau. Lan chia phần để mỗi bạn tự chọn màu. Bức tranh giữ nét riêng của từng bạn. Hành động nào được kể ngay trước kết quả?","options":["Lan đối chiếu bản đồ rồi hỏi người hướng dẫn","Lan gấp giấy thành nếp và so sánh tải trọng","Lan chia phần để mỗi bạn tự chọn màu","Lan hỏi một bác sĩ về việc học và chăm sóc người bệnh"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":4100004,"subject":3,"topic":"vi-g4-reading-theme01","category":"vi-g4-reading-theme01","text":"Lan muốn hoàn thành tranh chung. Các bạn thích những màu khác nhau. Lan chia phần để mỗi bạn tự chọn màu. Bức tranh giữ nét riêng của từng bạn. Cặp mục đích và kết quả nào khớp đoạn?","options":["hoàn thành tranh chung / Nhóm đến đúng nơi","tìm đường trong khu tham quan / Bức tranh giữ nét riêng của từng bạn","tạo mô hình cầu / Mô hình chịu lực tốt hơn","hoàn thành tranh chung / Bức tranh giữ nét riêng của từng bạn"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":4100005,"subject":3,"topic":"vi-g4-reading-theme02","category":"vi-g4-reading-theme02","text":"Nam muốn tìm đường trong khu tham quan. Biển chỉ dẫn có hai hướng. Nam đối chiếu bản đồ rồi hỏi người hướng dẫn. Nhóm đến đúng nơi. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Biển chỉ dẫn có hai hướng → Nam đối chiếu bản đồ rồi hỏi người hướng dẫn","Nam đối chiếu bản đồ rồi hỏi người hướng dẫn → Biển chỉ dẫn có hai hướng","Nhóm đến đúng nơi → Nam đối chiếu bản đồ rồi hỏi người hướng dẫn","Các bạn thích những màu khác nhau → Nam đối chiếu bản đồ rồi hỏi người hướng dẫn"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":4100006,"subject":3,"topic":"vi-g4-reading-theme02","category":"vi-g4-reading-theme02","text":"Nam muốn tìm đường trong khu tham quan. Biển chỉ dẫn có hai hướng. Nam đối chiếu bản đồ rồi hỏi người hướng dẫn. Nhóm đến đúng nơi. Vì sao Nam cần tìm cách xử lý?","options":["Các bạn thích những màu khác nhau","Biển chỉ dẫn có hai hướng","Cầu giấy dễ bị võng","Nam chỉ biết công việc qua phim"],"correct":1,"explanation":"Cần giải quyết khó khăn “Biển chỉ dẫn có hai hướng”."},{"id":4100007,"subject":3,"topic":"vi-g4-reading-theme02","category":"vi-g4-reading-theme02","text":"Nam muốn tìm đường trong khu tham quan. Biển chỉ dẫn có hai hướng. Nam đối chiếu bản đồ rồi hỏi người hướng dẫn. Nhóm đến đúng nơi. Hành động nào được kể ngay trước kết quả?","options":["Nam chia phần để mỗi bạn tự chọn màu","Nam gấp giấy thành nếp và so sánh tải trọng","Nam đối chiếu bản đồ rồi hỏi người hướng dẫn","Nam hỏi một bác sĩ về việc học và chăm sóc người bệnh"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":4100008,"subject":3,"topic":"vi-g4-reading-theme02","category":"vi-g4-reading-theme02","text":"Nam muốn tìm đường trong khu tham quan. Biển chỉ dẫn có hai hướng. Nam đối chiếu bản đồ rồi hỏi người hướng dẫn. Nhóm đến đúng nơi. Cặp mục đích và kết quả nào khớp đoạn?","options":["tìm đường trong khu tham quan / Bức tranh giữ nét riêng của từng bạn","hoàn thành tranh chung / Nhóm đến đúng nơi","tạo mô hình cầu / Mô hình chịu lực tốt hơn","tìm đường trong khu tham quan / Nhóm đến đúng nơi"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":4100009,"subject":3,"topic":"vi-g4-reading-theme03","category":"vi-g4-reading-theme03","text":"Mai muốn tạo mô hình cầu. Cầu giấy dễ bị võng. Mai gấp giấy thành nếp và so sánh tải trọng. Mô hình chịu lực tốt hơn. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Cầu giấy dễ bị võng → Mai gấp giấy thành nếp và so sánh tải trọng","Mai gấp giấy thành nếp và so sánh tải trọng → Cầu giấy dễ bị võng","Mô hình chịu lực tốt hơn → Mai gấp giấy thành nếp và so sánh tải trọng","Các bạn thích những màu khác nhau → Mai gấp giấy thành nếp và so sánh tải trọng"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":4100010,"subject":3,"topic":"vi-g4-reading-theme03","category":"vi-g4-reading-theme03","text":"Mai muốn tạo mô hình cầu. Cầu giấy dễ bị võng. Mai gấp giấy thành nếp và so sánh tải trọng. Mô hình chịu lực tốt hơn. Vì sao Mai cần tìm cách xử lý?","options":["Các bạn thích những màu khác nhau","Cầu giấy dễ bị võng","Biển chỉ dẫn có hai hướng","Mai chỉ biết công việc qua phim"],"correct":1,"explanation":"Cần giải quyết khó khăn “Cầu giấy dễ bị võng”."},{"id":4100011,"subject":3,"topic":"vi-g4-reading-theme03","category":"vi-g4-reading-theme03","text":"Mai muốn tạo mô hình cầu. Cầu giấy dễ bị võng. Mai gấp giấy thành nếp và so sánh tải trọng. Mô hình chịu lực tốt hơn. Hành động nào được kể ngay trước kết quả?","options":["Mai chia phần để mỗi bạn tự chọn màu","Mai đối chiếu bản đồ rồi hỏi người hướng dẫn","Mai gấp giấy thành nếp và so sánh tải trọng","Mai hỏi một bác sĩ về việc học và chăm sóc người bệnh"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":4100012,"subject":3,"topic":"vi-g4-reading-theme03","category":"vi-g4-reading-theme03","text":"Mai muốn tạo mô hình cầu. Cầu giấy dễ bị võng. Mai gấp giấy thành nếp và so sánh tải trọng. Mô hình chịu lực tốt hơn. Cặp mục đích và kết quả nào khớp đoạn?","options":["tạo mô hình cầu / Bức tranh giữ nét riêng của từng bạn","hoàn thành tranh chung / Mô hình chịu lực tốt hơn","tìm đường trong khu tham quan / Nhóm đến đúng nơi","tạo mô hình cầu / Mô hình chịu lực tốt hơn"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":4100013,"subject":3,"topic":"vi-g4-reading-theme04","category":"vi-g4-reading-theme04","text":"An muốn tìm hiểu nghề bác sĩ. An chỉ biết công việc qua phim. An hỏi một bác sĩ về việc học và chăm sóc người bệnh. An hiểu thêm trách nhiệm của nghề. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["An chỉ biết công việc qua phim → An hỏi một bác sĩ về việc học và chăm sóc người bệnh","An hỏi một bác sĩ về việc học và chăm sóc người bệnh → An chỉ biết công việc qua phim","An hiểu thêm trách nhiệm của nghề → An hỏi một bác sĩ về việc học và chăm sóc người bệnh","Các bạn thích những màu khác nhau → An hỏi một bác sĩ về việc học và chăm sóc người bệnh"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":4100014,"subject":3,"topic":"vi-g4-reading-theme04","category":"vi-g4-reading-theme04","text":"An muốn tìm hiểu nghề bác sĩ. An chỉ biết công việc qua phim. An hỏi một bác sĩ về việc học và chăm sóc người bệnh. An hiểu thêm trách nhiệm của nghề. Vì sao An cần tìm cách xử lý?","options":["Các bạn thích những màu khác nhau","An chỉ biết công việc qua phim","Biển chỉ dẫn có hai hướng","Cầu giấy dễ bị võng"],"correct":1,"explanation":"Cần giải quyết khó khăn “An chỉ biết công việc qua phim”."},{"id":4100015,"subject":3,"topic":"vi-g4-reading-theme04","category":"vi-g4-reading-theme04","text":"An muốn tìm hiểu nghề bác sĩ. An chỉ biết công việc qua phim. An hỏi một bác sĩ về việc học và chăm sóc người bệnh. An hiểu thêm trách nhiệm của nghề. Hành động nào được kể ngay trước kết quả?","options":["An chia phần để mỗi bạn tự chọn màu","An đối chiếu bản đồ rồi hỏi người hướng dẫn","An hỏi một bác sĩ về việc học và chăm sóc người bệnh","An gấp giấy thành nếp và so sánh tải trọng"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":4100016,"subject":3,"topic":"vi-g4-reading-theme04","category":"vi-g4-reading-theme04","text":"An muốn tìm hiểu nghề bác sĩ. An chỉ biết công việc qua phim. An hỏi một bác sĩ về việc học và chăm sóc người bệnh. An hiểu thêm trách nhiệm của nghề. Cặp mục đích và kết quả nào khớp đoạn?","options":["tìm hiểu nghề bác sĩ / Bức tranh giữ nét riêng của từng bạn","hoàn thành tranh chung / An hiểu thêm trách nhiệm của nghề","tìm đường trong khu tham quan / Nhóm đến đúng nơi","tìm hiểu nghề bác sĩ / An hiểu thêm trách nhiệm của nghề"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":4100017,"subject":3,"topic":"vi-g4-reading-theme05","category":"vi-g4-reading-theme05","text":"Hoa muốn giúp bạn mới hòa nhập. Bạn ngại phát biểu. Hoa mời bạn cùng chuẩn bị một câu hỏi. Bạn mạnh dạn tham gia. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Bạn ngại phát biểu → Hoa mời bạn cùng chuẩn bị một câu hỏi","Hoa mời bạn cùng chuẩn bị một câu hỏi → Bạn ngại phát biểu","Bạn mạnh dạn tham gia → Hoa mời bạn cùng chuẩn bị một câu hỏi","Các bạn thích những màu khác nhau → Hoa mời bạn cùng chuẩn bị một câu hỏi"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":4100018,"subject":3,"topic":"vi-g4-reading-theme05","category":"vi-g4-reading-theme05","text":"Hoa muốn giúp bạn mới hòa nhập. Bạn ngại phát biểu. Hoa mời bạn cùng chuẩn bị một câu hỏi. Bạn mạnh dạn tham gia. Vì sao Hoa cần tìm cách xử lý?","options":["Các bạn thích những màu khác nhau","Bạn ngại phát biểu","Biển chỉ dẫn có hai hướng","Cầu giấy dễ bị võng"],"correct":1,"explanation":"Cần giải quyết khó khăn “Bạn ngại phát biểu”."},{"id":4100019,"subject":3,"topic":"vi-g4-reading-theme05","category":"vi-g4-reading-theme05","text":"Hoa muốn giúp bạn mới hòa nhập. Bạn ngại phát biểu. Hoa mời bạn cùng chuẩn bị một câu hỏi. Bạn mạnh dạn tham gia. Hành động nào được kể ngay trước kết quả?","options":["Hoa chia phần để mỗi bạn tự chọn màu","Hoa đối chiếu bản đồ rồi hỏi người hướng dẫn","Hoa mời bạn cùng chuẩn bị một câu hỏi","Hoa gấp giấy thành nếp và so sánh tải trọng"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":4100020,"subject":3,"topic":"vi-g4-reading-theme05","category":"vi-g4-reading-theme05","text":"Hoa muốn giúp bạn mới hòa nhập. Bạn ngại phát biểu. Hoa mời bạn cùng chuẩn bị một câu hỏi. Bạn mạnh dạn tham gia. Cặp mục đích và kết quả nào khớp đoạn?","options":["giúp bạn mới hòa nhập / Bức tranh giữ nét riêng của từng bạn","hoàn thành tranh chung / Bạn mạnh dạn tham gia","tìm đường trong khu tham quan / Nhóm đến đúng nơi","giúp bạn mới hòa nhập / Bạn mạnh dạn tham gia"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":4100021,"subject":3,"topic":"vi-g4-reading-theme06","category":"vi-g4-reading-theme06","text":"Bình muốn ghi lại câu chuyện của ông. Có chi tiết Bình chưa nhớ chính xác. Bình hỏi lại ông và đối chiếu ảnh cũ. Bản ghi đáng tin cậy hơn. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Có chi tiết Bình chưa nhớ chính xác → Bình hỏi lại ông và đối chiếu ảnh cũ","Bình hỏi lại ông và đối chiếu ảnh cũ → Có chi tiết Bình chưa nhớ chính xác","Bản ghi đáng tin cậy hơn → Bình hỏi lại ông và đối chiếu ảnh cũ","Các bạn thích những màu khác nhau → Bình hỏi lại ông và đối chiếu ảnh cũ"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":4100022,"subject":3,"topic":"vi-g4-reading-theme06","category":"vi-g4-reading-theme06","text":"Bình muốn ghi lại câu chuyện của ông. Có chi tiết Bình chưa nhớ chính xác. Bình hỏi lại ông và đối chiếu ảnh cũ. Bản ghi đáng tin cậy hơn. Vì sao Bình cần tìm cách xử lý?","options":["Các bạn thích những màu khác nhau","Có chi tiết Bình chưa nhớ chính xác","Biển chỉ dẫn có hai hướng","Cầu giấy dễ bị võng"],"correct":1,"explanation":"Cần giải quyết khó khăn “Có chi tiết Bình chưa nhớ chính xác”."},{"id":4100023,"subject":3,"topic":"vi-g4-reading-theme06","category":"vi-g4-reading-theme06","text":"Bình muốn ghi lại câu chuyện của ông. Có chi tiết Bình chưa nhớ chính xác. Bình hỏi lại ông và đối chiếu ảnh cũ. Bản ghi đáng tin cậy hơn. Hành động nào được kể ngay trước kết quả?","options":["Bình chia phần để mỗi bạn tự chọn màu","Bình đối chiếu bản đồ rồi hỏi người hướng dẫn","Bình hỏi lại ông và đối chiếu ảnh cũ","Bình gấp giấy thành nếp và so sánh tải trọng"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":4100024,"subject":3,"topic":"vi-g4-reading-theme06","category":"vi-g4-reading-theme06","text":"Bình muốn ghi lại câu chuyện của ông. Có chi tiết Bình chưa nhớ chính xác. Bình hỏi lại ông và đối chiếu ảnh cũ. Bản ghi đáng tin cậy hơn. Cặp mục đích và kết quả nào khớp đoạn?","options":["ghi lại câu chuyện của ông / Bức tranh giữ nét riêng của từng bạn","hoàn thành tranh chung / Bản ghi đáng tin cậy hơn","tìm đường trong khu tham quan / Nhóm đến đúng nơi","ghi lại câu chuyện của ông / Bản ghi đáng tin cậy hơn"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":4100025,"subject":3,"topic":"vi-g4-reading-theme07","category":"vi-g4-reading-theme07","text":"Minh muốn giới thiệu làng nghề quê mình. Minh chưa hiểu vì sao nghề thay đổi. Minh hỏi cả thợ lâu năm và người trẻ. Bài giới thiệu có nhiều góc nhìn. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Minh chưa hiểu vì sao nghề thay đổi → Minh hỏi cả thợ lâu năm và người trẻ","Minh hỏi cả thợ lâu năm và người trẻ → Minh chưa hiểu vì sao nghề thay đổi","Bài giới thiệu có nhiều góc nhìn → Minh hỏi cả thợ lâu năm và người trẻ","Các bạn thích những màu khác nhau → Minh hỏi cả thợ lâu năm và người trẻ"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":4100026,"subject":3,"topic":"vi-g4-reading-theme07","category":"vi-g4-reading-theme07","text":"Minh muốn giới thiệu làng nghề quê mình. Minh chưa hiểu vì sao nghề thay đổi. Minh hỏi cả thợ lâu năm và người trẻ. Bài giới thiệu có nhiều góc nhìn. Vì sao Minh cần tìm cách xử lý?","options":["Các bạn thích những màu khác nhau","Minh chưa hiểu vì sao nghề thay đổi","Biển chỉ dẫn có hai hướng","Cầu giấy dễ bị võng"],"correct":1,"explanation":"Cần giải quyết khó khăn “Minh chưa hiểu vì sao nghề thay đổi”."},{"id":4100027,"subject":3,"topic":"vi-g4-reading-theme07","category":"vi-g4-reading-theme07","text":"Minh muốn giới thiệu làng nghề quê mình. Minh chưa hiểu vì sao nghề thay đổi. Minh hỏi cả thợ lâu năm và người trẻ. Bài giới thiệu có nhiều góc nhìn. Hành động nào được kể ngay trước kết quả?","options":["Minh chia phần để mỗi bạn tự chọn màu","Minh đối chiếu bản đồ rồi hỏi người hướng dẫn","Minh hỏi cả thợ lâu năm và người trẻ","Minh gấp giấy thành nếp và so sánh tải trọng"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":4100028,"subject":3,"topic":"vi-g4-reading-theme07","category":"vi-g4-reading-theme07","text":"Minh muốn giới thiệu làng nghề quê mình. Minh chưa hiểu vì sao nghề thay đổi. Minh hỏi cả thợ lâu năm và người trẻ. Bài giới thiệu có nhiều góc nhìn. Cặp mục đích và kết quả nào khớp đoạn?","options":["giới thiệu làng nghề quê mình / Bức tranh giữ nét riêng của từng bạn","hoàn thành tranh chung / Bài giới thiệu có nhiều góc nhìn","tìm đường trong khu tham quan / Nhóm đến đúng nơi","giới thiệu làng nghề quê mình / Bài giới thiệu có nhiều góc nhìn"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":4100029,"subject":3,"topic":"vi-g4-reading-theme08","category":"vi-g4-reading-theme08","text":"Hà muốn giải quyết tranh luận ở tổ. Hai bạn liên tục ngắt lời nhau. Hà đề nghị mỗi người nói hết ý rồi cùng tìm điểm chung. Cả tổ thống nhất cách làm. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Hai bạn liên tục ngắt lời nhau → Hà đề nghị mỗi người nói hết ý rồi cùng tìm điểm chung","Hà đề nghị mỗi người nói hết ý rồi cùng tìm điểm chung → Hai bạn liên tục ngắt lời nhau","Cả tổ thống nhất cách làm → Hà đề nghị mỗi người nói hết ý rồi cùng tìm điểm chung","Các bạn thích những màu khác nhau → Hà đề nghị mỗi người nói hết ý rồi cùng tìm điểm chung"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":4100030,"subject":3,"topic":"vi-g4-reading-theme08","category":"vi-g4-reading-theme08","text":"Hà muốn giải quyết tranh luận ở tổ. Hai bạn liên tục ngắt lời nhau. Hà đề nghị mỗi người nói hết ý rồi cùng tìm điểm chung. Cả tổ thống nhất cách làm. Vì sao Hà cần tìm cách xử lý?","options":["Các bạn thích những màu khác nhau","Hai bạn liên tục ngắt lời nhau","Biển chỉ dẫn có hai hướng","Cầu giấy dễ bị võng"],"correct":1,"explanation":"Cần giải quyết khó khăn “Hai bạn liên tục ngắt lời nhau”."},{"id":4100031,"subject":3,"topic":"vi-g4-reading-theme08","category":"vi-g4-reading-theme08","text":"Hà muốn giải quyết tranh luận ở tổ. Hai bạn liên tục ngắt lời nhau. Hà đề nghị mỗi người nói hết ý rồi cùng tìm điểm chung. Cả tổ thống nhất cách làm. Hành động nào được kể ngay trước kết quả?","options":["Hà chia phần để mỗi bạn tự chọn màu","Hà đối chiếu bản đồ rồi hỏi người hướng dẫn","Hà đề nghị mỗi người nói hết ý rồi cùng tìm điểm chung","Hà gấp giấy thành nếp và so sánh tải trọng"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":4100032,"subject":3,"topic":"vi-g4-reading-theme08","category":"vi-g4-reading-theme08","text":"Hà muốn giải quyết tranh luận ở tổ. Hai bạn liên tục ngắt lời nhau. Hà đề nghị mỗi người nói hết ý rồi cùng tìm điểm chung. Cả tổ thống nhất cách làm. Cặp mục đích và kết quả nào khớp đoạn?","options":["giải quyết tranh luận ở tổ / Bức tranh giữ nét riêng của từng bạn","hoàn thành tranh chung / Cả tổ thống nhất cách làm","tìm đường trong khu tham quan / Nhóm đến đúng nơi","giải quyết tranh luận ở tổ / Cả tổ thống nhất cách làm"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":4100033,"subject":3,"topic":"vi-g4-spelling","category":"vi-g4-spelling","text":"Cần ghi việc thư giãn sau khi làm việc. Cách viết nào đúng?","options":["nghỉ ngơi","ngỉ ngơi","nghĩ ngơi","nghỉ ngơy"],"correct":0,"explanation":"Cụm từ viết đúng là “nghỉ ngơi”."},{"id":4100034,"subject":3,"topic":"vi-g4-spelling","category":"vi-g4-spelling","text":"Cần ghi tính chịu khó học tập. Cách viết nào đúng?","options":["trăm chỉ","chăm chỉ","chăm trỉ","chăm chĩ"],"correct":1,"explanation":"Cụm từ viết đúng là “chăm chỉ”."},{"id":4100035,"subject":3,"topic":"vi-g4-spelling","category":"vi-g4-spelling","text":"Cần ghi việc bảo vệ đồ dùng. Cách viết nào đúng?","options":["dữ gìn","giữ dìn","giữ gìn","giử gìn"],"correct":2,"explanation":"Cụm từ viết đúng là “giữ gìn”."},{"id":4100036,"subject":3,"topic":"vi-g4-spelling","category":"vi-g4-spelling","text":"Cần ghi trạng thái không bẩn. Cách viết nào đúng?","options":["xạch sẽ","sạch sẻ","xạch sẻ","sạch sẽ"],"correct":3,"explanation":"Cụm từ viết đúng là “sạch sẽ”."},{"id":4100037,"subject":3,"topic":"vi-g4-spelling","category":"vi-g4-spelling","text":"Cần ghi vẻ đẹp dễ thương. Cách viết nào đúng?","options":["xinh xắn","sinh xắn","xinh sắn","xinh xắng"],"correct":0,"explanation":"Cụm từ viết đúng là “xinh xắn”."},{"id":4100038,"subject":3,"topic":"vi-g4-spelling","category":"vi-g4-spelling","text":"Cần ghi màu sắc sáng nổi bật. Cách viết nào đúng?","options":["dực rỡ","rực rỡ","rực rở","dực rở"],"correct":1,"explanation":"Cụm từ viết đúng là “rực rỡ”."},{"id":4100039,"subject":3,"topic":"vi-g4-spelling","category":"vi-g4-spelling","text":"Cần ghi việc thuật lại một câu chuyện. Cách viết nào đúng?","options":["kễ chuyện","kể chuyễn","kể chuyện","kễ chuyễn"],"correct":2,"explanation":"Cụm từ viết đúng là “kể chuyện”."},{"id":4100040,"subject":3,"topic":"vi-g4-spelling","category":"vi-g4-spelling","text":"Cần ghi việc dùng chổi làm sạch sàn. Cách viết nào đúng?","options":["qét nhà","quết nhà","quét nhả","quét nhà"],"correct":3,"explanation":"Cụm từ viết đúng là “quét nhà”."},{"id":4100041,"subject":3,"topic":"vi-g4-language-w17","category":"vi-g4-language-w17","text":"Lan đang đọc sách hay. Chọn từ thuộc nhóm danh từ.","options":["sách","đọc","hay","đang"],"correct":0,"explanation":"“sách” thuộc nhóm danh từ."},{"id":4100042,"subject":3,"topic":"vi-g4-language-w20","category":"vi-g4-language-w20","text":"Trong câu “Lan đang đọc sách.”, vị ngữ là gì?","options":["Lan","đang đọc sách","đọc","Lan đang"],"correct":1,"explanation":"“đang đọc sách” nêu hoạt động."},{"id":4100043,"subject":3,"topic":"vi-g4-language-w25","category":"vi-g4-language-w25","text":"Trong câu “Buổi sáng, Lan đọc sách ở sân trường.”, bộ phận nào cho biết nơi chốn?","options":["Buổi sáng","Lan","ở sân trường","đọc"],"correct":2,"explanation":"“ở sân trường” cho biết ở đâu."},{"id":4100044,"subject":3,"topic":"vi-g4-language-w17","category":"vi-g4-language-w17","text":"Nam đang vẽ tranh đẹp. Chọn từ thuộc nhóm động từ.","options":["tranh","đẹp","đang","vẽ"],"correct":3,"explanation":"“vẽ” thuộc nhóm động từ."},{"id":4100045,"subject":3,"topic":"vi-g4-language-w20","category":"vi-g4-language-w20","text":"Trong câu “Nam đang vẽ tranh.”, vị ngữ là gì?","options":["đang vẽ tranh","Nam","vẽ","Nam đang"],"correct":0,"explanation":"“đang vẽ tranh” nêu hoạt động."},{"id":4100046,"subject":3,"topic":"vi-g4-language-w25","category":"vi-g4-language-w25","text":"Trong câu “Buổi trưa, Nam vẽ tranh trong lớp.”, bộ phận nào cho biết nơi chốn?","options":["Buổi trưa","trong lớp","Nam","vẽ"],"correct":1,"explanation":"“trong lớp” cho biết ở đâu."},{"id":4100047,"subject":3,"topic":"vi-g4-language-w17","category":"vi-g4-language-w17","text":"Mai đang tưới cây non. Chọn từ thuộc nhóm tính từ.","options":["cây","tưới","non","đang"],"correct":2,"explanation":"“non” thuộc nhóm tính từ."},{"id":4100048,"subject":3,"topic":"vi-g4-language-w20","category":"vi-g4-language-w20","text":"Trong câu “Mai đang tưới cây.”, vị ngữ là gì?","options":["Mai","tưới","Mai đang","đang tưới cây"],"correct":3,"explanation":"“đang tưới cây” nêu hoạt động."},{"id":4100049,"subject":3,"topic":"vi-g4-language-w25","category":"vi-g4-language-w25","text":"Trong câu “Chiều nay, Mai tưới cây ở nhà.”, bộ phận nào cho biết nơi chốn?","options":["ở nhà","Chiều nay","Mai","tưới"],"correct":0,"explanation":"“ở nhà” cho biết ở đâu."},{"id":4100050,"subject":3,"topic":"vi-g4-language-w17","category":"vi-g4-language-w17","text":"An đang gấp giấy mỏng. Chọn từ thuộc nhóm danh từ.","options":["gấp","giấy","mỏng","đang"],"correct":1,"explanation":"“giấy” thuộc nhóm danh từ."},{"id":4100051,"subject":3,"topic":"vi-g4-language-w20","category":"vi-g4-language-w20","text":"Trong câu “An đang gấp giấy.”, vị ngữ là gì?","options":["An","gấp","đang gấp giấy","An đang"],"correct":2,"explanation":"“đang gấp giấy” nêu hoạt động."},{"id":4100052,"subject":3,"topic":"vi-g4-language-w25","category":"vi-g4-language-w25","text":"Trong câu “Hôm qua, An gấp giấy trong vườn.”, bộ phận nào cho biết nơi chốn?","options":["Hôm qua","An","gấp","trong vườn"],"correct":3,"explanation":"“trong vườn” cho biết ở đâu."},{"id":4100053,"subject":3,"topic":"vi-g4-language-w17","category":"vi-g4-language-w17","text":"Hoa đang chọn vải đỏ. Chọn từ thuộc nhóm động từ.","options":["chọn","vải","đỏ","đang"],"correct":0,"explanation":"“chọn” thuộc nhóm động từ."},{"id":4100054,"subject":3,"topic":"vi-g4-language-w20","category":"vi-g4-language-w20","text":"Trong câu “Hoa đang chọn vải.”, vị ngữ là gì?","options":["Hoa","đang chọn vải","chọn","Hoa đang"],"correct":1,"explanation":"“đang chọn vải” nêu hoạt động."},{"id":4100055,"subject":3,"topic":"vi-g4-language-w25","category":"vi-g4-language-w25","text":"Trong câu “Buổi sáng, Hoa chọn vải ở sân trường.”, bộ phận nào cho biết nơi chốn?","options":["Buổi sáng","Hoa","ở sân trường","chọn"],"correct":2,"explanation":"“ở sân trường” cho biết ở đâu."},{"id":4100056,"subject":3,"topic":"vi-g4-language-w17","category":"vi-g4-language-w17","text":"Bình đang lau bàn bẩn. Chọn từ thuộc nhóm tính từ.","options":["bàn","lau","đang","bẩn"],"correct":3,"explanation":"“bẩn” thuộc nhóm tính từ."},{"id":4100057,"subject":3,"topic":"vi-g4-language-w20","category":"vi-g4-language-w20","text":"Trong câu “Bình đang lau bàn.”, vị ngữ là gì?","options":["đang lau bàn","Bình","lau","Bình đang"],"correct":0,"explanation":"“đang lau bàn” nêu hoạt động."},{"id":4100058,"subject":3,"topic":"vi-g4-language-w25","category":"vi-g4-language-w25","text":"Trong câu “Buổi trưa, Bình lau bàn trong lớp.”, bộ phận nào cho biết nơi chốn?","options":["Buổi trưa","trong lớp","Bình","lau"],"correct":1,"explanation":"“trong lớp” cho biết ở đâu."},{"id":4100059,"subject":3,"topic":"vi-g4-language-w17","category":"vi-g4-language-w17","text":"Minh đang xếp ghế nhỏ. Chọn từ thuộc nhóm danh từ.","options":["xếp","nhỏ","ghế","đang"],"correct":2,"explanation":"“ghế” thuộc nhóm danh từ."},{"id":4100060,"subject":3,"topic":"vi-g4-language-w20","category":"vi-g4-language-w20","text":"Trong câu “Minh đang xếp ghế.”, vị ngữ là gì?","options":["Minh","xếp","Minh đang","đang xếp ghế"],"correct":3,"explanation":"“đang xếp ghế” nêu hoạt động."},{"id":4100061,"subject":3,"topic":"vi-g4-language-w25","category":"vi-g4-language-w25","text":"Trong câu “Chiều nay, Minh xếp ghế ở nhà.”, bộ phận nào cho biết nơi chốn?","options":["ở nhà","Chiều nay","Minh","xếp"],"correct":0,"explanation":"“ở nhà” cho biết ở đâu."},{"id":4100062,"subject":3,"topic":"vi-g4-language-w17","category":"vi-g4-language-w17","text":"Hà đang rửa cốc bẩn. Chọn từ thuộc nhóm động từ.","options":["cốc","rửa","bẩn","đang"],"correct":1,"explanation":"“rửa” thuộc nhóm động từ."},{"id":4100063,"subject":3,"topic":"vi-g4-language-w20","category":"vi-g4-language-w20","text":"Trong câu “Hà đang rửa cốc.”, vị ngữ là gì?","options":["Hà","rửa","đang rửa cốc","Hà đang"],"correct":2,"explanation":"“đang rửa cốc” nêu hoạt động."},{"id":4100064,"subject":3,"topic":"vi-g4-language-w25","category":"vi-g4-language-w25","text":"Trong câu “Hôm qua, Hà rửa cốc trong vườn.”, bộ phận nào cho biết nơi chốn?","options":["Hôm qua","Hà","rửa","trong vườn"],"correct":3,"explanation":"“trong vườn” cho biết ở đâu."},{"id":4100065,"subject":3,"topic":"vi-g4-language-w17","category":"vi-g4-language-w17","text":"Vy đang cắt dây dài. Chọn từ thuộc nhóm tính từ.","options":["dài","dây","cắt","đang"],"correct":0,"explanation":"“dài” thuộc nhóm tính từ."},{"id":4100066,"subject":3,"topic":"vi-g4-language-w20","category":"vi-g4-language-w20","text":"Trong câu “Vy đang cắt dây.”, vị ngữ là gì?","options":["Vy","đang cắt dây","cắt","Vy đang"],"correct":1,"explanation":"“đang cắt dây” nêu hoạt động."},{"id":4100067,"subject":3,"topic":"vi-g4-language-w25","category":"vi-g4-language-w25","text":"Trong câu “Buổi sáng, Vy cắt dây ở sân trường.”, bộ phận nào cho biết nơi chốn?","options":["Buổi sáng","Vy","ở sân trường","cắt"],"correct":2,"explanation":"“ở sân trường” cho biết ở đâu."},{"id":4100068,"subject":3,"topic":"vi-g4-language-w17","category":"vi-g4-language-w17","text":"Tú đang mang túi nặng. Chọn từ thuộc nhóm danh từ.","options":["mang","nặng","đang","túi"],"correct":3,"explanation":"“túi” thuộc nhóm danh từ."},{"id":4100069,"subject":3,"topic":"vi-g4-language-w20","category":"vi-g4-language-w20","text":"Trong câu “Tú đang mang túi.”, vị ngữ là gì?","options":["đang mang túi","Tú","mang","Tú đang"],"correct":0,"explanation":"“đang mang túi” nêu hoạt động."},{"id":4100070,"subject":3,"topic":"vi-g4-language-w25","category":"vi-g4-language-w25","text":"Trong câu “Buổi trưa, Tú mang túi trong lớp.”, bộ phận nào cho biết nơi chốn?","options":["Buổi trưa","trong lớp","Tú","mang"],"correct":1,"explanation":"“trong lớp” cho biết ở đâu."},{"id":4100071,"subject":3,"topic":"vi-g4-language-w17","category":"vi-g4-language-w17","text":"Huy đang mở hộp to. Chọn từ thuộc nhóm động từ.","options":["hộp","to","mở","đang"],"correct":2,"explanation":"“mở” thuộc nhóm động từ."},{"id":4100072,"subject":3,"topic":"vi-g4-language-w20","category":"vi-g4-language-w20","text":"Trong câu “Huy đang mở hộp.”, vị ngữ là gì?","options":["Huy","mở","Huy đang","đang mở hộp"],"correct":3,"explanation":"“đang mở hộp” nêu hoạt động."},{"id":4100073,"subject":3,"topic":"vi-g4-language-w25","category":"vi-g4-language-w25","text":"Trong câu “Chiều nay, Huy mở hộp ở nhà.”, bộ phận nào cho biết nơi chốn?","options":["ở nhà","Chiều nay","Huy","mở"],"correct":0,"explanation":"“ở nhà” cho biết ở đâu."},{"id":4100074,"subject":3,"topic":"vi-g4-language-w17","category":"vi-g4-language-w17","text":"Linh đang nhặt lá khô. Chọn từ thuộc nhóm tính từ.","options":["lá","khô","nhặt","đang"],"correct":1,"explanation":"“khô” thuộc nhóm tính từ."},{"id":4100075,"subject":3,"topic":"vi-g4-language-w20","category":"vi-g4-language-w20","text":"Trong câu “Linh đang nhặt lá.”, vị ngữ là gì?","options":["Linh","nhặt","đang nhặt lá","Linh đang"],"correct":2,"explanation":"“đang nhặt lá” nêu hoạt động."},{"id":4100076,"subject":3,"topic":"vi-g4-language-w25","category":"vi-g4-language-w25","text":"Trong câu “Hôm qua, Linh nhặt lá trong vườn.”, bộ phận nào cho biết nơi chốn?","options":["Hôm qua","Linh","nhặt","trong vườn"],"correct":3,"explanation":"“trong vườn” cho biết ở đâu."},{"id":4100077,"subject":3,"topic":"vi-g4-language-w34","category":"vi-g4-language-w34","text":"Chọn cách viết đúng câu “Bạn đang đọc gì” với dấu kết thúc.","options":["Bạn đang đọc gì?","Bạn đang đọc gì.","Bạn đang đọc gì!","Bạn đang đọc gì,"],"correct":0,"explanation":"Đây là câu hỏi, dùng dấu ?."},{"id":4100078,"subject":3,"topic":"vi-g4-language-w34","category":"vi-g4-language-w34","text":"Chọn cách viết đúng câu “Em thích đọc sách” với dấu kết thúc.","options":["Em thích đọc sách?","Em thích đọc sách.","Em thích đọc sách!","Em thích đọc sách,"],"correct":1,"explanation":"Đây là câu kể, dùng dấu .."},{"id":4100079,"subject":3,"topic":"vi-g4-language-w34","category":"vi-g4-language-w34","text":"Chọn cách viết đúng câu “Ôi, bông hoa đẹp quá” với dấu kết thúc.","options":["Ôi, bông hoa đẹp quá.","Ôi, bông hoa đẹp quá?","Ôi, bông hoa đẹp quá!","Ôi, bông hoa đẹp quá,"],"correct":2,"explanation":"Đây là câu cảm, dùng dấu !."},{"id":4100080,"subject":3,"topic":"vi-g4-language-w34","category":"vi-g4-language-w34","text":"Chọn cách viết đúng câu “Mẹ đang nấu cơm” với dấu kết thúc.","options":["Mẹ đang nấu cơm?","Mẹ đang nấu cơm!","Mẹ đang nấu cơm,","Mẹ đang nấu cơm."],"correct":3,"explanation":"Đây là câu kể, dùng dấu .."},{"id":4100081,"subject":3,"topic":"vi-g4-language-w34","category":"vi-g4-language-w34","text":"Chọn cách viết đúng câu “Ai đang gõ cửa” với dấu kết thúc.","options":["Ai đang gõ cửa?","Ai đang gõ cửa.","Ai đang gõ cửa!","Ai đang gõ cửa,"],"correct":0,"explanation":"Đây là câu hỏi, dùng dấu ?."},{"id":4100082,"subject":3,"topic":"vi-g4-language-w34","category":"vi-g4-language-w34","text":"Chọn cách viết đúng câu “Hôm nay trời nắng” với dấu kết thúc.","options":["Hôm nay trời nắng?","Hôm nay trời nắng.","Hôm nay trời nắng!","Hôm nay trời nắng,"],"correct":1,"explanation":"Đây là câu kể, dùng dấu .."},{"id":4100083,"subject":3,"topic":"vi-g4-language-w34","category":"vi-g4-language-w34","text":"Chọn cách viết đúng câu “Bạn có khỏe không” với dấu kết thúc.","options":["Bạn có khỏe không.","Bạn có khỏe không!","Bạn có khỏe không?","Bạn có khỏe không,"],"correct":2,"explanation":"Đây là câu hỏi, dùng dấu ?."},{"id":4100084,"subject":3,"topic":"vi-g4-language-w34","category":"vi-g4-language-w34","text":"Chọn cách viết đúng câu “Chao ôi, trời đẹp quá” với dấu kết thúc.","options":["Chao ôi, trời đẹp quá.","Chao ôi, trời đẹp quá?","Chao ôi, trời đẹp quá,","Chao ôi, trời đẹp quá!"],"correct":3,"explanation":"Đây là câu cảm, dùng dấu !."},{"id":4100085,"subject":3,"topic":"vi-g4-antonyms-review","category":"vi-g4-antonyms-review","text":"Chọn cặp từ trái nghĩa có chứa “chăm chỉ”.","options":["chăm chỉ / lười biếng","chăm chỉ / siêng năng","chăm chỉ / gan dạ","chăm chỉ / trung thực"],"correct":0,"explanation":"“chăm chỉ” và “lười biếng” là cặp phù hợp."},{"id":4100086,"subject":3,"topic":"vi-g4-antonyms-review","category":"vi-g4-antonyms-review","text":"Chọn cặp từ trái nghĩa có chứa “dũng cảm”.","options":["dũng cảm / gan dạ","dũng cảm / nhút nhát","dũng cảm / siêng năng","dũng cảm / trung thực"],"correct":1,"explanation":"“dũng cảm” và “nhút nhát” là cặp phù hợp."},{"id":4100087,"subject":3,"topic":"vi-g4-antonyms-review","category":"vi-g4-antonyms-review","text":"Chọn cặp từ trái nghĩa có chứa “thật thà”.","options":["thật thà / trung thực","thật thà / siêng năng","thật thà / gian dối","thật thà / gan dạ"],"correct":2,"explanation":"“thật thà” và “gian dối” là cặp phù hợp."},{"id":4100088,"subject":3,"topic":"vi-g4-antonyms-review","category":"vi-g4-antonyms-review","text":"Chọn cặp từ trái nghĩa có chứa “vui vẻ”.","options":["vui vẻ / hớn hở","vui vẻ / siêng năng","vui vẻ / gan dạ","vui vẻ / buồn bã"],"correct":3,"explanation":"“vui vẻ” và “buồn bã” là cặp phù hợp."},{"id":4100089,"subject":3,"topic":"vi-g4-antonyms-review","category":"vi-g4-antonyms-review","text":"Chọn cặp từ trái nghĩa có chứa “nhanh nhẹn”.","options":["nhanh nhẹn / chậm chạp","nhanh nhẹn / lanh lợi","nhanh nhẹn / siêng năng","nhanh nhẹn / gan dạ"],"correct":0,"explanation":"“nhanh nhẹn” và “chậm chạp” là cặp phù hợp."},{"id":4100090,"subject":3,"topic":"vi-g4-antonyms-review","category":"vi-g4-antonyms-review","text":"Chọn cặp từ trái nghĩa có chứa “hiền lành”.","options":["hiền lành / hiền hậu","hiền lành / hung dữ","hiền lành / siêng năng","hiền lành / gan dạ"],"correct":1,"explanation":"“hiền lành” và “hung dữ” là cặp phù hợp."},{"id":4100091,"subject":3,"topic":"vi-g4-antonyms-review","category":"vi-g4-antonyms-review","text":"Chọn cặp từ trái nghĩa có chứa “yên tĩnh”.","options":["yên tĩnh / tĩnh lặng","yên tĩnh / siêng năng","yên tĩnh / ồn ào","yên tĩnh / gan dạ"],"correct":2,"explanation":"“yên tĩnh” và “ồn ào” là cặp phù hợp."},{"id":4100092,"subject":3,"topic":"vi-g4-antonyms-review","category":"vi-g4-antonyms-review","text":"Chọn cặp từ trái nghĩa có chứa “rộng rãi”.","options":["rộng rãi / thoáng đãng","rộng rãi / siêng năng","rộng rãi / gan dạ","rộng rãi / chật hẹp"],"correct":3,"explanation":"“rộng rãi” và “chật hẹp” là cặp phù hợp."},{"id":4100093,"subject":3,"topic":"vi-g4-language-w10","category":"vi-g4-language-w10","text":"Trong câu “Gió thì thầm.”, từ ngữ nào tạo nhân hóa?","options":["thì thầm","gió","thổi","em"],"correct":0,"explanation":"“thì thầm” gợi hành động của người."},{"id":4100094,"subject":3,"topic":"vi-g4-language-w10","category":"vi-g4-language-w10","text":"Trong câu “Mưa gõ cửa.”, từ ngữ nào tạo nhân hóa?","options":["mưa","gõ cửa","rơi","em"],"correct":1,"explanation":"“gõ cửa” gợi hành động của người."},{"id":4100095,"subject":3,"topic":"vi-g4-language-w10","category":"vi-g4-language-w10","text":"Trong câu “Cây vẫy tay.”, từ ngữ nào tạo nhân hóa?","options":["cây","lay động","vẫy tay","em"],"correct":2,"explanation":"“vẫy tay” gợi hành động của người."},{"id":4100096,"subject":3,"topic":"vi-g4-language-w10","category":"vi-g4-language-w10","text":"Trong câu “Mặt trời mỉm cười.”, từ ngữ nào tạo nhân hóa?","options":["mặt trời","chiếu sáng","em","mỉm cười"],"correct":3,"explanation":"“mỉm cười” gợi hành động của người."},{"id":4100097,"subject":3,"topic":"vi-g4-language-w10","category":"vi-g4-language-w10","text":"Trong câu “Sóng chạy đùa.”, từ ngữ nào tạo nhân hóa?","options":["chạy đùa","sóng","vỗ bờ","em"],"correct":0,"explanation":"“chạy đùa” gợi hành động của người."},{"id":4100098,"subject":3,"topic":"vi-g4-language-w10","category":"vi-g4-language-w10","text":"Trong câu “Trăng nhìn em.”, từ ngữ nào tạo nhân hóa?","options":["trăng","nhìn em","tỏa sáng","em"],"correct":1,"explanation":"“nhìn em” gợi hành động của người."},{"id":4100099,"subject":3,"topic":"vi-g4-language-w10","category":"vi-g4-language-w10","text":"Trong câu “Hoa chào em.”, từ ngữ nào tạo nhân hóa?","options":["hoa","nở","chào em","em"],"correct":2,"explanation":"“chào em” gợi hành động của người."},{"id":4100100,"subject":3,"topic":"vi-g4-language-w10","category":"vi-g4-language-w10","text":"Trong câu “Suối hát.”, từ ngữ nào tạo nhân hóa?","options":["suối","chảy","em","hát"],"correct":3,"explanation":"“hát” gợi hành động của người."}]}
+{
+  "schemaVersion": 1,
+  "grade": 4,
+  "subject": 3,
+  "level": "hard",
+  "questions": [
+    {
+      "id": 71040100000,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ách nhiệm”.",
+      "options": [
+        "ch",
+        "tr",
+        "s",
+        "x"
+      ],
+      "correct": 1,
+      "explanation": "Điền “tr” để được từ “trách nhiệm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100001,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…uất sắc”.",
+      "options": [
+        "s",
+        "ch",
+        "x",
+        "tr"
+      ],
+      "correct": 2,
+      "explanation": "Điền “x” để được từ “xuất sắc”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100002,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ị lực”.",
+      "options": [
+        "ng",
+        "g",
+        "gh",
+        "ngh"
+      ],
+      "correct": 3,
+      "explanation": "Điền “ngh” để được từ “nghị lực”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100003,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ép nối”.",
+      "options": [
+        "gh",
+        "g",
+        "ng",
+        "ngh"
+      ],
+      "correct": 0,
+      "explanation": "Điền “gh” để được từ “ghép nối”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100004,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…iến thức”.",
+      "options": [
+        "c",
+        "k",
+        "q",
+        "g"
+      ],
+      "correct": 1,
+      "explanation": "Điền “k” để được từ “kiến thức”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100005,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…uy nghĩ”.",
+      "options": [
+        "x",
+        "ch",
+        "s",
+        "tr"
+      ],
+      "correct": 2,
+      "explanation": "Điền “s” để được từ “suy nghĩ”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100006,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ản dị”.",
+      "options": [
+        "d",
+        "r",
+        "ch",
+        "gi"
+      ],
+      "correct": 3,
+      "explanation": "Điền “gi” để được từ “giản dị”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100007,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…èn luyện”.",
+      "options": [
+        "r",
+        "d",
+        "gi",
+        "l"
+      ],
+      "correct": 0,
+      "explanation": "Điền “r” để được từ “rèn luyện”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100008,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ân thành”.",
+      "options": [
+        "tr",
+        "ch",
+        "s",
+        "x"
+      ],
+      "correct": 1,
+      "explanation": "Điền “ch” để được từ “chân thành”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100009,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “tôn …ọng”.",
+      "options": [
+        "ch",
+        "s",
+        "tr",
+        "x"
+      ],
+      "correct": 2,
+      "explanation": "Điền “tr” để được từ “tôn trọng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100010,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “kiên trì”?",
+      "options": [
+        "bền bỉ",
+        "kiên trì",
+        "thờ ơ",
+        "nản chí"
+      ],
+      "correct": 3,
+      "explanation": "“nản chí” diễn tả ý nghĩa đối lập với “kiên trì”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100011,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “nhân hậu”?",
+      "options": [
+        "độc ác",
+        "nhân ái",
+        "nhân hậu",
+        "kiêu căng"
+      ],
+      "correct": 0,
+      "explanation": "“độc ác” diễn tả ý nghĩa đối lập với “nhân hậu”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100012,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “khiêm tốn”?",
+      "options": [
+        "khiêm nhường",
+        "kiêu ngạo",
+        "khiêm tốn",
+        "hấp tấp"
+      ],
+      "correct": 1,
+      "explanation": "“kiêu ngạo” diễn tả ý nghĩa đối lập với “khiêm tốn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100013,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “cẩn thận”?",
+      "options": [
+        "kĩ lưỡng",
+        "cẩn thận",
+        "cẩu thả",
+        "hờ hững"
+      ],
+      "correct": 2,
+      "explanation": "“cẩu thả” diễn tả ý nghĩa đối lập với “cẩn thận”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100014,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “phong phú”?",
+      "options": [
+        "đa dạng",
+        "phong phú",
+        "khô cạn",
+        "nghèo nàn"
+      ],
+      "correct": 3,
+      "explanation": "“nghèo nàn” diễn tả ý nghĩa đối lập với “phong phú”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100015,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “đoàn kết”?",
+      "options": [
+        "chia rẽ",
+        "đồng lòng",
+        "đoàn kết",
+        "thờ ơ"
+      ],
+      "correct": 0,
+      "explanation": "“chia rẽ” diễn tả ý nghĩa đối lập với “đoàn kết”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100016,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “linh hoạt”?",
+      "options": [
+        "uyển chuyển",
+        "cứng nhắc",
+        "linh hoạt",
+        "hấp tấp"
+      ],
+      "correct": 1,
+      "explanation": "“cứng nhắc” diễn tả ý nghĩa đối lập với “linh hoạt”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100017,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “chân thành”?",
+      "options": [
+        "thành thật",
+        "chân thành",
+        "giả dối",
+        "nóng vội"
+      ],
+      "correct": 2,
+      "explanation": "“giả dối” diễn tả ý nghĩa đối lập với “chân thành”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100018,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “nhộn nhịp”?",
+      "options": [
+        "tấp nập",
+        "nhộn nhịp",
+        "lạnh lẽo",
+        "vắng vẻ"
+      ],
+      "correct": 3,
+      "explanation": "“vắng vẻ” diễn tả ý nghĩa đối lập với “nhộn nhịp”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100019,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “bao dung”?",
+      "options": [
+        "hẹp hòi",
+        "vị tha",
+        "bao dung",
+        "đố kị"
+      ],
+      "correct": 0,
+      "explanation": "“hẹp hòi” diễn tả ý nghĩa đối lập với “bao dung”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100020,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Những chú chim nhỏ hót líu lo trên cành.”, từ nào là tính từ?",
+      "options": [
+        "chim",
+        "nhỏ",
+        "hót",
+        "hót líu lo trên cành"
+      ],
+      "correct": 1,
+      "explanation": "“nhỏ” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100021,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Các bạn học sinh chăm chỉ đọc sách trong thư viện.”, từ nào là tính từ?",
+      "options": [
+        "học sinh",
+        "đọc",
+        "chăm chỉ",
+        "đọc sách trong thư viện"
+      ],
+      "correct": 2,
+      "explanation": "“chăm chỉ” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100022,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Chiếc thuyền nhẹ trôi trên mặt hồ.”, từ nào là tính từ?",
+      "options": [
+        "thuyền",
+        "trôi",
+        "trôi trên mặt hồ",
+        "nhẹ"
+      ],
+      "correct": 3,
+      "explanation": "“nhẹ” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100023,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Những bông hoa đỏ nở bên hàng rào.”, từ nào là tính từ?",
+      "options": [
+        "đỏ",
+        "hoa",
+        "nở",
+        "nở bên hàng rào"
+      ],
+      "correct": 0,
+      "explanation": "“đỏ” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100024,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Chú mèo trắng nằm ngủ trên ghế.”, từ nào là tính từ?",
+      "options": [
+        "mèo",
+        "trắng",
+        "ngủ",
+        "nằm ngủ trên ghế"
+      ],
+      "correct": 1,
+      "explanation": "“trắng” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100025,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Người thợ khéo léo làm chiếc giỏ tre.”, từ nào là tính từ?",
+      "options": [
+        "thợ",
+        "làm",
+        "khéo léo",
+        "làm chiếc giỏ tre"
+      ],
+      "correct": 2,
+      "explanation": "“khéo léo” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100026,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Cây bàng cao tỏa bóng xuống sân.”, từ nào là tính từ?",
+      "options": [
+        "bàng",
+        "tỏa",
+        "tỏa bóng xuống sân",
+        "cao"
+      ],
+      "correct": 3,
+      "explanation": "“cao” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100027,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Những em bé vui vẻ chơi đùa trong công viên.”, từ nào là tính từ?",
+      "options": [
+        "vui vẻ",
+        "em bé",
+        "chơi",
+        "chơi đùa trong công viên"
+      ],
+      "correct": 0,
+      "explanation": "“vui vẻ” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100028,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Đàn cá nhỏ bơi quanh hòn đá.”, từ nào là tính từ?",
+      "options": [
+        "cá",
+        "nhỏ",
+        "bơi",
+        "bơi quanh hòn đá"
+      ],
+      "correct": 1,
+      "explanation": "“nhỏ” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100029,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Chiếc xe mới chạy qua cầu.”, từ nào là tính từ?",
+      "options": [
+        "xe",
+        "chạy",
+        "mới",
+        "chạy qua cầu"
+      ],
+      "correct": 2,
+      "explanation": "“mới” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100030,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Chị gió khẽ gọi những chiếc lá.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "gió",
+        "chiếc bút",
+        "quyển sách",
+        "gọi"
+      ],
+      "correct": 3,
+      "explanation": "“gọi” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100031,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Ông mặt trời mỉm cười sau đám mây.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "mỉm cười",
+        "mặt trời",
+        "chiếc bút",
+        "quyển sách"
+      ],
+      "correct": 0,
+      "explanation": "“mỉm cười” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100032,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Dòng sông ôm ấp xóm làng.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "dòng sông",
+        "ôm ấp",
+        "chiếc bút",
+        "quyển sách"
+      ],
+      "correct": 1,
+      "explanation": "“ôm ấp” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100033,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Hoa cúi đầu chào em.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "hoa",
+        "chiếc bút",
+        "chào",
+        "quyển sách"
+      ],
+      "correct": 2,
+      "explanation": "“chào” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100034,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Cây bàng dang tay che mát sân.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "cây bàng",
+        "chiếc bút",
+        "quyển sách",
+        "dang tay"
+      ],
+      "correct": 3,
+      "explanation": "“dang tay” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100035,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Trống trường gọi học sinh vào lớp.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "gọi",
+        "trống trường",
+        "chiếc bút",
+        "quyển sách"
+      ],
+      "correct": 0,
+      "explanation": "“gọi” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100036,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Mưa gõ cửa sổ suốt buổi chiều.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "mưa",
+        "gõ cửa",
+        "chiếc bút",
+        "quyển sách"
+      ],
+      "correct": 1,
+      "explanation": "“gõ cửa” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100037,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Bác núi lặng lẽ canh giữ ngôi làng.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "núi",
+        "chiếc bút",
+        "canh giữ",
+        "quyển sách"
+      ],
+      "correct": 2,
+      "explanation": "“canh giữ” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100038,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Sóng biển đuổi nhau vào bờ.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "sóng biển",
+        "chiếc bút",
+        "quyển sách",
+        "đuổi nhau"
+      ],
+      "correct": 3,
+      "explanation": "“đuổi nhau” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100039,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Ngọn đèn thức cùng em bên trang vở.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "thức",
+        "ngọn đèn",
+        "chiếc bút",
+        "quyển sách"
+      ],
+      "correct": 0,
+      "explanation": "“thức” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100040,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nhóm Mai làm áp phích môi trường. Mỗi bạn có ý tưởng riêng. Mai đề nghị ghi ý, chọn phần phù hợp rồi ghép thành bố cục chung. Nhóm hoàn thành đúng hạn. Mai xử lý ý tưởng thế nào?",
+      "options": [
+        "Bỏ mọi ý",
+        "Ghi, chọn và ghép ý",
+        "Chỉ nghe mình",
+        "Không trao đổi"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Ghi, chọn và ghép ý.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100041,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam làm chong chóng giấy nhưng khi chạy, chong chóng không quay. Bạn chỉnh độ nghiêng cánh, thử ở chỗ có gió; lần sau chong chóng quay đều. Nam thay đổi gì?",
+      "options": [
+        "Màu áo",
+        "Tên đồ chơi",
+        "Độ nghiêng cánh",
+        "Kích thước bàn"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Độ nghiêng cánh.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100042,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Lớp 4A quyên góp sách cho điểm trường vùng xa. Các bạn lau bìa, kiểm tra sách và ghi thể loại trên từng thùng. Các bạn ghi gì?",
+      "options": [
+        "Điểm thi",
+        "Giá vé",
+        "Tên bài hát",
+        "Thể loại sách"
+      ],
+      "correct": 3,
+      "explanation": "Đọc lại đoạn văn để xác định: Thể loại sách.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100043,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hà và em đọc bài báo về tiết kiệm nước. Hai chị em phát hiện vòi rỉ; Hà báo bố sửa, em nhắc mọi người khóa vòi. Hà làm gì khi thấy vòi rỉ?",
+      "options": [
+        "Báo bố sửa",
+        "Mở vòi to",
+        "Giấu vòi",
+        "Đi ngủ"
+      ],
+      "correct": 0,
+      "explanation": "Đọc lại đoạn văn để xác định: Báo bố sửa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100044,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình đưa ra đáp án sai trong thảo luận. Bạn khác giải thích bằng hình vẽ. Bình cảm ơn, sửa bài và trình bày lại. Bạn giải thích bằng gì?",
+      "options": [
+        "Bài hát",
+        "Hình vẽ",
+        "Đồ ăn",
+        "Áo khoác"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Hình vẽ.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100045,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Chi xem triển lãm tranh. Không hiểu một bức tranh, bạn đọc giới thiệu rồi hỏi người hướng dẫn. Chi hiểu tác giả muốn nói về quê hương. Chi hỏi ai?",
+      "options": [
+        "Người bán bánh",
+        "Tài xế",
+        "Người hướng dẫn",
+        "Bạn cùng bàn"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Người hướng dẫn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100046,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "An ghi lịch tập đàn. Sau một tuần, bạn nhận thấy luyện ngắn nhưng đều giúp nhớ bài hơn những lần tập dài không thường xuyên. Cách tập nào hữu ích?",
+      "options": [
+        "Dài và hiếm khi",
+        "Chỉ ngày thi",
+        "Không tập",
+        "Ngắn nhưng đều đặn"
+      ],
+      "correct": 3,
+      "explanation": "Đọc lại đoạn văn để xác định: Ngắn nhưng đều đặn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100047,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hoa thấy sân có rác sau giờ chơi. Bạn đề xuất bảng nhắc bỏ rác đúng chỗ và phân công trực nhật. Vài ngày sau sân sạch hơn. Hoa đề xuất gì?",
+      "options": [
+        "Bảng nhắc và phân công trực nhật",
+        "Đóng sân",
+        "Bỏ thùng rác",
+        "Chỉ quét một lần"
+      ],
+      "correct": 0,
+      "explanation": "Đọc lại đoạn văn để xác định: Bảng nhắc và phân công trực nhật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100048,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Linh kể ông nghe chuyến đi thực tế. Ông hỏi điều đáng nhớ nhất. Linh kể nơi đến và giải thích vì sao cần giữ gìn di tích. Ông hỏi gì?",
+      "options": [
+        "Giá vé",
+        "Điều đáng nhớ nhất",
+        "Màu áo",
+        "Tên bạn"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Điều đáng nhớ nhất.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100049,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Câu lạc bộ trồng cây, đánh dấu từng cây và ghi ngày tưới. Khi cây héo, các bạn xem bảng rồi điều chỉnh cách chăm sóc. Các bạn ghi gì?",
+      "options": [
+        "Điểm số",
+        "Giá vé",
+        "Ngày tưới",
+        "Số bàn ghế"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Ngày tưới.",
+      "effort": "paper"
+    }
+  ]
+}

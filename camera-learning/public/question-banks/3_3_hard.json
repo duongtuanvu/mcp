@@ -1,1 +1,808 @@
-{"schemaVersion":1,"grade":3,"subject":3,"level":"hard","questions":[{"id":3100001,"subject":3,"topic":"vi-g3-reading-theme01","category":"vi-g3-reading-theme01","text":"Lan muốn làm thí nghiệm giấy nổi. Tờ giấy bị ướt. Lan thử gấp giấy theo hình thuyền. Thuyền nổi lâu hơn. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Tờ giấy bị ướt → Lan thử gấp giấy theo hình thuyền","Lan thử gấp giấy theo hình thuyền → Tờ giấy bị ướt","Thuyền nổi lâu hơn → Lan thử gấp giấy theo hình thuyền","Lan quên một chi tiết → Lan thử gấp giấy theo hình thuyền"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":3100002,"subject":3,"topic":"vi-g3-reading-theme01","category":"vi-g3-reading-theme01","text":"Lan muốn làm thí nghiệm giấy nổi. Tờ giấy bị ướt. Lan thử gấp giấy theo hình thuyền. Thuyền nổi lâu hơn. Vì sao Lan cần tìm cách xử lý?","options":["Lan quên một chi tiết","Tờ giấy bị ướt","Lan chưa biết ông thích màu gì","Các bạn để giấy lẫn chai nhựa"],"correct":1,"explanation":"Cần giải quyết khó khăn “Tờ giấy bị ướt”."},{"id":3100003,"subject":3,"topic":"vi-g3-reading-theme01","category":"vi-g3-reading-theme01","text":"Lan muốn làm thí nghiệm giấy nổi. Tờ giấy bị ướt. Lan thử gấp giấy theo hình thuyền. Thuyền nổi lâu hơn. Hành động nào được kể ngay trước kết quả?","options":["Lan mở sách kiểm tra rồi ghi chú","Lan hỏi bà trước khi chọn giấy","Lan thử gấp giấy theo hình thuyền","Lan đặt hai hộp có nhãn riêng"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":3100004,"subject":3,"topic":"vi-g3-reading-theme01","category":"vi-g3-reading-theme01","text":"Lan muốn làm thí nghiệm giấy nổi. Tờ giấy bị ướt. Lan thử gấp giấy theo hình thuyền. Thuyền nổi lâu hơn. Cặp mục đích và kết quả nào khớp đoạn?","options":["làm thí nghiệm giấy nổi / Bài giới thiệu chính xác hơn","chuẩn bị bài giới thiệu sách / Thuyền nổi lâu hơn","làm thiệp tặng ông / Ông thích chiếc thiệp","làm thí nghiệm giấy nổi / Thuyền nổi lâu hơn"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":3100005,"subject":3,"topic":"vi-g3-reading-theme02","category":"vi-g3-reading-theme02","text":"Nam muốn chuẩn bị bài giới thiệu sách. Nam quên một chi tiết. Nam mở sách kiểm tra rồi ghi chú. Bài giới thiệu chính xác hơn. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Nam quên một chi tiết → Nam mở sách kiểm tra rồi ghi chú","Nam mở sách kiểm tra rồi ghi chú → Nam quên một chi tiết","Bài giới thiệu chính xác hơn → Nam mở sách kiểm tra rồi ghi chú","Tờ giấy bị ướt → Nam mở sách kiểm tra rồi ghi chú"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":3100006,"subject":3,"topic":"vi-g3-reading-theme02","category":"vi-g3-reading-theme02","text":"Nam muốn chuẩn bị bài giới thiệu sách. Nam quên một chi tiết. Nam mở sách kiểm tra rồi ghi chú. Bài giới thiệu chính xác hơn. Vì sao Nam cần tìm cách xử lý?","options":["Tờ giấy bị ướt","Nam quên một chi tiết","Nam chưa biết ông thích màu gì","Các bạn để giấy lẫn chai nhựa"],"correct":1,"explanation":"Cần giải quyết khó khăn “Nam quên một chi tiết”."},{"id":3100007,"subject":3,"topic":"vi-g3-reading-theme02","category":"vi-g3-reading-theme02","text":"Nam muốn chuẩn bị bài giới thiệu sách. Nam quên một chi tiết. Nam mở sách kiểm tra rồi ghi chú. Bài giới thiệu chính xác hơn. Hành động nào được kể ngay trước kết quả?","options":["Nam thử gấp giấy theo hình thuyền","Nam hỏi bà trước khi chọn giấy","Nam mở sách kiểm tra rồi ghi chú","Nam đặt hai hộp có nhãn riêng"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":3100008,"subject":3,"topic":"vi-g3-reading-theme02","category":"vi-g3-reading-theme02","text":"Nam muốn chuẩn bị bài giới thiệu sách. Nam quên một chi tiết. Nam mở sách kiểm tra rồi ghi chú. Bài giới thiệu chính xác hơn. Cặp mục đích và kết quả nào khớp đoạn?","options":["chuẩn bị bài giới thiệu sách / Thuyền nổi lâu hơn","làm thí nghiệm giấy nổi / Bài giới thiệu chính xác hơn","làm thiệp tặng ông / Ông thích chiếc thiệp","chuẩn bị bài giới thiệu sách / Bài giới thiệu chính xác hơn"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":3100009,"subject":3,"topic":"vi-g3-reading-theme03","category":"vi-g3-reading-theme03","text":"Mai muốn làm thiệp tặng ông. Mai chưa biết ông thích màu gì. Mai hỏi bà trước khi chọn giấy. Ông thích chiếc thiệp. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Mai chưa biết ông thích màu gì → Mai hỏi bà trước khi chọn giấy","Mai hỏi bà trước khi chọn giấy → Mai chưa biết ông thích màu gì","Ông thích chiếc thiệp → Mai hỏi bà trước khi chọn giấy","Tờ giấy bị ướt → Mai hỏi bà trước khi chọn giấy"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":3100010,"subject":3,"topic":"vi-g3-reading-theme03","category":"vi-g3-reading-theme03","text":"Mai muốn làm thiệp tặng ông. Mai chưa biết ông thích màu gì. Mai hỏi bà trước khi chọn giấy. Ông thích chiếc thiệp. Vì sao Mai cần tìm cách xử lý?","options":["Tờ giấy bị ướt","Mai chưa biết ông thích màu gì","Mai quên một chi tiết","Các bạn để giấy lẫn chai nhựa"],"correct":1,"explanation":"Cần giải quyết khó khăn “Mai chưa biết ông thích màu gì”."},{"id":3100011,"subject":3,"topic":"vi-g3-reading-theme03","category":"vi-g3-reading-theme03","text":"Mai muốn làm thiệp tặng ông. Mai chưa biết ông thích màu gì. Mai hỏi bà trước khi chọn giấy. Ông thích chiếc thiệp. Hành động nào được kể ngay trước kết quả?","options":["Mai thử gấp giấy theo hình thuyền","Mai mở sách kiểm tra rồi ghi chú","Mai hỏi bà trước khi chọn giấy","Mai đặt hai hộp có nhãn riêng"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":3100012,"subject":3,"topic":"vi-g3-reading-theme03","category":"vi-g3-reading-theme03","text":"Mai muốn làm thiệp tặng ông. Mai chưa biết ông thích màu gì. Mai hỏi bà trước khi chọn giấy. Ông thích chiếc thiệp. Cặp mục đích và kết quả nào khớp đoạn?","options":["làm thiệp tặng ông / Thuyền nổi lâu hơn","làm thí nghiệm giấy nổi / Ông thích chiếc thiệp","chuẩn bị bài giới thiệu sách / Bài giới thiệu chính xác hơn","làm thiệp tặng ông / Ông thích chiếc thiệp"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":3100013,"subject":3,"topic":"vi-g3-reading-theme04","category":"vi-g3-reading-theme04","text":"An muốn giúp tổ thu gom giấy. Các bạn để giấy lẫn chai nhựa. An đặt hai hộp có nhãn riêng. Các bạn phân loại đúng hơn. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Các bạn để giấy lẫn chai nhựa → An đặt hai hộp có nhãn riêng","An đặt hai hộp có nhãn riêng → Các bạn để giấy lẫn chai nhựa","Các bạn phân loại đúng hơn → An đặt hai hộp có nhãn riêng","Tờ giấy bị ướt → An đặt hai hộp có nhãn riêng"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":3100014,"subject":3,"topic":"vi-g3-reading-theme04","category":"vi-g3-reading-theme04","text":"An muốn giúp tổ thu gom giấy. Các bạn để giấy lẫn chai nhựa. An đặt hai hộp có nhãn riêng. Các bạn phân loại đúng hơn. Vì sao An cần tìm cách xử lý?","options":["Tờ giấy bị ướt","Các bạn để giấy lẫn chai nhựa","An quên một chi tiết","An chưa biết ông thích màu gì"],"correct":1,"explanation":"Cần giải quyết khó khăn “Các bạn để giấy lẫn chai nhựa”."},{"id":3100015,"subject":3,"topic":"vi-g3-reading-theme04","category":"vi-g3-reading-theme04","text":"An muốn giúp tổ thu gom giấy. Các bạn để giấy lẫn chai nhựa. An đặt hai hộp có nhãn riêng. Các bạn phân loại đúng hơn. Hành động nào được kể ngay trước kết quả?","options":["An thử gấp giấy theo hình thuyền","An mở sách kiểm tra rồi ghi chú","An đặt hai hộp có nhãn riêng","An hỏi bà trước khi chọn giấy"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":3100016,"subject":3,"topic":"vi-g3-reading-theme04","category":"vi-g3-reading-theme04","text":"An muốn giúp tổ thu gom giấy. Các bạn để giấy lẫn chai nhựa. An đặt hai hộp có nhãn riêng. Các bạn phân loại đúng hơn. Cặp mục đích và kết quả nào khớp đoạn?","options":["giúp tổ thu gom giấy / Thuyền nổi lâu hơn","làm thí nghiệm giấy nổi / Các bạn phân loại đúng hơn","chuẩn bị bài giới thiệu sách / Bài giới thiệu chính xác hơn","giúp tổ thu gom giấy / Các bạn phân loại đúng hơn"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":3100017,"subject":3,"topic":"vi-g3-reading-theme05","category":"vi-g3-reading-theme05","text":"Hoa muốn quan sát chim trong vườn. Tiếng động khiến chim bay đi. Hoa đứng yên và quan sát từ xa. Hoa thấy chim quay lại. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Tiếng động khiến chim bay đi → Hoa đứng yên và quan sát từ xa","Hoa đứng yên và quan sát từ xa → Tiếng động khiến chim bay đi","Hoa thấy chim quay lại → Hoa đứng yên và quan sát từ xa","Tờ giấy bị ướt → Hoa đứng yên và quan sát từ xa"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":3100018,"subject":3,"topic":"vi-g3-reading-theme05","category":"vi-g3-reading-theme05","text":"Hoa muốn quan sát chim trong vườn. Tiếng động khiến chim bay đi. Hoa đứng yên và quan sát từ xa. Hoa thấy chim quay lại. Vì sao Hoa cần tìm cách xử lý?","options":["Tờ giấy bị ướt","Tiếng động khiến chim bay đi","Hoa quên một chi tiết","Hoa chưa biết ông thích màu gì"],"correct":1,"explanation":"Cần giải quyết khó khăn “Tiếng động khiến chim bay đi”."},{"id":3100019,"subject":3,"topic":"vi-g3-reading-theme05","category":"vi-g3-reading-theme05","text":"Hoa muốn quan sát chim trong vườn. Tiếng động khiến chim bay đi. Hoa đứng yên và quan sát từ xa. Hoa thấy chim quay lại. Hành động nào được kể ngay trước kết quả?","options":["Hoa thử gấp giấy theo hình thuyền","Hoa mở sách kiểm tra rồi ghi chú","Hoa đứng yên và quan sát từ xa","Hoa hỏi bà trước khi chọn giấy"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":3100020,"subject":3,"topic":"vi-g3-reading-theme05","category":"vi-g3-reading-theme05","text":"Hoa muốn quan sát chim trong vườn. Tiếng động khiến chim bay đi. Hoa đứng yên và quan sát từ xa. Hoa thấy chim quay lại. Cặp mục đích và kết quả nào khớp đoạn?","options":["quan sát chim trong vườn / Thuyền nổi lâu hơn","làm thí nghiệm giấy nổi / Hoa thấy chim quay lại","chuẩn bị bài giới thiệu sách / Bài giới thiệu chính xác hơn","quan sát chim trong vườn / Hoa thấy chim quay lại"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":3100021,"subject":3,"topic":"vi-g3-reading-theme06","category":"vi-g3-reading-theme06","text":"Bình muốn hoàn thành bài tập nhóm. Hai bạn có ý kiến khác nhau. Bình đề nghị mỗi bạn giải thích lý do. Nhóm thống nhất được cách làm. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Hai bạn có ý kiến khác nhau → Bình đề nghị mỗi bạn giải thích lý do","Bình đề nghị mỗi bạn giải thích lý do → Hai bạn có ý kiến khác nhau","Nhóm thống nhất được cách làm → Bình đề nghị mỗi bạn giải thích lý do","Tờ giấy bị ướt → Bình đề nghị mỗi bạn giải thích lý do"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":3100022,"subject":3,"topic":"vi-g3-reading-theme06","category":"vi-g3-reading-theme06","text":"Bình muốn hoàn thành bài tập nhóm. Hai bạn có ý kiến khác nhau. Bình đề nghị mỗi bạn giải thích lý do. Nhóm thống nhất được cách làm. Vì sao Bình cần tìm cách xử lý?","options":["Tờ giấy bị ướt","Hai bạn có ý kiến khác nhau","Bình quên một chi tiết","Bình chưa biết ông thích màu gì"],"correct":1,"explanation":"Cần giải quyết khó khăn “Hai bạn có ý kiến khác nhau”."},{"id":3100023,"subject":3,"topic":"vi-g3-reading-theme06","category":"vi-g3-reading-theme06","text":"Bình muốn hoàn thành bài tập nhóm. Hai bạn có ý kiến khác nhau. Bình đề nghị mỗi bạn giải thích lý do. Nhóm thống nhất được cách làm. Hành động nào được kể ngay trước kết quả?","options":["Bình thử gấp giấy theo hình thuyền","Bình mở sách kiểm tra rồi ghi chú","Bình đề nghị mỗi bạn giải thích lý do","Bình hỏi bà trước khi chọn giấy"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":3100024,"subject":3,"topic":"vi-g3-reading-theme06","category":"vi-g3-reading-theme06","text":"Bình muốn hoàn thành bài tập nhóm. Hai bạn có ý kiến khác nhau. Bình đề nghị mỗi bạn giải thích lý do. Nhóm thống nhất được cách làm. Cặp mục đích và kết quả nào khớp đoạn?","options":["hoàn thành bài tập nhóm / Thuyền nổi lâu hơn","làm thí nghiệm giấy nổi / Nhóm thống nhất được cách làm","chuẩn bị bài giới thiệu sách / Bài giới thiệu chính xác hơn","hoàn thành bài tập nhóm / Nhóm thống nhất được cách làm"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":3100025,"subject":3,"topic":"vi-g3-reading-theme07","category":"vi-g3-reading-theme07","text":"Minh muốn tìm hiểu một di tích. Minh chưa hiểu ý nghĩa tấm bia. Minh đọc bảng giới thiệu và hỏi người hướng dẫn. Minh kể lại được thông tin. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Minh chưa hiểu ý nghĩa tấm bia → Minh đọc bảng giới thiệu và hỏi người hướng dẫn","Minh đọc bảng giới thiệu và hỏi người hướng dẫn → Minh chưa hiểu ý nghĩa tấm bia","Minh kể lại được thông tin → Minh đọc bảng giới thiệu và hỏi người hướng dẫn","Tờ giấy bị ướt → Minh đọc bảng giới thiệu và hỏi người hướng dẫn"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":3100026,"subject":3,"topic":"vi-g3-reading-theme07","category":"vi-g3-reading-theme07","text":"Minh muốn tìm hiểu một di tích. Minh chưa hiểu ý nghĩa tấm bia. Minh đọc bảng giới thiệu và hỏi người hướng dẫn. Minh kể lại được thông tin. Vì sao Minh cần tìm cách xử lý?","options":["Tờ giấy bị ướt","Minh chưa hiểu ý nghĩa tấm bia","Minh quên một chi tiết","Minh chưa biết ông thích màu gì"],"correct":1,"explanation":"Cần giải quyết khó khăn “Minh chưa hiểu ý nghĩa tấm bia”."},{"id":3100027,"subject":3,"topic":"vi-g3-reading-theme07","category":"vi-g3-reading-theme07","text":"Minh muốn tìm hiểu một di tích. Minh chưa hiểu ý nghĩa tấm bia. Minh đọc bảng giới thiệu và hỏi người hướng dẫn. Minh kể lại được thông tin. Hành động nào được kể ngay trước kết quả?","options":["Minh thử gấp giấy theo hình thuyền","Minh mở sách kiểm tra rồi ghi chú","Minh đọc bảng giới thiệu và hỏi người hướng dẫn","Minh hỏi bà trước khi chọn giấy"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":3100028,"subject":3,"topic":"vi-g3-reading-theme07","category":"vi-g3-reading-theme07","text":"Minh muốn tìm hiểu một di tích. Minh chưa hiểu ý nghĩa tấm bia. Minh đọc bảng giới thiệu và hỏi người hướng dẫn. Minh kể lại được thông tin. Cặp mục đích và kết quả nào khớp đoạn?","options":["tìm hiểu một di tích / Thuyền nổi lâu hơn","làm thí nghiệm giấy nổi / Minh kể lại được thông tin","chuẩn bị bài giới thiệu sách / Bài giới thiệu chính xác hơn","tìm hiểu một di tích / Minh kể lại được thông tin"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":3100029,"subject":3,"topic":"vi-g3-reading-theme08","category":"vi-g3-reading-theme08","text":"Hà muốn giảm rác sau buổi liên hoan. Có nhiều cốc dùng một lần. Hà đề nghị mỗi bạn mang bình nước riêng. Buổi sau có ít rác hơn. Chọn thứ tự đúng của khó khăn và cách xử lý.","options":["Có nhiều cốc dùng một lần → Hà đề nghị mỗi bạn mang bình nước riêng","Hà đề nghị mỗi bạn mang bình nước riêng → Có nhiều cốc dùng một lần","Buổi sau có ít rác hơn → Hà đề nghị mỗi bạn mang bình nước riêng","Tờ giấy bị ướt → Hà đề nghị mỗi bạn mang bình nước riêng"],"correct":0,"explanation":"Khó khăn xuất hiện trước, sau đó là cách xử lý."},{"id":3100030,"subject":3,"topic":"vi-g3-reading-theme08","category":"vi-g3-reading-theme08","text":"Hà muốn giảm rác sau buổi liên hoan. Có nhiều cốc dùng một lần. Hà đề nghị mỗi bạn mang bình nước riêng. Buổi sau có ít rác hơn. Vì sao Hà cần tìm cách xử lý?","options":["Tờ giấy bị ướt","Có nhiều cốc dùng một lần","Hà quên một chi tiết","Hà chưa biết ông thích màu gì"],"correct":1,"explanation":"Cần giải quyết khó khăn “Có nhiều cốc dùng một lần”."},{"id":3100031,"subject":3,"topic":"vi-g3-reading-theme08","category":"vi-g3-reading-theme08","text":"Hà muốn giảm rác sau buổi liên hoan. Có nhiều cốc dùng một lần. Hà đề nghị mỗi bạn mang bình nước riêng. Buổi sau có ít rác hơn. Hành động nào được kể ngay trước kết quả?","options":["Hà thử gấp giấy theo hình thuyền","Hà mở sách kiểm tra rồi ghi chú","Hà đề nghị mỗi bạn mang bình nước riêng","Hà hỏi bà trước khi chọn giấy"],"correct":2,"explanation":"Câu thứ ba kể hành động trước câu cuối."},{"id":3100032,"subject":3,"topic":"vi-g3-reading-theme08","category":"vi-g3-reading-theme08","text":"Hà muốn giảm rác sau buổi liên hoan. Có nhiều cốc dùng một lần. Hà đề nghị mỗi bạn mang bình nước riêng. Buổi sau có ít rác hơn. Cặp mục đích và kết quả nào khớp đoạn?","options":["giảm rác sau buổi liên hoan / Thuyền nổi lâu hơn","làm thí nghiệm giấy nổi / Buổi sau có ít rác hơn","chuẩn bị bài giới thiệu sách / Bài giới thiệu chính xác hơn","giảm rác sau buổi liên hoan / Buổi sau có ít rác hơn"],"correct":3,"explanation":"Đối chiếu câu đầu và câu cuối."},{"id":3100033,"subject":3,"topic":"vi-g3-spelling","category":"vi-g3-spelling","text":"Cần ghi việc thư giãn sau khi làm việc. Cách viết nào đúng?","options":["nghỉ ngơi","ngỉ ngơi","nghĩ ngơi","nghỉ ngơy"],"correct":0,"explanation":"Cụm từ viết đúng là “nghỉ ngơi”."},{"id":3100034,"subject":3,"topic":"vi-g3-spelling","category":"vi-g3-spelling","text":"Cần ghi tính chịu khó học tập. Cách viết nào đúng?","options":["trăm chỉ","chăm chỉ","chăm trỉ","chăm chĩ"],"correct":1,"explanation":"Cụm từ viết đúng là “chăm chỉ”."},{"id":3100035,"subject":3,"topic":"vi-g3-spelling","category":"vi-g3-spelling","text":"Cần ghi việc bảo vệ đồ dùng. Cách viết nào đúng?","options":["dữ gìn","giữ dìn","giữ gìn","giử gìn"],"correct":2,"explanation":"Cụm từ viết đúng là “giữ gìn”."},{"id":3100036,"subject":3,"topic":"vi-g3-spelling","category":"vi-g3-spelling","text":"Cần ghi trạng thái không bẩn. Cách viết nào đúng?","options":["xạch sẽ","sạch sẻ","xạch sẻ","sạch sẽ"],"correct":3,"explanation":"Cụm từ viết đúng là “sạch sẽ”."},{"id":3100037,"subject":3,"topic":"vi-g3-spelling","category":"vi-g3-spelling","text":"Cần ghi vẻ đẹp dễ thương. Cách viết nào đúng?","options":["xinh xắn","sinh xắn","xinh sắn","xinh xắng"],"correct":0,"explanation":"Cụm từ viết đúng là “xinh xắn”."},{"id":3100038,"subject":3,"topic":"vi-g3-spelling","category":"vi-g3-spelling","text":"Cần ghi màu sắc sáng nổi bật. Cách viết nào đúng?","options":["dực rỡ","rực rỡ","rực rở","dực rở"],"correct":1,"explanation":"Cụm từ viết đúng là “rực rỡ”."},{"id":3100039,"subject":3,"topic":"vi-g3-spelling","category":"vi-g3-spelling","text":"Cần ghi việc thuật lại một câu chuyện. Cách viết nào đúng?","options":["kễ chuyện","kể chuyễn","kể chuyện","kễ chuyễn"],"correct":2,"explanation":"Cụm từ viết đúng là “kể chuyện”."},{"id":3100040,"subject":3,"topic":"vi-g3-spelling","category":"vi-g3-spelling","text":"Cần ghi việc dùng chổi làm sạch sàn. Cách viết nào đúng?","options":["qét nhà","quết nhà","quét nhả","quét nhà"],"correct":3,"explanation":"Cụm từ viết đúng là “quét nhà”."},{"id":3100041,"subject":3,"topic":"vi-g3-word-classes","category":"vi-g3-word-classes","text":"Lan đang đọc sách hay. Chọn từ thuộc nhóm sự vật.","options":["sách","đọc","hay","đang"],"correct":0,"explanation":"“sách” thuộc nhóm sự vật."},{"id":3100042,"subject":3,"topic":"vi-g3-sentence","category":"vi-g3-sentence","text":"Trong câu “Lan đang đọc sách.”, bộ phận trả lời Làm gì? là gì?","options":["Lan","đang đọc sách","đọc","Lan đang"],"correct":1,"explanation":"“đang đọc sách” nêu hoạt động."},{"id":3100043,"subject":3,"topic":"vi-g3-word-classes","category":"vi-g3-word-classes","text":"Nam đang vẽ tranh đẹp. Chọn từ thuộc nhóm hoạt động.","options":["tranh","đẹp","vẽ","đang"],"correct":2,"explanation":"“vẽ” thuộc nhóm hoạt động."},{"id":3100044,"subject":3,"topic":"vi-g3-sentence","category":"vi-g3-sentence","text":"Trong câu “Nam đang vẽ tranh.”, bộ phận trả lời Làm gì? là gì?","options":["Nam","vẽ","Nam đang","đang vẽ tranh"],"correct":3,"explanation":"“đang vẽ tranh” nêu hoạt động."},{"id":3100045,"subject":3,"topic":"vi-g3-word-classes","category":"vi-g3-word-classes","text":"Mai đang tưới cây non. Chọn từ thuộc nhóm đặc điểm.","options":["non","cây","tưới","đang"],"correct":0,"explanation":"“non” thuộc nhóm đặc điểm."},{"id":3100046,"subject":3,"topic":"vi-g3-sentence","category":"vi-g3-sentence","text":"Trong câu “Mai đang tưới cây.”, bộ phận trả lời Làm gì? là gì?","options":["Mai","đang tưới cây","tưới","Mai đang"],"correct":1,"explanation":"“đang tưới cây” nêu hoạt động."},{"id":3100047,"subject":3,"topic":"vi-g3-word-classes","category":"vi-g3-word-classes","text":"An đang gấp giấy mỏng. Chọn từ thuộc nhóm sự vật.","options":["gấp","mỏng","giấy","đang"],"correct":2,"explanation":"“giấy” thuộc nhóm sự vật."},{"id":3100048,"subject":3,"topic":"vi-g3-sentence","category":"vi-g3-sentence","text":"Trong câu “An đang gấp giấy.”, bộ phận trả lời Làm gì? là gì?","options":["An","gấp","An đang","đang gấp giấy"],"correct":3,"explanation":"“đang gấp giấy” nêu hoạt động."},{"id":3100049,"subject":3,"topic":"vi-g3-word-classes","category":"vi-g3-word-classes","text":"Hoa đang chọn vải đỏ. Chọn từ thuộc nhóm hoạt động.","options":["chọn","vải","đỏ","đang"],"correct":0,"explanation":"“chọn” thuộc nhóm hoạt động."},{"id":3100050,"subject":3,"topic":"vi-g3-sentence","category":"vi-g3-sentence","text":"Trong câu “Hoa đang chọn vải.”, bộ phận trả lời Làm gì? là gì?","options":["Hoa","đang chọn vải","chọn","Hoa đang"],"correct":1,"explanation":"“đang chọn vải” nêu hoạt động."},{"id":3100051,"subject":3,"topic":"vi-g3-word-classes","category":"vi-g3-word-classes","text":"Bình đang lau bàn bẩn. Chọn từ thuộc nhóm đặc điểm.","options":["bàn","lau","bẩn","đang"],"correct":2,"explanation":"“bẩn” thuộc nhóm đặc điểm."},{"id":3100052,"subject":3,"topic":"vi-g3-sentence","category":"vi-g3-sentence","text":"Trong câu “Bình đang lau bàn.”, bộ phận trả lời Làm gì? là gì?","options":["Bình","lau","Bình đang","đang lau bàn"],"correct":3,"explanation":"“đang lau bàn” nêu hoạt động."},{"id":3100053,"subject":3,"topic":"vi-g3-word-classes","category":"vi-g3-word-classes","text":"Minh đang xếp ghế nhỏ. Chọn từ thuộc nhóm sự vật.","options":["ghế","xếp","nhỏ","đang"],"correct":0,"explanation":"“ghế” thuộc nhóm sự vật."},{"id":3100054,"subject":3,"topic":"vi-g3-sentence","category":"vi-g3-sentence","text":"Trong câu “Minh đang xếp ghế.”, bộ phận trả lời Làm gì? là gì?","options":["Minh","đang xếp ghế","xếp","Minh đang"],"correct":1,"explanation":"“đang xếp ghế” nêu hoạt động."},{"id":3100055,"subject":3,"topic":"vi-g3-word-classes","category":"vi-g3-word-classes","text":"Hà đang rửa cốc bẩn. Chọn từ thuộc nhóm hoạt động.","options":["cốc","bẩn","rửa","đang"],"correct":2,"explanation":"“rửa” thuộc nhóm hoạt động."},{"id":3100056,"subject":3,"topic":"vi-g3-sentence","category":"vi-g3-sentence","text":"Trong câu “Hà đang rửa cốc.”, bộ phận trả lời Làm gì? là gì?","options":["Hà","rửa","Hà đang","đang rửa cốc"],"correct":3,"explanation":"“đang rửa cốc” nêu hoạt động."},{"id":3100057,"subject":3,"topic":"vi-g3-word-classes","category":"vi-g3-word-classes","text":"Vy đang cắt dây dài. Chọn từ thuộc nhóm đặc điểm.","options":["dài","dây","cắt","đang"],"correct":0,"explanation":"“dài” thuộc nhóm đặc điểm."},{"id":3100058,"subject":3,"topic":"vi-g3-sentence","category":"vi-g3-sentence","text":"Trong câu “Vy đang cắt dây.”, bộ phận trả lời Làm gì? là gì?","options":["Vy","đang cắt dây","cắt","Vy đang"],"correct":1,"explanation":"“đang cắt dây” nêu hoạt động."},{"id":3100059,"subject":3,"topic":"vi-g3-word-classes","category":"vi-g3-word-classes","text":"Tú đang mang túi nặng. Chọn từ thuộc nhóm sự vật.","options":["mang","nặng","túi","đang"],"correct":2,"explanation":"“túi” thuộc nhóm sự vật."},{"id":3100060,"subject":3,"topic":"vi-g3-sentence","category":"vi-g3-sentence","text":"Trong câu “Tú đang mang túi.”, bộ phận trả lời Làm gì? là gì?","options":["Tú","mang","Tú đang","đang mang túi"],"correct":3,"explanation":"“đang mang túi” nêu hoạt động."},{"id":3100061,"subject":3,"topic":"vi-g3-word-classes","category":"vi-g3-word-classes","text":"Huy đang mở hộp to. Chọn từ thuộc nhóm hoạt động.","options":["mở","hộp","to","đang"],"correct":0,"explanation":"“mở” thuộc nhóm hoạt động."},{"id":3100062,"subject":3,"topic":"vi-g3-sentence","category":"vi-g3-sentence","text":"Trong câu “Huy đang mở hộp.”, bộ phận trả lời Làm gì? là gì?","options":["Huy","đang mở hộp","mở","Huy đang"],"correct":1,"explanation":"“đang mở hộp” nêu hoạt động."},{"id":3100063,"subject":3,"topic":"vi-g3-word-classes","category":"vi-g3-word-classes","text":"Linh đang nhặt lá khô. Chọn từ thuộc nhóm đặc điểm.","options":["lá","nhặt","khô","đang"],"correct":2,"explanation":"“khô” thuộc nhóm đặc điểm."},{"id":3100064,"subject":3,"topic":"vi-g3-sentence","category":"vi-g3-sentence","text":"Trong câu “Linh đang nhặt lá.”, bộ phận trả lời Làm gì? là gì?","options":["Linh","nhặt","Linh đang","đang nhặt lá"],"correct":3,"explanation":"“đang nhặt lá” nêu hoạt động."},{"id":3100065,"subject":3,"topic":"vi-g3-punctuation","category":"vi-g3-punctuation","text":"Chọn cách viết đúng câu “Bạn đang đọc gì” với dấu kết thúc.","options":["Bạn đang đọc gì?","Bạn đang đọc gì.","Bạn đang đọc gì!","Bạn đang đọc gì,"],"correct":0,"explanation":"Đây là câu hỏi, dùng dấu ?."},{"id":3100066,"subject":3,"topic":"vi-g3-punctuation","category":"vi-g3-punctuation","text":"Chọn cách viết đúng câu “Em thích đọc sách” với dấu kết thúc.","options":["Em thích đọc sách?","Em thích đọc sách.","Em thích đọc sách!","Em thích đọc sách,"],"correct":1,"explanation":"Đây là câu kể, dùng dấu .."},{"id":3100067,"subject":3,"topic":"vi-g3-punctuation","category":"vi-g3-punctuation","text":"Chọn cách viết đúng câu “Ôi, bông hoa đẹp quá” với dấu kết thúc.","options":["Ôi, bông hoa đẹp quá.","Ôi, bông hoa đẹp quá?","Ôi, bông hoa đẹp quá!","Ôi, bông hoa đẹp quá,"],"correct":2,"explanation":"Đây là câu cảm, dùng dấu !."},{"id":3100068,"subject":3,"topic":"vi-g3-punctuation","category":"vi-g3-punctuation","text":"Chọn cách viết đúng câu “Mẹ đang nấu cơm” với dấu kết thúc.","options":["Mẹ đang nấu cơm?","Mẹ đang nấu cơm!","Mẹ đang nấu cơm,","Mẹ đang nấu cơm."],"correct":3,"explanation":"Đây là câu kể, dùng dấu .."},{"id":3100069,"subject":3,"topic":"vi-g3-punctuation","category":"vi-g3-punctuation","text":"Chọn cách viết đúng câu “Ai đang gõ cửa” với dấu kết thúc.","options":["Ai đang gõ cửa?","Ai đang gõ cửa.","Ai đang gõ cửa!","Ai đang gõ cửa,"],"correct":0,"explanation":"Đây là câu hỏi, dùng dấu ?."},{"id":3100070,"subject":3,"topic":"vi-g3-punctuation","category":"vi-g3-punctuation","text":"Chọn cách viết đúng câu “Hôm nay trời nắng” với dấu kết thúc.","options":["Hôm nay trời nắng?","Hôm nay trời nắng.","Hôm nay trời nắng!","Hôm nay trời nắng,"],"correct":1,"explanation":"Đây là câu kể, dùng dấu .."},{"id":3100071,"subject":3,"topic":"vi-g3-punctuation","category":"vi-g3-punctuation","text":"Chọn cách viết đúng câu “Bạn có khỏe không” với dấu kết thúc.","options":["Bạn có khỏe không.","Bạn có khỏe không!","Bạn có khỏe không?","Bạn có khỏe không,"],"correct":2,"explanation":"Đây là câu hỏi, dùng dấu ?."},{"id":3100072,"subject":3,"topic":"vi-g3-punctuation","category":"vi-g3-punctuation","text":"Chọn cách viết đúng câu “Chao ôi, trời đẹp quá” với dấu kết thúc.","options":["Chao ôi, trời đẹp quá.","Chao ôi, trời đẹp quá?","Chao ôi, trời đẹp quá,","Chao ôi, trời đẹp quá!"],"correct":3,"explanation":"Đây là câu cảm, dùng dấu !."},{"id":3100073,"subject":3,"topic":"vi-g3-syn-ant","category":"vi-g3-syn-ant","text":"Chọn cặp từ gần nghĩa có chứa “chăm chỉ”.","options":["chăm chỉ / siêng năng","chăm chỉ / lười biếng","chăm chỉ / gan dạ","chăm chỉ / trung thực"],"correct":0,"explanation":"“chăm chỉ” và “siêng năng” là cặp phù hợp."},{"id":3100074,"subject":3,"topic":"vi-g3-syn-ant","category":"vi-g3-syn-ant","text":"Chọn cặp từ gần nghĩa có chứa “dũng cảm”.","options":["dũng cảm / nhút nhát","dũng cảm / gan dạ","dũng cảm / siêng năng","dũng cảm / trung thực"],"correct":1,"explanation":"“dũng cảm” và “gan dạ” là cặp phù hợp."},{"id":3100075,"subject":3,"topic":"vi-g3-syn-ant","category":"vi-g3-syn-ant","text":"Chọn cặp từ gần nghĩa có chứa “thật thà”.","options":["thật thà / gian dối","thật thà / siêng năng","thật thà / trung thực","thật thà / gan dạ"],"correct":2,"explanation":"“thật thà” và “trung thực” là cặp phù hợp."},{"id":3100076,"subject":3,"topic":"vi-g3-syn-ant","category":"vi-g3-syn-ant","text":"Chọn cặp từ gần nghĩa có chứa “vui vẻ”.","options":["vui vẻ / buồn bã","vui vẻ / siêng năng","vui vẻ / gan dạ","vui vẻ / hớn hở"],"correct":3,"explanation":"“vui vẻ” và “hớn hở” là cặp phù hợp."},{"id":3100077,"subject":3,"topic":"vi-g3-syn-ant","category":"vi-g3-syn-ant","text":"Chọn cặp từ gần nghĩa có chứa “nhanh nhẹn”.","options":["nhanh nhẹn / lanh lợi","nhanh nhẹn / chậm chạp","nhanh nhẹn / siêng năng","nhanh nhẹn / gan dạ"],"correct":0,"explanation":"“nhanh nhẹn” và “lanh lợi” là cặp phù hợp."},{"id":3100078,"subject":3,"topic":"vi-g3-syn-ant","category":"vi-g3-syn-ant","text":"Chọn cặp từ gần nghĩa có chứa “hiền lành”.","options":["hiền lành / hung dữ","hiền lành / hiền hậu","hiền lành / siêng năng","hiền lành / gan dạ"],"correct":1,"explanation":"“hiền lành” và “hiền hậu” là cặp phù hợp."},{"id":3100079,"subject":3,"topic":"vi-g3-syn-ant","category":"vi-g3-syn-ant","text":"Chọn cặp từ gần nghĩa có chứa “yên tĩnh”.","options":["yên tĩnh / ồn ào","yên tĩnh / siêng năng","yên tĩnh / tĩnh lặng","yên tĩnh / gan dạ"],"correct":2,"explanation":"“yên tĩnh” và “tĩnh lặng” là cặp phù hợp."},{"id":3100080,"subject":3,"topic":"vi-g3-syn-ant","category":"vi-g3-syn-ant","text":"Chọn cặp từ gần nghĩa có chứa “rộng rãi”.","options":["rộng rãi / chật hẹp","rộng rãi / siêng năng","rộng rãi / gan dạ","rộng rãi / thoáng đãng"],"correct":3,"explanation":"“rộng rãi” và “thoáng đãng” là cặp phù hợp."},{"id":3100081,"subject":3,"topic":"vi-g3-comparison","category":"vi-g3-comparison","text":"Trong câu “Mặt hồ như tấm gương.”, cặp sự vật được so sánh là gì?","options":["mặt hồ / tấm gương","mặt hồ / chiếc đĩa","mây trắng / tấm gương","tiếng suối / tiếng đàn"],"correct":0,"explanation":"Hai sự vật nằm hai bên từ “như”."},{"id":3100082,"subject":3,"topic":"vi-g3-comparison","category":"vi-g3-comparison","text":"Trong câu “Trăng tròn như chiếc đĩa.”, cặp sự vật được so sánh là gì?","options":["trăng tròn / tấm gương","trăng tròn / chiếc đĩa","mây trắng / chiếc đĩa","tiếng suối / tiếng đàn"],"correct":1,"explanation":"Hai sự vật nằm hai bên từ “như”."},{"id":3100083,"subject":3,"topic":"vi-g3-comparison","category":"vi-g3-comparison","text":"Trong câu “Mây trắng như bông.”, cặp sự vật được so sánh là gì?","options":["mây trắng / tấm gương","trăng tròn / bông","mây trắng / bông","tiếng suối / tiếng đàn"],"correct":2,"explanation":"Hai sự vật nằm hai bên từ “như”."},{"id":3100084,"subject":3,"topic":"vi-g3-comparison","category":"vi-g3-comparison","text":"Trong câu “Tiếng suối như tiếng đàn.”, cặp sự vật được so sánh là gì?","options":["tiếng suối / tấm gương","trăng tròn / tiếng đàn","mây trắng / bông","tiếng suối / tiếng đàn"],"correct":3,"explanation":"Hai sự vật nằm hai bên từ “như”."},{"id":3100085,"subject":3,"topic":"vi-g3-comparison","category":"vi-g3-comparison","text":"Trong câu “Hàng cây như đội quân.”, cặp sự vật được so sánh là gì?","options":["hàng cây / đội quân","hàng cây / tấm gương","trăng tròn / đội quân","mây trắng / bông"],"correct":0,"explanation":"Hai sự vật nằm hai bên từ “như”."},{"id":3100086,"subject":3,"topic":"vi-g3-comparison","category":"vi-g3-comparison","text":"Trong câu “Mặt trời như quả cầu lửa.”, cặp sự vật được so sánh là gì?","options":["mặt trời / tấm gương","mặt trời / quả cầu lửa","trăng tròn / quả cầu lửa","mây trắng / bông"],"correct":1,"explanation":"Hai sự vật nằm hai bên từ “như”."},{"id":3100087,"subject":3,"topic":"vi-g3-comparison","category":"vi-g3-comparison","text":"Trong câu “Giọt sương như hạt ngọc.”, cặp sự vật được so sánh là gì?","options":["giọt sương / tấm gương","trăng tròn / hạt ngọc","giọt sương / hạt ngọc","mây trắng / bông"],"correct":2,"explanation":"Hai sự vật nằm hai bên từ “như”."},{"id":3100088,"subject":3,"topic":"vi-g3-comparison","category":"vi-g3-comparison","text":"Trong câu “Cánh đồng như tấm thảm.”, cặp sự vật được so sánh là gì?","options":["cánh đồng / tấm gương","trăng tròn / tấm thảm","mây trắng / bông","cánh đồng / tấm thảm"],"correct":3,"explanation":"Hai sự vật nằm hai bên từ “như”."}]}
+{
+  "schemaVersion": 1,
+  "grade": 3,
+  "subject": 3,
+  "level": "hard",
+  "questions": [
+    {
+      "id": 71030100000,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ăm sóc”.",
+      "options": [
+        "tr",
+        "ch",
+        "s",
+        "x"
+      ],
+      "correct": 1,
+      "explanation": "Điền “ch” để được từ “chăm sóc”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100001,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…áng sớm”.",
+      "options": [
+        "x",
+        "ch",
+        "s",
+        "tr"
+      ],
+      "correct": 2,
+      "explanation": "Điền “s” để được từ “sáng sớm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100002,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ân trọng”.",
+      "options": [
+        "ch",
+        "s",
+        "x",
+        "tr"
+      ],
+      "correct": 3,
+      "explanation": "Điền “tr” để được từ “trân trọng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100003,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…iêm túc”.",
+      "options": [
+        "ngh",
+        "ng",
+        "g",
+        "gh"
+      ],
+      "correct": 0,
+      "explanation": "Điền “ngh” để được từ “nghiêm túc”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100004,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…é thăm”.",
+      "options": [
+        "g",
+        "gh",
+        "ng",
+        "ngh"
+      ],
+      "correct": 1,
+      "explanation": "Điền “gh” để được từ “ghé thăm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100005,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…iên nhẫn”.",
+      "options": [
+        "c",
+        "q",
+        "k",
+        "g"
+      ],
+      "correct": 2,
+      "explanation": "Điền “k” để được từ “kiên nhẫn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100006,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ữ gìn”.",
+      "options": [
+        "d",
+        "r",
+        "ch",
+        "gi"
+      ],
+      "correct": 3,
+      "explanation": "Điền “gi” để được từ “giữ gìn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100007,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ộn ràng”.",
+      "options": [
+        "r",
+        "d",
+        "gi",
+        "l"
+      ],
+      "correct": 0,
+      "explanation": "Điền “r” để được từ “rộn ràng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100008,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…anh xao”.",
+      "options": [
+        "s",
+        "x",
+        "ch",
+        "tr"
+      ],
+      "correct": 1,
+      "explanation": "Điền “x” để được từ “xanh xao”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100009,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ũng cảm”.",
+      "options": [
+        "r",
+        "gi",
+        "d",
+        "l"
+      ],
+      "correct": 2,
+      "explanation": "Điền “d” để được từ “dũng cảm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100010,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “siêng năng”?",
+      "options": [
+        "chăm chỉ",
+        "siêng năng",
+        "rực rỡ",
+        "lười biếng"
+      ],
+      "correct": 3,
+      "explanation": "“lười biếng” diễn tả ý nghĩa đối lập với “siêng năng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100011,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “vui vẻ”?",
+      "options": [
+        "buồn bã",
+        "hớn hở",
+        "vui vẻ",
+        "gồ ghề"
+      ],
+      "correct": 0,
+      "explanation": "“buồn bã” diễn tả ý nghĩa đối lập với “vui vẻ”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100012,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “dũng cảm”?",
+      "options": [
+        "can đảm",
+        "nhút nhát",
+        "dũng cảm",
+        "bừa bộn"
+      ],
+      "correct": 1,
+      "explanation": "“nhút nhát” diễn tả ý nghĩa đối lập với “dũng cảm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100013,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “gọn gàng”?",
+      "options": [
+        "ngăn nắp",
+        "gọn gàng",
+        "bừa bộn",
+        "nặng nề"
+      ],
+      "correct": 2,
+      "explanation": "“bừa bộn” diễn tả ý nghĩa đối lập với “gọn gàng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100014,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “yên tĩnh”?",
+      "options": [
+        "tĩnh lặng",
+        "yên tĩnh",
+        "chật vật",
+        "ồn ào"
+      ],
+      "correct": 3,
+      "explanation": "“ồn ào” diễn tả ý nghĩa đối lập với “yên tĩnh”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100015,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “nhanh nhẹn”?",
+      "options": [
+        "chậm chạp",
+        "lanh lợi",
+        "nhanh nhẹn",
+        "bừa bộn"
+      ],
+      "correct": 0,
+      "explanation": "“chậm chạp” diễn tả ý nghĩa đối lập với “nhanh nhẹn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100016,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “rộng lớn”?",
+      "options": [
+        "bao la",
+        "chật hẹp",
+        "rộng lớn",
+        "gồ ghề"
+      ],
+      "correct": 1,
+      "explanation": "“chật hẹp” diễn tả ý nghĩa đối lập với “rộng lớn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100017,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “thật thà”?",
+      "options": [
+        "trung thực",
+        "thật thà",
+        "gian dối",
+        "bừa bộn"
+      ],
+      "correct": 2,
+      "explanation": "“gian dối” diễn tả ý nghĩa đối lập với “thật thà”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100018,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “ấm áp”?",
+      "options": [
+        "ấm cúng",
+        "ấm áp",
+        "chật vật",
+        "lạnh lẽo"
+      ],
+      "correct": 3,
+      "explanation": "“lạnh lẽo” diễn tả ý nghĩa đối lập với “ấm áp”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100019,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “sạch sẽ”?",
+      "options": [
+        "bẩn thỉu",
+        "tinh tươm",
+        "sạch sẽ",
+        "tối tăm"
+      ],
+      "correct": 0,
+      "explanation": "“bẩn thỉu” diễn tả ý nghĩa đối lập với “sạch sẽ”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100020,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Lan tưới hoa trong vườn.”, từ nào gọi tên sự vật gắn với hoạt động “tưới”?",
+      "options": [
+        "tưới",
+        "hoa",
+        "đẹp",
+        "trong vườn"
+      ],
+      "correct": 1,
+      "explanation": "“hoa” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100021,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Nam đọc truyện ở thư viện.”, từ nào gọi tên sự vật gắn với hoạt động “đọc”?",
+      "options": [
+        "đọc",
+        "dày",
+        "truyện",
+        "ở thư viện"
+      ],
+      "correct": 2,
+      "explanation": "“truyện” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100022,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Mẹ nấu cơm trong bếp.”, từ nào gọi tên sự vật gắn với hoạt động “nấu”?",
+      "options": [
+        "nấu",
+        "ngon",
+        "trong bếp",
+        "cơm"
+      ],
+      "correct": 3,
+      "explanation": "“cơm” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100023,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Bố sửa xe ngoài sân.”, từ nào gọi tên sự vật gắn với hoạt động “sửa”?",
+      "options": [
+        "xe",
+        "sửa",
+        "cũ",
+        "ngoài sân"
+      ],
+      "correct": 0,
+      "explanation": "“xe” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100024,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Bà gấp áo trên bàn.”, từ nào gọi tên sự vật gắn với hoạt động “gấp”?",
+      "options": [
+        "gấp",
+        "áo",
+        "mới",
+        "trên bàn"
+      ],
+      "correct": 1,
+      "explanation": "“áo” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100025,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “An vẽ tranh ở lớp.”, từ nào gọi tên sự vật gắn với hoạt động “vẽ”?",
+      "options": [
+        "vẽ",
+        "đẹp",
+        "tranh",
+        "ở lớp"
+      ],
+      "correct": 2,
+      "explanation": "“tranh” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100026,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Hà lau bảng trong lớp.”, từ nào gọi tên sự vật gắn với hoạt động “lau”?",
+      "options": [
+        "lau",
+        "sạch",
+        "trong lớp",
+        "bảng"
+      ],
+      "correct": 3,
+      "explanation": "“bảng” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100027,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Bình xếp ghế ở hội trường.”, từ nào gọi tên sự vật gắn với hoạt động “xếp”?",
+      "options": [
+        "ghế",
+        "xếp",
+        "chắc",
+        "ở hội trường"
+      ],
+      "correct": 0,
+      "explanation": "“ghế” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100028,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Ông trồng rau sau nhà.”, từ nào gọi tên sự vật gắn với hoạt động “trồng”?",
+      "options": [
+        "trồng",
+        "rau",
+        "tươi",
+        "sau nhà"
+      ],
+      "correct": 1,
+      "explanation": "“rau” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100029,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Mai viết thư bên cửa sổ.”, từ nào gọi tên sự vật gắn với hoạt động “viết”?",
+      "options": [
+        "viết",
+        "dài",
+        "thư",
+        "bên cửa sổ"
+      ],
+      "correct": 2,
+      "explanation": "“thư” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100030,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Mặt hồ phẳng như tấm gương.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Mặt hồ",
+        "chiếc bàn",
+        "cánh cửa",
+        "tấm gương"
+      ],
+      "correct": 3,
+      "explanation": "Hình ảnh đứng sau “như” là tấm gương.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100031,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Mái tóc bà bạc như cước.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "cước",
+        "Mái tóc bà",
+        "chiếc bàn",
+        "cánh cửa"
+      ],
+      "correct": 0,
+      "explanation": "Hình ảnh đứng sau “như” là cước.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100032,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Những bông hoa đỏ như đốm lửa.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Những bông hoa",
+        "đốm lửa",
+        "chiếc bàn",
+        "cánh cửa"
+      ],
+      "correct": 1,
+      "explanation": "Hình ảnh đứng sau “như” là đốm lửa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100033,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Đôi mắt bé sáng như hai vì sao.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Đôi mắt bé",
+        "chiếc bàn",
+        "hai vì sao",
+        "cánh cửa"
+      ],
+      "correct": 2,
+      "explanation": "Hình ảnh đứng sau “như” là hai vì sao.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100034,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Mây trắng như bông.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Mây",
+        "chiếc bàn",
+        "cánh cửa",
+        "bông"
+      ],
+      "correct": 3,
+      "explanation": "Hình ảnh đứng sau “như” là bông.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100035,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Tiếng suối trong như tiếng hát xa.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "tiếng hát xa",
+        "Tiếng suối",
+        "chiếc bàn",
+        "cánh cửa"
+      ],
+      "correct": 0,
+      "explanation": "Hình ảnh đứng sau “như” là tiếng hát xa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100036,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Hạt sương tròn như viên ngọc.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Hạt sương",
+        "viên ngọc",
+        "chiếc bàn",
+        "cánh cửa"
+      ],
+      "correct": 1,
+      "explanation": "Hình ảnh đứng sau “như” là viên ngọc.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100037,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Cánh đồng vàng như tấm thảm vàng.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Cánh đồng",
+        "chiếc bàn",
+        "tấm thảm vàng",
+        "cánh cửa"
+      ],
+      "correct": 2,
+      "explanation": "Hình ảnh đứng sau “như” là tấm thảm vàng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100038,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Chú thỏ nhanh như tên bắn.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Chú thỏ",
+        "chiếc bàn",
+        "cánh cửa",
+        "tên bắn"
+      ],
+      "correct": 3,
+      "explanation": "Hình ảnh đứng sau “như” là tên bắn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100039,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Mặt trăng tròn như chiếc đĩa.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "chiếc đĩa",
+        "Mặt trăng",
+        "chiếc bàn",
+        "cánh cửa"
+      ],
+      "correct": 0,
+      "explanation": "Hình ảnh đứng sau “như” là chiếc đĩa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100040,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Lan đọc truyện về biển mỗi tối và ghi lại điều thú vị. Khi trả sách, Lan kể cho nhóm nghe về cá heo. Lan làm gì khi đọc?",
+      "options": [
+        "Xé sách",
+        "Ghi lại điều thú vị",
+        "Vẽ lên sách",
+        "Chỉ xem bìa"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Ghi lại điều thú vị.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100041,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam và Hà làm cầu giấy. Cầu đầu bị võng. Hai bạn gấp giấy thành nhiều nếp rồi thử lại; cầu chịu được nhiều vật hơn. Cầu đầu gặp vấn đề gì?",
+      "options": [
+        "Bị mất",
+        "Bị ướt",
+        "Bị võng",
+        "Quá dài"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Bị võng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100042,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Mai mang chai nước cá nhân theo lời cô dặn. Bạn nhắc các bạn lấy nước ở vòi uống thay vì mua chai mới. Mai nhắc bạn làm gì?",
+      "options": [
+        "Mua chai mới",
+        "Đổ nước đi",
+        "Mang bánh",
+        "Lấy nước ở vòi uống"
+      ],
+      "correct": 3,
+      "explanation": "Đọc lại đoạn văn để xác định: Lấy nước ở vòi uống.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100043,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Ông trồng hai luống rau. Một luống thiếu nước vì vòi tắc. An giúp ông thông vòi và tưới đều. Vì sao một luống thiếu nước?",
+      "options": [
+        "Vòi tắc",
+        "Trời mưa",
+        "Chưa gieo hạt",
+        "Rau quá xanh"
+      ],
+      "correct": 0,
+      "explanation": "Đọc lại đoạn văn để xác định: Vòi tắc.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100044,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hà viết thiệp tặng bà. Nhớ bà thích hoa cúc, Hà tự vẽ hoa cúc lên thiệp. Bà mỉm cười khi nhận quà. Hà vẽ hoa gì?",
+      "options": [
+        "Hoa sen",
+        "Hoa cúc",
+        "Hoa hồng",
+        "Hoa đào"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Hoa cúc.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100045,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình thấy bạn mới đứng một mình ở sân trường. Bạn đến chào, hỏi tên và rủ bạn mới cùng chơi. Bình làm gì sau khi chào?",
+      "options": [
+        "Chạy đi",
+        "Giấu đồ",
+        "Hỏi tên và rủ chơi",
+        "Cười nhạo"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Hỏi tên và rủ chơi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100046,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hoa đến bảo tàng cùng lớp. Bạn đọc bảng giới thiệu trước mỗi hiện vật và hỏi cô khi chưa hiểu. Hoa làm gì trước hiện vật?",
+      "options": [
+        "Chạm mọi vật",
+        "Chạy qua",
+        "Vẽ tường",
+        "Đọc bảng giới thiệu"
+      ],
+      "correct": 3,
+      "explanation": "Đọc lại đoạn văn để xác định: Đọc bảng giới thiệu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100047,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Chi và em xếp hình. Em làm rơi mảnh ghép dưới bàn. Chi giúp tìm lại rồi hai chị em tiếp tục chơi. Mảnh ghép ở đâu?",
+      "options": [
+        "Dưới bàn",
+        "Trên mái",
+        "Ngoài sân",
+        "Trong bếp"
+      ],
+      "correct": 0,
+      "explanation": "Đọc lại đoạn văn để xác định: Dưới bàn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100048,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Linh định đi bộ đến nhà bạn. Thấy mây đen, Linh mang áo mưa. Trên đường trời đổ mưa. Linh mang gì?",
+      "options": [
+        "Bóng",
+        "Áo mưa",
+        "Kéo",
+        "Khăn bàn"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Áo mưa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100049,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Cả tổ tập hát nhưng hát không đều. Tổ trưởng đề nghị tập từng câu chậm hơn; lần sau cả tổ hát cùng nhịp. Tổ trưởng đề nghị gì?",
+      "options": [
+        "Hát thật nhanh",
+        "Không tập nữa",
+        "Tập từng câu chậm hơn",
+        "Bỏ cả bài"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Tập từng câu chậm hơn.",
+      "effort": "paper"
+    }
+  ]
+}
