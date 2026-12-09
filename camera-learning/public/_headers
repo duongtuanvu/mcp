@@ -29,3 +29,9 @@
 
 /question-banks/*
   Cache-Control: no-cache
+
+/question-bank-assets/images/*
+  Cache-Control: public, max-age=31536000, immutable
+
+/question-images/*
+  Cache-Control: no-cache

@@ -1,7 +1,9 @@
+import { listeningContentKey } from './question-content.mjs';
 import { diagramDataUrl } from './question-visual.mjs';
 import { GRADES, LEVELS, SUBJECTS, bankUrl, validateBank } from './rules.mjs';
 
 export const QUESTION_FILE_SCHEMA = 1;
+export const MAX_STUDY_QUESTIONS = 4000;
 export const STUDY_MANIFEST_URL = '/question-bank-assets/manifest.json';
 export const STUDY_SOURCE_URL = '/api/study/question-source';
 const BANK_CACHE_LIMIT = 4;
@@ -16,14 +18,29 @@ export function questionFileKey(grade, subject, level) {
  return `${grade}_${subject}_${level}`;
 }
 
+function normalizeSpeech(s,originalOptions,options){
+ if(!s||typeof s!=='object'||typeof s.readOptions!=='boolean')throw Error('MM_STUDY_SPEECH_INVALID');
+ const text=(v,n)=>{if(typeof v!=='string'||!v.trim()||v.length>n)throw Error('MM_STUDY_SPEECH_TEXT');return v.normalize('NFC').trim();};
+ const segments=v=>{
+  if(!Array.isArray(v)||!v.length||v.length>32)throw Error('MM_STUDY_SPEECH_SEGMENTS');
+  return v.map(x=>{if(!x||!['vi-VN','en-US'].includes(x.lang))throw Error('MM_STUDY_SPEECH_LANG');return {lang:x.lang,text:text(x.text,2000)};});
+ };
+ const out={segments:segments(s.segments),readOptions:s.readOptions};
+ if(s.mode!==undefined){out.mode=text(s.mode,80);out.fallbackText=text(s.fallbackText,2000);}
+ if(s.optionLabels!==undefined){if(!s.optionLabels||typeof s.optionLabels!=='object')throw Error('MM_STUDY_SPEECH_LABELS');out.optionLabels=Object.fromEntries(options.map((o,i)=>[o,text(s.optionLabels[originalOptions[i]],250)]));}
+ if(s.optionSegments!==undefined){if(!s.optionSegments||typeof s.optionSegments!=='object')throw Error('MM_STUDY_SPEECH_OPTIONS');out.optionSegments=Object.fromEntries(options.map((o,i)=>[o,segments(s.optionSegments[originalOptions[i]])]));}
+ if(out.mode&&!out.optionLabels)throw Error('MM_STUDY_SPEECH_LABELS');
+ return out;
+}
+
 export function validateQuestionFile(data, grade, subject, level) {
  questionFileKey(grade, subject, level);
  if (!data || data.schemaVersion !== QUESTION_FILE_SCHEMA || data.grade !== grade ||
      data.subject !== subject || data.level !== level || !Array.isArray(data.questions)) {
   throw Error('File JSON không đúng schemaVersion, lớp, môn hoặc độ khó.');
  }
- if (data.questions.length < 20 || data.questions.length > 1500) {
-  throw Error('Một bộ cần có từ 20 đến 1.500 câu hỏi.');
+ if (data.questions.length < 20 || data.questions.length > MAX_STUDY_QUESTIONS) {
+  throw Error('Một bộ cần có từ 20 đến 4.000 câu hỏi.');
  }
  const clean=(s,max,label)=>{
   if(typeof s!=='string'||!s.trim()||s.length>max)throw Error(label+' không hợp lệ.');
@@ -42,12 +59,18 @@ export function validateQuestionFile(data, grade, subject, level) {
    if(new Set(options.map(identity)).size!==4)throw Error('Lựa chọn bị trùng.');
    const explanation=clean(q.explanation,3000,'Lời giải');
    const context=q.context===undefined?undefined:clean(q.context,3000,'Ngữ cảnh');
-   if(q.speech!==undefined)throw Error('MM_STUDY_SPEECH_UNSUPPORTED: Chưa hỗ trợ kịch bản đọc riêng.');
-   if(q.visual!==undefined)diagramDataUrl(q.visual);
-   const prompt=identity(text)+(q.visual?'|'+JSON.stringify(q.visual):'');
+   const speech=q.speech===undefined?undefined:normalizeSpeech(q.speech,q.options,options);
+   if(q.visual!==undefined){
+    diagramDataUrl(q.visual);
+    if(q.visual.format==='image-v1'&&q.visual.src.startsWith('/question-images/')){
+     const prefix='/question-images/'+questionFileKey(grade,subject,level)+'/'+q.id+'.';
+     if(!q.visual.src.startsWith(prefix))throw Error('MM_STUDY_IMAGE_ID_MISMATCH');
+    }
+   }
+   const prompt=identity(text)+(q.visual?'|'+JSON.stringify(q.visual):'')+listeningContentKey({speech,options});
    if(prompts.has(prompt))throw Error('Nội dung câu hỏi bị trùng.');
    ids.add(q.id);prompts.add(prompt);topics.set(topic,(topics.get(topic)||0)+1);
-   return {id:q.id,text,subject,topic,category:topic,options,correct:q.correct,explanation,...(context?{context}:{}),...(q.visual?{visual:q.visual}:{})};
+   return {id:q.id,text,subject,topic,category:topic,options,correct:q.correct,explanation,...(context?{context}:{}),...(q.visual?{visual:q.visual}:{}),...(speech?{speech}:{}),...(Number.isInteger(q.semester)&&[1,2].includes(q.semester)?{semester:q.semester}:{}),...(typeof q.topicName==='string'&&q.topicName.trim()?{topicName:clean(q.topicName,200,'Tên chủ đề')}:{}),...(['mental','paper'].includes(q.effort)?{effort:q.effort}:{})};
   }catch(error){throw Error(`Câu ${i+1}: ${error.message}`);}
  });
  if([...topics.values()].filter(count=>count>=4).length<5) {
@@ -62,7 +85,7 @@ export function validateStudyManifest(value) {
  for(const f of value.files){
   if(!f||typeof f.key!=='string')throw Error('MM_STUDY_MANIFEST_KEY');
   const [g,s,l]=f.key.split('_');
-  if(questionFileKey(Number(g),Number(s),l)!==f.key||keys.has(f.key)||!Number.isInteger(f.question_count)||f.question_count<20||f.question_count>1500||typeof f.hash!=='string'||! /^[a-f0-9]{64}$/.test(f.hash))throw Error('MM_STUDY_MANIFEST_ENTRY: '+f.key);
+  if(questionFileKey(Number(g),Number(s),l)!==f.key||keys.has(f.key)||!Number.isInteger(f.question_count)||f.question_count<20||f.question_count>MAX_STUDY_QUESTIONS||typeof f.hash!=='string'||! /^[a-f0-9]{64}$/.test(f.hash))throw Error('MM_STUDY_MANIFEST_ENTRY: '+f.key);
   keys.add(f.key);
  }
  return value.files;

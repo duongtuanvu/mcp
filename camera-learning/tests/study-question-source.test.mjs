@@ -63,3 +63,20 @@ test('reject invalid keys, duplicate IDs, answers, wrong subjects and insufficie
   assert.throws(()=>validateQuestionFile(f,3,0,'medium'));
  }
 });
+
+test('image references stay same-origin, tied to the question ID, and preserve alt text',()=>{
+ const f=fixture(),q=f.questions[0];
+ q.visual={format:'image-v1',src:'/question-images/3_0_medium/'+q.id+'.webp',alt:'Sơ đồ hình học'};
+ assert.deepEqual(validateQuestionFile(f,3,0,'medium').questions[0].visual,q.visual);
+ for(const src of ['https://example.org/a.webp','/question-images/3_0_medium/../1.webp','/question-images/3_1_medium/'+q.id+'.webp','/question-images/3_0_medium/999999.webp']){
+  q.visual.src=src;assert.throws(()=>validateQuestionFile(f,3,0,'medium'),/MM_STUDY_IMAGE/);
+ }
+ q.visual.src='/question-bank-assets/images/'+'a'.repeat(64)+'.webp';
+ assert.equal(validateQuestionFile(f,3,0,'medium').questions[0].visual.src,q.visual.src);
+});
+test('listening scripts preserved and invalid locale rejected',()=>{
+ const f=fixture(),q=f.questions[0];
+ q.speech={segments:[{lang:'vi-VN',text:'Nghe câu hỏi'}],readOptions:true};
+ assert.deepEqual(validateQuestionFile(f,3,0,'medium').questions[0].speech,q.speech);
+ q.speech.segments[0].lang='bad';assert.throws(()=>validateQuestionFile(f,3,0,'medium'),/MM_STUDY_SPEECH_LANG/);
+});

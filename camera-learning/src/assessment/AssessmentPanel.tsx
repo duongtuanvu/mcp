@@ -1,5 +1,6 @@
 import {loadStudyQuestions} from '../game/question-bank-source.mjs';
 import {QuestionVisual} from '../components/QuestionVisual';
+import {speakQuestion,stopSpeaking,speechSupported} from '../game/speech';
 import { useEffect, useRef, useState } from 'react';
 import type { Difficulty, Question } from '../types';
 import type { AssessmentRecord } from './types';
@@ -47,7 +48,8 @@ export function AssessmentPanel({initial,fixedGrade=false,onSave}:Props){
  const controller=useRef<AbortController|null>(null);
  const heading=useRef<HTMLHeadingElement|null>(null);
  const working=questions.length>0&&!record;
- useEffect(()=>()=>controller.current?.abort(),[]);
+ useEffect(()=>()=>{controller.current?.abort();stopSpeaking();},[]);
+ useEffect(()=>{stopSpeaking();},[index,record,questions.length]);
  useEffect(()=>{if(questions.length)heading.current?.focus();},[index,questions.length,record]);
  async function start(){
   if(loading||working)return;
@@ -87,13 +89,13 @@ export function AssessmentPanel({initial,fixedGrade=false,onSave}:Props){
   {working&&q&&<>
    <p role="status">Câu {index+1}/{ASSESSMENT_COUNT} · Đã trả lời {answers.filter(a=>a!==null).length}/{ASSESSMENT_COUNT}</p>
    <progress max={ASSESSMENT_COUNT} value={answers.filter(a=>a!==null).length} aria-label="Số câu đã trả lời" />
-   <fieldset className="assessment-question"><legend>{q.speech?.fallbackText||q.text}</legend>{q.context&&<p className="assessment-note">{q.context}</p>}<QuestionVisual visual={q.visual}/>
+   <fieldset className="assessment-question"><legend>{q.speech?.fallbackText||q.text}</legend>{q.context&&<p className="assessment-note">{q.context}</p>}<QuestionVisual visual={q.visual} study/>{q.speech&&speechSupported()&&<button type="button" className="assessment-button secondary" onClick={()=>speakQuestion(q.text,q.options,[1,2].includes(q.subject)?'en-US':'vi-VN',undefined,q.speech)}>Nghe câu hỏi</button>}
     {q.options.map((option,i)=><label key={i} className="assessment-option"><input type="radio" name="assessment-answer" checked={answers[index]===i} onChange={()=>{setAnswers(a=>a.map((v,n)=>n===index?i:v));setError('');}} />{String.fromCharCode(65+i)}. {option}</label>)}
    </fieldset>
    <div className="assessment-actions"><button type="button" className="assessment-button secondary" disabled={index===0} onClick={()=>setIndex(i=>i-1)}>Câu trước</button><button type="button" className="assessment-button" disabled={index===questions.length-1} onClick={()=>setIndex(i=>i+1)}>Câu sau</button><button type="button" className="assessment-button" onClick={submit}>Nộp bài</button><button type="button" className="assessment-button secondary" onClick={cancel}>Dừng bài</button></div>
   </>}
   {record&&<><AssessmentSummary record={record}/>
-   <details><summary>Xem lại câu sai và lời giải</summary><ol className="assessment-review">{questions.map((question,i)=>answers[i]===question.correct?null:<li key={i}><strong>Câu {i+1}. {question.speech?.fallbackText||question.text}</strong><QuestionVisual visual={question.visual}/><p>Đáp án của con: {question.options[answers[i]??0]}</p><p>Đáp án đúng: {question.options[question.correct]}. {question.explanation}</p></li>)}{record.correct===record.total&&<li>Tất cả câu đều đúng.</li>}</ol></details>
+   <details><summary>Xem lại câu sai và lời giải</summary><ol className="assessment-review">{questions.map((question,i)=>answers[i]===question.correct?null:<li key={i}><strong>Câu {i+1}. {question.speech?.fallbackText||question.text}</strong><QuestionVisual visual={question.visual} study/><p>Đáp án của con: {question.options[answers[i]??0]}</p><p>Đáp án đúng: {question.options[question.correct]}. {question.explanation}</p></li>)}{record.correct===record.total&&<li>Tất cả câu đều đúng.</li>}</ol></details>
    <div className="assessment-actions">{onSave&&<button type="button" className="assessment-button" disabled={saved} onClick={()=>{if(onSave(record)){setSaved(true);setError('');}else setError('Không thể lưu vào hồ sơ đang chọn.');}}>{saved?'Đã lưu trên thiết bị':'Lưu vào hồ sơ bé'}</button>}<button type="button" className="assessment-button secondary" onClick={()=>{setRecord(null);setQuestions([]);setAnswers([]);setSaved(false);setError('');}}>Đánh giá lại</button></div>
    {saved&&<p className="assessment-note" role="status">Đã lưu bản tổng hợp trên thiết bị. Hệ thống sẽ thử đồng bộ theo cơ chế hồ sơ hiện có; chưa có xác nhận lưu trên máy chủ.</p>}
   </>}
