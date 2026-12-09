@@ -894,7 +894,7 @@
       "topic": "en-g3-u16",
       "topicName": "Thú cưng",
       "semester": 2,
-      "text": "An animal with feathers and wings belongs to a group called ___. Which singular word names such an animal?",
+      "text": "A ___ is an animal with feathers and wings.",
       "options": [
         "hamster",
         "cat",
@@ -908,7 +908,7 @@
         "segments": [
           {
             "lang": "en-US",
-            "text": "An animal with feathers and wings belongs to a group called blank. Which singular word names such an animal?"
+            "text": "A blank is an animal with feathers and wings."
           }
         ],
         "readOptions": true
