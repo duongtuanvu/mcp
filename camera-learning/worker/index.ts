@@ -1,3 +1,4 @@
+import { isStudyBankKey, publicStudyBank } from './question-banks';
 /// <reference types="@cloudflare/workers-types" />
 import { fermatCatalog } from "./fermat-catalog";
 import { lookupPayload, requestLookup, parseFermatRecords, FermatUpstreamError } from "../src/fermat-client.mjs";
@@ -615,6 +616,13 @@ export default {
         readBody, json, fail: (status, message) => { throw new HttpError(status, message); },
         mutationSafe, rateLimit: (purpose, max, ms) => rateLimit(request, env, purpose, max, ms)
       });
+      if(path==='/api/study/question-bank'){
+        if(request.method!=='GET')return json({error:'Phương thức không hợp lệ'},405,{Allow:'GET'});
+        const key=new URL(request.url).searchParams.get('key')??'';
+        if(!isStudyBankKey(key))return json({error:'Lớp, môn hoặc độ khó không hợp lệ.'},400);
+        const bank=await publicStudyBank(env.DB,key);
+        return bank?json(bank):json({error:'Chưa có bộ câu hỏi JSON cho lựa chọn này.'},404);
+      }
       if(path==='/api/ads/config'){
         if(request.method!=='GET')return json({error:'MM_ADS_METHOD_NOT_ALLOWED'},405,{Allow:'GET'});
         return json(await publicAdsConfig(request,env.DB));
