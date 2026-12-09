@@ -1,11 +1,10 @@
-import { isStudyBankKey, saveStudyFile, setStudySource, studySource } from './question-banks';
-import { QUESTION_FILE_MAX_BYTES, validateQuestionFile } from '../src/game/question-bank-source.mjs';
+import { setStudySource, studySource } from './question-banks';
 import { accessConfig, createAccessVerifier } from './access-token.mjs';
 import { normalizeAds } from '../src/ads/config.mjs';
 import { readAdsConfig,saveAdsConfig } from './ads';
 import { adminEmails, isAccessAdmin } from './admin-identity.mjs';
 import { ADMIN_HTML, ADMIN_CSS, ADMIN_JS } from './admin-ui';
-type Env={DB:D1Database;AUTH_PEPPER:string;ACCESS_ADMIN_EMAILS?:string;ACCESS_TEAM_DOMAIN?:string;ACCESS_ADMIN_AUD?:string};
+type Env={DB:D1Database;ASSETS:Fetcher;AUTH_PEPPER:string;ACCESS_ADMIN_EMAILS?:string;ACCESS_TEAM_DOMAIN?:string;ACCESS_ADMIN_AUD?:string};
 type Ctx={readBody:(r:Request,limit?:number)=>Promise<Record<string,unknown>>;json:(v:unknown,status?:number)=>Response;fail:(status:number,message:string)=>never;mutationSafe:(r:Request)=>void;rateLimit:(purpose:string,max:number,ms:number)=>Promise<void>};
 const verify=createAccessVerifier();
 const DAY=86400000;
@@ -39,27 +38,18 @@ export async function adminRoute(req:Request,env:Env,ctx:Ctx):Promise<Response>{
  }
  if(path==='/api/admin/study-question-source'&&method==='GET'){
   await rateLimit('admin-study-source-read',20,60000);
-  try{return json(await studySource(DB));}catch{return fail(500,'Không tải được nguồn câu hỏi. Kiểm tra migration 0009.');}
+  try{return json(await studySource(DB,env.ASSETS,url.origin));}catch{return fail(500,'MM_STUDY_ADMIN_READ: Kiểm tra migration 0009 và static manifest.');}
  }
  if(path==='/api/admin/study-question-source'&&method==='POST'){
   await rateLimit('admin-study-source-write',10,60000);
   const body=await readBody(req,4096);
   if(typeof body.enabled!=='boolean')return fail(400,'Trạng thái nguồn câu hỏi không hợp lệ.');
   let updated=false;
-  try{updated=await setStudySource(DB,body.enabled);}catch{return fail(500,'Không lưu được nguồn câu hỏi. Kiểm tra migration 0009.');}
-  if(!updated)return fail(409,'Hãy tải lên ít nhất một bộ câu hỏi hợp lệ trước khi bật.');
-  return json(await studySource(DB));
+  try{updated=await setStudySource(DB,env.ASSETS,url.origin,body.enabled);}catch{return fail(500,'MM_STUDY_ADMIN_WRITE: Kiểm tra migration 0009 và static manifest.');}
+  if(!updated)return fail(409,'MM_STUDY_NO_STATIC_BANK: Cần ít nhất một bộ JSON hợp lệ đã deploy.');
+  return json(await studySource(DB,env.ASSETS,url.origin));
  }
- if(path==='/api/admin/study-question-file'&&method==='POST'){
-  await rateLimit('admin-study-file-write',20,60000);
-  const key=url.searchParams.get('key')??'';
-  if(!isStudyBankKey(key))return fail(400,'Lớp, môn hoặc độ khó không hợp lệ.');
-  const body=await readBody(req,QUESTION_FILE_MAX_BYTES);
-  const [grade,subject,level]=key.split('_');
-  let bank;
-  try{bank=validateQuestionFile(body,Number(grade),Number(subject),level);}catch(error){return fail(400,error instanceof Error?error.message:'File JSON không hợp lệ.');}
-  try{await saveStudyFile(DB,key,bank);return json(await studySource(DB));}catch{return fail(500,'Không lưu được bộ câu hỏi. Kiểm tra migration 0009.');}
- }
+ if(path==='/api/admin/study-question-file')return fail(410,'MM_STUDY_UPLOAD_REMOVED: Quản lý file JSON qua GitHub.');
  if(path==='/api/admin/ads'&&method==='GET'){
   await rateLimit('admin-ads-read',20,60000);try{return json(await readAdsConfig(DB));}catch{return fail(500,'MM_ADS_STORAGE_UNAVAILABLE: kiểm tra migration 0008');}
  }

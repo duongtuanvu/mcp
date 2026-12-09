@@ -8,14 +8,16 @@ import { createWorksheet, distinctQuestions } from '../src/practice-core.mjs';
 const sample=readFileSync(new URL('../docs/3_0_medium.example.json',import.meta.url),'utf8');
 const fixture=()=>JSON.parse(sample);
 const json=(body,status=200)=>new Response(JSON.stringify(body),{status});
+const hash='a'.repeat(64), manifest={schemaVersion:1,files:[{key:'3_0_medium',hash,question_count:20}]};
 const request=(body)=>{const paths=[];return {paths,fetcher:async (path,options)=>{paths.push([path,options]);return body(path);}};};
 test('ON uses only the uploaded grade_subject_level bank across library, practice, and assessment',async()=>{
- const {paths,fetcher}=request(()=>json({source:'json',bank:fixture()}));
+ const {paths,fetcher}=request(path=>path.startsWith('/api/')?json({enabled:true}):path.endsWith('manifest.json')?json(manifest):json(fixture()));
  const {source,questions}=await loadStudyQuestions(3,'medium',0,{fetcher,staticOnly:false});
  assert.equal(source,'json');
- assert.equal(paths.length,1);
- assert.equal(paths[0][0],'/api/study/question-bank?key=3_0_medium');
- assert.equal(paths[0][1].cache,'no-store');
+ assert.equal(paths.length,3);
+ assert.equal(paths[0][0],'/api/study/question-source');
+ assert.equal(paths[1][1].cache,'no-cache');
+ assert.equal(paths[2][0],'/question-bank-assets/banks/3_0_medium.'+hash+'.json');
  assert.equal(distinctQuestions(questions).length,20);
  assert.equal(createWorksheet(questions,{count:10}).length,10);
  const assessment=createAssessment(questions,()=>.5);
@@ -29,20 +31,22 @@ test('OFF uses the original bank URL and validations',async()=>{
  const bank={grade:3,subject:3,level:'medium',version:3,questions:Array.from({length:500},(_,i)=>({
   subject:3,text:String(i),options:['Một','Hai','Ba','Bốn'],correct:0
  }))};
- const {paths,fetcher}=request(path=>path.startsWith('/api/')?json({source:'generated'}):json(bank));
+ const {paths,fetcher}=request(path=>path.startsWith('/api/')?json({enabled:false}):json(bank));
  const out=await loadStudyQuestions(3,'medium',3,{fetcher,staticOnly:false});
  assert.equal(out.source,'generated');
  assert.equal(out.questions.length,500);
  assert.equal(paths[1][0],'/banks/grade-3-medium-subject-3.json?v=3');
- await assert.rejects(()=>loadStudyQuestions(3,'medium',3,{staticOnly:false,fetcher:async path=>path.startsWith('/api/')?json({source:'generated'}):json({...bank,version:1})}),/METADATA_MISMATCH/);
+ await assert.rejects(()=>loadStudyQuestions(3,'medium',3,{staticOnly:false,fetcher:async path=>path.startsWith('/api/')?json({enabled:false}):json({...bank,version:1})}),/METADATA_MISMATCH/);
 });
-test('ON with missing or unusable file does not silently return generated questions',async()=>{
- const missing=request(()=>json({},404));
- await assert.rejects(()=>loadStudyQuestions(3,'medium',0,{...missing,staticOnly:false}),/Chưa có bộ/);
- assert.equal(missing.paths.length,1);
- const wrong=request(()=>json({source:'json',bank:{...fixture(),grade:1}}));
+test('ON falls back only for absent manifest entry, not for corrupt listed assets',async()=>{
+ const bank={grade:3,subject:3,level:'medium',version:3,questions:Array.from({length:500},(_,i)=>({subject:3,text:String(i),options:['Một','Hai','Ba','Bốn'],correct:0}))};
+ const {fetcher,paths}=request(path=>path.startsWith('/api/')?json({enabled:true}):path.endsWith('manifest.json')?json(manifest):json(bank));
+ assert.equal((await loadStudyQuestions(3,'medium',3,{fetcher,staticOnly:false})).source,'generated');
+ assert.equal(paths.length,3);
+ const wrong=request(path=>path.startsWith('/api/')?json({enabled:true}):path.endsWith('manifest.json')?json(manifest):json({...fixture(),grade:1}));
  await assert.rejects(()=>loadStudyQuestions(3,'medium',0,{...wrong,staticOnly:false}),/không đúng schemaVersion/);
- assert.equal(wrong.paths.length,1);
+ const missing=request(path=>path.startsWith('/api/')?json({enabled:true}):path.endsWith('manifest.json')?json(manifest):json({},404));
+ await assert.rejects(()=>loadStudyQuestions(3,'medium',0,{...missing,staticOnly:false}),/MM_STUDY_BANK_LOAD/);
 });
 test('reject invalid keys, duplicate IDs, answers, wrong subjects and insufficient topic coverage',()=>{
  assert.throws(()=>questionFileKey(6,0,'medium'),/không hợp lệ/);
