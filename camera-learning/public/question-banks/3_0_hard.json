@@ -877,7 +877,7 @@
       "topic": "math-g3-area3",
       "topicName": "Diện tích hình chữ nhật, hình vuông",
       "semester": 2,
-      "text": "Một tấm bìa hình chữ nhật có chiều dài 10 cm, chiều rộng 6 cm. Cắt bỏ một hình chữ nhật dài 2 cm, rộng 6 cm ở mép tấm bìa như hình vẽ. Diện tích phần còn lại là bao nhiêu?",
+      "text": "Một tấm bìa hình chữ nhật dài 10 cm, rộng 6 cm. Người ta cắt bỏ một phần hình chữ nhật dài 6 cm, rộng 2 cm ở mép tấm bìa như hình vẽ. Tính diện tích phần còn lại.",
       "options": [
         "60 cm²",
         "12 cm²",
@@ -1497,15 +1497,15 @@
       "topic": "math-g3-money3",
       "topicName": "Tiền Việt Nam",
       "semester": 2,
-      "text": "Một hộp bánh giá 24 000 đồng. Ba bạn góp tiền như nhau để mua hộp bánh. Mỗi bạn góp bao nhiêu?",
+      "text": "Một hộp bánh có 6 chiếc, giá cả hộp là 36 000 đồng. Nếu mỗi chiếc có giá như nhau, mua 4 chiếc bánh cùng loại phải trả bao nhiêu tiền?",
       "options": [
+        "18 000 đồng",
+        "24 000 đồng",
         "6 000 đồng",
-        "8 000 đồng",
-        "9 000 đồng",
-        "12 000 đồng"
+        "30 000 đồng"
       ],
       "correct": 1,
-      "explanation": "24 000 : 3 = 8 000 đồng.",
+      "explanation": "Giá mỗi chiếc bánh là 36 000 : 6 = 6 000 đồng. Bốn chiếc bánh giá 6 000 × 4 = 24 000 đồng.",
       "effort": "paper"
     },
     {

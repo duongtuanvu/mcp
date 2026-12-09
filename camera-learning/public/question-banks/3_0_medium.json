@@ -375,7 +375,7 @@
         "10 cm"
       ],
       "correct": 1,
-      "explanation": "30 : 5 = 6 cm.",
+      "explanation": "Muốn tìm một phần năm của 30 cm, lấy 30 chia cho 5: 30 : 5 = 6 cm.",
       "effort": "mental"
     },
     {
@@ -477,7 +477,7 @@
         "5 quả"
       ],
       "correct": 3,
-      "explanation": "35 : 7 = 5 quả.",
+      "explanation": "Chia 35 quả quýt thành 7 phần bằng nhau. Mỗi phần có 35 : 7 = 5 quả.",
       "effort": "mental"
     },
     {
@@ -494,7 +494,7 @@
         "56"
       ],
       "correct": 0,
-      "explanation": "64 : 8 = 8.",
+      "explanation": "Muốn tìm một phần tám của 64, lấy 64 chia cho 8. Kết quả là 8.",
       "effort": "mental"
     },
     {
@@ -596,7 +596,7 @@
         "10 túi"
       ],
       "correct": 2,
-      "explanation": "25 : 5 = 5 túi.",
+      "explanation": "Mỗi túi chứa 5 viên bi. Số túi đóng được là 25 : 5 = 5 túi.",
       "effort": "mental"
     },
     {
@@ -1189,7 +1189,7 @@
         "42 cm²"
       ],
       "correct": 2,
-      "explanation": "7 × 7 = 49 cm².",
+      "explanation": "Diện tích hình vuông bằng độ dài cạnh nhân với chính nó: 7 × 7 = 49 cm².",
       "effort": "mental"
     },
     {
@@ -1410,7 +1410,7 @@
         "60 phút"
       ],
       "correct": 3,
-      "explanation": "Một giờ có 60 phút.",
+      "explanation": "Một giờ có 60 phút. Đây là mối quan hệ giữa đơn vị giờ và phút.",
       "effort": "mental"
     },
     {
@@ -1495,7 +1495,7 @@
         "45 phút"
       ],
       "correct": 0,
-      "explanation": "17 − 16 = 1 giờ.",
+      "explanation": "Lấy giờ kết thúc trừ giờ bắt đầu: 17 − 16 = 1 giờ.",
       "effort": "mental"
     },
     {
@@ -1546,7 +1546,7 @@
         "120 phút"
       ],
       "correct": 3,
-      "explanation": "2 × 60 = 120 phút.",
+      "explanation": "Một giờ bằng 60 phút, nên hai giờ bằng 2 × 60 = 120 phút.",
       "effort": "mental"
     },
     {
@@ -1750,7 +1750,7 @@
         "19 cây"
       ],
       "correct": 3,
-      "explanation": "8 + 11 = 19 cây.",
+      "explanation": "Cộng số cây của hai tổ: 8 + 11 = 19 cây.",
       "effort": "mental"
     },
     {
@@ -1784,7 +1784,7 @@
         "24 trang"
       ],
       "correct": 1,
-      "explanation": "14 − 10 = 4 trang.",
+      "explanation": "Lấy số trang đọc vào thứ Ba trừ số trang đọc vào thứ Hai: 14 − 10 = 4 trang.",
       "effort": "mental"
     },
     {
@@ -1835,7 +1835,7 @@
         "4 quyển"
       ],
       "correct": 0,
-      "explanation": "20 − 17 = 3 quyển.",
+      "explanation": "Lấy số vở bán ngày thứ nhất trừ số vở bán ngày thứ hai: 20 − 17 = 3 quyển.",
       "effort": "mental"
     },
     {

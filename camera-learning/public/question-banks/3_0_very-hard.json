@@ -1777,15 +1777,15 @@
       "topic": "math-g3-data3",
       "topicName": "Bảng số liệu",
       "semester": 2,
-      "text": "Thư viện ghi số sách được mượn: thứ Hai 35 quyển, thứ Ba 28 quyển, thứ Tư 42 quyển. Thứ Tư nhiều hơn thứ Ba bao nhiêu quyển?",
+      "text": "Thư viện ghi số lượt mượn sách trong ba ngày: thứ Hai 35 lượt, thứ Ba 28 lượt, thứ Tư 42 lượt. Muốn tổng số lượt mượn trong bốn ngày đạt 150 lượt thì thứ Năm cần có bao nhiêu lượt mượn?",
       "options": [
-        "7 quyển",
-        "17 quyển",
-        "70 quyển",
-        "14 quyển"
+        "35 lượt",
+        "42 lượt",
+        "55 lượt",
+        "45 lượt"
       ],
       "correct": 3,
-      "explanation": "42 − 28 = 14 quyển.",
+      "explanation": "Ba ngày đầu có 35 + 28 + 42 = 105 lượt mượn. Thứ Năm cần có 150 − 105 = 45 lượt mượn.",
       "effort": "paper"
     },
     {
@@ -1794,15 +1794,15 @@
       "topic": "math-g3-data3",
       "topicName": "Bảng số liệu",
       "semester": 2,
-      "text": "Kết quả thu gom vỏ chai: tổ A 36 chiếc, tổ B 27 chiếc, tổ C 45 chiếc. Tổ B cần thu thêm bao nhiêu chiếc để bằng tổ C?",
+      "text": "Ba tổ thu gom vỏ chai: tổ A 36 chiếc, tổ B 27 chiếc, tổ C 45 chiếc. Nếu tổ C chuyển một số vỏ chai cho tổ B để hai tổ có số vỏ chai bằng nhau thì tổ C cần chuyển bao nhiêu chiếc?",
       "options": [
-        "18 chiếc",
         "9 chiếc",
+        "18 chiếc",
         "12 chiếc",
-        "72 chiếc"
+        "6 chiếc"
       ],
       "correct": 0,
-      "explanation": "45 − 27 = 18 chiếc.",
+      "explanation": "Tổ B ít hơn tổ C 45 − 27 = 18 chiếc. Mỗi chiếc chuyển đi làm chênh lệch giảm 2 chiếc. Cần chuyển 18 : 2 = 9 chiếc. Hai tổ khi đó đều có 36 chiếc.",
       "effort": "paper"
     },
     {
