@@ -775,7 +775,7 @@
       "topic": "math-g3-word2step3",
       "topicName": "Bài toán hai bước",
       "semester": 1,
-      "text": "Cô chia 36 học sinh thành 4 nhóm bằng nhau. Hai nhóm được giao nhiệm vụ tưới cây. Có bao nhiêu học sinh tưới cây?",
+      "text": "Cô chia 36 học sinh thành 4 nhóm, mỗi nhóm có số học sinh bằng nhau. Hai nhóm được giao nhiệm vụ tưới cây. Có bao nhiêu học sinh tưới cây?",
       "options": [
         "9 học sinh",
         "18 học sinh",
@@ -792,7 +792,7 @@
       "topic": "math-g3-word2step3",
       "topicName": "Bài toán hai bước",
       "semester": 1,
-      "text": "Nam đọc 15 trang sách vào thứ Hai. Thứ Ba Nam đọc thêm 9 trang so với thứ Hai. Hai ngày Nam đọc bao nhiêu trang?",
+      "text": "Nam đọc 15 trang sách vào thứ Hai. Thứ Ba Nam đọc nhiều hơn thứ Hai 9 trang. Hai ngày Nam đọc bao nhiêu trang?",
       "options": [
         "24 trang",
         "30 trang",
@@ -945,7 +945,7 @@
       "topic": "math-g3-area3",
       "topicName": "Diện tích hình chữ nhật, hình vuông",
       "semester": 2,
-      "text": "Một hình vuông gồm 4 hàng ô vuông, mỗi hàng 4 ô. Mỗi ô có diện tích 1 cm². Diện tích hình vuông là bao nhiêu?",
+      "text": "Quan sát hình vuông gồm 4 hàng ô vuông, mỗi hàng 4 ô. Mỗi ô có diện tích 1 cm². Diện tích hình vuông là bao nhiêu?",
       "options": [
         "8 cm²",
         "12 cm²",
@@ -954,7 +954,192 @@
       ],
       "correct": 3,
       "explanation": "Có 4 × 4 = 16 ô vuông, mỗi ô 1 cm². Diện tích là 16 cm².",
-      "effort": "mental"
+      "effort": "mental",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 300,
+        "height": 165,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 95,
+            "y": 15,
+            "w": 112,
+            "h": 112,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 95,
+            "y": 15,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 123,
+            "y": 15,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 151,
+            "y": 15,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 179,
+            "y": 15,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 95,
+            "y": 43,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 123,
+            "y": 43,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 151,
+            "y": 43,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 179,
+            "y": 43,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 95,
+            "y": 71,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 123,
+            "y": 71,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 151,
+            "y": 71,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 179,
+            "y": 71,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 95,
+            "y": 99,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 123,
+            "y": 99,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 151,
+            "y": 99,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 179,
+            "y": 99,
+            "w": 28,
+            "h": 28,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 150,
+            "y": 148,
+            "value": "Mỗi ô vuông có diện tích 1 cm²",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      }
     },
     {
       "id": 30370000056,
@@ -1251,15 +1436,15 @@
       "topic": "math-g3-clock3",
       "topicName": "Xem đồng hồ",
       "semester": 2,
-      "text": "18 giờ còn được gọi là mấy giờ buổi tối?",
+      "text": "18 giờ là mấy giờ theo cách gọi 12 giờ?",
       "options": [
         "8 giờ tối",
-        "6 giờ tối",
+        "6 giờ chiều",
         "5 giờ tối",
         "7 giờ tối"
       ],
       "correct": 1,
-      "explanation": "18 − 12 = 6, nên 18 giờ là 6 giờ tối.",
+      "explanation": "18 − 12 = 6, nên 18 giờ là 6 giờ chiều.",
       "effort": "mental"
     },
     {

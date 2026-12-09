@@ -163,7 +163,7 @@
       "topic": "math-g3-num100000",
       "topicName": "Số đến 100 000",
       "semester": 2,
-      "text": "Một số có bốn chữ số. Khi giảm chữ số hàng nghìn đi 2 và tăng chữ số hàng chục lên 3, số đó thay đổi như thế nào?",
+      "text": "Một số có bốn chữ số, chữ số hàng nghìn ít nhất là 3 và chữ số hàng chục không lớn hơn 6. Nếu giảm chữ số hàng nghìn đi 2 và tăng chữ số hàng chục lên 3, số đó thay đổi như thế nào?",
       "options": [
         "Giảm 2 030",
         "Giảm 1 970",
@@ -873,7 +873,7 @@
       "visual": {
         "format": "diagram-v1",
         "width": 320,
-        "height": 170,
+        "height": 195,
         "primitives": [
           {
             "type": "rect",
@@ -922,7 +922,7 @@
           {
             "type": "text",
             "x": 160,
-            "y": 162,
+            "y": 183,
             "value": "Phần màu cam được cắt bỏ",
             "size": 14,
             "fill": "#24374b"
@@ -1017,7 +1017,7 @@
       "visual": {
         "format": "diagram-v1",
         "width": 320,
-        "height": 170,
+        "height": 195,
         "primitives": [
           {
             "type": "rect",
@@ -1066,7 +1066,7 @@
           {
             "type": "text",
             "x": 160,
-            "y": 162,
+            "y": 183,
             "value": "Phần màu cam được cắt bỏ",
             "size": 14,
             "fill": "#24374b"
