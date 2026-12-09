@@ -85,6 +85,8 @@ self.addEventListener('fetch', (event) => {
   }
   if (url.origin !== self.location.origin || url.pathname.startsWith('/api/') || url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return;
 
+  // Versioned study files use the browser HTTP cache; manifest must revalidate.
+  if (url.pathname.startsWith('/question-bank-assets/') || url.pathname.startsWith('/question-banks/')) return;
   if (request.mode === 'navigate') event.respondWith(networkFirstShell(request));
   else if (IMMUTABLE.test(url.pathname)) event.respondWith(cacheFirst(request));
   else event.respondWith(staleWhileRevalidate(request));

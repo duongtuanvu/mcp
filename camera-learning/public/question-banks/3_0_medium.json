@@ -1,0 +1,268 @@
+{
+  "schemaVersion": 1,
+  "grade": 3,
+  "subject": 0,
+  "level": "medium",
+  "questions": [
+    {
+      "id": 1,
+      "topic": "phep-cong",
+      "text": "Lan có 24 quyển vở. Mẹ mua thêm cho Lan 13 quyển vở. Lan có tất cả bao nhiêu quyển vở?",
+      "options": [
+        "11 quyển vở",
+        "27 quyển vở",
+        "37 quyển vở",
+        "38 quyển vở"
+      ],
+      "correct": 2,
+      "explanation": "Lan có 37 quyển vở vì 24 + 13 = 37."
+    },
+    {
+      "id": 2,
+      "topic": "phep-cong",
+      "text": "Một xe buýt chở 28 hành khách. Tại bến tiếp theo, 16 hành khách lên xe và không ai xuống xe. Sau khi rời bến, xe buýt chở bao nhiêu hành khách?",
+      "options": [
+        "12 hành khách",
+        "34 hành khách",
+        "44 hành khách",
+        "45 hành khách"
+      ],
+      "correct": 2,
+      "explanation": "Xe buýt chở 44 hành khách vì 28 + 16 = 44."
+    },
+    {
+      "id": 3,
+      "topic": "phep-cong",
+      "text": "Thư viện có 125 cuốn truyện. Nhà trường tặng thêm cho thư viện 54 cuốn truyện. Thư viện có tất cả bao nhiêu cuốn truyện?",
+      "options": [
+        "71 cuốn truyện",
+        "169 cuốn truyện",
+        "179 cuốn truyện",
+        "189 cuốn truyện"
+      ],
+      "correct": 2,
+      "explanation": "Thư viện có 179 cuốn truyện vì 125 + 54 = 179."
+    },
+    {
+      "id": 4,
+      "topic": "phep-cong",
+      "text": "Thửa ruộng thứ nhất thu hoạch được 236 kg thóc. Thửa ruộng thứ hai thu hoạch được 148 kg thóc. Hai thửa ruộng thu hoạch được tất cả bao nhiêu ki-lô-gam thóc?",
+      "options": [
+        "88 kg",
+        "374 kg",
+        "384 kg",
+        "394 kg"
+      ],
+      "correct": 2,
+      "explanation": "Hai thửa ruộng thu hoạch được 384 kg thóc vì 236 + 148 = 384."
+    },
+    {
+      "id": 5,
+      "topic": "phep-tru",
+      "text": "Cửa hàng có 73 chiếc bút chì và đã bán 26 chiếc bút chì. Cửa hàng còn lại bao nhiêu chiếc bút chì?",
+      "options": [
+        "37 chiếc bút chì",
+        "47 chiếc bút chì",
+        "57 chiếc bút chì",
+        "99 chiếc bút chì"
+      ],
+      "correct": 1,
+      "explanation": "Cửa hàng còn 47 chiếc bút chì vì 73 − 26 = 47."
+    },
+    {
+      "id": 6,
+      "topic": "phep-tru",
+      "text": "Bể có 92 lít nước. Bố lấy ra 35 lít nước để tưới cây. Bể còn lại bao nhiêu lít nước?",
+      "options": [
+        "47 lít nước",
+        "57 lít nước",
+        "67 lít nước",
+        "127 lít nước"
+      ],
+      "correct": 1,
+      "explanation": "Bể còn 57 lít nước vì 92 − 35 = 57."
+    },
+    {
+      "id": 7,
+      "topic": "phep-tru",
+      "text": "Xưởng may chuẩn bị 430 mét vải và đã dùng 185 mét vải. Xưởng may còn lại bao nhiêu mét vải?",
+      "options": [
+        "235 mét vải",
+        "245 mét vải",
+        "255 mét vải",
+        "615 mét vải"
+      ],
+      "correct": 1,
+      "explanation": "Xưởng may còn 245 mét vải vì 430 − 185 = 245."
+    },
+    {
+      "id": 8,
+      "topic": "phep-tru",
+      "text": "Một cuốn sách có 176 trang. Thu đã đọc được 89 trang. Thu còn phải đọc bao nhiêu trang nữa để hết cuốn sách?",
+      "options": [
+        "77 trang",
+        "87 trang",
+        "97 trang",
+        "265 trang"
+      ],
+      "correct": 1,
+      "explanation": "Thu còn phải đọc 87 trang vì 176 − 89 = 87."
+    },
+    {
+      "id": 9,
+      "topic": "phep-nhan",
+      "text": "Lớp học có 6 bàn. Mỗi bàn có 4 học sinh ngồi. Có bao nhiêu học sinh đang ngồi ở 6 bàn đó?",
+      "options": [
+        "10 học sinh",
+        "20 học sinh",
+        "24 học sinh",
+        "28 học sinh"
+      ],
+      "correct": 2,
+      "explanation": "Có 24 học sinh vì 4 × 6 = 24."
+    },
+    {
+      "id": 10,
+      "topic": "phep-nhan",
+      "text": "Một giỏ đựng 7 quả táo. Hoa chuẩn bị 5 giỏ, mỗi giỏ đựng đúng số táo đó. Hoa chuẩn bị tất cả bao nhiêu quả táo?",
+      "options": [
+        "12 quả táo",
+        "30 quả táo",
+        "35 quả táo",
+        "42 quả táo"
+      ],
+      "correct": 2,
+      "explanation": "Hoa chuẩn bị 35 quả táo vì 7 × 5 = 35."
+    },
+    {
+      "id": 11,
+      "topic": "phep-nhan",
+      "text": "Một đoàn tàu có 8 toa. Mỗi toa có 9 cửa sổ. Đoàn tàu có tất cả bao nhiêu cửa sổ?",
+      "options": [
+        "17 cửa sổ",
+        "63 cửa sổ",
+        "72 cửa sổ",
+        "81 cửa sổ"
+      ],
+      "correct": 2,
+      "explanation": "Đoàn tàu có 72 cửa sổ vì 9 × 8 = 72."
+    },
+    {
+      "id": 12,
+      "topic": "phep-nhan",
+      "text": "Nhà vườn đóng 7 túi hạt giống. Mỗi túi có 6 hạt giống. Nhà vườn đã đóng gói tất cả bao nhiêu hạt giống?",
+      "options": [
+        "13 hạt giống",
+        "36 hạt giống",
+        "42 hạt giống",
+        "48 hạt giống"
+      ],
+      "correct": 2,
+      "explanation": "Nhà vườn đã đóng gói 42 hạt giống vì 6 × 7 = 42."
+    },
+    {
+      "id": 13,
+      "topic": "phep-chia",
+      "text": "Cô giáo chia đều 36 miếng bìa cho 6 nhóm học sinh. Mỗi nhóm nhận được bao nhiêu miếng bìa?",
+      "options": [
+        "5 miếng bìa",
+        "6 miếng bìa",
+        "7 miếng bìa",
+        "8 miếng bìa"
+      ],
+      "correct": 1,
+      "explanation": "Mỗi nhóm nhận được 6 miếng bìa vì 36 : 6 = 6."
+    },
+    {
+      "id": 14,
+      "topic": "phep-chia",
+      "text": "Nam có 45 viên bi. Nam chia đều số bi vào 5 hộp. Mỗi hộp có bao nhiêu viên bi?",
+      "options": [
+        "7 viên bi",
+        "8 viên bi",
+        "9 viên bi",
+        "10 viên bi"
+      ],
+      "correct": 2,
+      "explanation": "Mỗi hộp có 9 viên bi vì 45 : 5 = 9."
+    },
+    {
+      "id": 15,
+      "topic": "phep-chia",
+      "text": "Quầy hàng có 56 quả trứng. Nhân viên xếp mỗi hộp đúng 8 quả trứng. Nhân viên xếp đầy được bao nhiêu hộp?",
+      "options": [
+        "6 hộp",
+        "7 hộp",
+        "8 hộp",
+        "9 hộp"
+      ],
+      "correct": 1,
+      "explanation": "Nhân viên xếp đầy được 7 hộp vì 56 : 8 = 7."
+    },
+    {
+      "id": 16,
+      "topic": "phep-chia",
+      "text": "Nhà bếp có 63 chiếc bánh. Đầu bếp chia đều số bánh vào 9 đĩa. Mỗi đĩa có bao nhiêu chiếc bánh?",
+      "options": [
+        "6 chiếc bánh",
+        "7 chiếc bánh",
+        "8 chiếc bánh",
+        "9 chiếc bánh"
+      ],
+      "correct": 1,
+      "explanation": "Mỗi đĩa có 7 chiếc bánh vì 63 : 9 = 7."
+    },
+    {
+      "id": 17,
+      "topic": "don-vi-do",
+      "text": "Chiếc khăn dài 2 mét. Chiếc khăn dài bao nhiêu xăng-ti-mét?",
+      "options": [
+        "20 cm",
+        "100 cm",
+        "200 cm",
+        "2.000 cm"
+      ],
+      "correct": 2,
+      "explanation": "Chiếc khăn dài 200 cm vì 1 m bằng 100 cm, nên 2 m bằng 200 cm."
+    },
+    {
+      "id": 18,
+      "topic": "don-vi-do",
+      "text": "Một bao gạo nặng 3 ki-lô-gam. Bao gạo nặng bao nhiêu gam?",
+      "options": [
+        "30 g",
+        "300 g",
+        "3.000 g",
+        "30.000 g"
+      ],
+      "correct": 2,
+      "explanation": "Bao gạo nặng 3.000 g vì 1 kg bằng 1.000 g."
+    },
+    {
+      "id": 19,
+      "topic": "don-vi-do",
+      "text": "Tiết sinh hoạt kéo dài 1 giờ 15 phút. Tiết sinh hoạt kéo dài bao nhiêu phút?",
+      "options": [
+        "65 phút",
+        "75 phút",
+        "90 phút",
+        "115 phút"
+      ],
+      "correct": 1,
+      "explanation": "Tiết sinh hoạt kéo dài 75 phút vì 1 giờ bằng 60 phút và 60 + 15 = 75."
+    },
+    {
+      "id": 20,
+      "topic": "don-vi-do",
+      "text": "Một đoạn đường dài 1 ki-lô-mét và 250 mét. Đoạn đường dài tất cả bao nhiêu mét?",
+      "options": [
+        "250 m",
+        "1.050 m",
+        "1.250 m",
+        "2.500 m"
+      ],
+      "correct": 2,
+      "explanation": "Đoạn đường dài 1.250 m vì 1 km bằng 1.000 m và 1.000 + 250 = 1.250."
+    }
+  ]
+}

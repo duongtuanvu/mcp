@@ -1,39 +1,37 @@
-import { questionFileKey, validateQuestionFile } from '../src/game/question-bank-source.mjs';
+import { questionFileKey,validateStudyManifest,studyAssetUrl,STUDY_MANIFEST_URL } from '../src/game/question-bank-source.mjs';
 
 export function isStudyBankKey(key:string){
- const parts=key.split('_');
- if(parts.length!==3)return false;
- const [grade,subject,level]=parts;
- try{return questionFileKey(Number(grade),Number(subject),level)===key;}catch{return false;}
+ const parts=key.split('_');if(parts.length!==3)return false;
+ const [g,s,l]=parts;
+ try{return questionFileKey(Number(g),Number(s),l)===key;}catch{return false;}
 }
-export async function studySource(DB:D1Database){
- const [settings,files]=await DB.batch([
-  DB.prepare('SELECT enabled,updated_at FROM study_question_source WHERE id=1'),
-  DB.prepare('SELECT key,question_count,updated_at FROM study_question_files ORDER BY key')
- ]);
- const config=settings.results[0];
- return {enabled:config?.enabled===1,updatedAt:config?.updated_at??null,files:files.results};
+export async function readStudyConfig(DB:D1Database){
+ const row=await DB.prepare('SELECT enabled,updated_at FROM study_question_source WHERE id=1').first<{enabled:number;updated_at:number}>().catch((error:unknown)=>{
+  if(error instanceof Error&&/no such table: (?:main\.)?study_question_source/i.test(error.message))return null;
+  throw error;
+ });
+ return {enabled:row?.enabled===1,updatedAt:row?.updated_at??null};
 }
-export async function setStudySource(DB:D1Database,enabled:boolean){
- // Enable atomically only after there is a valid uploaded bank.
- const result=await DB.prepare('UPDATE study_question_source SET enabled=?,updated_at=? WHERE id=1 AND (?=0 OR EXISTS(SELECT 1 FROM study_question_files))')
-  .bind(Number(enabled),Date.now(),Number(enabled)).run();
+async function staticFiles(assets:Fetcher,origin:string){
+ const response=await assets.fetch(new Request(new URL(STUDY_MANIFEST_URL,origin)));
+ if(!response.ok)throw Error('MM_STUDY_MANIFEST_UNAVAILABLE');
+ return validateStudyManifest(await response.json());
+}
+export async function studySource(DB:D1Database,assets:Fetcher,origin:string){
+ const [config,files]=await Promise.all([readStudyConfig(DB),staticFiles(assets,origin)]);
+ return {...config,files};
+}
+export async function setStudySource(DB:D1Database,assets:Fetcher,origin:string,enabled:boolean){
+ if(enabled&&!(await staticFiles(assets,origin)).length)return false;
+ const result=await DB.prepare('UPDATE study_question_source SET enabled=?,updated_at=? WHERE id=1').bind(Number(enabled),Date.now()).run();
  return result.meta.changes===1;
 }
-export async function saveStudyFile(DB:D1Database,key:string,file:unknown){
- const [grade,subject,level]=key.split('_');
- const bank=validateQuestionFile(file,Number(grade),Number(subject),level);
- return DB.prepare('INSERT INTO study_question_files(key,payload,question_count,updated_at) VALUES(?,?,?,?) ON CONFLICT(key) DO UPDATE SET payload=excluded.payload,question_count=excluded.question_count,updated_at=excluded.updated_at')
-  .bind(key,JSON.stringify(bank),bank.questions.length,Date.now()).run();
-}
-export async function publicStudyBank(DB:D1Database,key:string){
- const row=await DB.prepare('SELECT s.enabled, f.payload FROM study_question_source s LEFT JOIN study_question_files f ON s.enabled=1 AND f.key=? WHERE s.id=1').bind(key)
-  .first<{enabled:number;payload:string|null}>().catch((error:unknown)=>{
-   // Before migration, only the legacy source is possible. Other DB failures are not a fallback.
-   if(error instanceof Error&&/no such table: (?:main\.)?study_question_(?:source|files)/i.test(error.message))return null;
-   throw error;
-  });
- if(row?.enabled!==1)return {source:'generated'} as const;
- if(!row.payload)return null;
- return {source:'json',bank:JSON.parse(row.payload)} as const;
+// Temporary compatibility for tabs running the previous frontend. No payload is read from D1.
+export async function publicStudyBank(DB:D1Database,assets:Fetcher,origin:string,key:string){
+ if(!(await readStudyConfig(DB)).enabled)return {source:'generated'};
+ const entry=(await staticFiles(assets,origin)).find((f:{key:string})=>f.key===key);
+ if(!entry)return {source:'generated'};
+ const response=await assets.fetch(new Request(new URL(studyAssetUrl(entry),origin)));
+ if(!response.ok)throw Error('MM_STUDY_BANK_UNAVAILABLE');
+ return {source:'json',bank:await response.json()};
 }

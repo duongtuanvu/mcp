@@ -1,7 +1,11 @@
+import { diagramDataUrl } from './question-visual.mjs';
 import { GRADES, LEVELS, SUBJECTS, bankUrl, validateBank } from './rules.mjs';
 
 export const QUESTION_FILE_SCHEMA = 1;
-export const QUESTION_FILE_MAX_BYTES = 512_000;
+export const STUDY_MANIFEST_URL = '/question-bank-assets/manifest.json';
+export const STUDY_SOURCE_URL = '/api/study/question-source';
+const BANK_CACHE_LIMIT = 4;
+const bankCache = new Map();
 const slug = /^[\p{L}\p{N}_-]{1,80}$/u;
 const reserved = new Set(['__proto__', 'constructor', 'prototype']);
 
@@ -38,11 +42,12 @@ export function validateQuestionFile(data, grade, subject, level) {
    if(new Set(options.map(identity)).size!==4)throw Error('Lựa chọn bị trùng.');
    const explanation=clean(q.explanation,3000,'Lời giải');
    const context=q.context===undefined?undefined:clean(q.context,3000,'Ngữ cảnh');
-   if(q.visual!==undefined||q.speech!==undefined)throw Error('Bộ JSON v1 chỉ hỗ trợ câu hỏi văn bản, không có hình hoặc kịch bản đọc riêng.');
-   const prompt=identity(text);
+   if(q.speech!==undefined)throw Error('MM_STUDY_SPEECH_UNSUPPORTED: Chưa hỗ trợ kịch bản đọc riêng.');
+   if(q.visual!==undefined)diagramDataUrl(q.visual);
+   const prompt=identity(text)+(q.visual?'|'+JSON.stringify(q.visual):'');
    if(prompts.has(prompt))throw Error('Nội dung câu hỏi bị trùng.');
    ids.add(q.id);prompts.add(prompt);topics.set(topic,(topics.get(topic)||0)+1);
-   return {id:q.id,text,subject,topic,category:topic,options,correct:q.correct,explanation,...(context?{context}:{})};
+   return {id:q.id,text,subject,topic,category:topic,options,correct:q.correct,explanation,...(context?{context}:{}),...(q.visual?{visual:q.visual}:{})};
   }catch(error){throw Error(`Câu ${i+1}: ${error.message}`);}
  });
  if([...topics.values()].filter(count=>count>=4).length<5) {
@@ -51,26 +56,56 @@ export function validateQuestionFile(data, grade, subject, level) {
  return {schemaVersion:QUESTION_FILE_SCHEMA,grade,subject,level,questions};
 }
 
-/** Only the three study pages import this. The camera game keeps using the generated bank.
+export function validateStudyManifest(value) {
+ if (!value || value.schemaVersion!==1 || !Array.isArray(value.files) || value.files.length>60) throw Error('MM_STUDY_MANIFEST_INVALID');
+ const keys=new Set();
+ for(const f of value.files){
+  if(!f||typeof f.key!=='string')throw Error('MM_STUDY_MANIFEST_KEY');
+  const [g,s,l]=f.key.split('_');
+  if(questionFileKey(Number(g),Number(s),l)!==f.key||keys.has(f.key)||!Number.isInteger(f.question_count)||f.question_count<20||f.question_count>1500||typeof f.hash!=='string'||! /^[a-f0-9]{64}$/.test(f.hash))throw Error('MM_STUDY_MANIFEST_ENTRY: '+f.key);
+  keys.add(f.key);
+ }
+ return value.files;
+}
+export function studyAssetUrl(entry){return '/question-bank-assets/banks/'+entry.key+'.'+entry.hash+'.json';}
+async function readJson(fetcher,url,options,code){
+ const res=await fetcher(url,options);
+ if(!res.ok)throw Error(code+': HTTP '+res.status);
+ try{return await res.json();}catch{throw Error(code+': JSON không hợp lệ');}
+}
+async function loadBank(url,fetcher,options,validate){
+ // Test fetchers never share production cache. Abort signals remain caller-specific.
+ const cacheable=fetcher===globalThis.fetch;
+ if(options.signal?.aborted)throw new DOMException('Aborted','AbortError');
+ if(cacheable&&bankCache.has(url)){
+  const hit=bankCache.get(url);bankCache.delete(url);bankCache.set(url,hit);return hit;
+ }
+ const data=validate(await readJson(fetcher,url,options,'MM_STUDY_BANK_LOAD'));
+ if(options.signal?.aborted)throw new DOMException('Aborted','AbortError');
+ if(cacheable){bankCache.set(url,data);while(bankCache.size>BANK_CACHE_LIMIT)bankCache.delete(bankCache.keys().next().value);}
+ return data;
+}
+/** Only the three study pages use this. Standalone Vite defaults to generated banks.
  * @param {number} grade
  * @param {string} level
  * @param {number} subject
  * @param {{signal?: AbortSignal, fetcher?: typeof fetch, staticOnly?: boolean}} [options]
  */
-export async function loadStudyQuestions(grade, level, subject, {signal,fetcher=fetch,staticOnly=!!import.meta.env?.DEV}={}) {
- const key=questionFileKey(grade,subject,level);
- const options={signal,credentials:'omit'};
+export async function loadStudyQuestions(grade,level,subject,{signal,fetcher=fetch,staticOnly=!!import.meta.env?.DEV}={}){
+ const key=questionFileKey(grade,subject,level),options={signal,credentials:'omit'};
  if(!staticOnly){
-  const response=await fetcher('/api/study/question-bank?key='+encodeURIComponent(key),{...options,cache:'no-store'});
-  if(!response.ok){
-   if(response.status===404)throw Error('Chưa có bộ câu hỏi JSON cho lớp, môn và độ khó này.');
-   throw Error('Không kiểm tra được nguồn câu hỏi. Hãy thử lại.');
+  const config=await readJson(fetcher,STUDY_SOURCE_URL,options,'MM_STUDY_SOURCE_LOAD');
+  if(typeof config.enabled!=='boolean')throw Error('MM_STUDY_SOURCE_INVALID');
+  if(config.enabled){
+   const entries=validateStudyManifest(await readJson(fetcher,STUDY_MANIFEST_URL,{...options,cache:'no-cache'},'MM_STUDY_MANIFEST_LOAD'));
+   const entry=entries.find(f=>f.key===key);
+   if(entry){
+    const questions=await loadBank(studyAssetUrl(entry),fetcher,options,data=>validateQuestionFile(data,grade,subject,level).questions);
+    if(questions.length!==entry.question_count)throw Error('MM_STUDY_BANK_COUNT_MISMATCH');
+    return {source:'json',questions};
+   }
   }
-  const data=await response.json();
-  if(data.source==='json')return {source:'json',questions:validateQuestionFile(data.bank,grade,subject,level).questions};
-  if(data.source!=='generated')throw Error('Nguồn câu hỏi không hợp lệ.');
  }
- const response=await fetcher(bankUrl(grade,level,subject),options);
- if(!response.ok)throw Error('Không tải được bộ câu hỏi.');
- return {source:'generated',questions:validateBank(await response.json(),grade,level,subject)};
+ const questions=await loadBank(bankUrl(grade,level,subject),fetcher,options,data=>validateBank(data,grade,level,subject));
+ return {source:'generated',questions};
 }
