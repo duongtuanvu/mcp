@@ -1,1 +1,1818 @@
-{"schemaVersion":1,"grade":3,"subject":2,"level":"very-hard","questions":[{"id":51032200000,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"There are 48 pencils. One of 6 equal groups is given away, then 3 more are given away. How many are left?","options":["37","40","45","11"],"correct":0,"explanation":"The first gift is 8. Subtract that and 3 from 48 to get 37.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 48 pencils. One of 6 equal groups is given away, then 3 more are given away. How many are left?"}],"readOptions":true}},{"id":51032200001,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"There are 56 books. One of 7 equal groups is given away, then 4 more are given away. How many are left?","options":["48","44","52","12"],"correct":1,"explanation":"The first gift is 8. Subtract that and 4 from 56 to get 44.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 56 books. One of 7 equal groups is given away, then 4 more are given away. How many are left?"}],"readOptions":true}},{"id":51032200002,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"There are 36 apples. One of 4 equal groups is given away, then 5 more are given away. How many are left?","options":["27","31","22","14"],"correct":2,"explanation":"The first gift is 9. Subtract that and 5 from 36 to get 22.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 36 apples. One of 4 equal groups is given away, then 5 more are given away. How many are left?"}],"readOptions":true}},{"id":51032200003,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"There are 54 stickers. One of 9 equal groups is given away, then 6 more are given away. How many are left?","options":["48","12","43","42"],"correct":3,"explanation":"The first gift is 6. Subtract that and 6 from 54 to get 42.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 54 stickers. One of 9 equal groups is given away, then 6 more are given away. How many are left?"}],"readOptions":true}},{"id":51032200004,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"There are 42 marbles. One of 7 equal groups is given away, then 2 more are given away. How many are left?","options":["34","36","40","8"],"correct":0,"explanation":"The first gift is 6. Subtract that and 2 from 42 to get 34.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 42 marbles. One of 7 equal groups is given away, then 2 more are given away. How many are left?"}],"readOptions":true}},{"id":51032200005,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"There are 32 flowers. One of 4 equal groups is given away, then 3 more are given away. How many are left?","options":["24","21","29","11"],"correct":1,"explanation":"The first gift is 8. Subtract that and 3 from 32 to get 21.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 32 flowers. One of 4 equal groups is given away, then 3 more are given away. How many are left?"}],"readOptions":true}},{"id":51032200006,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"There are 45 notebooks. One of 5 equal groups is given away, then 7 more are given away. How many are left?","options":["36","38","29","16"],"correct":2,"explanation":"The first gift is 9. Subtract that and 7 from 45 to get 29.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 45 notebooks. One of 5 equal groups is given away, then 7 more are given away. How many are left?"}],"readOptions":true}},{"id":51032200007,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"There are 63 cards. One of 7 equal groups is given away, then 8 more are given away. How many are left?","options":["54","55","17","46"],"correct":3,"explanation":"The first gift is 9. Subtract that and 8 from 63 to get 46.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 63 cards. One of 7 equal groups is given away, then 8 more are given away. How many are left?"}],"readOptions":true}},{"id":51032200008,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"There are 72 seeds. One of 8 equal groups is given away, then 4 more are given away. How many are left?","options":["59","63","68","13"],"correct":0,"explanation":"The first gift is 9. Subtract that and 4 from 72 to get 59.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 72 seeds. One of 8 equal groups is given away, then 4 more are given away. How many are left?"}],"readOptions":true}},{"id":51032200009,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"There are 40 crayons. One of 5 equal groups is given away, then 6 more are given away. How many are left?","options":["32","26","34","14"],"correct":1,"explanation":"The first gift is 8. Subtract that and 6 from 40 to get 26.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 40 crayons. One of 5 equal groups is given away, then 6 more are given away. How many are left?"}],"readOptions":true}},{"id":51032200010,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"A teacher has 48 pencils, adds 12 more, and shares them equally among 6 groups. Each group uses 3. How many are left in each group?","options":["10","8","7","11"],"correct":2,"explanation":"Each group gets (48 + 12) ÷ 6 = 10. Subtract 3 to get 7.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A teacher has 48 pencils, adds 12 more, and shares them equally among 6 groups. Each group uses 3. How many are left in each group?"}],"readOptions":true}},{"id":51032200011,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"A teacher has 56 books, adds 14 more, and shares them equally among 7 groups. Each group uses 4. How many are left in each group?","options":["10","8","11","6"],"correct":3,"explanation":"Each group gets (56 + 14) ÷ 7 = 10. Subtract 4 to get 6.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A teacher has 56 books, adds 14 more, and shares them equally among 7 groups. Each group uses 4. How many are left in each group?"}],"readOptions":true}},{"id":51032200012,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"A teacher has 36 apples, adds 8 more, and shares them equally among 4 groups. Each group uses 5. How many are left in each group?","options":["6","11","9","12"],"correct":0,"explanation":"Each group gets (36 + 8) ÷ 4 = 11. Subtract 5 to get 6.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A teacher has 36 apples, adds 8 more, and shares them equally among 4 groups. Each group uses 5. How many are left in each group?"}],"readOptions":true}},{"id":51032200013,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"A teacher has 54 stickers, adds 18 more, and shares them equally among 9 groups. Each group uses 6. How many are left in each group?","options":["8","2","6","9"],"correct":1,"explanation":"Each group gets (54 + 18) ÷ 9 = 8. Subtract 6 to get 2.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A teacher has 54 stickers, adds 18 more, and shares them equally among 9 groups. Each group uses 6. How many are left in each group?"}],"readOptions":true}},{"id":51032200014,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"A teacher has 42 marbles, adds 14 more, and shares them equally among 7 groups. Each group uses 2. How many are left in each group?","options":["8","9","6","7"],"correct":2,"explanation":"Each group gets (42 + 14) ÷ 7 = 8. Subtract 2 to get 6.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A teacher has 42 marbles, adds 14 more, and shares them equally among 7 groups. Each group uses 2. How many are left in each group?"}],"readOptions":true}},{"id":51032200015,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"A teacher has 32 flowers, adds 8 more, and shares them equally among 4 groups. Each group uses 3. How many are left in each group?","options":["10","8","11","7"],"correct":3,"explanation":"Each group gets (32 + 8) ÷ 4 = 10. Subtract 3 to get 7.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A teacher has 32 flowers, adds 8 more, and shares them equally among 4 groups. Each group uses 3. How many are left in each group?"}],"readOptions":true}},{"id":51032200016,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"A teacher has 45 notebooks, adds 10 more, and shares them equally among 5 groups. Each group uses 7. How many are left in each group?","options":["4","11","9","12"],"correct":0,"explanation":"Each group gets (45 + 10) ÷ 5 = 11. Subtract 7 to get 4.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A teacher has 45 notebooks, adds 10 more, and shares them equally among 5 groups. Each group uses 7. How many are left in each group?"}],"readOptions":true}},{"id":51032200017,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"A teacher has 63 cards, adds 14 more, and shares them equally among 7 groups. Each group uses 8. How many are left in each group?","options":["11","3","9","12"],"correct":1,"explanation":"Each group gets (63 + 14) ÷ 7 = 11. Subtract 8 to get 3.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A teacher has 63 cards, adds 14 more, and shares them equally among 7 groups. Each group uses 8. How many are left in each group?"}],"readOptions":true}},{"id":51032200018,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"A teacher has 72 seeds, adds 16 more, and shares them equally among 8 groups. Each group uses 4. How many are left in each group?","options":["11","9","7","12"],"correct":2,"explanation":"Each group gets (72 + 16) ÷ 8 = 11. Subtract 4 to get 7.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A teacher has 72 seeds, adds 16 more, and shares them equally among 8 groups. Each group uses 4. How many are left in each group?"}],"readOptions":true}},{"id":51032200019,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"A teacher has 40 crayons, adds 10 more, and shares them equally among 5 groups. Each group uses 6. How many are left in each group?","options":["10","8","11","4"],"correct":3,"explanation":"Each group gets (40 + 10) ÷ 5 = 10. Subtract 6 to get 4.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A teacher has 40 crayons, adds 10 more, and shares them equally among 5 groups. Each group uses 6. How many are left in each group?"}],"readOptions":true}},{"id":51032200020,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"The orange strip 2 cm wide is cut off the rectangular card shown. The card was 8 cm long and 4 cm wide. What is the remaining area in cm²?","options":["24","32","8","28"],"correct":0,"explanation":"Original area is 32 cm². Removed area is 8 cm². The remaining area is 24 cm².","effort":"paper","visual":{"format":"diagram-v1","width":330,"height":175,"primitives":[{"type":"rect","x":40,"y":30,"w":210,"h":105,"fill":"#d9eaf9","stroke":"#24374b","width":2},{"type":"rect","x":40,"y":30,"w":52.5,"h":105,"fill":"#fce8d3","stroke":"#24374b","width":2},{"type":"text","x":145,"y":20,"value":"8 cm","size":14,"fill":"#24374b"},{"type":"text","x":275,"y":82.5,"value":"4 cm","size":14,"fill":"#24374b"},{"type":"text","x":66.25,"y":153,"value":"2 cm","size":14,"fill":"#24374b"}]},"speech":{"segments":[{"lang":"en-US","text":"The orange strip 2 cm wide is cut off the rectangular card shown. The card was 8 cm long and 4 cm wide. What is the remaining area in cm²?"}],"readOptions":true}},{"id":51032200021,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"The orange strip 1 cm wide is cut off the rectangular card shown. The card was 9 cm long and 3 cm wide. What is the remaining area in cm²?","options":["27","24","3","25"],"correct":1,"explanation":"Original area is 27 cm². Removed area is 3 cm². The remaining area is 24 cm².","effort":"paper","visual":{"format":"diagram-v1","width":330,"height":175,"primitives":[{"type":"rect","x":40,"y":30,"w":220,"h":73.33333333333333,"fill":"#d9eaf9","stroke":"#24374b","width":2},{"type":"rect","x":40,"y":30,"w":24.444444444444443,"h":73.33333333333333,"fill":"#fce8d3","stroke":"#24374b","width":2},{"type":"text","x":150,"y":20,"value":"9 cm","size":14,"fill":"#24374b"},{"type":"text","x":285,"y":66.66666666666666,"value":"3 cm","size":14,"fill":"#24374b"},{"type":"text","x":52.22222222222222,"y":121.33333333333333,"value":"1 cm","size":14,"fill":"#24374b"}]},"speech":{"segments":[{"lang":"en-US","text":"The orange strip 1 cm wide is cut off the rectangular card shown. The card was 9 cm long and 3 cm wide. What is the remaining area in cm²?"}],"readOptions":true}},{"id":51032200022,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"The orange strip 2 cm wide is cut off the rectangular card shown. The card was 7 cm long and 5 cm wide. What is the remaining area in cm²?","options":["35","10","25","30"],"correct":2,"explanation":"Original area is 35 cm². Removed area is 10 cm². The remaining area is 25 cm².","effort":"paper","visual":{"format":"diagram-v1","width":330,"height":175,"primitives":[{"type":"rect","x":40,"y":30,"w":147,"h":105,"fill":"#d9eaf9","stroke":"#24374b","width":2},{"type":"rect","x":40,"y":30,"w":42,"h":105,"fill":"#fce8d3","stroke":"#24374b","width":2},{"type":"text","x":113.5,"y":20,"value":"7 cm","size":14,"fill":"#24374b"},{"type":"text","x":212,"y":82.5,"value":"5 cm","size":14,"fill":"#24374b"},{"type":"text","x":61,"y":153,"value":"2 cm","size":14,"fill":"#24374b"}]},"speech":{"segments":[{"lang":"en-US","text":"The orange strip 2 cm wide is cut off the rectangular card shown. The card was 7 cm long and 5 cm wide. What is the remaining area in cm²?"}],"readOptions":true}},{"id":51032200023,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"The orange strip 3 cm wide is cut off the rectangular card shown. The card was 12 cm long and 4 cm wide. What is the remaining area in cm²?","options":["48","12","40","36"],"correct":3,"explanation":"Original area is 48 cm². Removed area is 12 cm². The remaining area is 36 cm².","effort":"paper","visual":{"format":"diagram-v1","width":330,"height":175,"primitives":[{"type":"rect","x":40,"y":30,"w":220,"h":73.33333333333333,"fill":"#d9eaf9","stroke":"#24374b","width":2},{"type":"rect","x":40,"y":30,"w":55,"h":73.33333333333333,"fill":"#fce8d3","stroke":"#24374b","width":2},{"type":"text","x":150,"y":20,"value":"12 cm","size":14,"fill":"#24374b"},{"type":"text","x":285,"y":66.66666666666666,"value":"4 cm","size":14,"fill":"#24374b"},{"type":"text","x":67.5,"y":121.33333333333333,"value":"3 cm","size":14,"fill":"#24374b"}]},"speech":{"segments":[{"lang":"en-US","text":"The orange strip 3 cm wide is cut off the rectangular card shown. The card was 12 cm long and 4 cm wide. What is the remaining area in cm²?"}],"readOptions":true}},{"id":51032200024,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"The orange strip 2 cm wide is cut off the rectangular card shown. The card was 10 cm long and 6 cm wide. What is the remaining area in cm²?","options":["48","60","12","54"],"correct":0,"explanation":"Original area is 60 cm². Removed area is 12 cm². The remaining area is 48 cm².","effort":"paper","visual":{"format":"diagram-v1","width":330,"height":175,"primitives":[{"type":"rect","x":40,"y":30,"w":175,"h":105,"fill":"#d9eaf9","stroke":"#24374b","width":2},{"type":"rect","x":40,"y":30,"w":35,"h":105,"fill":"#fce8d3","stroke":"#24374b","width":2},{"type":"text","x":127.5,"y":20,"value":"10 cm","size":14,"fill":"#24374b"},{"type":"text","x":240,"y":82.5,"value":"6 cm","size":14,"fill":"#24374b"},{"type":"text","x":57.5,"y":153,"value":"2 cm","size":14,"fill":"#24374b"}]},"speech":{"segments":[{"lang":"en-US","text":"The orange strip 2 cm wide is cut off the rectangular card shown. The card was 10 cm long and 6 cm wide. What is the remaining area in cm²?"}],"readOptions":true}},{"id":51032200025,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"The orange strip 4 cm wide is cut off the rectangular card shown. The card was 11 cm long and 7 cm wide. What is the remaining area in cm²?","options":["77","49","28","56"],"correct":1,"explanation":"Original area is 77 cm². Removed area is 28 cm². The remaining area is 49 cm².","effort":"paper","visual":{"format":"diagram-v1","width":330,"height":175,"primitives":[{"type":"rect","x":40,"y":30,"w":165,"h":105,"fill":"#d9eaf9","stroke":"#24374b","width":2},{"type":"rect","x":40,"y":30,"w":60,"h":105,"fill":"#fce8d3","stroke":"#24374b","width":2},{"type":"text","x":122.5,"y":20,"value":"11 cm","size":14,"fill":"#24374b"},{"type":"text","x":230,"y":82.5,"value":"7 cm","size":14,"fill":"#24374b"},{"type":"text","x":70,"y":153,"value":"4 cm","size":14,"fill":"#24374b"}]},"speech":{"segments":[{"lang":"en-US","text":"The orange strip 4 cm wide is cut off the rectangular card shown. The card was 11 cm long and 7 cm wide. What is the remaining area in cm²?"}],"readOptions":true}},{"id":51032200026,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"The orange strip 1 cm wide is cut off the rectangular card shown. The card was 6 cm long and 4 cm wide. What is the remaining area in cm²?","options":["24","4","20","21"],"correct":2,"explanation":"Original area is 24 cm². Removed area is 4 cm². The remaining area is 20 cm².","effort":"paper","visual":{"format":"diagram-v1","width":330,"height":175,"primitives":[{"type":"rect","x":40,"y":30,"w":157.5,"h":105,"fill":"#d9eaf9","stroke":"#24374b","width":2},{"type":"rect","x":40,"y":30,"w":26.25,"h":105,"fill":"#fce8d3","stroke":"#24374b","width":2},{"type":"text","x":118.75,"y":20,"value":"6 cm","size":14,"fill":"#24374b"},{"type":"text","x":222.5,"y":82.5,"value":"4 cm","size":14,"fill":"#24374b"},{"type":"text","x":53.125,"y":153,"value":"1 cm","size":14,"fill":"#24374b"}]},"speech":{"segments":[{"lang":"en-US","text":"The orange strip 1 cm wide is cut off the rectangular card shown. The card was 6 cm long and 4 cm wide. What is the remaining area in cm²?"}],"readOptions":true}},{"id":51032200027,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"The orange strip 3 cm wide is cut off the rectangular card shown. The card was 13 cm long and 5 cm wide. What is the remaining area in cm²?","options":["65","15","55","50"],"correct":3,"explanation":"Original area is 65 cm². Removed area is 15 cm². The remaining area is 50 cm².","effort":"paper","visual":{"format":"diagram-v1","width":330,"height":175,"primitives":[{"type":"rect","x":40,"y":30,"w":220,"h":84.61538461538461,"fill":"#d9eaf9","stroke":"#24374b","width":2},{"type":"rect","x":40,"y":30,"w":50.769230769230774,"h":84.61538461538461,"fill":"#fce8d3","stroke":"#24374b","width":2},{"type":"text","x":150,"y":20,"value":"13 cm","size":14,"fill":"#24374b"},{"type":"text","x":285,"y":72.3076923076923,"value":"5 cm","size":14,"fill":"#24374b"},{"type":"text","x":65.38461538461539,"y":132.6153846153846,"value":"3 cm","size":14,"fill":"#24374b"}]},"speech":{"segments":[{"lang":"en-US","text":"The orange strip 3 cm wide is cut off the rectangular card shown. The card was 13 cm long and 5 cm wide. What is the remaining area in cm²?"}],"readOptions":true}},{"id":51032200028,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"The orange strip 5 cm wide is cut off the rectangular card shown. The card was 15 cm long and 6 cm wide. What is the remaining area in cm²?","options":["60","90","30","66"],"correct":0,"explanation":"Original area is 90 cm². Removed area is 30 cm². The remaining area is 60 cm².","effort":"paper","visual":{"format":"diagram-v1","width":330,"height":175,"primitives":[{"type":"rect","x":40,"y":30,"w":220,"h":88,"fill":"#d9eaf9","stroke":"#24374b","width":2},{"type":"rect","x":40,"y":30,"w":73.33333333333333,"h":88,"fill":"#fce8d3","stroke":"#24374b","width":2},{"type":"text","x":150,"y":20,"value":"15 cm","size":14,"fill":"#24374b"},{"type":"text","x":285,"y":74,"value":"6 cm","size":14,"fill":"#24374b"},{"type":"text","x":76.66666666666666,"y":136,"value":"5 cm","size":14,"fill":"#24374b"}]},"speech":{"segments":[{"lang":"en-US","text":"The orange strip 5 cm wide is cut off the rectangular card shown. The card was 15 cm long and 6 cm wide. What is the remaining area in cm²?"}],"readOptions":true}},{"id":51032200029,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"The orange strip 2 cm wide is cut off the rectangular card shown. The card was 14 cm long and 8 cm wide. What is the remaining area in cm²?","options":["112","96","16","104"],"correct":1,"explanation":"Original area is 112 cm². Removed area is 16 cm². The remaining area is 96 cm².","effort":"paper","visual":{"format":"diagram-v1","width":330,"height":175,"primitives":[{"type":"rect","x":40,"y":30,"w":183.75,"h":105,"fill":"#d9eaf9","stroke":"#24374b","width":2},{"type":"rect","x":40,"y":30,"w":26.25,"h":105,"fill":"#fce8d3","stroke":"#24374b","width":2},{"type":"text","x":131.875,"y":20,"value":"14 cm","size":14,"fill":"#24374b"},{"type":"text","x":248.75,"y":82.5,"value":"8 cm","size":14,"fill":"#24374b"},{"type":"text","x":53.125,"y":153,"value":"2 cm","size":14,"fill":"#24374b"}]},"speech":{"segments":[{"lang":"en-US","text":"The orange strip 2 cm wide is cut off the rectangular card shown. The card was 14 cm long and 8 cm wide. What is the remaining area in cm²?"}],"readOptions":true}},{"id":51032200030,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"A journey ends at 7:25. It includes 25 minutes of travel and a 5-minute stop. When did it begin?","options":["7:00","7:05","6:55","6:50"],"correct":2,"explanation":"Subtract 30 minutes from the arrival time: 6:55.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A journey ends at 7:25. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"}],"readOptions":true}},{"id":51032200031,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"A journey ends at 8:40. It includes 25 minutes of travel and a 5-minute stop. When did it begin?","options":["8:15","8:20","8:05","8:10"],"correct":3,"explanation":"Subtract 30 minutes from the arrival time: 8:10.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A journey ends at 8:40. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"}],"readOptions":true}},{"id":51032200032,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"A journey ends at 9:40. It includes 40 minutes of travel and a 5-minute stop. When did it begin?","options":["8:55","9:00","9:05","8:50"],"correct":0,"explanation":"Subtract 45 minutes from the arrival time: 8:55.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A journey ends at 9:40. It includes 40 minutes of travel and a 5-minute stop. When did it begin?"}],"readOptions":true}},{"id":51032200033,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"A journey ends at 10:55. It includes 25 minutes of travel and a 5-minute stop. When did it begin?","options":["10:30","10:25","10:35","10:20"],"correct":1,"explanation":"Subtract 30 minutes from the arrival time: 10:25.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A journey ends at 10:55. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"}],"readOptions":true}},{"id":51032200034,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"A journey ends at 11:25. It includes 25 minutes of travel and a 5-minute stop. When did it begin?","options":["11:00","11:05","10:55","10:50"],"correct":2,"explanation":"Subtract 30 minutes from the arrival time: 10:55.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A journey ends at 11:25. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"}],"readOptions":true}},{"id":51032200035,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"A journey ends at 13:55. It includes 40 minutes of travel and a 5-minute stop. When did it begin?","options":["13:15","13:20","13:05","13:10"],"correct":3,"explanation":"Subtract 45 minutes from the arrival time: 13:10.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A journey ends at 13:55. It includes 40 minutes of travel and a 5-minute stop. When did it begin?"}],"readOptions":true}},{"id":51032200036,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"A journey ends at 14:25. It includes 25 minutes of travel and a 5-minute stop. When did it begin?","options":["13:55","14:00","14:05","13:50"],"correct":0,"explanation":"Subtract 30 minutes from the arrival time: 13:55.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A journey ends at 14:25. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"}],"readOptions":true}},{"id":51032200037,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"A journey ends at 15:55. It includes 25 minutes of travel and a 5-minute stop. When did it begin?","options":["15:30","15:25","15:35","15:20"],"correct":1,"explanation":"Subtract 30 minutes from the arrival time: 15:25.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A journey ends at 15:55. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"}],"readOptions":true}},{"id":51032200038,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"A journey ends at 16:40. It includes 40 minutes of travel and a 5-minute stop. When did it begin?","options":["16:00","16:05","15:55","15:50"],"correct":2,"explanation":"Subtract 45 minutes from the arrival time: 15:55.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A journey ends at 16:40. It includes 40 minutes of travel and a 5-minute stop. When did it begin?"}],"readOptions":true}},{"id":51032200039,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"A journey ends at 17:40. It includes 25 minutes of travel and a 5-minute stop. When did it begin?","options":["17:15","17:20","17:05","17:10"],"correct":3,"explanation":"Subtract 30 minutes from the arrival time: 17:10.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A journey ends at 17:40. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"}],"readOptions":true}},{"id":51032200040,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 12000 dong. You buy three items at 2000 dong each and one item for 1000 dong at a shop selling pencils. How much money remains?","options":["5000","6000","11000","4000"],"correct":0,"explanation":"Total cost is 7000. Subtract to get 5000 dong.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 12000 dong. You buy three items at 2000 dong each and one item for 1000 dong at a shop selling pencils. How much money remains?"}],"readOptions":true}},{"id":51032200041,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 15000 dong. You buy three items at 3000 dong each and one item for 1000 dong at a shop selling rulers. How much money remains?","options":["6000","5000","14000","4000"],"correct":1,"explanation":"Total cost is 10000. Subtract to get 5000 dong.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 15000 dong. You buy three items at 3000 dong each and one item for 1000 dong at a shop selling rulers. How much money remains?"}],"readOptions":true}},{"id":51032200042,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 19000 dong. You buy three items at 2000 dong each and one item for 3000 dong at a shop selling erasers. How much money remains?","options":["13000","16000","10000","11000"],"correct":2,"explanation":"Total cost is 9000. Subtract to get 10000 dong.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 19000 dong. You buy three items at 2000 dong each and one item for 3000 dong at a shop selling erasers. How much money remains?"}],"readOptions":true}},{"id":51032200043,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 27000 dong. You buy three items at 5000 dong each and one item for 2000 dong at a shop selling notebooks. How much money remains?","options":["12000","25000","11000","10000"],"correct":3,"explanation":"Total cost is 17000. Subtract to get 10000 dong.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 27000 dong. You buy three items at 5000 dong each and one item for 2000 dong at a shop selling notebooks. How much money remains?"}],"readOptions":true}},{"id":51032200044,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 25000 dong. You buy three items at 4000 dong each and one item for 3000 dong at a shop selling cakes. How much money remains?","options":["10000","13000","22000","11000"],"correct":0,"explanation":"Total cost is 15000. Subtract to get 10000 dong.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 25000 dong. You buy three items at 4000 dong each and one item for 3000 dong at a shop selling cakes. How much money remains?"}],"readOptions":true}},{"id":51032200045,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 39000 dong. You buy three items at 5000 dong each and one item for 4000 dong at a shop selling milk cartons. How much money remains?","options":["24000","20000","35000","21000"],"correct":1,"explanation":"Total cost is 19000. Subtract to get 20000 dong.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 39000 dong. You buy three items at 5000 dong each and one item for 4000 dong at a shop selling milk cartons. How much money remains?"}],"readOptions":true}},{"id":51032200046,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 10000 dong. You buy three items at 1000 dong each and one item for 2000 dong at a shop selling notebook labels. How much money remains?","options":["7000","8000","5000","6000"],"correct":2,"explanation":"Total cost is 5000. Subtract to get 5000 dong.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 10000 dong. You buy three items at 1000 dong each and one item for 2000 dong at a shop selling notebook labels. How much money remains?"}],"readOptions":true}},{"id":51032200047,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 21000 dong. You buy three items at 3000 dong each and one item for 2000 dong at a shop selling postcards. How much money remains?","options":["12000","19000","11000","10000"],"correct":3,"explanation":"Total cost is 11000. Subtract to get 10000 dong.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 21000 dong. You buy three items at 3000 dong each and one item for 2000 dong at a shop selling postcards. How much money remains?"}],"readOptions":true}},{"id":51032200048,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 37000 dong. You buy three items at 4000 dong each and one item for 5000 dong at a shop selling seed packets. How much money remains?","options":["20000","25000","32000","21000"],"correct":0,"explanation":"Total cost is 17000. Subtract to get 20000 dong.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 37000 dong. You buy three items at 4000 dong each and one item for 5000 dong at a shop selling seed packets. How much money remains?"}],"readOptions":true}},{"id":51032200049,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 20000 dong. You buy three items at 2000 dong each and one item for 4000 dong at a shop selling cards. How much money remains?","options":["14000","10000","16000","11000"],"correct":1,"explanation":"Total cost is 10000. Subtract to get 10000 dong.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 20000 dong. You buy three items at 2000 dong each and one item for 4000 dong at a shop selling cards. How much money remains?"}],"readOptions":true}}]}
+{
+  "schemaVersion": 1,
+  "grade": 3,
+  "subject": 2,
+  "level": "very-hard",
+  "questions": [
+    {
+      "id": 51032200000,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 48 pencils. One of 6 equal groups is given away, then 3 more are given away. How many are left?",
+      "options": [
+        "37",
+        "40",
+        "45",
+        "11"
+      ],
+      "correct": 0,
+      "explanation": "The first gift is 8. Subtract that and 3 from 48 to get 37.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 48 pencils. One of 6 equal groups is given away, then 3 more are given away. How many are left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200001,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 56 books. One of 7 equal groups is given away, then 4 more are given away. How many are left?",
+      "options": [
+        "48",
+        "44",
+        "52",
+        "12"
+      ],
+      "correct": 1,
+      "explanation": "The first gift is 8. Subtract that and 4 from 56 to get 44.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 56 books. One of 7 equal groups is given away, then 4 more are given away. How many are left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200002,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 36 apples. One of 4 equal groups is given away, then 5 more are given away. How many are left?",
+      "options": [
+        "27",
+        "31",
+        "22",
+        "14"
+      ],
+      "correct": 2,
+      "explanation": "The first gift is 9. Subtract that and 5 from 36 to get 22.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 36 apples. One of 4 equal groups is given away, then 5 more are given away. How many are left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200003,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 54 stickers. One of 9 equal groups is given away, then 6 more are given away. How many are left?",
+      "options": [
+        "48",
+        "12",
+        "43",
+        "42"
+      ],
+      "correct": 3,
+      "explanation": "The first gift is 6. Subtract that and 6 from 54 to get 42.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 54 stickers. One of 9 equal groups is given away, then 6 more are given away. How many are left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200004,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 42 marbles. One of 7 equal groups is given away, then 2 more are given away. How many are left?",
+      "options": [
+        "34",
+        "36",
+        "40",
+        "8"
+      ],
+      "correct": 0,
+      "explanation": "The first gift is 6. Subtract that and 2 from 42 to get 34.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 42 marbles. One of 7 equal groups is given away, then 2 more are given away. How many are left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200005,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 32 flowers. One of 4 equal groups is given away, then 3 more are given away. How many are left?",
+      "options": [
+        "24",
+        "21",
+        "29",
+        "11"
+      ],
+      "correct": 1,
+      "explanation": "The first gift is 8. Subtract that and 3 from 32 to get 21.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 32 flowers. One of 4 equal groups is given away, then 3 more are given away. How many are left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200006,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 45 notebooks. One of 5 equal groups is given away, then 7 more are given away. How many are left?",
+      "options": [
+        "36",
+        "38",
+        "29",
+        "16"
+      ],
+      "correct": 2,
+      "explanation": "The first gift is 9. Subtract that and 7 from 45 to get 29.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 45 notebooks. One of 5 equal groups is given away, then 7 more are given away. How many are left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200007,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 63 cards. One of 7 equal groups is given away, then 8 more are given away. How many are left?",
+      "options": [
+        "54",
+        "55",
+        "17",
+        "46"
+      ],
+      "correct": 3,
+      "explanation": "The first gift is 9. Subtract that and 8 from 63 to get 46.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 63 cards. One of 7 equal groups is given away, then 8 more are given away. How many are left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200008,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 72 seeds. One of 8 equal groups is given away, then 4 more are given away. How many are left?",
+      "options": [
+        "59",
+        "63",
+        "68",
+        "13"
+      ],
+      "correct": 0,
+      "explanation": "The first gift is 9. Subtract that and 4 from 72 to get 59.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 72 seeds. One of 8 equal groups is given away, then 4 more are given away. How many are left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200009,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 40 crayons. One of 5 equal groups is given away, then 6 more are given away. How many are left?",
+      "options": [
+        "32",
+        "26",
+        "34",
+        "14"
+      ],
+      "correct": 1,
+      "explanation": "The first gift is 8. Subtract that and 6 from 40 to get 26.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 40 crayons. One of 5 equal groups is given away, then 6 more are given away. How many are left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200010,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "A teacher has 48 pencils, adds 12 more, and shares them equally among 6 groups. Each group uses 3. How many are left in each group?",
+      "options": [
+        "10",
+        "8",
+        "7",
+        "11"
+      ],
+      "correct": 2,
+      "explanation": "Each group gets (48 + 12) ÷ 6 = 10. Subtract 3 to get 7.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A teacher has 48 pencils, adds 12 more, and shares them equally among 6 groups. Each group uses 3. How many are left in each group?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200011,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "A teacher has 56 books, adds 14 more, and shares them equally among 7 groups. Each group uses 4. How many are left in each group?",
+      "options": [
+        "10",
+        "8",
+        "11",
+        "6"
+      ],
+      "correct": 3,
+      "explanation": "Each group gets (56 + 14) ÷ 7 = 10. Subtract 4 to get 6.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A teacher has 56 books, adds 14 more, and shares them equally among 7 groups. Each group uses 4. How many are left in each group?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200012,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "A teacher has 36 apples, adds 8 more, and shares them equally among 4 groups. Each group uses 5. How many are left in each group?",
+      "options": [
+        "6",
+        "11",
+        "9",
+        "12"
+      ],
+      "correct": 0,
+      "explanation": "Each group gets (36 + 8) ÷ 4 = 11. Subtract 5 to get 6.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A teacher has 36 apples, adds 8 more, and shares them equally among 4 groups. Each group uses 5. How many are left in each group?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200013,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "A teacher has 54 stickers, adds 18 more, and shares them equally among 9 groups. Each group uses 6. How many are left in each group?",
+      "options": [
+        "8",
+        "2",
+        "6",
+        "9"
+      ],
+      "correct": 1,
+      "explanation": "Each group gets (54 + 18) ÷ 9 = 8. Subtract 6 to get 2.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A teacher has 54 stickers, adds 18 more, and shares them equally among 9 groups. Each group uses 6. How many are left in each group?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200014,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "A teacher has 42 marbles, adds 14 more, and shares them equally among 7 groups. Each group uses 2. How many are left in each group?",
+      "options": [
+        "8",
+        "9",
+        "6",
+        "7"
+      ],
+      "correct": 2,
+      "explanation": "Each group gets (42 + 14) ÷ 7 = 8. Subtract 2 to get 6.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A teacher has 42 marbles, adds 14 more, and shares them equally among 7 groups. Each group uses 2. How many are left in each group?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200015,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "A teacher has 32 flowers, adds 8 more, and shares them equally among 4 groups. Each group uses 3. How many are left in each group?",
+      "options": [
+        "10",
+        "8",
+        "11",
+        "7"
+      ],
+      "correct": 3,
+      "explanation": "Each group gets (32 + 8) ÷ 4 = 10. Subtract 3 to get 7.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A teacher has 32 flowers, adds 8 more, and shares them equally among 4 groups. Each group uses 3. How many are left in each group?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200016,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "A teacher has 45 notebooks, adds 10 more, and shares them equally among 5 groups. Each group uses 7. How many are left in each group?",
+      "options": [
+        "4",
+        "11",
+        "9",
+        "12"
+      ],
+      "correct": 0,
+      "explanation": "Each group gets (45 + 10) ÷ 5 = 11. Subtract 7 to get 4.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A teacher has 45 notebooks, adds 10 more, and shares them equally among 5 groups. Each group uses 7. How many are left in each group?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200017,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "A teacher has 63 cards, adds 14 more, and shares them equally among 7 groups. Each group uses 8. How many are left in each group?",
+      "options": [
+        "11",
+        "3",
+        "9",
+        "12"
+      ],
+      "correct": 1,
+      "explanation": "Each group gets (63 + 14) ÷ 7 = 11. Subtract 8 to get 3.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A teacher has 63 cards, adds 14 more, and shares them equally among 7 groups. Each group uses 8. How many are left in each group?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200018,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "A teacher has 72 seeds, adds 16 more, and shares them equally among 8 groups. Each group uses 4. How many are left in each group?",
+      "options": [
+        "11",
+        "9",
+        "7",
+        "12"
+      ],
+      "correct": 2,
+      "explanation": "Each group gets (72 + 16) ÷ 8 = 11. Subtract 4 to get 7.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A teacher has 72 seeds, adds 16 more, and shares them equally among 8 groups. Each group uses 4. How many are left in each group?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200019,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "A teacher has 40 crayons, adds 10 more, and shares them equally among 5 groups. Each group uses 6. How many are left in each group?",
+      "options": [
+        "10",
+        "8",
+        "11",
+        "4"
+      ],
+      "correct": 3,
+      "explanation": "Each group gets (40 + 10) ÷ 5 = 10. Subtract 6 to get 4.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A teacher has 40 crayons, adds 10 more, and shares them equally among 5 groups. Each group uses 6. How many are left in each group?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200020,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "The orange strip 2 cm wide is cut off the rectangular card shown. The card was 8 cm long and 4 cm wide. What is the remaining area in cm²?",
+      "options": [
+        "24",
+        "32",
+        "8",
+        "28"
+      ],
+      "correct": 0,
+      "explanation": "Original area is 32 cm². Removed area is 8 cm². The remaining area is 24 cm².",
+      "effort": "paper",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 330,
+        "height": 175,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 210,
+            "h": 105,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 52.5,
+            "h": 105,
+            "fill": "#fce8d3",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 145,
+            "y": 20,
+            "value": "8 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 275,
+            "y": 82.5,
+            "value": "4 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 66.25,
+            "y": 153,
+            "value": "2 cm",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      },
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "The orange strip 2 cm wide is cut off the rectangular card shown. The card was 8 cm long and 4 cm wide. What is the remaining area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200021,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "The orange strip 1 cm wide is cut off the rectangular card shown. The card was 9 cm long and 3 cm wide. What is the remaining area in cm²?",
+      "options": [
+        "27",
+        "24",
+        "3",
+        "25"
+      ],
+      "correct": 1,
+      "explanation": "Original area is 27 cm². Removed area is 3 cm². The remaining area is 24 cm².",
+      "effort": "paper",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 330,
+        "height": 175,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 220,
+            "h": 73.33333333333333,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 24.444444444444443,
+            "h": 73.33333333333333,
+            "fill": "#fce8d3",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 150,
+            "y": 20,
+            "value": "9 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 285,
+            "y": 66.66666666666666,
+            "value": "3 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 52.22222222222222,
+            "y": 121.33333333333333,
+            "value": "1 cm",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      },
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "The orange strip 1 cm wide is cut off the rectangular card shown. The card was 9 cm long and 3 cm wide. What is the remaining area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200022,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "The orange strip 2 cm wide is cut off the rectangular card shown. The card was 7 cm long and 5 cm wide. What is the remaining area in cm²?",
+      "options": [
+        "35",
+        "10",
+        "25",
+        "30"
+      ],
+      "correct": 2,
+      "explanation": "Original area is 35 cm². Removed area is 10 cm². The remaining area is 25 cm².",
+      "effort": "paper",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 330,
+        "height": 175,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 147,
+            "h": 105,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 42,
+            "h": 105,
+            "fill": "#fce8d3",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 113.5,
+            "y": 20,
+            "value": "7 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 212,
+            "y": 82.5,
+            "value": "5 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 61,
+            "y": 153,
+            "value": "2 cm",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      },
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "The orange strip 2 cm wide is cut off the rectangular card shown. The card was 7 cm long and 5 cm wide. What is the remaining area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200023,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "The orange strip 3 cm wide is cut off the rectangular card shown. The card was 12 cm long and 4 cm wide. What is the remaining area in cm²?",
+      "options": [
+        "48",
+        "12",
+        "40",
+        "36"
+      ],
+      "correct": 3,
+      "explanation": "Original area is 48 cm². Removed area is 12 cm². The remaining area is 36 cm².",
+      "effort": "paper",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 330,
+        "height": 175,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 220,
+            "h": 73.33333333333333,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 55,
+            "h": 73.33333333333333,
+            "fill": "#fce8d3",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 150,
+            "y": 20,
+            "value": "12 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 285,
+            "y": 66.66666666666666,
+            "value": "4 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 67.5,
+            "y": 121.33333333333333,
+            "value": "3 cm",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      },
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "The orange strip 3 cm wide is cut off the rectangular card shown. The card was 12 cm long and 4 cm wide. What is the remaining area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200024,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "The orange strip 2 cm wide is cut off the rectangular card shown. The card was 10 cm long and 6 cm wide. What is the remaining area in cm²?",
+      "options": [
+        "48",
+        "60",
+        "12",
+        "54"
+      ],
+      "correct": 0,
+      "explanation": "Original area is 60 cm². Removed area is 12 cm². The remaining area is 48 cm².",
+      "effort": "paper",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 330,
+        "height": 175,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 175,
+            "h": 105,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 35,
+            "h": 105,
+            "fill": "#fce8d3",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 127.5,
+            "y": 20,
+            "value": "10 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 240,
+            "y": 82.5,
+            "value": "6 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 57.5,
+            "y": 153,
+            "value": "2 cm",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      },
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "The orange strip 2 cm wide is cut off the rectangular card shown. The card was 10 cm long and 6 cm wide. What is the remaining area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200025,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "The orange strip 4 cm wide is cut off the rectangular card shown. The card was 11 cm long and 7 cm wide. What is the remaining area in cm²?",
+      "options": [
+        "77",
+        "49",
+        "28",
+        "56"
+      ],
+      "correct": 1,
+      "explanation": "Original area is 77 cm². Removed area is 28 cm². The remaining area is 49 cm².",
+      "effort": "paper",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 330,
+        "height": 175,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 165,
+            "h": 105,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 60,
+            "h": 105,
+            "fill": "#fce8d3",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 122.5,
+            "y": 20,
+            "value": "11 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 230,
+            "y": 82.5,
+            "value": "7 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 70,
+            "y": 153,
+            "value": "4 cm",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      },
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "The orange strip 4 cm wide is cut off the rectangular card shown. The card was 11 cm long and 7 cm wide. What is the remaining area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200026,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "The orange strip 1 cm wide is cut off the rectangular card shown. The card was 6 cm long and 4 cm wide. What is the remaining area in cm²?",
+      "options": [
+        "24",
+        "4",
+        "20",
+        "21"
+      ],
+      "correct": 2,
+      "explanation": "Original area is 24 cm². Removed area is 4 cm². The remaining area is 20 cm².",
+      "effort": "paper",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 330,
+        "height": 175,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 157.5,
+            "h": 105,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 26.25,
+            "h": 105,
+            "fill": "#fce8d3",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 118.75,
+            "y": 20,
+            "value": "6 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 222.5,
+            "y": 82.5,
+            "value": "4 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 53.125,
+            "y": 153,
+            "value": "1 cm",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      },
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "The orange strip 1 cm wide is cut off the rectangular card shown. The card was 6 cm long and 4 cm wide. What is the remaining area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200027,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "The orange strip 3 cm wide is cut off the rectangular card shown. The card was 13 cm long and 5 cm wide. What is the remaining area in cm²?",
+      "options": [
+        "65",
+        "15",
+        "55",
+        "50"
+      ],
+      "correct": 3,
+      "explanation": "Original area is 65 cm². Removed area is 15 cm². The remaining area is 50 cm².",
+      "effort": "paper",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 330,
+        "height": 175,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 220,
+            "h": 84.61538461538461,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 50.769230769230774,
+            "h": 84.61538461538461,
+            "fill": "#fce8d3",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 150,
+            "y": 20,
+            "value": "13 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 285,
+            "y": 72.3076923076923,
+            "value": "5 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 65.38461538461539,
+            "y": 132.6153846153846,
+            "value": "3 cm",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      },
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "The orange strip 3 cm wide is cut off the rectangular card shown. The card was 13 cm long and 5 cm wide. What is the remaining area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200028,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "The orange strip 5 cm wide is cut off the rectangular card shown. The card was 15 cm long and 6 cm wide. What is the remaining area in cm²?",
+      "options": [
+        "60",
+        "90",
+        "30",
+        "66"
+      ],
+      "correct": 0,
+      "explanation": "Original area is 90 cm². Removed area is 30 cm². The remaining area is 60 cm².",
+      "effort": "paper",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 330,
+        "height": 175,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 220,
+            "h": 88,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 73.33333333333333,
+            "h": 88,
+            "fill": "#fce8d3",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 150,
+            "y": 20,
+            "value": "15 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 285,
+            "y": 74,
+            "value": "6 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 76.66666666666666,
+            "y": 136,
+            "value": "5 cm",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      },
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "The orange strip 5 cm wide is cut off the rectangular card shown. The card was 15 cm long and 6 cm wide. What is the remaining area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200029,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "The orange strip 2 cm wide is cut off the rectangular card shown. The card was 14 cm long and 8 cm wide. What is the remaining area in cm²?",
+      "options": [
+        "112",
+        "96",
+        "16",
+        "104"
+      ],
+      "correct": 1,
+      "explanation": "Original area is 112 cm². Removed area is 16 cm². The remaining area is 96 cm².",
+      "effort": "paper",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 330,
+        "height": 175,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 183.75,
+            "h": 105,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 40,
+            "y": 30,
+            "w": 26.25,
+            "h": 105,
+            "fill": "#fce8d3",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 131.875,
+            "y": 20,
+            "value": "14 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 248.75,
+            "y": 82.5,
+            "value": "8 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 53.125,
+            "y": 153,
+            "value": "2 cm",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      },
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "The orange strip 2 cm wide is cut off the rectangular card shown. The card was 14 cm long and 8 cm wide. What is the remaining area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200030,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A journey ends at 7:25. It includes 25 minutes of travel and a 5-minute stop. When did it begin?",
+      "options": [
+        "7:00",
+        "7:05",
+        "6:55",
+        "6:50"
+      ],
+      "correct": 2,
+      "explanation": "Subtract 30 minutes from the arrival time: 6:55.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A journey ends at 7:25. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200031,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A journey ends at 8:40. It includes 25 minutes of travel and a 5-minute stop. When did it begin?",
+      "options": [
+        "8:15",
+        "8:20",
+        "8:05",
+        "8:10"
+      ],
+      "correct": 3,
+      "explanation": "Subtract 30 minutes from the arrival time: 8:10.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A journey ends at 8:40. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200032,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A journey ends at 9:40. It includes 40 minutes of travel and a 5-minute stop. When did it begin?",
+      "options": [
+        "8:55",
+        "9:00",
+        "9:05",
+        "8:50"
+      ],
+      "correct": 0,
+      "explanation": "Subtract 45 minutes from the arrival time: 8:55.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A journey ends at 9:40. It includes 40 minutes of travel and a 5-minute stop. When did it begin?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200033,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A journey ends at 10:55. It includes 25 minutes of travel and a 5-minute stop. When did it begin?",
+      "options": [
+        "10:30",
+        "10:25",
+        "10:35",
+        "10:20"
+      ],
+      "correct": 1,
+      "explanation": "Subtract 30 minutes from the arrival time: 10:25.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A journey ends at 10:55. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200034,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A journey ends at 11:25. It includes 25 minutes of travel and a 5-minute stop. When did it begin?",
+      "options": [
+        "11:00",
+        "11:05",
+        "10:55",
+        "10:50"
+      ],
+      "correct": 2,
+      "explanation": "Subtract 30 minutes from the arrival time: 10:55.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A journey ends at 11:25. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200035,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A journey ends at 13:55. It includes 40 minutes of travel and a 5-minute stop. When did it begin?",
+      "options": [
+        "13:15",
+        "13:20",
+        "13:05",
+        "13:10"
+      ],
+      "correct": 3,
+      "explanation": "Subtract 45 minutes from the arrival time: 13:10.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A journey ends at 13:55. It includes 40 minutes of travel and a 5-minute stop. When did it begin?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200036,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A journey ends at 14:25. It includes 25 minutes of travel and a 5-minute stop. When did it begin?",
+      "options": [
+        "13:55",
+        "14:00",
+        "14:05",
+        "13:50"
+      ],
+      "correct": 0,
+      "explanation": "Subtract 30 minutes from the arrival time: 13:55.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A journey ends at 14:25. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200037,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A journey ends at 15:55. It includes 25 minutes of travel and a 5-minute stop. When did it begin?",
+      "options": [
+        "15:30",
+        "15:25",
+        "15:35",
+        "15:20"
+      ],
+      "correct": 1,
+      "explanation": "Subtract 30 minutes from the arrival time: 15:25.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A journey ends at 15:55. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200038,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A journey ends at 16:40. It includes 40 minutes of travel and a 5-minute stop. When did it begin?",
+      "options": [
+        "16:00",
+        "16:05",
+        "15:55",
+        "15:50"
+      ],
+      "correct": 2,
+      "explanation": "Subtract 45 minutes from the arrival time: 15:55.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A journey ends at 16:40. It includes 40 minutes of travel and a 5-minute stop. When did it begin?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200039,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A journey ends at 17:40. It includes 25 minutes of travel and a 5-minute stop. When did it begin?",
+      "options": [
+        "17:15",
+        "17:20",
+        "17:05",
+        "17:10"
+      ],
+      "correct": 3,
+      "explanation": "Subtract 30 minutes from the arrival time: 17:10.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A journey ends at 17:40. It includes 25 minutes of travel and a 5-minute stop. When did it begin?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200040,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 12000 dong. You buy three pencils at 2000 dong each and another item for 1000 dong. How much money is left?",
+      "options": [
+        "5000",
+        "6000",
+        "11000",
+        "4000"
+      ],
+      "correct": 0,
+      "explanation": "Total cost is 7000. Subtract to get 5000 dong.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 12000 dong. You buy three pencils at 2000 dong each and another item for 1000 dong. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200041,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 15000 dong. You buy three rulers at 3000 dong each and another item for 1000 dong. How much money is left?",
+      "options": [
+        "6000",
+        "5000",
+        "14000",
+        "4000"
+      ],
+      "correct": 1,
+      "explanation": "Total cost is 10000. Subtract to get 5000 dong.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 15000 dong. You buy three rulers at 3000 dong each and another item for 1000 dong. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200042,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 19000 dong. You buy three erasers at 2000 dong each and another item for 3000 dong. How much money is left?",
+      "options": [
+        "13000",
+        "16000",
+        "10000",
+        "11000"
+      ],
+      "correct": 2,
+      "explanation": "Total cost is 9000. Subtract to get 10000 dong.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 19000 dong. You buy three erasers at 2000 dong each and another item for 3000 dong. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200043,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 27000 dong. You buy three notebooks at 5000 dong each and another item for 2000 dong. How much money is left?",
+      "options": [
+        "12000",
+        "25000",
+        "11000",
+        "10000"
+      ],
+      "correct": 3,
+      "explanation": "Total cost is 17000. Subtract to get 10000 dong.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 27000 dong. You buy three notebooks at 5000 dong each and another item for 2000 dong. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200044,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 25000 dong. You buy three cakes at 4000 dong each and another item for 3000 dong. How much money is left?",
+      "options": [
+        "10000",
+        "13000",
+        "22000",
+        "11000"
+      ],
+      "correct": 0,
+      "explanation": "Total cost is 15000. Subtract to get 10000 dong.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 25000 dong. You buy three cakes at 4000 dong each and another item for 3000 dong. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200045,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 39000 dong. You buy three cartons of milk at 5000 dong each and another item for 4000 dong. How much money is left?",
+      "options": [
+        "24000",
+        "20000",
+        "35000",
+        "21000"
+      ],
+      "correct": 1,
+      "explanation": "Total cost is 19000. Subtract to get 20000 dong.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 39000 dong. You buy three cartons of milk at 5000 dong each and another item for 4000 dong. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200046,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 10000 dong. You buy three notebook labels at 1000 dong each and another item for 2000 dong. How much money is left?",
+      "options": [
+        "7000",
+        "8000",
+        "5000",
+        "6000"
+      ],
+      "correct": 2,
+      "explanation": "Total cost is 5000. Subtract to get 5000 dong.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 10000 dong. You buy three notebook labels at 1000 dong each and another item for 2000 dong. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200047,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 21000 dong. You buy three postcards at 3000 dong each and another item for 2000 dong. How much money is left?",
+      "options": [
+        "12000",
+        "19000",
+        "11000",
+        "10000"
+      ],
+      "correct": 3,
+      "explanation": "Total cost is 11000. Subtract to get 10000 dong.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 21000 dong. You buy three postcards at 3000 dong each and another item for 2000 dong. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200048,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 37000 dong. You buy three seed packets at 4000 dong each and another item for 5000 dong. How much money is left?",
+      "options": [
+        "20000",
+        "25000",
+        "32000",
+        "21000"
+      ],
+      "correct": 0,
+      "explanation": "Total cost is 17000. Subtract to get 20000 dong.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 37000 dong. You buy three seed packets at 4000 dong each and another item for 5000 dong. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032200049,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 20000 dong. You buy three cards at 2000 dong each and another item for 4000 dong. How much money is left?",
+      "options": [
+        "14000",
+        "10000",
+        "16000",
+        "11000"
+      ],
+      "correct": 1,
+      "explanation": "Total cost is 10000. Subtract to get 10000 dong.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 20000 dong. You buy three cards at 2000 dong each and another item for 4000 dong. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    }
+  ]
+}

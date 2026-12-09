@@ -1,1 +1,1308 @@
-{"schemaVersion":1,"grade":3,"subject":2,"level":"hard","questions":[{"id":51032100000,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"One of 6 equal groups contains 8 pencils. How many pencils are there altogether?","options":["14","42","54","48"],"correct":3,"explanation":"Multiply 8 by 6 to find the whole: 48.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"One of 6 equal groups contains 8 pencils. How many pencils are there altogether?"}],"readOptions":true}},{"id":51032100001,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"One of 7 equal groups contains 8 books. How many books are there altogether?","options":["56","15","49","63"],"correct":0,"explanation":"Multiply 8 by 7 to find the whole: 56.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"One of 7 equal groups contains 8 books. How many books are there altogether?"}],"readOptions":true}},{"id":51032100002,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"One of 4 equal groups contains 9 apples. How many apples are there altogether?","options":["13","36","32","40"],"correct":1,"explanation":"Multiply 9 by 4 to find the whole: 36.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"One of 4 equal groups contains 9 apples. How many apples are there altogether?"}],"readOptions":true}},{"id":51032100003,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"One of 9 equal groups contains 6 stickers. How many stickers are there altogether?","options":["15","45","54","63"],"correct":2,"explanation":"Multiply 6 by 9 to find the whole: 54.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"One of 9 equal groups contains 6 stickers. How many stickers are there altogether?"}],"readOptions":true}},{"id":51032100004,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"One of 7 equal groups contains 6 marbles. How many marbles are there altogether?","options":["13","35","49","42"],"correct":3,"explanation":"Multiply 6 by 7 to find the whole: 42.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"One of 7 equal groups contains 6 marbles. How many marbles are there altogether?"}],"readOptions":true}},{"id":51032100005,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"One of 4 equal groups contains 8 flowers. How many flowers are there altogether?","options":["32","12","28","36"],"correct":0,"explanation":"Multiply 8 by 4 to find the whole: 32.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"One of 4 equal groups contains 8 flowers. How many flowers are there altogether?"}],"readOptions":true}},{"id":51032100006,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"One of 5 equal groups contains 9 notebooks. How many notebooks are there altogether?","options":["14","45","40","50"],"correct":1,"explanation":"Multiply 9 by 5 to find the whole: 45.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"One of 5 equal groups contains 9 notebooks. How many notebooks are there altogether?"}],"readOptions":true}},{"id":51032100007,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"One of 7 equal groups contains 9 cards. How many cards are there altogether?","options":["16","56","63","70"],"correct":2,"explanation":"Multiply 9 by 7 to find the whole: 63.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"One of 7 equal groups contains 9 cards. How many cards are there altogether?"}],"readOptions":true}},{"id":51032100008,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"One of 8 equal groups contains 9 seeds. How many seeds are there altogether?","options":["17","64","80","72"],"correct":3,"explanation":"Multiply 9 by 8 to find the whole: 72.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"One of 8 equal groups contains 9 seeds. How many seeds are there altogether?"}],"readOptions":true}},{"id":51032100009,"subject":2,"topic":"math-en-g3-unitfrac3","topicName":"Một phần mấy","semester":1,"text":"One of 5 equal groups contains 8 crayons. How many crayons are there altogether?","options":["40","13","35","45"],"correct":0,"explanation":"Multiply 8 by 5 to find the whole: 40.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"One of 5 equal groups contains 8 crayons. How many crayons are there altogether?"}],"readOptions":true}},{"id":51032100010,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"There are 51 pencils. Set 3 aside and share the rest equally among 6 groups. How many does each group get?","options":["9","8","7","6"],"correct":1,"explanation":"After setting 3 aside, 48 remain. Divide by 6 to get 8.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 51 pencils. Set 3 aside and share the rest equally among 6 groups. How many does each group get?"}],"readOptions":true}},{"id":51032100011,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"There are 60 books. Set 4 aside and share the rest equally among 7 groups. How many does each group get?","options":["9","7","8","56"],"correct":2,"explanation":"After setting 4 aside, 56 remain. Divide by 7 to get 8.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 60 books. Set 4 aside and share the rest equally among 7 groups. How many does each group get?"}],"readOptions":true}},{"id":51032100012,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"There are 41 apples. Set 5 aside and share the rest equally among 4 groups. How many does each group get?","options":["10","8","4","9"],"correct":3,"explanation":"After setting 5 aside, 36 remain. Divide by 4 to get 9.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 41 apples. Set 5 aside and share the rest equally among 4 groups. How many does each group get?"}],"readOptions":true}},{"id":51032100013,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"There are 60 stickers. Set 6 aside and share the rest equally among 9 groups. How many does each group get?","options":["6","7","5","9"],"correct":0,"explanation":"After setting 6 aside, 54 remain. Divide by 9 to get 6.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 60 stickers. Set 6 aside and share the rest equally among 9 groups. How many does each group get?"}],"readOptions":true}},{"id":51032100014,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"There are 44 marbles. Set 2 aside and share the rest equally among 7 groups. How many does each group get?","options":["7","6","5","42"],"correct":1,"explanation":"After setting 2 aside, 42 remain. Divide by 7 to get 6.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 44 marbles. Set 2 aside and share the rest equally among 7 groups. How many does each group get?"}],"readOptions":true}},{"id":51032100015,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"There are 35 flowers. Set 3 aside and share the rest equally among 4 groups. How many does each group get?","options":["9","7","8","4"],"correct":2,"explanation":"After setting 3 aside, 32 remain. Divide by 4 to get 8.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 35 flowers. Set 3 aside and share the rest equally among 4 groups. How many does each group get?"}],"readOptions":true}},{"id":51032100016,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"There are 52 notebooks. Set 7 aside and share the rest equally among 5 groups. How many does each group get?","options":["10","8","5","9"],"correct":3,"explanation":"After setting 7 aside, 45 remain. Divide by 5 to get 9.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 52 notebooks. Set 7 aside and share the rest equally among 5 groups. How many does each group get?"}],"readOptions":true}},{"id":51032100017,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"There are 71 cards. Set 8 aside and share the rest equally among 7 groups. How many does each group get?","options":["9","10","8","7"],"correct":0,"explanation":"After setting 8 aside, 63 remain. Divide by 7 to get 9.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 71 cards. Set 8 aside and share the rest equally among 7 groups. How many does each group get?"}],"readOptions":true}},{"id":51032100018,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"There are 76 seeds. Set 4 aside and share the rest equally among 8 groups. How many does each group get?","options":["10","9","8","72"],"correct":1,"explanation":"After setting 4 aside, 72 remain. Divide by 8 to get 9.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 76 seeds. Set 4 aside and share the rest equally among 8 groups. How many does each group get?"}],"readOptions":true}},{"id":51032100019,"subject":2,"topic":"math-en-g3-word2step3","topicName":"Bài toán hai bước","semester":1,"text":"There are 46 crayons. Set 6 aside and share the rest equally among 5 groups. How many does each group get?","options":["9","7","8","5"],"correct":2,"explanation":"After setting 6 aside, 40 remain. Divide by 5 to get 8.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"There are 46 crayons. Set 6 aside and share the rest equally among 5 groups. How many does each group get?"}],"readOptions":true}},{"id":51032100020,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"A rectangle has an area of 32 cm² and a width of 4 cm. What is its length in cm?","options":["4","9","7","8"],"correct":3,"explanation":"Length = area ÷ width = 32 ÷ 4 = 8 cm.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A rectangle has an area of 32 cm² and a width of 4 cm. What is its length in cm?"}],"readOptions":true}},{"id":51032100021,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"A rectangle has an area of 27 cm² and a width of 3 cm. What is its length in cm?","options":["9","3","10","8"],"correct":0,"explanation":"Length = area ÷ width = 27 ÷ 3 = 9 cm.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A rectangle has an area of 27 cm² and a width of 3 cm. What is its length in cm?"}],"readOptions":true}},{"id":51032100022,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"A rectangle has an area of 35 cm² and a width of 5 cm. What is its length in cm?","options":["5","7","8","6"],"correct":1,"explanation":"Length = area ÷ width = 35 ÷ 5 = 7 cm.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A rectangle has an area of 35 cm² and a width of 5 cm. What is its length in cm?"}],"readOptions":true}},{"id":51032100023,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"A rectangle has an area of 48 cm² and a width of 4 cm. What is its length in cm?","options":["4","13","12","11"],"correct":2,"explanation":"Length = area ÷ width = 48 ÷ 4 = 12 cm.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A rectangle has an area of 48 cm² and a width of 4 cm. What is its length in cm?"}],"readOptions":true}},{"id":51032100024,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"A rectangle has an area of 60 cm² and a width of 6 cm. What is its length in cm?","options":["6","11","9","10"],"correct":3,"explanation":"Length = area ÷ width = 60 ÷ 6 = 10 cm.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A rectangle has an area of 60 cm² and a width of 6 cm. What is its length in cm?"}],"readOptions":true}},{"id":51032100025,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"A rectangle has an area of 77 cm² and a width of 7 cm. What is its length in cm?","options":["11","7","12","10"],"correct":0,"explanation":"Length = area ÷ width = 77 ÷ 7 = 11 cm.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A rectangle has an area of 77 cm² and a width of 7 cm. What is its length in cm?"}],"readOptions":true}},{"id":51032100026,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"A rectangle has an area of 24 cm² and a width of 4 cm. What is its length in cm?","options":["4","6","7","5"],"correct":1,"explanation":"Length = area ÷ width = 24 ÷ 4 = 6 cm.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A rectangle has an area of 24 cm² and a width of 4 cm. What is its length in cm?"}],"readOptions":true}},{"id":51032100027,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"A rectangle has an area of 65 cm² and a width of 5 cm. What is its length in cm?","options":["5","14","13","12"],"correct":2,"explanation":"Length = area ÷ width = 65 ÷ 5 = 13 cm.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A rectangle has an area of 65 cm² and a width of 5 cm. What is its length in cm?"}],"readOptions":true}},{"id":51032100028,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"A rectangle has an area of 90 cm² and a width of 6 cm. What is its length in cm?","options":["6","16","14","15"],"correct":3,"explanation":"Length = area ÷ width = 90 ÷ 6 = 15 cm.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A rectangle has an area of 90 cm² and a width of 6 cm. What is its length in cm?"}],"readOptions":true}},{"id":51032100029,"subject":2,"topic":"math-en-g3-area3","topicName":"Diện tích hình chữ nhật vuông","semester":2,"text":"A rectangle has an area of 112 cm² and a width of 8 cm. What is its length in cm?","options":["14","8","15","13"],"correct":0,"explanation":"Length = area ÷ width = 112 ÷ 8 = 14 cm.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"A rectangle has an area of 112 cm² and a width of 8 cm. What is its length in cm?"}],"readOptions":true}},{"id":51032100030,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"How many minutes pass from 7:00 to 7:25?","options":["15","25","35","30"],"correct":1,"explanation":"The elapsed time is 25 minutes.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"How many minutes pass from 7:00 to 7:25?"}],"readOptions":true}},{"id":51032100031,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"How many minutes pass from 8:15 to 8:40?","options":["15","35","25","30"],"correct":2,"explanation":"The elapsed time is 25 minutes.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"How many minutes pass from 8:15 to 8:40?"}],"readOptions":true}},{"id":51032100032,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"How many minutes pass from 9:00 to 9:40?","options":["30","50","45","40"],"correct":3,"explanation":"The elapsed time is 40 minutes.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"How many minutes pass from 9:00 to 9:40?"}],"readOptions":true}},{"id":51032100033,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"How many minutes pass from 10:30 to 10:55?","options":["25","15","35","30"],"correct":0,"explanation":"The elapsed time is 25 minutes.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"How many minutes pass from 10:30 to 10:55?"}],"readOptions":true}},{"id":51032100034,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"How many minutes pass from 11:00 to 11:25?","options":["15","25","35","30"],"correct":1,"explanation":"The elapsed time is 25 minutes.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"How many minutes pass from 11:00 to 11:25?"}],"readOptions":true}},{"id":51032100035,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"How many minutes pass from 13:15 to 13:55?","options":["30","50","40","45"],"correct":2,"explanation":"The elapsed time is 40 minutes.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"How many minutes pass from 13:15 to 13:55?"}],"readOptions":true}},{"id":51032100036,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"How many minutes pass from 14:00 to 14:25?","options":["15","35","30","25"],"correct":3,"explanation":"The elapsed time is 25 minutes.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"How many minutes pass from 14:00 to 14:25?"}],"readOptions":true}},{"id":51032100037,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"How many minutes pass from 15:30 to 15:55?","options":["25","15","35","30"],"correct":0,"explanation":"The elapsed time is 25 minutes.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"How many minutes pass from 15:30 to 15:55?"}],"readOptions":true}},{"id":51032100038,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"How many minutes pass from 16:00 to 16:40?","options":["30","40","50","45"],"correct":1,"explanation":"The elapsed time is 40 minutes.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"How many minutes pass from 16:00 to 16:40?"}],"readOptions":true}},{"id":51032100039,"subject":2,"topic":"math-en-g3-clock3","topicName":"Xem đồng hồ","semester":2,"text":"How many minutes pass from 17:15 to 17:40?","options":["15","35","25","30"],"correct":2,"explanation":"The elapsed time is 25 minutes.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"How many minutes pass from 17:15 to 17:40?"}],"readOptions":true}},{"id":51032100040,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 11000 dong. You buy three items costing 2000 dong each at a shop selling pencils. How much is left?","options":["7000","9000","3000","5000"],"correct":3,"explanation":"The three items cost 6000 dong. Subtract from 11000 to get 5000.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 11000 dong. You buy three items costing 2000 dong each at a shop selling pencils. How much is left?"}],"readOptions":true}},{"id":51032100041,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 14000 dong. You buy three items costing 3000 dong each at a shop selling rulers. How much is left?","options":["5000","8000","11000","2000"],"correct":0,"explanation":"The three items cost 9000 dong. Subtract from 14000 to get 5000.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 14000 dong. You buy three items costing 3000 dong each at a shop selling rulers. How much is left?"}],"readOptions":true}},{"id":51032100042,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 16000 dong. You buy three items costing 2000 dong each at a shop selling erasers. How much is left?","options":["12000","10000","14000","8000"],"correct":1,"explanation":"The three items cost 6000 dong. Subtract from 16000 to get 10000.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 16000 dong. You buy three items costing 2000 dong each at a shop selling erasers. How much is left?"}],"readOptions":true}},{"id":51032100043,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 25000 dong. You buy three items costing 5000 dong each at a shop selling notebooks. How much is left?","options":["15000","20000","10000","5000"],"correct":2,"explanation":"The three items cost 15000 dong. Subtract from 25000 to get 10000.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 25000 dong. You buy three items costing 5000 dong each at a shop selling notebooks. How much is left?"}],"readOptions":true}},{"id":51032100044,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 22000 dong. You buy three items costing 4000 dong each at a shop selling cakes. How much is left?","options":["14000","18000","6000","10000"],"correct":3,"explanation":"The three items cost 12000 dong. Subtract from 22000 to get 10000.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 22000 dong. You buy three items costing 4000 dong each at a shop selling cakes. How much is left?"}],"readOptions":true}},{"id":51032100045,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 35000 dong. You buy three items costing 5000 dong each at a shop selling milk cartons. How much is left?","options":["20000","25000","30000","15000"],"correct":0,"explanation":"The three items cost 15000 dong. Subtract from 35000 to get 20000.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 35000 dong. You buy three items costing 5000 dong each at a shop selling milk cartons. How much is left?"}],"readOptions":true}},{"id":51032100046,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 8000 dong. You buy three items costing 1000 dong each at a shop selling notebook labels. How much is left?","options":["6000","5000","7000","4000"],"correct":1,"explanation":"The three items cost 3000 dong. Subtract from 8000 to get 5000.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 8000 dong. You buy three items costing 1000 dong each at a shop selling notebook labels. How much is left?"}],"readOptions":true}},{"id":51032100047,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 19000 dong. You buy three items costing 3000 dong each at a shop selling postcards. How much is left?","options":["13000","16000","10000","7000"],"correct":2,"explanation":"The three items cost 9000 dong. Subtract from 19000 to get 10000.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 19000 dong. You buy three items costing 3000 dong each at a shop selling postcards. How much is left?"}],"readOptions":true}},{"id":51032100048,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 32000 dong. You buy three items costing 4000 dong each at a shop selling seed packets. How much is left?","options":["24000","28000","16000","20000"],"correct":3,"explanation":"The three items cost 12000 dong. Subtract from 32000 to get 20000.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 32000 dong. You buy three items costing 4000 dong each at a shop selling seed packets. How much is left?"}],"readOptions":true}},{"id":51032100049,"subject":2,"topic":"math-en-g3-money3","topicName":"Tiền Việt Nam","semester":2,"text":"You have 16000 dong. You buy three items costing 2000 dong each at a shop selling cards. How much is left?","options":["10000","12000","14000","8000"],"correct":0,"explanation":"The three items cost 6000 dong. Subtract from 16000 to get 10000.","effort":"paper","speech":{"segments":[{"lang":"en-US","text":"You have 16000 dong. You buy three items costing 2000 dong each at a shop selling cards. How much is left?"}],"readOptions":true}}]}
+{
+  "schemaVersion": 1,
+  "grade": 3,
+  "subject": 2,
+  "level": "hard",
+  "questions": [
+    {
+      "id": 51032100000,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "One of 6 equal groups contains 8 pencils. How many pencils are there altogether?",
+      "options": [
+        "14",
+        "42",
+        "54",
+        "48"
+      ],
+      "correct": 3,
+      "explanation": "Multiply 8 by 6 to find the whole: 48.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "One of 6 equal groups contains 8 pencils. How many pencils are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100001,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "One of 7 equal groups contains 8 books. How many books are there altogether?",
+      "options": [
+        "56",
+        "15",
+        "49",
+        "63"
+      ],
+      "correct": 0,
+      "explanation": "Multiply 8 by 7 to find the whole: 56.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "One of 7 equal groups contains 8 books. How many books are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100002,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "One of 4 equal groups contains 9 apples. How many apples are there altogether?",
+      "options": [
+        "13",
+        "36",
+        "32",
+        "40"
+      ],
+      "correct": 1,
+      "explanation": "Multiply 9 by 4 to find the whole: 36.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "One of 4 equal groups contains 9 apples. How many apples are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100003,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "One of 9 equal groups contains 6 stickers. How many stickers are there altogether?",
+      "options": [
+        "15",
+        "45",
+        "54",
+        "63"
+      ],
+      "correct": 2,
+      "explanation": "Multiply 6 by 9 to find the whole: 54.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "One of 9 equal groups contains 6 stickers. How many stickers are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100004,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "One of 7 equal groups contains 6 marbles. How many marbles are there altogether?",
+      "options": [
+        "13",
+        "35",
+        "49",
+        "42"
+      ],
+      "correct": 3,
+      "explanation": "Multiply 6 by 7 to find the whole: 42.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "One of 7 equal groups contains 6 marbles. How many marbles are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100005,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "One of 4 equal groups contains 8 flowers. How many flowers are there altogether?",
+      "options": [
+        "32",
+        "12",
+        "28",
+        "36"
+      ],
+      "correct": 0,
+      "explanation": "Multiply 8 by 4 to find the whole: 32.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "One of 4 equal groups contains 8 flowers. How many flowers are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100006,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "One of 5 equal groups contains 9 notebooks. How many notebooks are there altogether?",
+      "options": [
+        "14",
+        "45",
+        "40",
+        "50"
+      ],
+      "correct": 1,
+      "explanation": "Multiply 9 by 5 to find the whole: 45.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "One of 5 equal groups contains 9 notebooks. How many notebooks are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100007,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "One of 7 equal groups contains 9 cards. How many cards are there altogether?",
+      "options": [
+        "16",
+        "56",
+        "63",
+        "70"
+      ],
+      "correct": 2,
+      "explanation": "Multiply 9 by 7 to find the whole: 63.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "One of 7 equal groups contains 9 cards. How many cards are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100008,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "One of 8 equal groups contains 9 seeds. How many seeds are there altogether?",
+      "options": [
+        "17",
+        "64",
+        "80",
+        "72"
+      ],
+      "correct": 3,
+      "explanation": "Multiply 9 by 8 to find the whole: 72.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "One of 8 equal groups contains 9 seeds. How many seeds are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100009,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "One of 5 equal groups contains 8 crayons. How many crayons are there altogether?",
+      "options": [
+        "40",
+        "13",
+        "35",
+        "45"
+      ],
+      "correct": 0,
+      "explanation": "Multiply 8 by 5 to find the whole: 40.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "One of 5 equal groups contains 8 crayons. How many crayons are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100010,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 51 pencils. Set 3 aside and share the rest equally among 6 groups. How many does each group get?",
+      "options": [
+        "9",
+        "8",
+        "7",
+        "6"
+      ],
+      "correct": 1,
+      "explanation": "After setting 3 aside, 48 remain. Divide by 6 to get 8.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 51 pencils. Set 3 aside and share the rest equally among 6 groups. How many does each group get?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100011,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 60 books. Set 4 aside and share the rest equally among 7 groups. How many does each group get?",
+      "options": [
+        "9",
+        "7",
+        "8",
+        "56"
+      ],
+      "correct": 2,
+      "explanation": "After setting 4 aside, 56 remain. Divide by 7 to get 8.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 60 books. Set 4 aside and share the rest equally among 7 groups. How many does each group get?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100012,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 41 apples. Set 5 aside and share the rest equally among 4 groups. How many does each group get?",
+      "options": [
+        "10",
+        "8",
+        "4",
+        "9"
+      ],
+      "correct": 3,
+      "explanation": "After setting 5 aside, 36 remain. Divide by 4 to get 9.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 41 apples. Set 5 aside and share the rest equally among 4 groups. How many does each group get?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100013,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 60 stickers. Set 6 aside and share the rest equally among 9 groups. How many does each group get?",
+      "options": [
+        "6",
+        "7",
+        "5",
+        "9"
+      ],
+      "correct": 0,
+      "explanation": "After setting 6 aside, 54 remain. Divide by 9 to get 6.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 60 stickers. Set 6 aside and share the rest equally among 9 groups. How many does each group get?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100014,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 44 marbles. Set 2 aside and share the rest equally among 7 groups. How many does each group get?",
+      "options": [
+        "7",
+        "6",
+        "5",
+        "42"
+      ],
+      "correct": 1,
+      "explanation": "After setting 2 aside, 42 remain. Divide by 7 to get 6.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 44 marbles. Set 2 aside and share the rest equally among 7 groups. How many does each group get?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100015,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 35 flowers. Set 3 aside and share the rest equally among 4 groups. How many does each group get?",
+      "options": [
+        "9",
+        "7",
+        "8",
+        "4"
+      ],
+      "correct": 2,
+      "explanation": "After setting 3 aside, 32 remain. Divide by 4 to get 8.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 35 flowers. Set 3 aside and share the rest equally among 4 groups. How many does each group get?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100016,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 52 notebooks. Set 7 aside and share the rest equally among 5 groups. How many does each group get?",
+      "options": [
+        "10",
+        "8",
+        "5",
+        "9"
+      ],
+      "correct": 3,
+      "explanation": "After setting 7 aside, 45 remain. Divide by 5 to get 9.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 52 notebooks. Set 7 aside and share the rest equally among 5 groups. How many does each group get?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100017,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 71 cards. Set 8 aside and share the rest equally among 7 groups. How many does each group get?",
+      "options": [
+        "9",
+        "10",
+        "8",
+        "7"
+      ],
+      "correct": 0,
+      "explanation": "After setting 8 aside, 63 remain. Divide by 7 to get 9.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 71 cards. Set 8 aside and share the rest equally among 7 groups. How many does each group get?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100018,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 76 seeds. Set 4 aside and share the rest equally among 8 groups. How many does each group get?",
+      "options": [
+        "10",
+        "9",
+        "8",
+        "72"
+      ],
+      "correct": 1,
+      "explanation": "After setting 4 aside, 72 remain. Divide by 8 to get 9.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 76 seeds. Set 4 aside and share the rest equally among 8 groups. How many does each group get?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100019,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 46 crayons. Set 6 aside and share the rest equally among 5 groups. How many does each group get?",
+      "options": [
+        "9",
+        "7",
+        "8",
+        "5"
+      ],
+      "correct": 2,
+      "explanation": "After setting 6 aside, 40 remain. Divide by 5 to get 8.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 46 crayons. Set 6 aside and share the rest equally among 5 groups. How many does each group get?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100020,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle has an area of 32 cm² and a width of 4 cm. What is its length in cm?",
+      "options": [
+        "4",
+        "9",
+        "7",
+        "8"
+      ],
+      "correct": 3,
+      "explanation": "Length = area ÷ width = 32 ÷ 4 = 8 cm.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle has an area of 32 cm² and a width of 4 cm. What is its length in cm?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100021,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle has an area of 27 cm² and a width of 3 cm. What is its length in cm?",
+      "options": [
+        "9",
+        "3",
+        "10",
+        "8"
+      ],
+      "correct": 0,
+      "explanation": "Length = area ÷ width = 27 ÷ 3 = 9 cm.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle has an area of 27 cm² and a width of 3 cm. What is its length in cm?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100022,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle has an area of 35 cm² and a width of 5 cm. What is its length in cm?",
+      "options": [
+        "5",
+        "7",
+        "8",
+        "6"
+      ],
+      "correct": 1,
+      "explanation": "Length = area ÷ width = 35 ÷ 5 = 7 cm.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle has an area of 35 cm² and a width of 5 cm. What is its length in cm?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100023,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle has an area of 48 cm² and a width of 4 cm. What is its length in cm?",
+      "options": [
+        "4",
+        "13",
+        "12",
+        "11"
+      ],
+      "correct": 2,
+      "explanation": "Length = area ÷ width = 48 ÷ 4 = 12 cm.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle has an area of 48 cm² and a width of 4 cm. What is its length in cm?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100024,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle has an area of 60 cm² and a width of 6 cm. What is its length in cm?",
+      "options": [
+        "6",
+        "11",
+        "9",
+        "10"
+      ],
+      "correct": 3,
+      "explanation": "Length = area ÷ width = 60 ÷ 6 = 10 cm.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle has an area of 60 cm² and a width of 6 cm. What is its length in cm?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100025,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle has an area of 77 cm² and a width of 7 cm. What is its length in cm?",
+      "options": [
+        "11",
+        "7",
+        "12",
+        "10"
+      ],
+      "correct": 0,
+      "explanation": "Length = area ÷ width = 77 ÷ 7 = 11 cm.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle has an area of 77 cm² and a width of 7 cm. What is its length in cm?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100026,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle has an area of 24 cm² and a width of 4 cm. What is its length in cm?",
+      "options": [
+        "4",
+        "6",
+        "7",
+        "5"
+      ],
+      "correct": 1,
+      "explanation": "Length = area ÷ width = 24 ÷ 4 = 6 cm.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle has an area of 24 cm² and a width of 4 cm. What is its length in cm?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100027,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle has an area of 65 cm² and a width of 5 cm. What is its length in cm?",
+      "options": [
+        "5",
+        "14",
+        "13",
+        "12"
+      ],
+      "correct": 2,
+      "explanation": "Length = area ÷ width = 65 ÷ 5 = 13 cm.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle has an area of 65 cm² and a width of 5 cm. What is its length in cm?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100028,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle has an area of 90 cm² and a width of 6 cm. What is its length in cm?",
+      "options": [
+        "6",
+        "16",
+        "14",
+        "15"
+      ],
+      "correct": 3,
+      "explanation": "Length = area ÷ width = 90 ÷ 6 = 15 cm.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle has an area of 90 cm² and a width of 6 cm. What is its length in cm?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100029,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle has an area of 112 cm² and a width of 8 cm. What is its length in cm?",
+      "options": [
+        "14",
+        "8",
+        "15",
+        "13"
+      ],
+      "correct": 0,
+      "explanation": "Length = area ÷ width = 112 ÷ 8 = 14 cm.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle has an area of 112 cm² and a width of 8 cm. What is its length in cm?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100030,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "How many minutes pass from 7:00 to 7:25?",
+      "options": [
+        "15",
+        "25",
+        "35",
+        "30"
+      ],
+      "correct": 1,
+      "explanation": "The elapsed time is 25 minutes.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "How many minutes pass from 7:00 to 7:25?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100031,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "How many minutes pass from 8:15 to 8:40?",
+      "options": [
+        "15",
+        "35",
+        "25",
+        "30"
+      ],
+      "correct": 2,
+      "explanation": "The elapsed time is 25 minutes.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "How many minutes pass from 8:15 to 8:40?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100032,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "How many minutes pass from 9:00 to 9:40?",
+      "options": [
+        "30",
+        "50",
+        "45",
+        "40"
+      ],
+      "correct": 3,
+      "explanation": "The elapsed time is 40 minutes.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "How many minutes pass from 9:00 to 9:40?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100033,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "How many minutes pass from 10:30 to 10:55?",
+      "options": [
+        "25",
+        "15",
+        "35",
+        "30"
+      ],
+      "correct": 0,
+      "explanation": "The elapsed time is 25 minutes.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "How many minutes pass from 10:30 to 10:55?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100034,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "How many minutes pass from 11:00 to 11:25?",
+      "options": [
+        "15",
+        "25",
+        "35",
+        "30"
+      ],
+      "correct": 1,
+      "explanation": "The elapsed time is 25 minutes.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "How many minutes pass from 11:00 to 11:25?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100035,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "How many minutes pass from 13:15 to 13:55?",
+      "options": [
+        "30",
+        "50",
+        "40",
+        "45"
+      ],
+      "correct": 2,
+      "explanation": "The elapsed time is 40 minutes.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "How many minutes pass from 13:15 to 13:55?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100036,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "How many minutes pass from 14:00 to 14:25?",
+      "options": [
+        "15",
+        "35",
+        "30",
+        "25"
+      ],
+      "correct": 3,
+      "explanation": "The elapsed time is 25 minutes.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "How many minutes pass from 14:00 to 14:25?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100037,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "How many minutes pass from 15:30 to 15:55?",
+      "options": [
+        "25",
+        "15",
+        "35",
+        "30"
+      ],
+      "correct": 0,
+      "explanation": "The elapsed time is 25 minutes.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "How many minutes pass from 15:30 to 15:55?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100038,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "How many minutes pass from 16:00 to 16:40?",
+      "options": [
+        "30",
+        "40",
+        "50",
+        "45"
+      ],
+      "correct": 1,
+      "explanation": "The elapsed time is 40 minutes.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "How many minutes pass from 16:00 to 16:40?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100039,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "How many minutes pass from 17:15 to 17:40?",
+      "options": [
+        "15",
+        "35",
+        "25",
+        "30"
+      ],
+      "correct": 2,
+      "explanation": "The elapsed time is 25 minutes.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "How many minutes pass from 17:15 to 17:40?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100040,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 11000 dong. You buy three pencils at 2000 dong each. How much money is left?",
+      "options": [
+        "7000",
+        "9000",
+        "3000",
+        "5000"
+      ],
+      "correct": 3,
+      "explanation": "The three items cost 6000 dong. Subtract from 11000 to get 5000.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 11000 dong. You buy three pencils at 2000 dong each. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100041,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 14000 dong. You buy three rulers at 3000 dong each. How much money is left?",
+      "options": [
+        "5000",
+        "8000",
+        "11000",
+        "2000"
+      ],
+      "correct": 0,
+      "explanation": "The three items cost 9000 dong. Subtract from 14000 to get 5000.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 14000 dong. You buy three rulers at 3000 dong each. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100042,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 16000 dong. You buy three erasers at 2000 dong each. How much money is left?",
+      "options": [
+        "12000",
+        "10000",
+        "14000",
+        "8000"
+      ],
+      "correct": 1,
+      "explanation": "The three items cost 6000 dong. Subtract from 16000 to get 10000.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 16000 dong. You buy three erasers at 2000 dong each. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100043,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 25000 dong. You buy three notebooks at 5000 dong each. How much money is left?",
+      "options": [
+        "15000",
+        "20000",
+        "10000",
+        "5000"
+      ],
+      "correct": 2,
+      "explanation": "The three items cost 15000 dong. Subtract from 25000 to get 10000.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 25000 dong. You buy three notebooks at 5000 dong each. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100044,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 22000 dong. You buy three cakes at 4000 dong each. How much money is left?",
+      "options": [
+        "14000",
+        "18000",
+        "6000",
+        "10000"
+      ],
+      "correct": 3,
+      "explanation": "The three items cost 12000 dong. Subtract from 22000 to get 10000.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 22000 dong. You buy three cakes at 4000 dong each. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100045,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 35000 dong. You buy three cartons of milk at 5000 dong each. How much money is left?",
+      "options": [
+        "20000",
+        "25000",
+        "30000",
+        "15000"
+      ],
+      "correct": 0,
+      "explanation": "The three items cost 15000 dong. Subtract from 35000 to get 20000.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 35000 dong. You buy three cartons of milk at 5000 dong each. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100046,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 8000 dong. You buy three notebook labels at 1000 dong each. How much money is left?",
+      "options": [
+        "6000",
+        "5000",
+        "7000",
+        "4000"
+      ],
+      "correct": 1,
+      "explanation": "The three items cost 3000 dong. Subtract from 8000 to get 5000.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 8000 dong. You buy three notebook labels at 1000 dong each. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100047,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 19000 dong. You buy three postcards at 3000 dong each. How much money is left?",
+      "options": [
+        "13000",
+        "16000",
+        "10000",
+        "7000"
+      ],
+      "correct": 2,
+      "explanation": "The three items cost 9000 dong. Subtract from 19000 to get 10000.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 19000 dong. You buy three postcards at 3000 dong each. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100048,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 32000 dong. You buy three seed packets at 4000 dong each. How much money is left?",
+      "options": [
+        "24000",
+        "28000",
+        "16000",
+        "20000"
+      ],
+      "correct": 3,
+      "explanation": "The three items cost 12000 dong. Subtract from 32000 to get 20000.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 32000 dong. You buy three seed packets at 4000 dong each. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032100049,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You have 16000 dong. You buy three cards at 2000 dong each. How much money is left?",
+      "options": [
+        "10000",
+        "12000",
+        "14000",
+        "8000"
+      ],
+      "correct": 0,
+      "explanation": "The three items cost 6000 dong. Subtract from 16000 to get 10000.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You have 16000 dong. You buy three cards at 2000 dong each. How much money is left?"
+          }
+        ],
+        "readOptions": true
+      }
+    }
+  ]
+}
