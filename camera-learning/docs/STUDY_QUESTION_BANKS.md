@@ -1,7 +1,7 @@
 # Ngân hàng câu hỏi tĩnh
 Admin → Nguồn câu hỏi chỉ lưu trạng thái trong D1 (migration 0009). Không upload JSON và không đọc/ghi study_question_files. Bảng cũ được giữ để bảo toàn dữ liệu.
 Mỗi file tại public/question-banks/Lớp_Môn_TrìnhĐộ.json. Lớp 1–5; môn 0 Toán, 1 Anh, 2 Toán Anh, 3 Tiếng Việt; level medium, hard, very-hard.
-60 file JSON gồm 51.984 câu trong nhánh thử nghiệm: 300 câu Toán lớp 3 ở cả ba mức được biên soạn độc lập (100 câu/mức, 10 chủ đề/mức), thay thế 6.240 câu cũ. 57 bộ còn lại giữ nguyên dữ liệu legacy, chưa chuyển đổi. Đây là đợt đầu, chưa phủ hết 65 chủ đề Toán lớp 3; chưa được giáo viên thẩm định. Không đánh dấu needsReview=false.
+60 file JSON gồm 3.150 câu biên soạn mới (57 bộ × 50 câu, 3 bộ Toán lớp 3 đã duyệt × 100 câu). Đây là bộ khởi đầu, chưa bao phủ toàn bộ chương trình hoặc đạt số lượng ngân hàng cũ. Câu hỏi có biến thể theo mẫu biên soạn riêng, không trích generator cũ. Chưa được giáo viên thẩm định; không đánh dấu needsReview=false. Không thay đổi nguồn câu hỏi game.
 npm run study:build kiểm tra file, tạo manifest và file có SHA-256 trong public/question-bank-assets. npm run build gọi tự động. Không sửa thư mục sinh ra. Thêm/sửa JSON rồi commit/deploy.
 Schema v1: grade, subject, level, schemaVersion:1, questions (20–4000). Mỗi câu có id duy nhất, topic, text, bốn options khác nhau, correct (0–3), explanation; context, speech, visual tùy chọn. Ít nhất 5 chủ đề mỗi chủ đề có 4 câu.
 Hình: diagram-v1 (SVG render từ dữ liệu, không cần ảnh file) hoặc image-v1 với src /question-images/<key>/<id>.webp và alt. PNG/JPEG/WebP tối đa 2 MiB; build kiểm tra file và hash nội dung ảnh. Xem public/question-images/README.md.

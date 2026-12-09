@@ -19,5 +19,5 @@ test('all 60 study banks are present, valid, and usable',()=>{
   if(subject===1&&grade<=2)assert.ok(questions.every(q=>q.speech?.segments?.length),key);
   count+=questions.length;
  }
- assert.equal(count,51984); // 57,924 - 6,240 legacy questions + 300 independently authored questions.
+ assert.equal(count,3150); // 57 banks of 50 questions plus the 3 approved grade-3 math banks of 100.
 });
