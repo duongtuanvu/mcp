@@ -1,9 +1,10 @@
+import {loadStudyQuestions} from '../game/question-bank-source.mjs';
 import {QuestionVisual} from '../components/QuestionVisual';
 import { useEffect, useRef, useState } from 'react';
 import type { Difficulty, Question } from '../types';
 import type { AssessmentRecord } from './types';
 import { ASSESSMENT_COUNT, createAssessment, summarizeAssessment, topicBand, practiceHref } from './core.mjs';
-import { GRADES, SUBJECTS, LEVELS, bankVersionForSubject, bankUrl, validateBank } from '../game/rules.mjs';
+import { GRADES, SUBJECTS, LEVELS, bankVersionForSubject } from '../game/rules.mjs';
 import { TOPIC_LABELS } from '../learning/types';
 import './assessment.css';
 
@@ -17,9 +18,9 @@ const topicName=(key:string)=>TOPIC_LABELS[key]||(key==='other'?'Khác':key.repl
 export function AssessmentSummary({record,links=true}:{record:AssessmentRecord;links?:boolean}){
  const rows=[...record.topics].sort((a,b)=>a.correct/a.total-b.correct/b.total||a.key.localeCompare(b.key));
  const review=rows.filter(t=>topicBand(t)==='review');
- const current=record.bankVersion===bankVersionForSubject(record.subject);
+ const current=record.questionSource==='json'||record.bankVersion===bankVersionForSubject(record.subject);
  return <div className="assessment-summary">
-  <p className="assessment-kicker">Lớp {record.grade} · {subjectName(record.subject)} · {levelName(record.level)} · Bank v{record.bankVersion}</p>
+  <p className="assessment-kicker">Lớp {record.grade} · {subjectName(record.subject)} · {levelName(record.level)} · {record.questionSource==='json'?'Bộ câu hỏi JSON':'Bank v'+record.bankVersion}</p>
    {!current&&<p className="assessment-note">Ngân hàng cũ; hãy đánh giá lại để nhận gợi ý hiện tại.</p>}
   <div className="assessment-score"><strong>{record.correct}/{record.total}</strong><span>{Math.round(100*record.correct/record.total)}% câu đúng</span></div>
   <h3>Kết quả từng chủ đề</h3>
@@ -41,6 +42,7 @@ export function AssessmentPanel({initial,fixedGrade=false,onSave}:Props){
  const [questions,setQuestions]=useState<Question[]>([]);
  const [answers,setAnswers]=useState<Array<number|null>>([]);
  const [index,setIndex]=useState(0),[loading,setLoading]=useState(false),[error,setError]=useState('');
+ const questionSource=useRef<'json'|'generated'>('generated');
  const [record,setRecord]=useState<AssessmentRecord|null>(null),[saved,setSaved]=useState(false);
  const controller=useRef<AbortController|null>(null);
  const heading=useRef<HTMLHeadingElement|null>(null);
@@ -53,13 +55,10 @@ export function AssessmentPanel({initial,fixedGrade=false,onSave}:Props){
   const timer=setTimeout(()=>ctrl.abort(),15000);
   setLoading(true);setError('');
   try{
-   const response=await fetch(bankUrl(settings.grade,settings.level,settings.subject),{signal:ctrl.signal,credentials:'omit'});
-   if(!response.ok)throw Error('Không tải được bộ câu hỏi.');
-   const data=await response.json();
-   if(data.version!==bankVersionForSubject(settings.subject))throw Error('Phiên bản bộ câu hỏi chưa khớp.');
-   const bank=validateBank(data,settings.grade,settings.level,settings.subject);
+   const {source,questions:bank}=await loadStudyQuestions(settings.grade,settings.level,settings.subject,{signal:ctrl.signal});
    const selected=createAssessment(bank) as Question[];
    if(ctrl.signal.aborted||controller.current!==ctrl)return;
+   questionSource.current=source==='json'?'json':'generated';
    setQuestions(selected);setAnswers(Array(selected.length).fill(null));setIndex(0);setRecord(null);setSaved(false);
   }catch(e){if(controller.current===ctrl)setError(e instanceof Error&&e.name!=='AbortError'?e.message:'Tải câu hỏi bị gián đoạn. Hãy thử lại.');}
   finally{clearTimeout(timer);if(controller.current===ctrl){controller.current=null;setLoading(false);}}
@@ -70,7 +69,7 @@ export function AssessmentPanel({initial,fixedGrade=false,onSave}:Props){
   if(missing!==-1){setError('Còn câu chưa trả lời. Hãy hoàn thành trước khi nộp.');setIndex(missing);return;}
   try{
    const id=crypto.randomUUID();
-   setRecord(summarizeAssessment(questions,answers,{...settings,id,createdAt:Date.now()}) as AssessmentRecord);setError('');
+   setRecord(summarizeAssessment(questions,answers,{...settings,id,createdAt:Date.now(),questionSource:questionSource.current}) as AssessmentRecord);setError('');
   }catch(e){setError(e instanceof Error?e.message:'Không thể chấm bài.');}
  }
  function cancel(){

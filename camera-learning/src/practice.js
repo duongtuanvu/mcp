@@ -1,6 +1,7 @@
+import {loadStudyQuestions} from './game/question-bank-source.mjs';
 import {diagramDataUrl} from './game/question-visual.mjs';
 import {accessibleQuestionText} from './game/question-content.mjs';
-import {GRADES, LEVELS, SUBJECTS, bankUrl, validateBank, bankVersionForSubject} from './game/rules.mjs';
+import {GRADES, LEVELS, SUBJECTS} from './game/rules.mjs';
 import {LETTERS, topicLabel, listTopics, distinctQuestions, createWorksheet, gradeWorksheet, worksheetSession, updateWorksheetSession} from './practice-core.mjs';
 import {speakQuestion, stopSpeaking, speechSupported} from './game/speech';
 import './practice.css';
@@ -112,12 +113,10 @@ function initialize(root){
   try{
    const g=Number(grade.value),s=Number(subject.value),l=level.value;
    if(!GRADES.includes(g)||!LEVELS.some(x=>x.id===l)||!SUBJECTS.some(x=>x.id===s))throw Error('Thiết lập không hợp lệ.');
-   const res=await fetch(bankUrl(g,l,s),{signal:controller.signal,credentials:'omit'});if(!res.ok)throw Error('Không tải được bộ câu hỏi.');
-   const data=await res.json();if(data.version!==bankVersionForSubject(s))throw Error('Phiên bản câu hỏi chưa khớp.');
-   const loaded=validateBank(data,g,l,s);if(rev!==revision)return;
+   const {questions:loaded}=await loadStudyQuestions(g,l,s,{signal:controller.signal});if(rev!==revision)return;
    bank=loaded;topic.replaceChildren(new Option('Tất cả chủ đề',''),...listTopics(bank).map(t=>new Option(t.label+' ('+t.count+')',t.key)));
    pick(topic,query.get('topic'));query.delete('topic');updateCounts();controls(true);say('Có '+distinctQuestions(bank,topic.value).length+' câu khác nhau.');if(mode==='library')renderLibrary();
-  }catch{if(rev!==revision)return;say('Không tải được bài tập. Kiểm tra mạng và thử lại.');output.replaceChildren(button('Thử lại','cta secondary',()=>void load()));}
+  }catch(error){if(rev!==revision)return;say(error instanceof Error&&error.name!=='AbortError'?error.message:'Không tải được bài tập. Kiểm tra mạng và thử lại.');output.replaceChildren(button('Thử lại','cta secondary',()=>void load()));}
   finally{clearTimeout(timer);if(pending===controller)pending=null;}
  }
  [grade,subject,level].forEach(n=>n.addEventListener('change',()=>void load()));

@@ -7,6 +7,7 @@ export type AssessmentRecord = {
   subject: number;
   level: Difficulty;
   bankVersion: number;
+  questionSource?: 'json';
   method: 1;
   correct: number;
   total: number;

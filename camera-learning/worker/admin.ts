@@ -1,3 +1,5 @@
+import { isStudyBankKey, saveStudyFile, setStudySource, studySource } from './question-banks';
+import { QUESTION_FILE_MAX_BYTES, validateQuestionFile } from '../src/game/question-bank-source.mjs';
 import { accessConfig, createAccessVerifier } from './access-token.mjs';
 import { normalizeAds } from '../src/ads/config.mjs';
 import { readAdsConfig,saveAdsConfig } from './ads';
@@ -34,6 +36,29 @@ export async function adminRoute(req:Request,env:Env,ctx:Ctx):Promise<Response>{
   if(method!=='POST')return fail(405,'Phương thức không được hỗ trợ');
   if(req.headers.get('origin')!==url.origin)return fail(403,'Origin không hợp lệ');
   mutationSafe(req);
+ }
+ if(path==='/api/admin/study-question-source'&&method==='GET'){
+  await rateLimit('admin-study-source-read',20,60000);
+  try{return json(await studySource(DB));}catch{return fail(500,'Không tải được nguồn câu hỏi. Kiểm tra migration 0009.');}
+ }
+ if(path==='/api/admin/study-question-source'&&method==='POST'){
+  await rateLimit('admin-study-source-write',10,60000);
+  const body=await readBody(req,4096);
+  if(typeof body.enabled!=='boolean')return fail(400,'Trạng thái nguồn câu hỏi không hợp lệ.');
+  let updated=false;
+  try{updated=await setStudySource(DB,body.enabled);}catch{return fail(500,'Không lưu được nguồn câu hỏi. Kiểm tra migration 0009.');}
+  if(!updated)return fail(409,'Hãy tải lên ít nhất một bộ câu hỏi hợp lệ trước khi bật.');
+  return json(await studySource(DB));
+ }
+ if(path==='/api/admin/study-question-file'&&method==='POST'){
+  await rateLimit('admin-study-file-write',20,60000);
+  const key=url.searchParams.get('key')??'';
+  if(!isStudyBankKey(key))return fail(400,'Lớp, môn hoặc độ khó không hợp lệ.');
+  const body=await readBody(req,QUESTION_FILE_MAX_BYTES);
+  const [grade,subject,level]=key.split('_');
+  let bank;
+  try{bank=validateQuestionFile(body,Number(grade),Number(subject),level);}catch(error){return fail(400,error instanceof Error?error.message:'File JSON không hợp lệ.');}
+  try{await saveStudyFile(DB,key,bank);return json(await studySource(DB));}catch{return fail(500,'Không lưu được bộ câu hỏi. Kiểm tra migration 0009.');}
  }
  if(path==='/api/admin/ads'&&method==='GET'){
   await rateLimit('admin-ads-read',20,60000);try{return json(await readAdsConfig(DB));}catch{return fail(500,'MM_ADS_STORAGE_UNAVAILABLE: kiểm tra migration 0008');}

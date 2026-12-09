@@ -37,7 +37,7 @@ export function summarizeAssessment(questions,answers,meta){
   const key=topicKey(q),row=groups.get(key)||{key,correct:0,total:0};
   row.total++;if(score.items[i].ok)row.correct++;groups.set(key,row);
  });
- const record={id:meta.id,createdAt:meta.createdAt,grade:meta.grade,subject:meta.subject,level:meta.level,bankVersion:bankVersionForSubject(meta.subject),method:1,correct:score.correct,total:score.total,topics:[...groups.values()].sort((a,b)=>a.key.localeCompare(b.key))};
+ const record={id:meta.id,createdAt:meta.createdAt,grade:meta.grade,subject:meta.subject,level:meta.level,bankVersion:bankVersionForSubject(meta.subject),method:1,...(meta.questionSource==='json'?{questionSource:'json'}:{}),correct:score.correct,total:score.total,topics:[...groups.values()].sort((a,b)=>a.key.localeCompare(b.key))};
  const valid=sanitizeAssessmentHistory([record]);
  if(!valid.length)throw Error('Kết quả đánh giá không hợp lệ.');
  return valid[0];
@@ -59,7 +59,7 @@ export function sanitizeAssessmentHistory(input){
    keys.add(row.key);total+=row.total;correct+=row.correct;topics.push({key:row.key,correct:row.correct,total:row.total});
   }
   if(invalid||total!==item.total||correct!==item.correct||records.has(item.id))continue;
-  records.set(item.id,{id:item.id,createdAt:item.createdAt,grade:item.grade,subject:item.subject,level:item.level,bankVersion:item.bankVersion,method:1,correct:item.correct,total:item.total,topics});
+  records.set(item.id,{id:item.id,createdAt:item.createdAt,grade:item.grade,subject:item.subject,level:item.level,bankVersion:item.bankVersion,method:1,...(item.questionSource==='json'?{questionSource:'json'}:{}),correct:item.correct,total:item.total,topics});
  }
  return [...records.values()].sort((a,b)=>b.createdAt-a.createdAt).slice(0,MAX_HISTORY);
 }
