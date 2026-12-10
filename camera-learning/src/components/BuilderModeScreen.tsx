@@ -1,3 +1,4 @@
+import {movementMissions} from '../game/movementMath.mjs';
 import type {Question} from '../types';
 import {recordModeAttempt} from '../progression/progressionStore';
 import { avatarIndexOf } from './avatars';
@@ -54,7 +55,7 @@ export function BuilderModeScreen({
 }) {
   // Fresh numbers every time the child enters the building site.
   const missions = useMemo(
-    () => generateBuilderMissions(profile.grade, profile.difficulty,Math.random,focusQuestions),
+    () => movementMissions(generateBuilderMissions(profile.grade, 'medium'),profile.grade),
     [profile.grade, profile.difficulty]
   );
 
@@ -112,13 +113,16 @@ export function BuilderModeScreen({
   useSpeakPrompt(!completed, currentMission?.prompt, currentMission?.options);
 
   const handleChoose = useCallback(
-    (idx: number) => {
+    (idx: number, expected?: number) => {
       const s = stateRef.current;
+      if(expected!==undefined&&expected!==s.stepIndex)return;
       const mission = missions[s.stepIndex];
       if (s.completed || !mission || s.eliminated.includes(idx)) return;
-      const firstAttempt = s.missesCurrent === 0;
+      const timedOut=idx===-1,totalMistakes=s.mistakes+Number(timedOut);
+      if(timedOut){setMistakes(totalMistakes);if(s.missesCurrent===0)recordModeAttempt(mission,0,false);}
+      const firstAttempt = !timedOut && s.missesCurrent === 0;
 
-      if (idx !== mission.correct) {
+      if (!timedOut && idx !== mission.correct) {
         sfx.playWrong();
         stateRef.current = { ...s, mistakes: s.mistakes + 1, missesCurrent: s.missesCurrent + 1, eliminated: [...s.eliminated, idx] };
         setMistakes((m) => m + 1);
@@ -131,19 +135,19 @@ export function BuilderModeScreen({
         return;
       }
 
-      sfx.playCorrect();
+      if(timedOut)sfx.playWrong();else sfx.playCorrect();
       if (firstAttempt) recordModeAttempt(mission,0,true);
       const nextFirstTry = s.firstTryCount + (firstAttempt ? 1 : 0);
-      const earnedCoins = s.roundCoins + answerCoins(s.missesCurrent);
+      const earnedCoins = s.roundCoins + (timedOut?0:answerCoins(s.missesCurrent));
       setRoundCoins(earnedCoins);
       setFirstTryCount(nextFirstTry);
       setWrongChoice(null);
       setMissesCurrent(0);
       setEliminated([]);
-      setFeedbackGood(true);
+      setFeedbackGood(!timedOut);
 
       const nextStageCount = s.stepIndex + 1;
-      stateRef.current = { ...s, stepIndex: nextStageCount, completed: nextStageCount >= missions.length, firstTryCount: nextFirstTry, roundCoins: earnedCoins, missesCurrent: 0, eliminated: [] };
+      stateRef.current = { ...s, mistakes:totalMistakes, stepIndex: nextStageCount, completed: nextStageCount >= missions.length, firstTryCount: nextFirstTry, roundCoins: earnedCoins, missesCurrent: 0, eliminated: [] };
       ctrlRef.current?.setStageCompleted(nextStageCount);
 
       if (nextStageCount >= missions.length) {
@@ -154,7 +158,7 @@ export function BuilderModeScreen({
           sessionSavedRef.current = true;
           addReward('builder', earnedCoins, 60);
           setFeedback(
-            (firstAttempt ? 'Xuất sắc! ' : correctAnswerFeedback(s.missesCurrent)) +
+            (timedOut?'Hết giờ! ':firstAttempt ? 'Xuất sắc! ' : correctAnswerFeedback(s.missesCurrent)) +
             `Ngôi nhà đã hoàn thiện: +${earnedCoins} xu và +60 XP kiến trúc sư.`
           );
           onSaveSession({
@@ -162,14 +166,14 @@ export function BuilderModeScreen({
             subject: 0,
             correct: nextFirstTry,
             asked: missions.length,
-            mistakes: s.mistakes,
+            mistakes: totalMistakes,
             coins: earnedCoins,
             moves: movesRef.current,
             durationMs: Math.min(3600000, Date.now() - startAt.current),
           });
         }
       } else {
-        setFeedback(correctAnswerFeedback(s.missesCurrent) + mission.explanation);
+        setFeedback(timedOut?'Hết giờ! '+mission.explanation:correctAnswerFeedback(s.missesCurrent) + mission.explanation);
         setStepIndex(nextStageCount);
       }
     },
@@ -296,7 +300,9 @@ export function BuilderModeScreen({
             camera={camera}
             wrongChoice={wrongChoice}
             eliminated={eliminated}
-            onSelect={handleChoose}
+            timerKey={stepIndex}
+            onTimeout={()=>handleChoose(-1,stepIndex)}
+            onSelect={index=>handleChoose(index,stepIndex)}
             feedback={feedback ? { tone: feedbackGood ? 'good' : 'bad', text: feedback } : null}
           />
         ) : (

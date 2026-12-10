@@ -1,3 +1,4 @@
+import {generateMovementQuestions} from '../game/movementMath.mjs';
 import type {Question} from '../types';
 import {recordModeAttempt} from '../progression/progressionStore';
 import { avatarIndexOf } from './avatars';
@@ -5,7 +6,6 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } fro
 import type { Difficulty, Profile, SessionStats } from '../types';
 import {
   DANCE_MOVES,
-  generateDanceQuiz,
   generateDanceRoutine,
 } from '../learning/learningEngine.mjs';
 import { wrongFeedback } from '../learning/hints.mjs';
@@ -90,7 +90,7 @@ export function DanceModeScreen({
     [profile.grade, tempoMode, run]
   );
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const midQuiz = useMemo(() => generateDanceQuiz(profile.grade,Math.random,focusQuestions), [profile.grade, run]);
+  const midQuiz = useMemo(() => (()=>{const q=generateMovementQuestions(profile.grade,1)[0];return {...q,prompt:q.text,visual:undefined};})(), [profile.grade, run]);
   const midPoint = Math.floor(routine.steps.length / 2);
   const padMoves = profile.grade <= 2 ? DANCE_MOVES.slice(0, 4) : DANCE_MOVES;
 
@@ -99,6 +99,7 @@ export function DanceModeScreen({
   const startAt = useRef(Date.now());
   const sessionSavedRef = useRef(false);
   const quizMissesRef = useRef(0);
+  const quizTimedOutRef=useRef(false);
   const stepStartRef = useRef(0);
   /** `run:step` of the beat that was already scored — a timeout and a hit can race for one beat. */
   const scoredBeatRef = useRef('');
@@ -176,7 +177,7 @@ export function DanceModeScreen({
       if (sessionSavedRef.current) return;
       sessionSavedRef.current = true;
       const quizFirstTry = quizMissesRef.current === 0 ? 1 : 0;
-      const earnedCoins = danceSessionCoins(finalHits, answerCoins(quizMissesRef.current));
+      const earnedCoins = danceSessionCoins(finalHits,quizTimedOutRef.current?0:answerCoins(quizMissesRef.current));
       addReward('dance', earnedCoins, 55);
       onSaveSession({
         mode: 'dance',
@@ -237,6 +238,13 @@ export function DanceModeScreen({
     (idx: number) => {
       const s = stateRef.current;
       if (!s.quizActive || s.completed || s.quizEliminated.includes(idx)) return;
+      if(idx===-1){
+        if(quizMissesRef.current===0)recordModeAttempt(midQuiz,midQuiz.subject,false);
+        quizTimedOutRef.current=true;quizMissesRef.current++;
+        stateRef.current={...s,quizActive:false,quizDone:true,quizEliminated:[]};
+        setQuizWrong(null);setQuizEliminated([]);setQuizActive(false);setQuizDone(true);
+        sfx.playWrong();setStatusMsg('Hết giờ! '+midQuiz.explanation+' — tiếp tục nhảy nào!');return;
+      }
       const firstAttempt = quizMissesRef.current === 0;
       if (idx !== midQuiz.correct) {
         sfx.playWrong();
@@ -320,6 +328,7 @@ export function DanceModeScreen({
     sfx.playPop();
     sessionSavedRef.current = false;
     quizMissesRef.current = 0;
+    quizTimedOutRef.current=false;
     setTempoMode(nextTempo);
     setRun((n) => n + 1);
     setStepIdx(0);
@@ -389,6 +398,8 @@ export function DanceModeScreen({
         camera={camera}
         wrongChoice={quizWrong}
         eliminated={quizEliminated}
+        timerKey={run}
+        onTimeout={()=>handleQuizAnswer(-1)}
         onSelect={handleQuizAnswer}
         feedback={quizWrong !== null ? { tone: 'bad', text: statusMsg } : null}
       />
@@ -477,7 +488,7 @@ export function DanceModeScreen({
         max: total,
         label: `Nhịp ${Math.min(stepIdx + 1, total)} trên ${total}`,
       }}
-      coins={data.coins + (started && !completed ? danceSessionCoins(hits, quizDone ? answerCoins(quizMissesRef.current) : 0) : 0)}
+      coins={data.coins + (started && !completed ? danceSessionCoins(hits, quizDone&&!quizTimedOutRef.current ? answerCoins(quizMissesRef.current) : 0) : 0)}
       camera={camera}
       cameraPhase={cameraPhase}
       hud={

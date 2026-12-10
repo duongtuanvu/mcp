@@ -1,4 +1,5 @@
-import {loadFocusedBattle,groupQuestionResults,focusLabel} from '../game/focus.mjs';
+import {generateMovementQuestions} from '../game/movementMath.mjs';
+import {groupQuestionResults} from '../game/focus.mjs';
 import {questionIdentity} from '../game/rules.mjs';
 import './focus.css';
 import { avatarIndexOf } from './avatars';
@@ -47,6 +48,7 @@ interface GameState {
   misses: number;
   /** Wrong picks on the current question: 1 → strategy hint, 2+ → worked explanation. */
   missesCurrent: number;
+  timedOut:number;
   coins: number;
   bonusCoins: number;
   streak: number;
@@ -72,6 +74,7 @@ const initial: GameState = {
   secondTryCorrect: 0,
   misses: 0,
   missesCurrent: 0,
+  timedOut:0,
   coins: 0,
   bonusCoins: 0,
   streak: 0,
@@ -125,7 +128,7 @@ export function GameScreen({
   const movesRef = useRef(0);
   const missedIdsRef = useRef<Set<string>>(new Set());
   const reviewIdsRef = useRef<Set<string>>(new Set());
-  const [todayFocus,setTodayFocus]=useState(()=>focusLabel(useProgressionStore.getState().data,profile.grade,profile.subject));
+  const todayFocus='Tính nhẩm';
   const key = bankKey(profile.grade, profile.difficulty, profile.subject);
   const lang = subjectLang(profile.subject);
 
@@ -149,12 +152,9 @@ export function GameScreen({
     const run = async () => {
       try {
         setLoadError('');
-        const data=useProgressionStore.getState().data;
-        const result=await loadFocusedBattle({grade:profile.grade,level:profile.difficulty,subject:profile.subject,count:QUESTIONS_PER_BATTLE,data,signal:controller.signal});
+        const questions=generateMovementQuestions(profile.grade,QUESTIONS_PER_BATTLE,Math.random,profile.subject) as Question[];
         if(controller.signal.aborted)return;
-        const questions=result.questions as Question[];
-        setTodayFocus(focusLabel(data,profile.grade,profile.subject));
-        reviewIdsRef.current=result.reviewKeys as Set<string>;missedIdsRef.current=new Set();
+        reviewIdsRef.current=new Set();missedIdsRef.current=new Set();
         setState({ ...initial, questions, phase: 'question', bossSpeech: world.storyIntro });
         dispatchGameCommand('READY');
       } catch (error) {
@@ -237,14 +237,50 @@ export function GameScreen({
     }));
   };
 
+  const finishBattle=useCallback(()=>{
+      if (handled.current) return;
+      handled.current = true;
+      const current = stateRef.current;
+      // Same formula the HUD used during play: base coins + speed/combo bonuses.
+      const rewards = calculateRewards(
+        current.firstTryCorrect,
+        current.secondTryCorrect,
+        current.misses,
+        current.bonusCoins
+      );
+      const groups=groupQuestionResults(current.questions,missedIdsRef.current,reviewIdsRef.current);
+      for(const row of groups)useProgressionStore.getState().recordQuestions(row.key,row.asked,row.missed,row.mastered);
+      setState((prev) => ({ ...prev, phase: 'complete' }));
+      onDone({
+        playId: playId.current,
+        mode: 'arena',
+        subject: profile.subject,
+        correct: current.firstTryCorrect,
+        asked: current.questions.length,
+        mistakes: current.misses,
+        coins: rewards.coins,
+        moves: movesRef.current,
+        durationMs: Math.min(3600000, Date.now() - startAt.current),
+        stars: rewards.stars,
+      });
+  },[onDone,profile.subject]);
+
   const answer = useCallback(
-    (choice: number) => {
+    (choice: number,expected?:number) => {
       const s = stateRef.current;
       const question = s.questions[s.index];
-      if (s.phase !== 'question' || !question) return;
+      if (s.phase !== 'question' || !question || (expected!==undefined&&expected!==s.index)) return;
       if (s.eliminated.includes(choice)) return;
       const topic = 's' + profile.subject + ':' + (question.topic || question.category || 'general');
       const firstAttempt = s.missesCurrent === 0;
+      if(choice===-1){
+        if(firstAttempt)useProgressionStore.getState().recordAttempt(topic,false);
+        const last=s.index===s.questions.length-1;
+        const next:GameState={...s,timedOut:s.timedOut+1,misses:s.misses+1,streak:0,phase:last?'complete':'question',index:last?s.index:s.index+1,missesCurrent:0,selected:null,eliminated:[],hintVisible:false,feedback:'Hết giờ! '+question.explanation,bossSpeech:'Không sao, tiếp tục nhé!'};
+        stateRef.current=next;setState(next);stopSpeaking();sfx.playWrong();
+        if(last)finishBattle();else dispatchGameCommand('READY');
+        return;
+      }
 
       if (choice !== question.correct) {
         const next: GameState = {
@@ -273,7 +309,7 @@ export function GameScreen({
       const clock = questionClockRef.current;
       // Answering correctly before the initial reading finishes is allowed (elapsed = 0).
       const elapsed = !clock ? Infinity : clock.startedAt === null ? 0 : performance.now() - clock.startedAt;
-      const fastAnswer = isFastAnswer(profile.grade, s.missesCurrent, elapsed);
+      const fastAnswer = elapsed<=4000&&isFastAnswer(profile.grade, s.missesCurrent, elapsed);
       const speedBonus = fastAnswer ? 5 : 0;
       const nextStreak = firstAttempt ? s.streak + 1 : 0;
       const comboBonus = nextStreak >= 2 ? 5 : 0;
@@ -308,12 +344,13 @@ export function GameScreen({
       dispatchGameCommand('CORRECT');
       if (firstAttempt) useProgressionStore.getState().recordAttempt(topic, true);
     },
-    [world.bossTaunts, profile.subject, profile.grade]
+    [world.bossTaunts, profile.subject, profile.grade,finishBattle]
   );
 
   const attack = useCallback(() => {
     const s = stateRef.current;
     if (s.phase !== 'attack') return;
+    stateRef.current={...s,phase:'animating'};
     sfx.playAttack();
     const isSuper = s.streak >= 2;
     const activeSkill = skillForQuestion(s.index);
@@ -337,6 +374,8 @@ export function GameScreen({
         : prev
     );
     timer(() => {
+      const current=stateRef.current;
+      if(current.phase==='animating'&&current.index===current.questions.length-1&&current.timedOut>0){finishBattle();return;}
       setState((prev) => {
         if (prev.phase !== 'animating') return prev;
         if (prev.index === prev.questions.length - 1)
@@ -358,11 +397,12 @@ export function GameScreen({
         };
       });
     }, 1150);
-  }, [world.bossHurtLines, world.bossLastHpLine, world.bossName]);
+  }, [world.bossHurtLines, world.bossLastHpLine, world.bossName,finishBattle]);
 
   const openChest = useCallback(() => {
     const s = stateRef.current;
     if (s.phase !== 'reward') return;
+    stateRef.current={...s,phase:'opening'};
     sfx.playChest();
     dispatchGameCommand('CHEST');
     setState((prev) =>
@@ -376,33 +416,9 @@ export function GameScreen({
         : prev
     );
     timer(() => {
-      if (handled.current) return;
-      handled.current = true;
-      const current = stateRef.current;
-      // Same formula the HUD used during play: base coins + speed/combo bonuses.
-      const rewards = calculateRewards(
-        current.firstTryCorrect,
-        current.secondTryCorrect,
-        current.misses,
-        current.bonusCoins
-      );
-      const groups=groupQuestionResults(current.questions,missedIdsRef.current,reviewIdsRef.current);
-      for(const row of groups)useProgressionStore.getState().recordQuestions(row.key,row.asked,row.missed,row.mastered);
-      setState((prev) => ({ ...prev, phase: 'complete' }));
-      onDone({
-        playId: playId.current,
-        mode: 'arena',
-        subject: profile.subject,
-        correct: current.firstTryCorrect,
-        asked: current.questions.length,
-        mistakes: current.misses,
-        coins: rewards.coins,
-        moves: movesRef.current,
-        durationMs: Math.min(3600000, Date.now() - startAt.current),
-        stars: rewards.stars,
-      });
+      finishBattle();
     }, 1550);
-  }, [onDone, key, profile.subject]);
+  }, [finishBattle]);
 
   const handleGesture = useCallback(
     (type: GestureType) => {
@@ -426,7 +442,7 @@ export function GameScreen({
   const monsterHpLeft =
     state.phase === 'reward' || state.phase === 'opening' || state.phase === 'complete'
       ? 0
-      : Math.max(0, totalQuestions - state.index - (state.phase === 'animating' ? 1 : 0));
+      : Math.max(0, totalQuestions - state.index + state.timedOut - (state.phase === 'animating' ? 1 : 0));
   const isReview=Boolean(q&&reviewIdsRef.current.has(questionIdentity(q)||''));
   const superCombo = state.streak >= 2;
   const playing = state.phase !== 'loading' && state.phase !== 'complete';
@@ -489,7 +505,9 @@ export function GameScreen({
           camera={camera}
           wrongChoice={state.selected}
           eliminated={state.eliminated}
-          onSelect={answer}
+          timerKey={state.index}
+          onTimeout={()=>answer(-1,state.index)}
+          onSelect={index=>answer(index,state.index)}
           feedback={state.feedback ? { tone: 'bad', text: state.feedback } : null}
         />
       );
@@ -543,7 +561,7 @@ export function GameScreen({
       stageRef={stageRef}
       leave={{ kind: 'close', label: 'Thoát trận đấu', onClick: confirmExit }}
       progress={{
-        value: state.questions.length ? totalQuestions - monsterHpLeft : 0,
+        value: state.questions.length ? state.index + (state.phase==='animating'||state.phase==='reward'||state.phase==='opening'?1:0) : 0,
         max: totalQuestions,
         label: `Câu ${Math.min(state.index + 1, totalQuestions)} trên ${totalQuestions}`,
       }}
