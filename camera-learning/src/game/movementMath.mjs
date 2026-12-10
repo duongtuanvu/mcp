@@ -36,3 +36,9 @@ export function movementMissions(missions,grade,r=Math.random){
  const qs=generateMovementQuestions(grade,missions.filter(m=>m.topic!=='road_safety').length,r);let i=0;
  return missions.map(m=>{if(m.topic==='road_safety')return m;const q=qs[i++];return {...m,topic:q.topic,prompt:q.text,options:q.options,correct:q.correct,explanation:q.explanation,visual:undefined,sourceId:undefined,sourceBankKey:undefined};});
 }
+
+/** Pure monotonic-clock step; UI owns scheduling and lifecycle. */
+export function stepMovementClock(remainingMs,elapsedMs,paused=false){
+ if(!Number.isFinite(remainingMs)||!Number.isFinite(elapsedMs)||remainingMs<0||elapsedMs<0)throw Error('MM_MOVEMENT_CLOCK_INVALID');
+ return Math.max(0,remainingMs-(paused?0:elapsedMs));
+}

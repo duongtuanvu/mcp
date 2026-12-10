@@ -227,11 +227,8 @@ export default function App() {
       useProgressionStore.getState().recordLearningSession(playId, stats);
       trackMoves(stats.moves);
       if (!active || demo) return;
-      const difficulty =
-        stats.mode === 'dance' && stats.subject===1
-          ? active.difficulty
-          : effectiveLevel(active, useProgressionStore.getState().data.levels, stats.subject);
-      void saveSession(active.id, playId, { ...stats, difficulty });
+      // Movement sessions mix only easy/medium mental arithmetic; store the aggregate as medium.
+      void saveSession(active.id, playId, { ...stats, difficulty:'medium' });
     },
     [active, demo, saveSession, trackMoves]
   );
@@ -239,22 +236,18 @@ export default function App() {
   const gameDone = useCallback(
     (value: SessionResult) => {
       const store = useProgressionStore.getState();
-      const played = active ? effectiveLevel(active, store.data.levels, value.subject) : undefined;
       if (!active || store.profileId !== active.id) return;
       store.recordLearningSession(value.playId, value);
       store.addReward('arena', value.coins, 60);
       const events = trackMoves(value.moves);
-      // Auto level: this battle may move the next one up or down a level.
-      const level = active?.autoLevel
-        ? store.recordBattle(value.subject, active.difficulty, value.correct, value.asked)
-        : null;
-      setAfterGame({ events, level: level?.change ? { change: level.change, level: level.level } : null });
+      // Fixed movement difficulty must not advance the separate study-level setting.
+      setAfterGame({events,level:null});
       setToast('');
       setResult(value);
       setScreen('summary');
       if (!active || demo) return;
       const { playId, stars: _stars, ...stats } = value;
-      void saveSession(active.id, playId, { ...stats, difficulty: played });
+      void saveSession(active.id, playId, { ...stats, difficulty:'medium' });
     },
     [active, demo, saveSession, trackMoves]
   );
@@ -301,7 +294,7 @@ export default function App() {
   if (playing && active) {
     // With auto level on, each mode plays at the level the child has earned in that subject.
     const arenaSubject=movementSubject(active.subject);
-    const arenaProfile = { ...active, subject:arenaSubject, difficulty: effectiveLevel(active, levels, arenaSubject) };
+    const arenaProfile = { ...active, subject:arenaSubject, difficulty:'medium' as const };
     const mathProfile = { ...active, difficulty: effectiveLevel(active, levels, 0) };
     return (
       <PlayGuard profile={active} onExit={leavePlay} notice={toast}>
