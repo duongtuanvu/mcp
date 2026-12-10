@@ -71,7 +71,7 @@ export function CameraAnswerGrid({
             </span>
             {showGesture && !isEliminated && (
               <span className="answer-gesture" title={hint}>
-                {body ? <IconPose pose={BODY_POSES[index]} size={26} /> : <IconFingers count={index + 1} size={26} />}
+                {body ? <IconPose pose={BODY_POSES[index]} size={26} /> : <IconFingers count={index + 1} size={30} />}
                 <span className="answer-gesture-label">{isAiming ? holdPct + '%' : hint}</span>
               </span>
             )}

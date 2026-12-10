@@ -1,3 +1,5 @@
+import {QuestionCountdown} from './QuestionCountdown';
+import './movement-countdown.css';
 import {QuestionVisual} from '../QuestionVisual';
 import type {QuestionSpeech} from '../../types';
 import type { ReactNode } from 'react';
@@ -31,6 +33,9 @@ export function QuestionSheet({
   locked = false,
   onSelect,
   feedback,
+  timerKey,
+  onTimeout,
+  timerPaused=false,
 }: {
   /** Small chips above the question (scene context, "Ôn lại", step name). */
   tags?: ReactNode;
@@ -51,9 +56,13 @@ export function QuestionSheet({
   locked?: boolean;
   onSelect: (index: number) => void;
   feedback?: SheetFeedback | null;
+  timerKey?: string | number;
+  onTimeout?:()=>void;
+  timerPaused?:boolean;
 }) {
   return (
     <div className="qsheet">
+      {onTimeout && !locked && <QuestionCountdown key={timerKey} paused={timerPaused||camera.status==='requesting'||camera.status==='loading'} onTimeout={onTimeout}/>}
       <div className={cx('qsheet-top', tags ? 'has-tags' : null, tools ? 'has-tools' : null, question.trim().length <= 24 && 'qsheet-short-prompt')}>
         {tags && <div className="qsheet-tags">{tags}</div>}
         {onSpeak && speechSupported() && speech?.mode && <button type="button" className="qsheet-speak listening-replay" onClick={onSpeak}><IconSpeaker /> Nghe lại</button>}

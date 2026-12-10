@@ -1,7 +1,8 @@
+import {generateMovementQuestions} from '../game/movementMath.mjs';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { AdventureMode, Profile, Question, SessionStats } from '../types';
 import { ADVENTURE_MODES } from '../game/adventure/adventureCatalog.mjs';
-import { answerAdventure, generateAdventureRounds, initialAdventureState, releaseAdventureAdvance } from '../game/adventure/adventureRules.mjs';
+import { answerAdventure, initialAdventureState, releaseAdventureAdvance } from '../game/adventure/adventureRules.mjs';
 import { OUTFIT_CATALOG, useProgressionStore } from '../progression/progressionStore';
 import { avatarIndexOf } from './avatars';
 import { useCameraGestures, type GestureType } from '../vision/useCameraGestures';
@@ -9,7 +10,7 @@ import { isPlayPaused, isTooClose } from '../settings/playPause';
 import { useSettingsStore } from '../settings/settingsStore';
 import { sfx } from '../game/soundEffects';
 import { speakQuestion } from '../game/speech';
-import { useSpeakPrompt } from './useSpeakPrompt';
+import {useMovementSpeech} from './useMovementSpeech';
 import { Button, Chip } from '../ui';
 import { PlayShell } from './play/PlayShell';
 import { ActionSheet, QuestionSheet } from './play/QuestionSheet';
@@ -25,7 +26,7 @@ export function AdventureModeScreen({ mode, profile, focusQuestions, onBackToHub
 }) {
   const config=ADVENTURE_MODES.find(m=>m.id===mode)!;
   const stageRef=useRef<HTMLDivElement>(null);
-  const [rounds]=useState<Round[]>(()=>generateAdventureRounds(mode,profile.grade,profile.difficulty,Math.random,focusQuestions) as Round[]);
+  const [rounds]=useState<Round[]>(()=>generateMovementQuestions(profile.grade,5).map(q=>({...q,scene:{kind:'focus',a:0,b:0}})) as Round[]);
   const [state,setState]=useState<RunState>(initialAdventureState);
   const stateRef=useRef(state);
   // Preserve the answered question and its explanation while input is locked.
@@ -51,18 +52,19 @@ export function AdventureModeScreen({ mode, profile, focusQuestions, onBackToHub
   const current = rounds[visibleIndex];
   const done = !current;
   const phase = done ? 'complete' : state.advanceLocked ? 'transition' : 'question';
-  useSpeakPrompt(!done && !state.advanceLocked,current?.text,current?.options);
+  const readingQuestion=useMovementSpeech(!done && !state.advanceLocked,current?.text);
   const choose=useCallback((index:number,bodyMove=false,expectedRound?:number)=>{
     if(isPlayPaused()||isTooClose()||saved.current)return;
     const store=useProgressionStore.getState();
     if(store.profileId!==profile.id)return;
     const before=stateRef.current, q=rounds[before.index];
     if(!q || before.advanceLocked || (expectedRound !== undefined && before.index !== expectedRound))return;
-    const next=answerAdventure(before,rounds,index,bodyMove);
+    const timedOut=index===-1;
+    const next=timedOut?{...before,index:before.index+1,mistakes:before.mistakes+1,misses:0,eliminated:[],advanceLocked:true,feedback:'Hết giờ! '+q.explanation,tone:'bad'}:answerAdventure(before,rounds,index,bodyMove);
     if(next===before)return;
     stateRef.current=next;
     setState(next);
-    const correct=next.index>before.index;
+    const correct=!timedOut&&next.index>before.index;
     if(before.misses===0)store.recordAttempt('s0:'+(q.topic||q.category||'arithmetic'),correct);
     if(q.sourceBankKey&&Number.isInteger(q.id)&&correct){
       const id=q.id as number;
@@ -90,9 +92,9 @@ export function AdventureModeScreen({ mode, profile, focusQuestions, onBackToHub
     camera={camera} cameraPhase={phase} cameraTile={!done}
     hud={<Chip>{config.emoji} Cấp nghề {Math.floor(careerXp/100)+1}</Chip>}
     sheet={current?<QuestionSheet tags={<Chip>{config.emoji} {config.title}</Chip>} question={current.text} speech={current.speech}
-      onSpeak={()=>speakQuestion(current.text,current.options,'vi-VN',undefined,current.speech)}
+      onSpeak={()=>speakQuestion(current.text,[],'vi-VN',undefined,current.speech)}
       options={current.options} camera={camera} eliminated={state.eliminated} wrongChoice={state.eliminated.at(-1)??null}
-      locked={state.advanceLocked} onSelect={index=>choose(index,false,visibleIndex)} feedback={feedback}/>
+      locked={state.advanceLocked} timerKey={visibleIndex} timerPaused={readingQuestion} onTimeout={()=>choose(-1,false,visibleIndex)} onSelect={index=>choose(index,false,visibleIndex)} feedback={feedback}/>
       :<ActionSheet title="Hoàn thành nhiệm vụ!" text={'+'+state.coins+' xu · +60 XP · '+state.correct+'/'+rounds.length+' câu đúng ngay'}
         tone="reward" icon={<span aria-hidden="true">🏆</span>} actions={<Button onClick={onBackToHub}>Về thành phố</Button>}/>}
     >

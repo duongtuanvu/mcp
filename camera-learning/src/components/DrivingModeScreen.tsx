@@ -1,3 +1,5 @@
+import {isPlayPaused,isTooClose} from '../settings/playPause';
+import {movementMissions} from '../game/movementMath.mjs';
 import type {Question} from '../types';
 import {recordModeAttempt} from '../progression/progressionStore';
 import { avatarIndexOf } from './avatars';
@@ -17,7 +19,7 @@ import {
   type GestureType,
 } from '../vision/useCameraGestures';
 import { useSettingsStore } from '../settings/settingsStore';
-import { useSpeakPrompt } from './useSpeakPrompt';
+import {useMovementSpeech} from './useMovementSpeech';
 import { sfx } from '../game/soundEffects';
 import { speakQuestion } from '../game/speech';
 import {
@@ -66,7 +68,7 @@ export function DrivingModeScreen({
   const [run, setRun] = useState(0);
   // New numbers and a new road-safety question for every delivery run.
   const missions = useMemo(
-    () => generateDrivingMissions(profile.grade, profile.difficulty,Math.random,focusQuestions),
+    () => movementMissions(generateDrivingMissions(profile.grade, 'medium'),profile.grade),
     // eslint-disable-next-line react-hooks/exhaustive-deps
     [profile.grade, profile.difficulty, run]
   );
@@ -183,16 +185,19 @@ export function DrivingModeScreen({
   );
 
   const currentMission = missions[stopIdx];
-  useSpeakPrompt(arrivedModal && !completed, currentMission?.prompt, currentMission?.options);
+  const readingQuestion=useMovementSpeech(arrivedModal && !completed,currentMission?.prompt);
 
   const handleAnswer = useCallback(
-    (idx: number) => {
+    (idx: number, expected?: number) => {
       const s = stateRef.current;
+      if(expected!==undefined&&expected!==s.stopIdx)return;
       const mission = missions[s.stopIdx];
-      if (!mission || s.completed || !s.arrivedModal || s.eliminated.includes(idx)) return;
-      const firstAttempt = s.missesCurrent === 0;
+      if (isPlayPaused()||isTooClose()||!mission || s.completed || !s.arrivedModal || s.eliminated.includes(idx)) return;
+      const timedOut=idx===-1,totalMistakes=s.mistakes+Number(timedOut);
+      if(timedOut){setMistakes(totalMistakes);if(s.missesCurrent===0)recordModeAttempt(mission,0,false);}
+      const firstAttempt = !timedOut && s.missesCurrent === 0;
 
-      if (idx !== mission.correct) {
+      if (!timedOut && idx !== mission.correct) {
         sfx.playWrong();
         stateRef.current = { ...s, mistakes: s.mistakes + 1, missesCurrent: s.missesCurrent + 1, eliminated: [...s.eliminated, idx] };
         setMistakes((m) => m + 1);
@@ -204,11 +209,11 @@ export function DrivingModeScreen({
         return;
       }
 
-      sfx.playCorrect();
-      ctrlRef.current?.celebrateDelivery();
+      if(timedOut)sfx.playWrong();else sfx.playCorrect();
+      if(!timedOut)ctrlRef.current?.celebrateDelivery();
       if (firstAttempt) recordModeAttempt(mission,0,true);
       const nextFirstTry = s.firstTryCount + (firstAttempt ? 1 : 0);
-      const earnedCoins = s.roundCoins + answerCoins(s.missesCurrent, 25);
+      const earnedCoins = s.roundCoins + (timedOut?0:answerCoins(s.missesCurrent,25));
       setRoundCoins(earnedCoins);
       setFirstTryCount(nextFirstTry);
       setWrongChoice(null);
@@ -217,7 +222,7 @@ export function DrivingModeScreen({
       setFeedback('');
 
       const nextStop = s.stopIdx + 1;
-      stateRef.current = { ...s, stopIdx: nextStop, arrivedModal: false, completed: nextStop >= missions.length, firstTryCount: nextFirstTry, roundCoins: earnedCoins, missesCurrent: 0, eliminated: [] };
+      stateRef.current = { ...s, mistakes:totalMistakes, stopIdx: nextStop, arrivedModal: false, completed: nextStop >= missions.length, firstTryCount: nextFirstTry, roundCoins: earnedCoins, missesCurrent: 0, eliminated: [] };
       if (nextStop >= missions.length) {
         sfx.playChest();
         setArrivedModal(false);
@@ -225,13 +230,13 @@ export function DrivingModeScreen({
         if (!sessionSavedRef.current) {
           sessionSavedRef.current = true;
           addReward('driving', earnedCoins, 65);
-          setFeedback(correctAnswerFeedback(s.missesCurrent) + mission.explanation);
+          setFeedback(timedOut?'Hết giờ! '+mission.explanation:correctAnswerFeedback(s.missesCurrent) + mission.explanation);
           onSaveSession({
             mode: 'driving',
             subject: 0,
             correct: nextFirstTry,
             asked: missions.length,
-            mistakes: s.mistakes,
+            mistakes: totalMistakes,
             coins: earnedCoins,
             moves: movesRef.current,
             durationMs: Math.min(3600000, Date.now() - startAt.current),
@@ -241,7 +246,7 @@ export function DrivingModeScreen({
         setArrivedModal(false);
         setStopIdx(nextStop);
         ctrlRef.current?.setActiveStop(nextStop);
-        showToast(correctAnswerFeedback(s.missesCurrent) + `Giao hàng thành công tại ${mission.stopName}! ${mission.explanation}`, 3600);
+        showToast(timedOut?'Hết giờ! '+mission.explanation:correctAnswerFeedback(s.missesCurrent) + `Giao hàng thành công tại ${mission.stopName}! ${mission.explanation}`,1800);
       }
     },
     [missions, addReward, recordAttempt, onSaveSession]
@@ -251,10 +256,10 @@ export function DrivingModeScreen({
     (type: GestureType) => {
       if (type in GESTURE_TO_OPTION) {
         if (useSettingsStore.getState().answerMode === 'body') movesRef.current += 1;
-        handleAnswer(GESTURE_TO_OPTION[type]);
+        handleAnswer(GESTURE_TO_OPTION[type],stopIdx);
       }
     },
-    [handleAnswer]
+    [handleAnswer,stopIdx]
   );
 
   // Body steering while on the road, answer gestures at each delivery stop.
@@ -332,12 +337,14 @@ export function DrivingModeScreen({
         }
         question={currentMission.prompt}
             visual={currentMission.visual}
-        onSpeak={() => speakQuestion(currentMission.prompt, [...currentMission.options])}
+        onSpeak={() => speakQuestion(currentMission.prompt, [])}
         options={currentMission.options}
         camera={camera}
         wrongChoice={wrongChoice}
         eliminated={eliminated}
-        onSelect={handleAnswer}
+        timerKey={stopIdx} timerPaused={readingQuestion}
+            onTimeout={()=>handleAnswer(-1,stopIdx)}
+            onSelect={index=>handleAnswer(index,stopIdx)}
         feedback={feedback ? { tone: 'bad', text: feedback } : null}
       />
     );

@@ -1,3 +1,4 @@
+import {movementSubject} from './game/movementMath.mjs';
 import {FocusModeGate} from './components/FocusModeGate';
 import { Suspense, lazy, useCallback, useEffect, useState } from 'react';
 import { account } from './api';
@@ -226,11 +227,8 @@ export default function App() {
       useProgressionStore.getState().recordLearningSession(playId, stats);
       trackMoves(stats.moves);
       if (!active || demo) return;
-      const difficulty =
-        stats.mode === 'dance' && stats.subject===1
-          ? active.difficulty
-          : effectiveLevel(active, useProgressionStore.getState().data.levels, stats.subject);
-      void saveSession(active.id, playId, { ...stats, difficulty });
+      // Movement sessions mix only easy/medium mental arithmetic; store the aggregate as medium.
+      void saveSession(active.id, playId, { ...stats, difficulty:'medium' });
     },
     [active, demo, saveSession, trackMoves]
   );
@@ -238,22 +236,18 @@ export default function App() {
   const gameDone = useCallback(
     (value: SessionResult) => {
       const store = useProgressionStore.getState();
-      const played = active ? effectiveLevel(active, store.data.levels, active.subject) : undefined;
       if (!active || store.profileId !== active.id) return;
       store.recordLearningSession(value.playId, value);
       store.addReward('arena', value.coins, 60);
       const events = trackMoves(value.moves);
-      // Auto level: this battle may move the next one up or down a level.
-      const level = active?.autoLevel
-        ? store.recordBattle(active.subject, active.difficulty, value.correct, value.asked)
-        : null;
-      setAfterGame({ events, level: level?.change ? { change: level.change, level: level.level } : null });
+      // Fixed movement difficulty must not advance the separate study-level setting.
+      setAfterGame({events,level:null});
       setToast('');
       setResult(value);
       setScreen('summary');
       if (!active || demo) return;
       const { playId, stars: _stars, ...stats } = value;
-      void saveSession(active.id, playId, { ...stats, difficulty: played });
+      void saveSession(active.id, playId, { ...stats, difficulty:'medium' });
     },
     [active, demo, saveSession, trackMoves]
   );
@@ -299,7 +293,8 @@ export default function App() {
       screen === 'game' || isAdventureMode(screen));
   if (playing && active) {
     // With auto level on, each mode plays at the level the child has earned in that subject.
-    const arenaProfile = { ...active, difficulty: effectiveLevel(active, levels, active.subject) };
+    const arenaSubject=movementSubject(active.subject);
+    const arenaProfile = { ...active, subject:arenaSubject, difficulty:'medium' as const };
     const mathProfile = { ...active, difficulty: effectiveLevel(active, levels, 0) };
     return (
       <PlayGuard profile={active} onExit={leavePlay} notice={toast}>
@@ -322,16 +317,16 @@ export default function App() {
             />
           )}
           {screen === 'builder' && (
-            <FocusModeGate profile={mathProfile} onBack={()=>setScreen('hub')}>{pool=><BuilderModeScreen profile={mathProfile} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
+            <FocusModeGate profile={mathProfile} enabled={false} onBack={()=>setScreen('hub')}>{pool=><BuilderModeScreen profile={mathProfile} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
           )}
           {screen === 'dance' && (
-            <FocusModeGate profile={mathProfile} enabled={active.subject===0} onBack={()=>setScreen('hub')}>{pool=><DanceModeScreen profile={pool.length?mathProfile:active} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
+            <FocusModeGate profile={mathProfile} enabled={false} onBack={()=>setScreen('hub')}>{pool=><DanceModeScreen profile={mathProfile} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
           )}
           {screen === 'driving' && (
-            <FocusModeGate profile={mathProfile} onBack={()=>setScreen('hub')}>{pool=><DrivingModeScreen profile={mathProfile} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
+            <FocusModeGate profile={mathProfile} enabled={false} onBack={()=>setScreen('hub')}>{pool=><DrivingModeScreen profile={mathProfile} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
           )}
           {isAdventureMode(screen) && (
-            <FocusModeGate key={screen} profile={mathProfile} onBack={()=>setScreen('hub')}>{pool=><AdventureModeScreen key={screen} mode={screen as AdventureMode} profile={mathProfile} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
+            <FocusModeGate key={screen} profile={mathProfile} enabled={false} onBack={()=>setScreen('hub')}>{pool=><AdventureModeScreen key={screen} mode={screen as AdventureMode} profile={mathProfile} focusQuestions={pool} onBackToHub={()=>setScreen('hub')} onSaveSession={saveWorldSession}/>}</FocusModeGate>
           )}
           {screen === 'game' && (
             <GameScreen profile={arenaProfile} onExit={() => setScreen('hub')} onDone={gameDone} />
@@ -352,7 +347,7 @@ export default function App() {
           </div>
         </header>
         <BattleSummary
-          heading="Con đã đánh bại quái vật!"
+          heading="Con đã hoàn thành trận đấu!"
           text="Chọn nhân vật, lớp và môn học cho trận tiếp theo."
           result={result}
           afterGame={afterGame}
@@ -378,7 +373,7 @@ export default function App() {
               wrap
               value={demoProfile.subject}
               onChange={(subject) => setDemoProfile((prev) => ({ ...prev, subject }))}
-              options={SUBJECTS.map((s: { id: number; name: string }) => ({ value: s.id, label: s.name }))}
+              options={SUBJECTS.filter((s:{id:number})=>s.id===0||s.id===2).map((s: { id: number; name: string }) => ({ value: s.id, label: s.name }))}
             />
           </div>
         </BattleSummary>
@@ -524,8 +519,8 @@ export default function App() {
           heading={`${result.stars >= 3 ? 'Siêu đỉnh' : result.stars === 2 ? 'Giỏi lắm' : 'Cố lên'}, ${active.name} ơi!`}
           text={
             result.stars >= 2
-              ? 'Quái vật đã bị đánh bại và rương kho báu đã thuộc về con!'
-              : 'Con đã kiên trì đánh bại quái vật. Trận sau mình trả lời chậm mà chắc nhé!'
+              ? 'Con đã hoàn thành thử thách tính nhẩm!'
+              : 'Con đã kiên trì hoàn thành trận đấu. Cùng luyện tiếp nhé!'
           }
           result={result}
           afterGame={afterGame}
