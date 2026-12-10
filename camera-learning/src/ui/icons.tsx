@@ -259,22 +259,9 @@ export function IconLevel({ level = 1, ...props }: IconProps & { level?: number 
 }
 
 /** A hand showing `count` raised fingers (1–4): the finger answer A–D. */
-export function IconFingers({ count = 1, ...props }: IconProps & { count?: number }) {
-  return (
-    <Svg {...props}>
-      <rect x="4.6" y="12.4" width="14.8" height="9" rx="3.4" fill="currentColor" stroke="none" />
-      <path d="M4.6 16.2L2.6 13.4" strokeWidth={2.6} />
-      {[0, 1, 2, 3].map((i) =>
-        i < count ? (
-          <path
-            key={i}
-            strokeWidth={2.4}
-            d={`M${6.6 + i * 3.6} 13V${i === 0 || i === 3 ? 5 : 3.6}`}
-          />
-        ) : null
-      )}
-    </Svg>
-  );
+export function IconFingers({count=1,...props}:IconProps & {count?:number}){
+ const raised=Math.max(1,Math.min(4,Math.floor(count)));
+ return <Svg {...props}>{[{x:6.2,y:4.8},{x:10.2,y:2.2},{x:14.2,y:3.6},{x:18.2,y:6.2}].map(({x,y},i)=><rect key={i} x={x-1.7} y={i<raised?y:10.9} width="3.4" height={i<raised?15-y:5.6} rx="1.7" fill="#ffd39c" stroke="#9b5b35" strokeWidth=".85"/>)}<path d="M5.3 13.8 3.5 11.4C2.3 10.2.9 11.8 1.8 13.2l3.5 6.2c.8 1.5 2.4 2.2 4.1 2.2h7c2.4 0 4-1.9 4-4.1v-3.2c0-1.3-1-2.2-2.2-2.2H7.4Z" fill="#ffd39c" stroke="#9b5b35" strokeWidth=".9"/><path d="M7.7 16.5c1.6-.9 3.7-.7 4.9.7M8.2 20h7.6" stroke="#df9d67" strokeWidth=".8" fill="none"/></Svg>;
 }
 
 export type PoseName =
