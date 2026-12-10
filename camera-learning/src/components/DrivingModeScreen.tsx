@@ -1,3 +1,4 @@
+import {isPlayPaused,isTooClose} from '../settings/playPause';
 import {movementMissions} from '../game/movementMath.mjs';
 import type {Question} from '../types';
 import {recordModeAttempt} from '../progression/progressionStore';
@@ -18,7 +19,7 @@ import {
   type GestureType,
 } from '../vision/useCameraGestures';
 import { useSettingsStore } from '../settings/settingsStore';
-import { useSpeakPrompt } from './useSpeakPrompt';
+import {useMovementSpeech} from './useMovementSpeech';
 import { sfx } from '../game/soundEffects';
 import { speakQuestion } from '../game/speech';
 import {
@@ -184,14 +185,14 @@ export function DrivingModeScreen({
   );
 
   const currentMission = missions[stopIdx];
-  useSpeakPrompt(arrivedModal && !completed, currentMission?.prompt, currentMission?.options);
+  const readingQuestion=useMovementSpeech(arrivedModal && !completed,currentMission?.prompt);
 
   const handleAnswer = useCallback(
     (idx: number, expected?: number) => {
       const s = stateRef.current;
       if(expected!==undefined&&expected!==s.stopIdx)return;
       const mission = missions[s.stopIdx];
-      if (!mission || s.completed || !s.arrivedModal || s.eliminated.includes(idx)) return;
+      if (isPlayPaused()||isTooClose()||!mission || s.completed || !s.arrivedModal || s.eliminated.includes(idx)) return;
       const timedOut=idx===-1,totalMistakes=s.mistakes+Number(timedOut);
       if(timedOut){setMistakes(totalMistakes);if(s.missesCurrent===0)recordModeAttempt(mission,0,false);}
       const firstAttempt = !timedOut && s.missesCurrent === 0;
@@ -255,10 +256,10 @@ export function DrivingModeScreen({
     (type: GestureType) => {
       if (type in GESTURE_TO_OPTION) {
         if (useSettingsStore.getState().answerMode === 'body') movesRef.current += 1;
-        handleAnswer(GESTURE_TO_OPTION[type]);
+        handleAnswer(GESTURE_TO_OPTION[type],stopIdx);
       }
     },
-    [handleAnswer]
+    [handleAnswer,stopIdx]
   );
 
   // Body steering while on the road, answer gestures at each delivery stop.
@@ -336,12 +337,12 @@ export function DrivingModeScreen({
         }
         question={currentMission.prompt}
             visual={currentMission.visual}
-        onSpeak={() => speakQuestion(currentMission.prompt, [...currentMission.options])}
+        onSpeak={() => speakQuestion(currentMission.prompt, [])}
         options={currentMission.options}
         camera={camera}
         wrongChoice={wrongChoice}
         eliminated={eliminated}
-        timerKey={stopIdx}
+        timerKey={stopIdx} timerPaused={readingQuestion}
             onTimeout={()=>handleAnswer(-1,stopIdx)}
             onSelect={index=>handleAnswer(index,stopIdx)}
         feedback={feedback ? { tone: 'bad', text: feedback } : null}

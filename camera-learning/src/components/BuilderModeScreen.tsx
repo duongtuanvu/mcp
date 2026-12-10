@@ -1,3 +1,4 @@
+import {isPlayPaused,isTooClose} from '../settings/playPause';
 import {movementMissions} from '../game/movementMath.mjs';
 import type {Question} from '../types';
 import {recordModeAttempt} from '../progression/progressionStore';
@@ -14,7 +15,7 @@ import {
 import { OUTFIT_CATALOG, useProgressionStore } from '../progression/progressionStore';
 import { useCameraGestures, type GestureType } from '../vision/useCameraGestures';
 import { useSettingsStore } from '../settings/settingsStore';
-import { useSpeakPrompt } from './useSpeakPrompt';
+import {useMovementSpeech} from './useMovementSpeech';
 import { sfx } from '../game/soundEffects';
 import { speakQuestion } from '../game/speech';
 import { Banner, Button, Chip, ChipButton, IconCheck, IconHouse, IconPalette } from '../ui';
@@ -110,14 +111,14 @@ export function BuilderModeScreen({
   }, []);
 
   const currentMission = missions[stepIndex];
-  useSpeakPrompt(!completed, currentMission?.prompt, currentMission?.options);
+  const readingQuestion=useMovementSpeech(!completed,currentMission?.prompt);
 
   const handleChoose = useCallback(
     (idx: number, expected?: number) => {
       const s = stateRef.current;
       if(expected!==undefined&&expected!==s.stepIndex)return;
       const mission = missions[s.stepIndex];
-      if (s.completed || !mission || s.eliminated.includes(idx)) return;
+      if (isPlayPaused()||isTooClose()||s.completed || !mission || s.eliminated.includes(idx)) return;
       const timedOut=idx===-1,totalMistakes=s.mistakes+Number(timedOut);
       if(timedOut){setMistakes(totalMistakes);if(s.missesCurrent===0)recordModeAttempt(mission,0,false);}
       const firstAttempt = !timedOut && s.missesCurrent === 0;
@@ -184,10 +185,10 @@ export function BuilderModeScreen({
     (type: GestureType) => {
       if (type in GESTURE_TO_OPTION) {
         if (useSettingsStore.getState().answerMode === 'body') movesRef.current += 1;
-        handleChoose(GESTURE_TO_OPTION[type]);
+        handleChoose(GESTURE_TO_OPTION[type],stepIndex);
       }
     },
-    [handleChoose]
+    [handleChoose,stepIndex]
   );
 
   const camera = useCameraGestures(handleCameraGesture, completed ? 'complete' : 'question', {
@@ -295,12 +296,12 @@ export function BuilderModeScreen({
             }
             question={currentMission.prompt}
             visual={currentMission.visual}
-            onSpeak={() => speakQuestion(currentMission.prompt, [...currentMission.options])}
+            onSpeak={() => speakQuestion(currentMission.prompt, [])}
             options={currentMission.options}
             camera={camera}
             wrongChoice={wrongChoice}
             eliminated={eliminated}
-            timerKey={stepIndex}
+            timerKey={stepIndex} timerPaused={readingQuestion}
             onTimeout={()=>handleChoose(-1,stepIndex)}
             onSelect={index=>handleChoose(index,stepIndex)}
             feedback={feedback ? { tone: feedbackGood ? 'good' : 'bad', text: feedback } : null}

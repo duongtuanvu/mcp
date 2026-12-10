@@ -1,3 +1,4 @@
+import {isPlayPaused,isTooClose} from '../settings/playPause';
 import {generateMovementQuestions} from '../game/movementMath.mjs';
 import type {Question} from '../types';
 import {recordModeAttempt} from '../progression/progressionStore';
@@ -17,7 +18,7 @@ import { OUTFIT_CATALOG, useProgressionStore } from '../progression/progressionS
 import { useCameraGestures, type GestureType } from '../vision/useCameraGestures';
 import { useSettingsStore } from '../settings/settingsStore';
 import { usePlayPause } from '../settings/playPause';
-import { useSpeakPrompt } from './useSpeakPrompt';
+import {useMovementSpeech} from './useMovementSpeech';
 import { sfx } from '../game/soundEffects';
 import { speak, speakQuestion } from '../game/speech';
 import {
@@ -168,7 +169,7 @@ export function DanceModeScreen({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [playing, quizActive, stepIdx, run]);
 
-  useSpeakPrompt(quizActive && !completed, midQuiz.prompt, midQuiz.options);
+  const readingQuestion=useMovementSpeech(quizActive && !completed,midQuiz.prompt);
 
   const finish = useCallback(
     (finalHits: number) => {
@@ -237,7 +238,7 @@ export function DanceModeScreen({
   const handleQuizAnswer = useCallback(
     (idx: number) => {
       const s = stateRef.current;
-      if (!s.quizActive || s.completed || s.quizEliminated.includes(idx)) return;
+      if (isPlayPaused()||isTooClose()||!s.quizActive || s.completed || s.quizEliminated.includes(idx)) return;
       if(idx===-1){
         if(quizMissesRef.current===0)recordModeAttempt(midQuiz,midQuiz.subject,false);
         quizTimedOutRef.current=true;quizMissesRef.current++;
@@ -393,12 +394,12 @@ export function DanceModeScreen({
         }
         question={midQuiz.prompt}
           visual={midQuiz.visual}
-        onSpeak={() => speakQuestion(midQuiz.prompt, [...midQuiz.options])}
+        onSpeak={() => speakQuestion(midQuiz.prompt, [])}
         options={midQuiz.options}
         camera={camera}
         wrongChoice={quizWrong}
         eliminated={quizEliminated}
-        timerKey={run}
+        timerKey={run} timerPaused={readingQuestion}
         onTimeout={()=>handleQuizAnswer(-1)}
         onSelect={handleQuizAnswer}
         feedback={quizWrong !== null ? { tone: 'bad', text: statusMsg } : null}

@@ -1,3 +1,4 @@
+import {isPlayPaused,isTooClose} from '../settings/playPause';
 import {generateMovementQuestions} from '../game/movementMath.mjs';
 import {groupQuestionResults} from '../game/focus.mjs';
 import {questionIdentity} from '../game/rules.mjs';
@@ -182,6 +183,7 @@ export function GameScreen({
 
   const q = state.questions[state.index];
   const [speechFailed,setSpeechFailed]=useState(false);
+  const [readingQuestion,setReadingQuestion]=useState(false);
 
   // Start a fresh clock only for a new question, not for a replay or a settings toggle.
   useLayoutEffect(() => {
@@ -191,14 +193,19 @@ export function GameScreen({
     const autoRead = useSettingsStore.getState().speakQuestions;
     const clock = { shownAt, startedAt: autoRead ? null : shownAt };
     questionClockRef.current = clock;
+    setReadingQuestion(autoRead);
+    let voiceLimit:ReturnType<typeof setTimeout>|undefined;
     if (autoRead) {
+      voiceLimit=setTimeout(()=>{if(questionClockRef.current===clock&&clock.startedAt===null){clock.startedAt=performance.now();setReadingQuestion(false);stopSpeaking();}},4000);
       speakQuestion(q.text, q.options, lang, (result) => {
         if(questionClockRef.current===clock&&(result==='error'||result==='unavailable'))setSpeechFailed(true);
         if (questionClockRef.current !== clock || clock.startedAt !== null) return;
-        clock.startedAt = result === 'ended' || result === 'interrupted' ? performance.now() : clock.shownAt;
+        clearTimeout(voiceLimit);setReadingQuestion(false);
+        clock.startedAt = performance.now();
       },q.speech);
     }
     return () => {
+      clearTimeout(voiceLimit);
       if (questionClockRef.current === clock) questionClockRef.current = null;
       stopSpeaking();
     };
@@ -269,7 +276,7 @@ export function GameScreen({
     (choice: number,expected?:number) => {
       const s = stateRef.current;
       const question = s.questions[s.index];
-      if (s.phase !== 'question' || !question || (expected!==undefined&&expected!==s.index)) return;
+      if (isPlayPaused()||isTooClose()||s.phase !== 'question' || !question || (expected!==undefined&&expected!==s.index)) return;
       if (s.eliminated.includes(choice)) return;
       const topic = 's' + profile.subject + ':' + (question.topic || question.category || 'general');
       const firstAttempt = s.missesCurrent === 0;
@@ -278,7 +285,7 @@ export function GameScreen({
         const last=s.index===s.questions.length-1;
         const next:GameState={...s,timedOut:s.timedOut+1,misses:s.misses+1,streak:0,phase:last?'complete':'question',index:last?s.index:s.index+1,missesCurrent:0,selected:null,eliminated:[],hintVisible:false,feedback:'Hết giờ! '+question.explanation,bossSpeech:'Không sao, tiếp tục nhé!'};
         stateRef.current=next;setState(next);stopSpeaking();sfx.playWrong();
-        if(last)finishBattle();else dispatchGameCommand('READY');
+        if(last)finishBattle();
         return;
       }
 
@@ -425,7 +432,7 @@ export function GameScreen({
       if (type in GESTURE_TO_OPTION) {
         // Whole-body answers are real movement; finger counting is not.
         if (useSettingsStore.getState().answerMode === 'body') movesRef.current += 1;
-        answer(GESTURE_TO_OPTION[type]);
+        answer(GESTURE_TO_OPTION[type],state.index);
       } else if (type === 'PUNCH') {
         if (stateRef.current.phase === 'attack') movesRef.current += 1;
         attack();
@@ -434,7 +441,7 @@ export function GameScreen({
         openChest();
       }
     },
-    [answer, attack, openChest]
+    [answer, attack, openChest,state.index]
   );
 
   const camera = useCameraGestures(handleGesture, state.phase, { resetKey: state.index });
@@ -506,6 +513,7 @@ export function GameScreen({
           wrongChoice={state.selected}
           eliminated={state.eliminated}
           timerKey={state.index}
+          timerPaused={readingQuestion}
           onTimeout={()=>answer(-1,state.index)}
           onSelect={index=>answer(index,state.index)}
           feedback={state.feedback ? { tone: 'bad', text: state.feedback } : null}

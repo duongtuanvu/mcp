@@ -10,7 +10,7 @@ import { isPlayPaused, isTooClose } from '../settings/playPause';
 import { useSettingsStore } from '../settings/settingsStore';
 import { sfx } from '../game/soundEffects';
 import { speakQuestion } from '../game/speech';
-import { useSpeakPrompt } from './useSpeakPrompt';
+import {useMovementSpeech} from './useMovementSpeech';
 import { Button, Chip } from '../ui';
 import { PlayShell } from './play/PlayShell';
 import { ActionSheet, QuestionSheet } from './play/QuestionSheet';
@@ -52,7 +52,7 @@ export function AdventureModeScreen({ mode, profile, focusQuestions, onBackToHub
   const current = rounds[visibleIndex];
   const done = !current;
   const phase = done ? 'complete' : state.advanceLocked ? 'transition' : 'question';
-  useSpeakPrompt(!done && !state.advanceLocked,current?.text,current?.options);
+  const readingQuestion=useMovementSpeech(!done && !state.advanceLocked,current?.text);
   const choose=useCallback((index:number,bodyMove=false,expectedRound?:number)=>{
     if(isPlayPaused()||isTooClose()||saved.current)return;
     const store=useProgressionStore.getState();
@@ -92,9 +92,9 @@ export function AdventureModeScreen({ mode, profile, focusQuestions, onBackToHub
     camera={camera} cameraPhase={phase} cameraTile={!done}
     hud={<Chip>{config.emoji} Cấp nghề {Math.floor(careerXp/100)+1}</Chip>}
     sheet={current?<QuestionSheet tags={<Chip>{config.emoji} {config.title}</Chip>} question={current.text} speech={current.speech}
-      onSpeak={()=>speakQuestion(current.text,current.options,'vi-VN',undefined,current.speech)}
+      onSpeak={()=>speakQuestion(current.text,[],'vi-VN',undefined,current.speech)}
       options={current.options} camera={camera} eliminated={state.eliminated} wrongChoice={state.eliminated.at(-1)??null}
-      locked={state.advanceLocked} timerKey={visibleIndex} onTimeout={()=>choose(-1,false,visibleIndex)} onSelect={index=>choose(index,false,visibleIndex)} feedback={feedback}/>
+      locked={state.advanceLocked} timerKey={visibleIndex} timerPaused={readingQuestion} onTimeout={()=>choose(-1,false,visibleIndex)} onSelect={index=>choose(index,false,visibleIndex)} feedback={feedback}/>
       :<ActionSheet title="Hoàn thành nhiệm vụ!" text={'+'+state.coins+' xu · +60 XP · '+state.correct+'/'+rounds.length+' câu đúng ngay'}
         tone="reward" icon={<span aria-hidden="true">🏆</span>} actions={<Button onClick={onBackToHub}>Về thành phố</Button>}/>}
     >
