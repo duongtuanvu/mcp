@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
+import { applyPortalShell } from '../scripts/portal-shell.mjs';
 const read = (path) => readFile(new URL('../' + path, import.meta.url), 'utf8');
 const origin = 'https://hoc.linhsumi.io.vn';
 const examData = JSON.parse(await read('data/exams.json'));
@@ -22,6 +23,21 @@ test('Public pages contain crawlable content, canonical URL, navigation and no g
     }
   }
   assert.ok(!sitemap.includes('/choi/'));
+});
+test('Shared public footer exposes phone and Zalo contact on every public page', async () => {
+  for (const path of pages) {
+    const html = await read(path.slice(1) + 'index.html');
+    const transformed = applyPortalShell(html, path);
+    const footer = transformed.match(/<footer class="portal-footer">[\s\S]*?<\/footer>/)?.[0];
+    assert.ok(footer, 'Footer missing on ' + path);
+    assert.match(footer, /Dương Tuấn Vũ/);
+    assert.match(footer, /href="tel:\+84936831312"/);
+    assert.match(footer, /href="https:\/\/zalo\.me\/0936831312"/);
+    assert.match(footer, /aria-label="Liên hệ Dương Tuấn Vũ qua Zalo"/);
+    assert.equal((footer.match(/class="footer-contact"/g) || []).length, 1);
+  }
+  const game = await read('choi/index.html');
+  assert.equal(applyPortalShell(game, '/choi/'), game);
 });
 test('Game entry and PWA still load game; missing URLs are not SPA soft 404', async () => {
   const game = await read('choi/index.html');
