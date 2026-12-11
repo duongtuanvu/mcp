@@ -34,7 +34,10 @@ test('Shared public footer exposes phone and Zalo contact on every public page',
     assert.match(footer, /href="tel:\+84936831312"/);
     assert.match(footer, /href="https:\/\/zalo\.me\/0936831312"/);
     assert.match(footer, /aria-label="Liên hệ Dương Tuấn Vũ qua Zalo"/);
+    assert.match(footer, /class="footer-contact-row"/);
+    assert.doesNotMatch(footer, /<span>Zalo<\/span>|footer-contact-heading|footer-contact-label/);
     assert.equal((footer.match(/class="footer-contact"/g) || []).length, 1);
+    assert.equal((footer.match(/class="footer-contact-row"/g) || []).length, 1);
   }
   const game = await read('choi/index.html');
   assert.equal(applyPortalShell(game, '/choi/'), game);
