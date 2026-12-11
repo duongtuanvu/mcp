@@ -38,9 +38,9 @@ test('Shared public footer exposes phone and Zalo contact on every public page',
     assert.doesNotMatch(footer, /<span>Zalo<\/span>|footer-contact-heading|footer-contact-label/);
     assert.equal((footer.match(/class="footer-contact"/g) || []).length, 1);
     assert.equal((footer.match(/class="footer-contact-row"/g) || []).length, 1);
-    const footerNav = footer.match(/<nav aria-label="Điều hướng cuối trang">[\\s\\S]*?<\\/nav>/)?.[0];
+    const footerNav = footer.match(/<nav aria-label="Điều hướng cuối trang">[\s\S]*?<\/nav>/)?.[0];
     assert.ok(footerNav, 'Footer navigation missing on ' + path);
-    assert.match(footerNav, /href="\\/bao-mat\\/">Quyền riêng tư<\\/a>/);
+    assert.ok(footerNav.includes('href="/bao-mat/">Quyền riêng tư</a>'));
     assert.equal((footerNav.match(/<a href=/g) || []).length, 4);
   }
   const game = await read('choi/index.html');
@@ -48,8 +48,8 @@ test('Shared public footer exposes phone and Zalo contact on every public page',
 });
 test('Footer navigation keeps all four links on one unwrapped row', async () => {
   const css = await read('src/portal-layout.css');
-  assert.match(css, /\\.portal-footer nav\\{[^}]*flex-wrap:nowrap[^}]*white-space:nowrap/);
-  assert.match(css, /@media\\(max-width:600px\\)[\\s\\S]*?\\.portal-footer nav\\{[^}]*flex-wrap:nowrap/);
+  assert.ok(css.includes('.portal-footer nav{display:flex;flex:0 0 auto;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px 14px;max-width:none;width:max-content;white-space:nowrap}'));
+  assert.ok(css.includes('.portal-footer nav{gap:4px 10px;font-size:13px;flex-wrap:nowrap;white-space:nowrap}'));
 });
 
 test('Game entry and PWA still load game; missing URLs are not SPA soft 404', async () => {
