@@ -49,7 +49,10 @@ test('Shared public footer exposes phone and Zalo contact on every public page',
 test('Footer navigation keeps all four links on one unwrapped row', async () => {
   const css = await read('src/portal-layout.css');
   assert.ok(css.includes('.portal-footer nav{display:flex;flex:0 0 auto;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px 14px;max-width:none;width:max-content;white-space:nowrap}'));
-  assert.ok(css.includes('.portal-footer nav{gap:4px 10px;font-size:13px;flex-wrap:nowrap;white-space:nowrap}'));
+  const desktopRule = '.portal-footer nav{display:flex;flex:0 0 auto;flex-wrap:nowrap;align-items:center;justify-content:flex-end;gap:8px 14px;max-width:none;width:max-content;white-space:nowrap}';
+  const mobileRule = '@media(max-width:600px){.portal-footer nav{gap:4px 10px;font-size:13px;flex-wrap:nowrap;white-space:nowrap}}';
+  assert.ok(css.lastIndexOf(mobileRule) > css.lastIndexOf(desktopRule), 'Mobile no-wrap rule must override the desktop rule');
+  assert.ok(css.includes('@media(max-width:360px){.portal-footer nav{gap:4px 8px;font-size:12px}}'));
 });
 
 test('Game entry and PWA still load game; missing URLs are not SPA soft 404', async () => {

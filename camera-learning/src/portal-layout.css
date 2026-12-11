@@ -93,3 +93,7 @@ select{appearance:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='ht
  .footer-contact-zalo{width:32px;height:32px}
  .portal-footer nav{gap:4px 8px;font-size:12px}
 }
+
+/* Keep footer links on one row at compact viewport widths too. */
+@media(max-width:600px){.portal-footer nav{gap:4px 10px;font-size:13px;flex-wrap:nowrap;white-space:nowrap}}
+@media(max-width:360px){.portal-footer nav{gap:4px 8px;font-size:12px}}
