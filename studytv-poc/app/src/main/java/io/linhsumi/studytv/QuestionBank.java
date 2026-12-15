@@ -5,6 +5,7 @@ import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
+import org.json.JSONObject;
 
 public final class QuestionBank {
   public static final String[] SUBJECTS = {"Toán", "Tiếng Anh", "Toán tiếng Anh", "Tiếng Việt"};
@@ -16,8 +17,15 @@ public final class QuestionBank {
     public final String[] options;
     public final int correct;
     public final String explanation;
+    public final JSONObject visual;
+    public final String spoken, fallback;
     Question(int subject, String text, String[] options, int correct, String explanation) {
+      this(subject,text,options,correct,explanation,null,"",text);
+    }
+    Question(int subject, String text, String[] options, int correct, String explanation,
+        JSONObject visual,String spoken,String fallback) {
       this.subject=subject; this.text=text; this.options=options; this.correct=correct; this.explanation=explanation;
+      this.visual=visual; this.spoken=spoken; this.fallback=fallback;
     }
   }
 

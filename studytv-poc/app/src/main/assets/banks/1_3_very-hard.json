@@ -1,0 +1,808 @@
+{
+  "schemaVersion": 1,
+  "grade": 1,
+  "subject": 3,
+  "level": "very-hard",
+  "questions": [
+    {
+      "id": 71010200000,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Chọn cặp tiếng có cùng chữ cái đứng đầu với tiếng “bà”.",
+      "options": [
+        "bà – mẹ",
+        "bé – lá",
+        "bà – bé",
+        "mẹ – cá"
+      ],
+      "correct": 2,
+      "explanation": "Cả hai tiếng “bà” và “bé” đều bắt đầu bằng chữ b.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200001,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Chọn cặp tiếng có cùng chữ cái đứng đầu với tiếng “mẹ”.",
+      "options": [
+        "mẹ – bà",
+        "mũ – cò",
+        "bà – lá",
+        "mẹ – mũ"
+      ],
+      "correct": 3,
+      "explanation": "Cả hai tiếng “mẹ” và “mũ” đều bắt đầu bằng chữ m.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200002,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Chọn cặp tiếng có cùng chữ cái đứng đầu với tiếng “lá”.",
+      "options": [
+        "lá – lê",
+        "lá – cá",
+        "lê – na",
+        "cá – bò"
+      ],
+      "correct": 0,
+      "explanation": "Cả hai tiếng “lá” và “lê” đều bắt đầu bằng chữ l.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200003,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Chọn cặp tiếng có cùng chữ cái đứng đầu với tiếng “na”.",
+      "options": [
+        "na – hoa",
+        "na – nơ",
+        "nơ – mơ",
+        "hoa – gà"
+      ],
+      "correct": 1,
+      "explanation": "Cả hai tiếng “na” và “nơ” đều bắt đầu bằng chữ n.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200004,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Chọn cặp tiếng có cùng chữ cái đứng đầu với tiếng “táo”.",
+      "options": [
+        "táo – cam",
+        "tổ – mít",
+        "táo – tổ",
+        "cam – lê"
+      ],
+      "correct": 2,
+      "explanation": "Cả hai tiếng “táo” và “tổ” đều bắt đầu bằng chữ t.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200005,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Chọn cặp tiếng có cùng chữ cái đứng đầu với tiếng “hoa”.",
+      "options": [
+        "hoa – lá",
+        "hè – cây",
+        "lá – quả",
+        "hoa – hè"
+      ],
+      "correct": 3,
+      "explanation": "Cả hai tiếng “hoa” và “hè” đều bắt đầu bằng chữ h.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200006,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Chọn cặp tiếng có cùng chữ cái đứng đầu với tiếng “voi”.",
+      "options": [
+        "voi – vở",
+        "voi – cá",
+        "vở – hổ",
+        "cá – gà"
+      ],
+      "correct": 0,
+      "explanation": "Cả hai tiếng “voi” và “vở” đều bắt đầu bằng chữ v.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200007,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Chọn cặp tiếng có cùng chữ cái đứng đầu với tiếng “sao”.",
+      "options": [
+        "sao – mây",
+        "sao – sữa",
+        "sữa – gió",
+        "mây – nắng"
+      ],
+      "correct": 1,
+      "explanation": "Cả hai tiếng “sao” và “sữa” đều bắt đầu bằng chữ s.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200008,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Chọn cặp tiếng có cùng chữ cái đứng đầu với tiếng “rổ”.",
+      "options": [
+        "rổ – bát",
+        "rau – cốc",
+        "rổ – rau",
+        "bát – đĩa"
+      ],
+      "correct": 2,
+      "explanation": "Cả hai tiếng “rổ” và “rau” đều bắt đầu bằng chữ r.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200009,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Chọn cặp tiếng có cùng chữ cái đứng đầu với tiếng “đá”.",
+      "options": [
+        "đá – gỗ",
+        "đèn – tre",
+        "gỗ – lá",
+        "đá – đèn"
+      ],
+      "correct": 3,
+      "explanation": "Cả hai tiếng “đá” và “đèn” đều bắt đầu bằng chữ đ.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200010,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn tiếng tạo được khi thêm dấu thanh huyền vào “meo”.",
+      "options": [
+        "mèo",
+        "méo",
+        "mẻo",
+        "mẽo"
+      ],
+      "correct": 0,
+      "explanation": "Tiếng “mèo” mang thanh huyền, phù hợp yêu cầu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200011,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn tiếng tạo được khi thêm dấu thanh nặng vào “me”.",
+      "options": [
+        "mé",
+        "mẹ",
+        "mè",
+        "mẽ"
+      ],
+      "correct": 1,
+      "explanation": "Tiếng “mẹ” mang thanh nặng, phù hợp yêu cầu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200012,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn tiếng tạo được khi thêm dấu thanh sắc vào “tao”.",
+      "options": [
+        "tào",
+        "tảo",
+        "táo",
+        "tạo"
+      ],
+      "correct": 2,
+      "explanation": "Tiếng “táo” mang thanh sắc, phù hợp yêu cầu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200013,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Tiếng nào chỉ đồ dùng che mưa và không mang dấu thanh?",
+      "options": [
+        "ố",
+        "ồ",
+        "ộ",
+        "ô"
+      ],
+      "correct": 3,
+      "explanation": "Tiếng “ô” mang thanh ngang, phù hợp yêu cầu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200014,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn tiếng tạo được khi thêm dấu thanh huyền vào “ga”.",
+      "options": [
+        "gà",
+        "gá",
+        "gả",
+        "gạ"
+      ],
+      "correct": 0,
+      "explanation": "Tiếng “gà” mang thanh huyền, phù hợp yêu cầu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200015,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Tiếng nào chỉ bông hoa trong vườn và không mang dấu thanh?",
+      "options": [
+        "hóa",
+        "hoa",
+        "hòa",
+        "họa"
+      ],
+      "correct": 1,
+      "explanation": "Tiếng “hoa” mang thanh ngang, phù hợp yêu cầu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200016,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn tiếng tạo được khi thêm dấu thanh hỏi vào “vơ”.",
+      "options": [
+        "vỡ",
+        "vờ",
+        "vở",
+        "vợ"
+      ],
+      "correct": 2,
+      "explanation": "Tiếng “vở” mang thanh hỏi, phù hợp yêu cầu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200017,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn tiếng tạo được khi thêm dấu thanh huyền vào “giay”.",
+      "options": [
+        "giáy",
+        "giảy",
+        "giạy",
+        "giày"
+      ],
+      "correct": 3,
+      "explanation": "Tiếng “giày” mang thanh huyền, phù hợp yêu cầu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200018,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn tiếng tạo được khi thêm dấu thanh sắc vào “ghê”.",
+      "options": [
+        "ghế",
+        "ghề",
+        "ghể",
+        "ghệ"
+      ],
+      "correct": 0,
+      "explanation": "Tiếng “ghế” mang thanh sắc, phù hợp yêu cầu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200019,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn tiếng tạo được khi thêm dấu thanh sắc vào “ca”.",
+      "options": [
+        "cà",
+        "cá",
+        "cả",
+        "cạ"
+      ],
+      "correct": 1,
+      "explanation": "Tiếng “cá” mang thanh sắc, phù hợp yêu cầu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200020,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Sắp xếp các từ “sách / đọc / Lan” thành câu kể theo thứ tự: người, việc làm, sự vật.",
+      "options": [
+        "đọc Lan sách.",
+        "Lan sách đọc.",
+        "Lan đọc sách.",
+        "sách đọc Lan."
+      ],
+      "correct": 2,
+      "explanation": "Đặt người thực hiện trước, sau đó đến hoạt động và sự vật: Lan đọc sách.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200021,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Sắp xếp các từ “cơm / nấu / Mẹ” thành câu kể theo thứ tự: người, việc làm, sự vật.",
+      "options": [
+        "nấu Mẹ cơm.",
+        "Mẹ cơm nấu.",
+        "cơm nấu Mẹ.",
+        "Mẹ nấu cơm."
+      ],
+      "correct": 3,
+      "explanation": "Đặt người thực hiện trước, sau đó đến hoạt động và sự vật: Mẹ nấu cơm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200022,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Sắp xếp các từ “hoa / tưới / Bà” thành câu kể theo thứ tự: người, việc làm, sự vật.",
+      "options": [
+        "Bà tưới hoa.",
+        "tưới Bà hoa.",
+        "Bà hoa tưới.",
+        "hoa tưới Bà."
+      ],
+      "correct": 0,
+      "explanation": "Đặt người thực hiện trước, sau đó đến hoạt động và sự vật: Bà tưới hoa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200023,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Sắp xếp các từ “tranh / vẽ / An” thành câu kể theo thứ tự: người, việc làm, sự vật.",
+      "options": [
+        "vẽ An tranh.",
+        "An vẽ tranh.",
+        "An tranh vẽ.",
+        "tranh vẽ An."
+      ],
+      "correct": 1,
+      "explanation": "Đặt người thực hiện trước, sau đó đến hoạt động và sự vật: An vẽ tranh.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200024,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Sắp xếp các từ “sữa / uống / Bé” thành câu kể theo thứ tự: người, việc làm, sự vật.",
+      "options": [
+        "uống Bé sữa.",
+        "Bé sữa uống.",
+        "Bé uống sữa.",
+        "sữa uống Bé."
+      ],
+      "correct": 2,
+      "explanation": "Đặt người thực hiện trước, sau đó đến hoạt động và sự vật: Bé uống sữa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200025,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Sắp xếp các từ “báo / đọc / Ông” thành câu kể theo thứ tự: người, việc làm, sự vật.",
+      "options": [
+        "đọc Ông báo.",
+        "Ông báo đọc.",
+        "báo đọc Ông.",
+        "Ông đọc báo."
+      ],
+      "correct": 3,
+      "explanation": "Đặt người thực hiện trước, sau đó đến hoạt động và sự vật: Ông đọc báo.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200026,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Sắp xếp các từ “nhà / quét / Nam” thành câu kể theo thứ tự: người, việc làm, sự vật.",
+      "options": [
+        "Nam quét nhà.",
+        "quét Nam nhà.",
+        "Nam nhà quét.",
+        "nhà quét Nam."
+      ],
+      "correct": 0,
+      "explanation": "Đặt người thực hiện trước, sau đó đến hoạt động và sự vật: Nam quét nhà.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200027,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Sắp xếp các từ “áo / gấp / Hà” thành câu kể theo thứ tự: người, việc làm, sự vật.",
+      "options": [
+        "gấp Hà áo.",
+        "Hà gấp áo.",
+        "Hà áo gấp.",
+        "áo gấp Hà."
+      ],
+      "correct": 1,
+      "explanation": "Đặt người thực hiện trước, sau đó đến hoạt động và sự vật: Hà gấp áo.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200028,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Sắp xếp các từ “cây / trồng / Bố” thành câu kể theo thứ tự: người, việc làm, sự vật.",
+      "options": [
+        "trồng Bố cây.",
+        "Bố cây trồng.",
+        "Bố trồng cây.",
+        "cây trồng Bố."
+      ],
+      "correct": 2,
+      "explanation": "Đặt người thực hiện trước, sau đó đến hoạt động và sự vật: Bố trồng cây.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200029,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Sắp xếp các từ “bút / cất / Mai” thành câu kể theo thứ tự: người, việc làm, sự vật.",
+      "options": [
+        "cất Mai bút.",
+        "Mai bút cất.",
+        "bút cất Mai.",
+        "Mai cất bút."
+      ],
+      "correct": 3,
+      "explanation": "Đặt người thực hiện trước, sau đó đến hoạt động và sự vật: Mai cất bút.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200030,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Lan có một con mèo trắng. Mỗi sáng, Lan cho mèo ăn. Lan làm vậy để làm gì?",
+      "options": [
+        "Chăm sóc mèo",
+        "Làm mèo đói",
+        "Làm mèo sợ",
+        "Bỏ mèo đi"
+      ],
+      "correct": 0,
+      "explanation": "Đọc kĩ câu chuyện: Lan có một con mèo trắng. Mỗi sáng, Lan cho mèo ăn. Câu trả lời phù hợp là “Chăm sóc mèo”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200031,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam nhặt được một chiếc bút ở sân. Nam đưa bút cho cô giáo. Vì sao Nam đưa bút cho cô?",
+      "options": [
+        "Để vứt bút",
+        "Để tìm người mất bút",
+        "Để giấu bút",
+        "Để làm bẩn bút"
+      ],
+      "correct": 1,
+      "explanation": "Đọc kĩ câu chuyện: Nam nhặt được một chiếc bút ở sân. Nam đưa bút cho cô giáo. Câu trả lời phù hợp là “Để tìm người mất bút”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200032,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Mai khát nước. Mẹ đưa Mai một cốc nước. Vì sao mẹ đưa nước?",
+      "options": [
+        "Vì trời tối",
+        "Vì Mai đang ngủ",
+        "Vì Mai đang khát",
+        "Vì Mai muốn vẽ"
+      ],
+      "correct": 2,
+      "explanation": "Đọc kĩ câu chuyện: Mai khát nước. Mẹ đưa Mai một cốc nước. Câu trả lời phù hợp là “Vì Mai đang khát”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200033,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "An muốn vẽ hoa. An lấy giấy và bút màu. Vì sao An lấy bút màu?",
+      "options": [
+        "Để uống nước",
+        "Để nấu cơm",
+        "Để buộc dây",
+        "Để tô màu tranh"
+      ],
+      "correct": 3,
+      "explanation": "Đọc kĩ câu chuyện: An muốn vẽ hoa. An lấy giấy và bút màu. Câu trả lời phù hợp là “Để tô màu tranh”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200034,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hà thấy sân có lá khô. Hà lấy chổi quét sân. Việc Hà làm có ích gì?",
+      "options": [
+        "Giúp sân sạch",
+        "Làm sân bẩn hơn",
+        "Làm mất chổi",
+        "Làm lá mọc thêm"
+      ],
+      "correct": 0,
+      "explanation": "Đọc kĩ câu chuyện: Hà thấy sân có lá khô. Hà lấy chổi quét sân. Câu trả lời phù hợp là “Giúp sân sạch”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200035,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bà làm rơi chiếc khăn. Chi nhặt khăn đưa bà. Chi đã thể hiện điều gì?",
+      "options": [
+        "Hay giận",
+        "Biết giúp đỡ",
+        "Lười biếng",
+        "Thích trêu chọc"
+      ],
+      "correct": 1,
+      "explanation": "Đọc kĩ câu chuyện: Bà làm rơi chiếc khăn. Chi nhặt khăn đưa bà. Câu trả lời phù hợp là “Biết giúp đỡ”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200036,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Trời mưa. Hoa mở ô rồi đi học. Vì sao Hoa mở ô?",
+      "options": [
+        "Để chơi bóng",
+        "Để vẽ tranh",
+        "Để che mưa",
+        "Để ăn cơm"
+      ],
+      "correct": 2,
+      "explanation": "Đọc kĩ câu chuyện: Trời mưa. Hoa mở ô rồi đi học. Câu trả lời phù hợp là “Để che mưa”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200037,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình chơi xong, cất đồ chơi vào hộp. Việc đó có ích gì?",
+      "options": [
+        "Làm mất đồ chơi",
+        "Làm phòng bẩn",
+        "Làm hộp rỗng",
+        "Giúp phòng gọn gàng"
+      ],
+      "correct": 3,
+      "explanation": "Đọc kĩ câu chuyện: Bình chơi xong, cất đồ chơi vào hộp. Câu trả lời phù hợp là “Giúp phòng gọn gàng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200038,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Linh nghe chuông báo vào lớp. Bạn dừng chơi và đi vào lớp. Vì sao Linh vào lớp?",
+      "options": [
+        "Đã đến giờ học",
+        "Đã đến giờ ngủ",
+        "Trời tối",
+        "Bạn muốn về nhà"
+      ],
+      "correct": 0,
+      "explanation": "Đọc kĩ câu chuyện: Linh nghe chuông báo vào lớp. Bạn dừng chơi và đi vào lớp. Câu trả lời phù hợp là “Đã đến giờ học”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200039,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Ông gieo hạt trong vườn. An giúp ông tưới nước. Tưới nước giúp hạt thế nào?",
+      "options": [
+        "Biến thành đá",
+        "Có nước để nảy mầm",
+        "Bay lên trời",
+        "Không cần đất"
+      ],
+      "correct": 1,
+      "explanation": "Đọc kĩ câu chuyện: Ông gieo hạt trong vườn. An giúp ông tưới nước. Câu trả lời phù hợp là “Có nước để nảy mầm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200040,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Muốn kể một việc đã làm, em nên chọn câu nào trong các câu sau? (Nội dung: bé đọc sách)",
+      "options": [
+        "Bé đọc sách?",
+        "Bạn tên gì?",
+        "Bé đọc sách.",
+        "Bạn tên gì,"
+      ],
+      "correct": 2,
+      "explanation": "Câu kể nêu hoạt động và kết thúc bằng dấu chấm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200041,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Muốn kể một việc đã làm, em nên chọn câu nào trong các câu sau? (Nội dung: bố đọc báo)",
+      "options": [
+        "Bố đọc báo?",
+        "Bạn đi đâu?",
+        "Bạn đi đâu,",
+        "Bố đọc báo."
+      ],
+      "correct": 3,
+      "explanation": "Câu kể nêu hoạt động và kết thúc bằng dấu chấm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200042,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Muốn kể một việc đã làm, em nên chọn câu nào trong các câu sau? (Nội dung: bé vẽ hoa)",
+      "options": [
+        "Bé vẽ hoa.",
+        "Bé vẽ hoa?",
+        "Con mèo đâu rồi?",
+        "Con mèo đâu rồi,"
+      ],
+      "correct": 0,
+      "explanation": "Câu kể nêu hoạt động và kết thúc bằng dấu chấm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200043,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Muốn kể một việc đã làm, em nên chọn câu nào trong các câu sau? (Nội dung: nam đá bóng)",
+      "options": [
+        "Nam đá bóng?",
+        "Nam đá bóng.",
+        "Ai gõ cửa?",
+        "Ai gõ cửa,"
+      ],
+      "correct": 1,
+      "explanation": "Câu kể nêu hoạt động và kết thúc bằng dấu chấm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200044,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Muốn kể một việc đã làm, em nên chọn câu nào trong các câu sau? (Nội dung: hoa đi học)",
+      "options": [
+        "Hoa đi học?",
+        "Em bao nhiêu tuổi?",
+        "Hoa đi học.",
+        "Em bao nhiêu tuổi,"
+      ],
+      "correct": 2,
+      "explanation": "Câu kể nêu hoạt động và kết thúc bằng dấu chấm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200045,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Muốn kể một việc đã làm, em nên chọn câu nào trong các câu sau? (Nội dung: an đọc truyện)",
+      "options": [
+        "An đọc truyện?",
+        "Bạn có bút không?",
+        "Bạn có bút không,",
+        "An đọc truyện."
+      ],
+      "correct": 3,
+      "explanation": "Câu kể nêu hoạt động và kết thúc bằng dấu chấm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200046,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Muốn kể một việc đã làm, em nên chọn câu nào trong các câu sau? (Nội dung: hà uống sữa)",
+      "options": [
+        "Hà uống sữa.",
+        "Hà uống sữa?",
+        "Mẹ ở đâu?",
+        "Mẹ ở đâu,"
+      ],
+      "correct": 0,
+      "explanation": "Câu kể nêu hoạt động và kết thúc bằng dấu chấm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200047,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Muốn kể một việc đã làm, em nên chọn câu nào trong các câu sau? (Nội dung: bình xếp hình)",
+      "options": [
+        "Bình xếp hình?",
+        "Bình xếp hình.",
+        "Bạn thích màu gì?",
+        "Bạn thích màu gì,"
+      ],
+      "correct": 1,
+      "explanation": "Câu kể nêu hoạt động và kết thúc bằng dấu chấm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200048,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Muốn kể một việc đã làm, em nên chọn câu nào trong các câu sau? (Nội dung: chi quét sân)",
+      "options": [
+        "Chi quét sân?",
+        "Khi nào bạn đến?",
+        "Chi quét sân.",
+        "Khi nào bạn đến,"
+      ],
+      "correct": 2,
+      "explanation": "Câu kể nêu hoạt động và kết thúc bằng dấu chấm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010200049,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Muốn kể một việc đã làm, em nên chọn câu nào trong các câu sau? (Nội dung: linh cất bút)",
+      "options": [
+        "Linh cất bút?",
+        "Hôm nay là thứ mấy?",
+        "Hôm nay là thứ mấy,",
+        "Linh cất bút."
+      ],
+      "correct": 3,
+      "explanation": "Câu kể nêu hoạt động và kết thúc bằng dấu chấm.",
+      "effort": "paper"
+    }
+  ]
+}

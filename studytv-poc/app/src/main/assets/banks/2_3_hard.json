@@ -1,0 +1,808 @@
+{
+  "schemaVersion": 1,
+  "grade": 2,
+  "subject": 3,
+  "level": "hard",
+  "questions": [
+    {
+      "id": 71020100000,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ thích hợp vào chỗ trống: …ỉ hè.",
+      "options": [
+        "ng",
+        "ngh",
+        "g",
+        "gh"
+      ],
+      "correct": 1,
+      "explanation": "Trước i dùng ngh.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100001,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ thích hợp vào chỗ trống: …ế gỗ.",
+      "options": [
+        "g",
+        "ng",
+        "gh",
+        "ngh"
+      ],
+      "correct": 2,
+      "explanation": "Trước ê dùng gh.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100002,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ thích hợp vào chỗ trống: …ể chuyện.",
+      "options": [
+        "c",
+        "q",
+        "g",
+        "k"
+      ],
+      "correct": 3,
+      "explanation": "Trước ê dùng k.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100003,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ thích hợp vào chỗ trống: …ăm chỉ.",
+      "options": [
+        "ch",
+        "tr",
+        "s",
+        "x"
+      ],
+      "correct": 0,
+      "explanation": "Chăm chỉ viết với ch.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100004,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ thích hợp vào chỗ trống: …ạch sẽ.",
+      "options": [
+        "x",
+        "s",
+        "ch",
+        "tr"
+      ],
+      "correct": 1,
+      "explanation": "Sạch sẽ viết với s.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100005,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ thích hợp vào chỗ trống: …inh đẹp.",
+      "options": [
+        "s",
+        "ch",
+        "x",
+        "tr"
+      ],
+      "correct": 2,
+      "explanation": "Xinh đẹp viết với x.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100006,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ thích hợp vào chỗ trống: …ôi nhà.",
+      "options": [
+        "ngh",
+        "g",
+        "gh",
+        "ng"
+      ],
+      "correct": 3,
+      "explanation": "Trước ô dùng ng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100007,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ thích hợp vào chỗ trống: …à con.",
+      "options": [
+        "g",
+        "gh",
+        "ng",
+        "ngh"
+      ],
+      "correct": 0,
+      "explanation": "Trước a dùng g.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100008,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ thích hợp vào chỗ trống: …ường học.",
+      "options": [
+        "ch",
+        "tr",
+        "s",
+        "x"
+      ],
+      "correct": 1,
+      "explanation": "Trường học viết với tr.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100009,
+      "subject": 3,
+      "topic": "vi-g2-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ thích hợp vào chỗ trống: …úp đỡ.",
+      "options": [
+        "d",
+        "r",
+        "gi",
+        "ch"
+      ],
+      "correct": 2,
+      "explanation": "Giúp đỡ viết với gi và dấu ngã.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100010,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong cụm từ “hoa đẹp”, từ nào nêu đặc điểm?",
+      "options": [
+        "hoa",
+        "tưới",
+        "bút",
+        "đẹp"
+      ],
+      "correct": 3,
+      "explanation": "“đẹp” mô tả đặc điểm của hoa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100011,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong cụm từ “bóng tròn”, từ nào nêu đặc điểm?",
+      "options": [
+        "tròn",
+        "bóng",
+        "đá",
+        "ghế"
+      ],
+      "correct": 0,
+      "explanation": "“tròn” mô tả đặc điểm của bóng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100012,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong cụm từ “sách dày”, từ nào nêu đặc điểm?",
+      "options": [
+        "sách",
+        "dày",
+        "đọc",
+        "áo"
+      ],
+      "correct": 1,
+      "explanation": "“dày” mô tả đặc điểm của sách.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100013,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong cụm từ “giấy mỏng”, từ nào nêu đặc điểm?",
+      "options": [
+        "giấy",
+        "gấp",
+        "mỏng",
+        "vở"
+      ],
+      "correct": 2,
+      "explanation": "“mỏng” mô tả đặc điểm của giấy.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100014,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong cụm từ “xe cũ”, từ nào nêu đặc điểm?",
+      "options": [
+        "xe",
+        "sửa",
+        "bàn",
+        "cũ"
+      ],
+      "correct": 3,
+      "explanation": "“cũ” mô tả đặc điểm của xe.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100015,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong cụm từ “chuyện hay”, từ nào nêu đặc điểm?",
+      "options": [
+        "hay",
+        "chuyện",
+        "kể",
+        "cốc"
+      ],
+      "correct": 0,
+      "explanation": "“hay” mô tả đặc điểm của chuyện.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100016,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong cụm từ “rau tươi”, từ nào nêu đặc điểm?",
+      "options": [
+        "rau",
+        "tươi",
+        "trồng",
+        "giày"
+      ],
+      "correct": 1,
+      "explanation": "“tươi” mô tả đặc điểm của rau.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100017,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong cụm từ “tranh đẹp”, từ nào nêu đặc điểm?",
+      "options": [
+        "tranh",
+        "vẽ",
+        "đẹp",
+        "thước"
+      ],
+      "correct": 2,
+      "explanation": "“đẹp” mô tả đặc điểm của tranh.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100018,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong cụm từ “bàn sạch”, từ nào nêu đặc điểm?",
+      "options": [
+        "bàn",
+        "lau",
+        "bóng",
+        "sạch"
+      ],
+      "correct": 3,
+      "explanation": "“sạch” mô tả đặc điểm của bàn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100019,
+      "subject": 3,
+      "topic": "vi-g2-word-objects",
+      "topicName": "Từ chỉ sự vật, hoạt động, đặc điểm",
+      "text": "Trong cụm từ “ghế ngay ngắn”, từ nào nêu đặc điểm?",
+      "options": [
+        "ngay ngắn",
+        "ghế",
+        "xếp",
+        "sách"
+      ],
+      "correct": 0,
+      "explanation": "“ngay ngắn” mô tả đặc điểm của ghế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100020,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào dùng để giới thiệu Nam?",
+      "options": [
+        "Nam đang đọc sách.",
+        "Nam là học sinh.",
+        "Nam rất cao.",
+        "Nam đọc sách ở đâu?"
+      ],
+      "correct": 1,
+      "explanation": "Câu “Nam là học sinh.” cho biết Nam là ai.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100021,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào dùng để giới thiệu Lan?",
+      "options": [
+        "Lan quét nhà.",
+        "Lan rất vui.",
+        "Lan là lớp trưởng.",
+        "Lan làm gì?"
+      ],
+      "correct": 2,
+      "explanation": "Câu “Lan là lớp trưởng.” cho biết Lan là ai.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100022,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào dùng để giới thiệu Mai?",
+      "options": [
+        "Mai tưới hoa.",
+        "Mai rất chăm chỉ.",
+        "Mai có khỏe không?",
+        "Mai là bạn của em."
+      ],
+      "correct": 3,
+      "explanation": "Câu “Mai là bạn của em.” cho biết Mai là ai.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100023,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào dùng để giới thiệu Bố?",
+      "options": [
+        "Bố là giáo viên.",
+        "Bố sửa xe.",
+        "Bố rất khỏe.",
+        "Bố đi đâu?"
+      ],
+      "correct": 0,
+      "explanation": "Câu “Bố là giáo viên.” cho biết Bố là ai.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100024,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào dùng để giới thiệu Mẹ?",
+      "options": [
+        "Mẹ nấu cơm.",
+        "Mẹ là bác sĩ.",
+        "Mẹ rất hiền.",
+        "Mẹ về lúc nào?"
+      ],
+      "correct": 1,
+      "explanation": "Câu “Mẹ là bác sĩ.” cho biết Mẹ là ai.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100025,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào dùng để giới thiệu Bà?",
+      "options": [
+        "Bà gấp áo.",
+        "Bà rất dịu dàng.",
+        "Bà là bà nội của em.",
+        "Bà đang làm gì?"
+      ],
+      "correct": 2,
+      "explanation": "Câu “Bà là bà nội của em.” cho biết Bà là ai.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100026,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào dùng để giới thiệu Hà?",
+      "options": [
+        "Hà vẽ tranh.",
+        "Hà rất khéo léo.",
+        "Hà thích gì?",
+        "Hà là học sinh lớp 2."
+      ],
+      "correct": 3,
+      "explanation": "Câu “Hà là học sinh lớp 2.” cho biết Hà là ai.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100027,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào dùng để giới thiệu Bình?",
+      "options": [
+        "Bình là tổ trưởng.",
+        "Bình xếp ghế.",
+        "Bình rất nhanh nhẹn.",
+        "Bình có bao nhiêu bút?"
+      ],
+      "correct": 0,
+      "explanation": "Câu “Bình là tổ trưởng.” cho biết Bình là ai.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100028,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào dùng để giới thiệu An?",
+      "options": [
+        "An viết bài.",
+        "An là bạn cùng bàn.",
+        "An rất cẩn thận.",
+        "An đi học chưa?"
+      ],
+      "correct": 1,
+      "explanation": "Câu “An là bạn cùng bàn.” cho biết An là ai.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100029,
+      "subject": 3,
+      "topic": "vi-g2-sentence-types",
+      "topicName": "Kiểu câu",
+      "text": "Câu nào dùng để giới thiệu Chi?",
+      "options": [
+        "Chi lau bảng.",
+        "Chi rất vui vẻ.",
+        "Chi là lớp phó.",
+        "Chi tên đầy đủ là gì?"
+      ],
+      "correct": 2,
+      "explanation": "Câu “Chi là lớp phó.” cho biết Chi là ai.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100030,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam nhặt được thẻ thư viện ở sân trường. Bạn mang thẻ đến cô thủ thư để tìm chủ nhân. Nam mang thẻ đến ai?",
+      "options": [
+        "Bố",
+        "Bạn Nam",
+        "Người bán hàng",
+        "Cô thủ thư"
+      ],
+      "correct": 3,
+      "explanation": "Dựa vào nội dung: Nam nhặt được thẻ thư viện ở sân trường. Bạn mang thẻ đến cô thủ thư để tìm chủ nhân. Câu trả lời phù hợp là “Cô thủ thư”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100031,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Lan thấy cây héo vì đất khô. Bạn tưới nước mỗi sáng. Sau vài ngày cây tươi lại. Vì sao Lan tưới nước?",
+      "options": [
+        "Vì đất khô",
+        "Vì trời mưa",
+        "Vì cây quá cao",
+        "Vì cây có quả"
+      ],
+      "correct": 0,
+      "explanation": "Dựa vào nội dung: Lan thấy cây héo vì đất khô. Bạn tưới nước mỗi sáng. Sau vài ngày cây tươi lại. Câu trả lời phù hợp là “Vì đất khô”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100032,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Mai quên mang thước. Hà cho Mai mượn một chiếc. Hai bạn cùng hoàn thành bài. Ai giúp Mai?",
+      "options": [
+        "Nam",
+        "Hà",
+        "Cô giáo",
+        "Bố"
+      ],
+      "correct": 1,
+      "explanation": "Dựa vào nội dung: Mai quên mang thước. Hà cho Mai mượn một chiếc. Hai bạn cùng hoàn thành bài. Câu trả lời phù hợp là “Hà”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100033,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bé thấy em khóc vì đồ chơi hỏng. Bé ngồi xuống cùng em sửa đồ chơi. Em vui trở lại. Bé giúp em bằng cách nào?",
+      "options": [
+        "Giấu đồ chơi",
+        "Bỏ đi",
+        "Cùng sửa đồ chơi",
+        "Cười em"
+      ],
+      "correct": 2,
+      "explanation": "Dựa vào nội dung: Bé thấy em khóc vì đồ chơi hỏng. Bé ngồi xuống cùng em sửa đồ chơi. Em vui trở lại. Câu trả lời phù hợp là “Cùng sửa đồ chơi”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100034,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Ông kể chuyện ngày xưa cho An. An chưa hiểu một đoạn nên lễ phép hỏi lại. An làm gì khi chưa hiểu?",
+      "options": [
+        "Bỏ đi",
+        "Ngủ",
+        "Xé sách",
+        "Hỏi lại"
+      ],
+      "correct": 3,
+      "explanation": "Dựa vào nội dung: Ông kể chuyện ngày xưa cho An. An chưa hiểu một đoạn nên lễ phép hỏi lại. Câu trả lời phù hợp là “Hỏi lại”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100035,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình xếp sách lên kệ theo từng loại. Bạn đặt sách truyện một bên, sách khoa học một bên. Bình xếp sách theo cách nào?",
+      "options": [
+        "Theo từng loại",
+        "Theo màu áo",
+        "Ném ngẫu nhiên",
+        "Giấu dưới bàn"
+      ],
+      "correct": 0,
+      "explanation": "Dựa vào nội dung: Bình xếp sách lên kệ theo từng loại. Bạn đặt sách truyện một bên, sách khoa học một bên. Câu trả lời phù hợp là “Theo từng loại”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100036,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Trời nắng, Chi đội mũ khi ra sân. Chi cũng nhắc bạn mang nước uống. Chi nhắc bạn mang gì?",
+      "options": [
+        "Bút chì",
+        "Nước uống",
+        "Đồ chơi",
+        "Thước"
+      ],
+      "correct": 1,
+      "explanation": "Dựa vào nội dung: Trời nắng, Chi đội mũ khi ra sân. Chi cũng nhắc bạn mang nước uống. Câu trả lời phù hợp là “Nước uống”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100037,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hoa mang túi vải đi chợ cùng mẹ. Hai mẹ con không cần lấy thêm túi nhựa. Hoa đi đâu?",
+      "options": [
+        "Đi bơi",
+        "Đi học",
+        "Đi chợ",
+        "Đi ngủ"
+      ],
+      "correct": 2,
+      "explanation": "Dựa vào nội dung: Hoa mang túi vải đi chợ cùng mẹ. Hai mẹ con không cần lấy thêm túi nhựa. Câu trả lời phù hợp là “Đi chợ”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100038,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Cả lớp trồng hoa. Cô giáo chia mỗi tổ phụ trách một luống. Các tổ cùng làm xong trước giờ nghỉ. Ai phân công các tổ?",
+      "options": [
+        "Bác bảo vệ",
+        "Người bán hoa",
+        "Một em nhỏ",
+        "Cô giáo"
+      ],
+      "correct": 3,
+      "explanation": "Dựa vào nội dung: Cả lớp trồng hoa. Cô giáo chia mỗi tổ phụ trách một luống. Các tổ cùng làm xong trước giờ nghỉ. Câu trả lời phù hợp là “Cô giáo”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100039,
+      "subject": 3,
+      "topic": "vi-g2-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Mẹ nhờ Linh dọn bàn ăn. Linh đặt bát đũa ngay ngắn rồi mời cả nhà ăn cơm. Linh làm gì sau khi đặt bát đũa?",
+      "options": [
+        "Mời cả nhà ăn cơm",
+        "Đi ngủ",
+        "Đọc báo",
+        "Ra chợ"
+      ],
+      "correct": 0,
+      "explanation": "Dựa vào nội dung: Mẹ nhờ Linh dọn bàn ăn. Linh đặt bát đũa ngay ngắn rồi mời cả nhà ăn cơm. Câu trả lời phù hợp là “Mời cả nhà ăn cơm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100040,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách đặt dấu phẩy đúng trong câu liệt kê sau: “Lan có bút vở và thước”.",
+      "options": [
+        "Lan có bút? vở và thước.",
+        "Lan có bút, vở và thước.",
+        "Lan có bút. vở và thước.",
+        "Lan có bút vở và thước."
+      ],
+      "correct": 1,
+      "explanation": "Dấu phẩy ngăn cách các sự vật được liệt kê.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100041,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách đặt dấu phẩy đúng trong câu liệt kê sau: “Mẹ mua cam táo và lê”.",
+      "options": [
+        "Mẹ mua cam? táo và lê.",
+        "Mẹ mua cam. táo và lê.",
+        "Mẹ mua cam, táo và lê.",
+        "Mẹ mua cam táo và lê."
+      ],
+      "correct": 2,
+      "explanation": "Dấu phẩy ngăn cách các sự vật được liệt kê.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100042,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách đặt dấu phẩy đúng trong câu liệt kê sau: “Bố trồng rau hoa và cây ăn quả”.",
+      "options": [
+        "Bố trồng rau? hoa và cây ăn quả.",
+        "Bố trồng rau. hoa và cây ăn quả.",
+        "Bố trồng rau hoa và cây ăn quả.",
+        "Bố trồng rau, hoa và cây ăn quả."
+      ],
+      "correct": 3,
+      "explanation": "Dấu phẩy ngăn cách các sự vật được liệt kê.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100043,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách đặt dấu phẩy đúng trong câu liệt kê sau: “Em mang sách bút và vở”.",
+      "options": [
+        "Em mang sách, bút và vở.",
+        "Em mang sách? bút và vở.",
+        "Em mang sách. bút và vở.",
+        "Em mang sách bút và vở."
+      ],
+      "correct": 0,
+      "explanation": "Dấu phẩy ngăn cách các sự vật được liệt kê.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100044,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách đặt dấu phẩy đúng trong câu liệt kê sau: “Vườn có hoa hồng hoa cúc và hoa mai”.",
+      "options": [
+        "Vườn có hoa hồng? hoa cúc và hoa mai.",
+        "Vườn có hoa hồng, hoa cúc và hoa mai.",
+        "Vườn có hoa hồng. hoa cúc và hoa mai.",
+        "Vườn có hoa hồng hoa cúc và hoa mai."
+      ],
+      "correct": 1,
+      "explanation": "Dấu phẩy ngăn cách các sự vật được liệt kê.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100045,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách đặt dấu phẩy đúng trong câu liệt kê sau: “Chi mang khăn mũ và áo khoác”.",
+      "options": [
+        "Chi mang khăn? mũ và áo khoác.",
+        "Chi mang khăn. mũ và áo khoác.",
+        "Chi mang khăn, mũ và áo khoác.",
+        "Chi mang khăn mũ và áo khoác."
+      ],
+      "correct": 2,
+      "explanation": "Dấu phẩy ngăn cách các sự vật được liệt kê.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100046,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách đặt dấu phẩy đúng trong câu liệt kê sau: “Mai mua sữa bánh và trứng”.",
+      "options": [
+        "Mai mua sữa? bánh và trứng.",
+        "Mai mua sữa. bánh và trứng.",
+        "Mai mua sữa bánh và trứng.",
+        "Mai mua sữa, bánh và trứng."
+      ],
+      "correct": 3,
+      "explanation": "Dấu phẩy ngăn cách các sự vật được liệt kê.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100047,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách đặt dấu phẩy đúng trong câu liệt kê sau: “Hà có thước tẩy và bút chì”.",
+      "options": [
+        "Hà có thước, tẩy và bút chì.",
+        "Hà có thước? tẩy và bút chì.",
+        "Hà có thước. tẩy và bút chì.",
+        "Hà có thước tẩy và bút chì."
+      ],
+      "correct": 0,
+      "explanation": "Dấu phẩy ngăn cách các sự vật được liệt kê.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100048,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách đặt dấu phẩy đúng trong câu liệt kê sau: “Ông trồng cam bưởi và xoài”.",
+      "options": [
+        "Ông trồng cam? bưởi và xoài.",
+        "Ông trồng cam, bưởi và xoài.",
+        "Ông trồng cam. bưởi và xoài.",
+        "Ông trồng cam bưởi và xoài."
+      ],
+      "correct": 1,
+      "explanation": "Dấu phẩy ngăn cách các sự vật được liệt kê.",
+      "effort": "paper"
+    },
+    {
+      "id": 71020100049,
+      "subject": 3,
+      "topic": "vi-g2-punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách đặt dấu phẩy đúng trong câu liệt kê sau: “Bình nhặt lá giấy và vỏ chai”.",
+      "options": [
+        "Bình nhặt lá? giấy và vỏ chai.",
+        "Bình nhặt lá. giấy và vỏ chai.",
+        "Bình nhặt lá, giấy và vỏ chai.",
+        "Bình nhặt lá giấy và vỏ chai."
+      ],
+      "correct": 2,
+      "explanation": "Dấu phẩy ngăn cách các sự vật được liệt kê.",
+      "effort": "paper"
+    }
+  ]
+}

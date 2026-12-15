@@ -1,0 +1,808 @@
+{
+  "schemaVersion": 1,
+  "grade": 4,
+  "subject": 3,
+  "level": "hard",
+  "questions": [
+    {
+      "id": 71040100000,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ách nhiệm”.",
+      "options": [
+        "ch",
+        "tr",
+        "s",
+        "x"
+      ],
+      "correct": 1,
+      "explanation": "Điền “tr” để được từ “trách nhiệm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100001,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…uất sắc”.",
+      "options": [
+        "s",
+        "ch",
+        "x",
+        "tr"
+      ],
+      "correct": 2,
+      "explanation": "Điền “x” để được từ “xuất sắc”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100002,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ị lực”.",
+      "options": [
+        "ng",
+        "g",
+        "gh",
+        "ngh"
+      ],
+      "correct": 3,
+      "explanation": "Điền “ngh” để được từ “nghị lực”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100003,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ép nối”.",
+      "options": [
+        "gh",
+        "g",
+        "ng",
+        "ngh"
+      ],
+      "correct": 0,
+      "explanation": "Điền “gh” để được từ “ghép nối”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100004,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…iến thức”.",
+      "options": [
+        "c",
+        "k",
+        "q",
+        "g"
+      ],
+      "correct": 1,
+      "explanation": "Điền “k” để được từ “kiến thức”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100005,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…uy nghĩ”.",
+      "options": [
+        "x",
+        "ch",
+        "s",
+        "tr"
+      ],
+      "correct": 2,
+      "explanation": "Điền “s” để được từ “suy nghĩ”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100006,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ản dị”.",
+      "options": [
+        "d",
+        "r",
+        "ch",
+        "gi"
+      ],
+      "correct": 3,
+      "explanation": "Điền “gi” để được từ “giản dị”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100007,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…èn luyện”.",
+      "options": [
+        "r",
+        "d",
+        "gi",
+        "l"
+      ],
+      "correct": 0,
+      "explanation": "Điền “r” để được từ “rèn luyện”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100008,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ân thành”.",
+      "options": [
+        "tr",
+        "ch",
+        "s",
+        "x"
+      ],
+      "correct": 1,
+      "explanation": "Điền “ch” để được từ “chân thành”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100009,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “tôn …ọng”.",
+      "options": [
+        "ch",
+        "s",
+        "tr",
+        "x"
+      ],
+      "correct": 2,
+      "explanation": "Điền “tr” để được từ “tôn trọng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100010,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “kiên trì”?",
+      "options": [
+        "bền bỉ",
+        "kiên trì",
+        "thờ ơ",
+        "nản chí"
+      ],
+      "correct": 3,
+      "explanation": "“nản chí” diễn tả ý nghĩa đối lập với “kiên trì”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100011,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “nhân hậu”?",
+      "options": [
+        "độc ác",
+        "nhân ái",
+        "nhân hậu",
+        "kiêu căng"
+      ],
+      "correct": 0,
+      "explanation": "“độc ác” diễn tả ý nghĩa đối lập với “nhân hậu”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100012,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “khiêm tốn”?",
+      "options": [
+        "khiêm nhường",
+        "kiêu ngạo",
+        "khiêm tốn",
+        "hấp tấp"
+      ],
+      "correct": 1,
+      "explanation": "“kiêu ngạo” diễn tả ý nghĩa đối lập với “khiêm tốn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100013,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “cẩn thận”?",
+      "options": [
+        "kĩ lưỡng",
+        "cẩn thận",
+        "cẩu thả",
+        "hờ hững"
+      ],
+      "correct": 2,
+      "explanation": "“cẩu thả” diễn tả ý nghĩa đối lập với “cẩn thận”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100014,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “phong phú”?",
+      "options": [
+        "đa dạng",
+        "phong phú",
+        "khô cạn",
+        "nghèo nàn"
+      ],
+      "correct": 3,
+      "explanation": "“nghèo nàn” diễn tả ý nghĩa đối lập với “phong phú”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100015,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “đoàn kết”?",
+      "options": [
+        "chia rẽ",
+        "đồng lòng",
+        "đoàn kết",
+        "thờ ơ"
+      ],
+      "correct": 0,
+      "explanation": "“chia rẽ” diễn tả ý nghĩa đối lập với “đoàn kết”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100016,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “linh hoạt”?",
+      "options": [
+        "uyển chuyển",
+        "cứng nhắc",
+        "linh hoạt",
+        "hấp tấp"
+      ],
+      "correct": 1,
+      "explanation": "“cứng nhắc” diễn tả ý nghĩa đối lập với “linh hoạt”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100017,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “chân thành”?",
+      "options": [
+        "thành thật",
+        "chân thành",
+        "giả dối",
+        "nóng vội"
+      ],
+      "correct": 2,
+      "explanation": "“giả dối” diễn tả ý nghĩa đối lập với “chân thành”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100018,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “nhộn nhịp”?",
+      "options": [
+        "tấp nập",
+        "nhộn nhịp",
+        "lạnh lẽo",
+        "vắng vẻ"
+      ],
+      "correct": 3,
+      "explanation": "“vắng vẻ” diễn tả ý nghĩa đối lập với “nhộn nhịp”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100019,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “bao dung”?",
+      "options": [
+        "hẹp hòi",
+        "vị tha",
+        "bao dung",
+        "đố kị"
+      ],
+      "correct": 0,
+      "explanation": "“hẹp hòi” diễn tả ý nghĩa đối lập với “bao dung”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100020,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Những chú chim nhỏ hót líu lo trên cành.”, từ nào là tính từ?",
+      "options": [
+        "chim",
+        "nhỏ",
+        "hót",
+        "hót líu lo trên cành"
+      ],
+      "correct": 1,
+      "explanation": "“nhỏ” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100021,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Các bạn học sinh chăm chỉ đọc sách trong thư viện.”, từ nào là tính từ?",
+      "options": [
+        "học sinh",
+        "đọc",
+        "chăm chỉ",
+        "đọc sách trong thư viện"
+      ],
+      "correct": 2,
+      "explanation": "“chăm chỉ” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100022,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Chiếc thuyền nhẹ trôi trên mặt hồ.”, từ nào là tính từ?",
+      "options": [
+        "thuyền",
+        "trôi",
+        "trôi trên mặt hồ",
+        "nhẹ"
+      ],
+      "correct": 3,
+      "explanation": "“nhẹ” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100023,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Những bông hoa đỏ nở bên hàng rào.”, từ nào là tính từ?",
+      "options": [
+        "đỏ",
+        "hoa",
+        "nở",
+        "nở bên hàng rào"
+      ],
+      "correct": 0,
+      "explanation": "“đỏ” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100024,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Chú mèo trắng nằm ngủ trên ghế.”, từ nào là tính từ?",
+      "options": [
+        "mèo",
+        "trắng",
+        "ngủ",
+        "nằm ngủ trên ghế"
+      ],
+      "correct": 1,
+      "explanation": "“trắng” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100025,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Người thợ khéo léo làm chiếc giỏ tre.”, từ nào là tính từ?",
+      "options": [
+        "thợ",
+        "làm",
+        "khéo léo",
+        "làm chiếc giỏ tre"
+      ],
+      "correct": 2,
+      "explanation": "“khéo léo” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100026,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Cây bàng cao tỏa bóng xuống sân.”, từ nào là tính từ?",
+      "options": [
+        "bàng",
+        "tỏa",
+        "tỏa bóng xuống sân",
+        "cao"
+      ],
+      "correct": 3,
+      "explanation": "“cao” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100027,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Những em bé vui vẻ chơi đùa trong công viên.”, từ nào là tính từ?",
+      "options": [
+        "vui vẻ",
+        "em bé",
+        "chơi",
+        "chơi đùa trong công viên"
+      ],
+      "correct": 0,
+      "explanation": "“vui vẻ” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100028,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Đàn cá nhỏ bơi quanh hòn đá.”, từ nào là tính từ?",
+      "options": [
+        "cá",
+        "nhỏ",
+        "bơi",
+        "bơi quanh hòn đá"
+      ],
+      "correct": 1,
+      "explanation": "“nhỏ” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100029,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Chiếc xe mới chạy qua cầu.”, từ nào là tính từ?",
+      "options": [
+        "xe",
+        "chạy",
+        "mới",
+        "chạy qua cầu"
+      ],
+      "correct": 2,
+      "explanation": "“mới” mô tả đặc điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100030,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Chị gió khẽ gọi những chiếc lá.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "gió",
+        "chiếc bút",
+        "quyển sách",
+        "gọi"
+      ],
+      "correct": 3,
+      "explanation": "“gọi” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100031,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Ông mặt trời mỉm cười sau đám mây.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "mỉm cười",
+        "mặt trời",
+        "chiếc bút",
+        "quyển sách"
+      ],
+      "correct": 0,
+      "explanation": "“mỉm cười” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100032,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Dòng sông ôm ấp xóm làng.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "dòng sông",
+        "ôm ấp",
+        "chiếc bút",
+        "quyển sách"
+      ],
+      "correct": 1,
+      "explanation": "“ôm ấp” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100033,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Hoa cúi đầu chào em.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "hoa",
+        "chiếc bút",
+        "chào",
+        "quyển sách"
+      ],
+      "correct": 2,
+      "explanation": "“chào” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100034,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Cây bàng dang tay che mát sân.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "cây bàng",
+        "chiếc bút",
+        "quyển sách",
+        "dang tay"
+      ],
+      "correct": 3,
+      "explanation": "“dang tay” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100035,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Trống trường gọi học sinh vào lớp.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "gọi",
+        "trống trường",
+        "chiếc bút",
+        "quyển sách"
+      ],
+      "correct": 0,
+      "explanation": "“gọi” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100036,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Mưa gõ cửa sổ suốt buổi chiều.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "mưa",
+        "gõ cửa",
+        "chiếc bút",
+        "quyển sách"
+      ],
+      "correct": 1,
+      "explanation": "“gõ cửa” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100037,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Bác núi lặng lẽ canh giữ ngôi làng.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "núi",
+        "chiếc bút",
+        "canh giữ",
+        "quyển sách"
+      ],
+      "correct": 2,
+      "explanation": "“canh giữ” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100038,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Sóng biển đuổi nhau vào bờ.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "sóng biển",
+        "chiếc bút",
+        "quyển sách",
+        "đuổi nhau"
+      ],
+      "correct": 3,
+      "explanation": "“đuổi nhau” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100039,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Ngọn đèn thức cùng em bên trang vở.”, từ ngữ nào thể hiện nhân hóa?",
+      "options": [
+        "thức",
+        "ngọn đèn",
+        "chiếc bút",
+        "quyển sách"
+      ],
+      "correct": 0,
+      "explanation": "“thức” là hoạt động thường gắn với con người.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100040,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nhóm Mai làm áp phích môi trường. Mỗi bạn có ý tưởng riêng. Mai đề nghị ghi ý, chọn phần phù hợp rồi ghép thành bố cục chung. Nhóm hoàn thành đúng hạn. Mai xử lý ý tưởng thế nào?",
+      "options": [
+        "Bỏ mọi ý",
+        "Ghi, chọn và ghép ý",
+        "Chỉ nghe mình",
+        "Không trao đổi"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Ghi, chọn và ghép ý.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100041,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam làm chong chóng giấy nhưng khi chạy, chong chóng không quay. Bạn chỉnh độ nghiêng cánh, thử ở chỗ có gió; lần sau chong chóng quay đều. Nam thay đổi gì?",
+      "options": [
+        "Màu áo",
+        "Tên đồ chơi",
+        "Độ nghiêng cánh",
+        "Kích thước bàn"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Độ nghiêng cánh.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100042,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Lớp 4A quyên góp sách cho điểm trường vùng xa. Các bạn lau bìa, kiểm tra sách và ghi thể loại trên từng thùng. Các bạn ghi gì?",
+      "options": [
+        "Điểm thi",
+        "Giá vé",
+        "Tên bài hát",
+        "Thể loại sách"
+      ],
+      "correct": 3,
+      "explanation": "Đọc lại đoạn văn để xác định: Thể loại sách.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100043,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hà và em đọc bài báo về tiết kiệm nước. Hai chị em phát hiện vòi rỉ; Hà báo bố sửa, em nhắc mọi người khóa vòi. Hà làm gì khi thấy vòi rỉ?",
+      "options": [
+        "Báo bố sửa",
+        "Mở vòi to",
+        "Giấu vòi",
+        "Đi ngủ"
+      ],
+      "correct": 0,
+      "explanation": "Đọc lại đoạn văn để xác định: Báo bố sửa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100044,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình đưa ra đáp án sai trong thảo luận. Bạn khác giải thích bằng hình vẽ. Bình cảm ơn, sửa bài và trình bày lại. Bạn giải thích bằng gì?",
+      "options": [
+        "Bài hát",
+        "Hình vẽ",
+        "Đồ ăn",
+        "Áo khoác"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Hình vẽ.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100045,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Chi xem triển lãm tranh. Không hiểu một bức tranh, bạn đọc giới thiệu rồi hỏi người hướng dẫn. Chi hiểu tác giả muốn nói về quê hương. Chi hỏi ai?",
+      "options": [
+        "Người bán bánh",
+        "Tài xế",
+        "Người hướng dẫn",
+        "Bạn cùng bàn"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Người hướng dẫn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100046,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "An ghi lịch tập đàn. Sau một tuần, bạn nhận thấy luyện ngắn nhưng đều giúp nhớ bài hơn những lần tập dài không thường xuyên. Cách tập nào hữu ích?",
+      "options": [
+        "Dài và hiếm khi",
+        "Chỉ ngày thi",
+        "Không tập",
+        "Ngắn nhưng đều đặn"
+      ],
+      "correct": 3,
+      "explanation": "Đọc lại đoạn văn để xác định: Ngắn nhưng đều đặn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100047,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hoa thấy sân có rác sau giờ chơi. Bạn đề xuất bảng nhắc bỏ rác đúng chỗ và phân công trực nhật. Vài ngày sau sân sạch hơn. Hoa đề xuất gì?",
+      "options": [
+        "Bảng nhắc và phân công trực nhật",
+        "Đóng sân",
+        "Bỏ thùng rác",
+        "Chỉ quét một lần"
+      ],
+      "correct": 0,
+      "explanation": "Đọc lại đoạn văn để xác định: Bảng nhắc và phân công trực nhật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100048,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Linh kể ông nghe chuyến đi thực tế. Ông hỏi điều đáng nhớ nhất. Linh kể nơi đến và giải thích vì sao cần giữ gìn di tích. Ông hỏi gì?",
+      "options": [
+        "Giá vé",
+        "Điều đáng nhớ nhất",
+        "Màu áo",
+        "Tên bạn"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Điều đáng nhớ nhất.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040100049,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Câu lạc bộ trồng cây, đánh dấu từng cây và ghi ngày tưới. Khi cây héo, các bạn xem bảng rồi điều chỉnh cách chăm sóc. Các bạn ghi gì?",
+      "options": [
+        "Điểm số",
+        "Giá vé",
+        "Ngày tưới",
+        "Số bàn ghế"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Ngày tưới.",
+      "effort": "paper"
+    }
+  ]
+}

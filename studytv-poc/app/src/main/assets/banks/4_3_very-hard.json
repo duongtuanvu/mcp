@@ -1,0 +1,808 @@
+{
+  "schemaVersion": 1,
+  "grade": 4,
+  "subject": 3,
+  "level": "very-hard",
+  "questions": [
+    {
+      "id": 71040200000,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Mỗi bạn có chách nhiệm với việc chung.”, chọn từ thay thế cho “chách nhiệm” để sửa lỗi.",
+      "options": [
+        "chách nhiệm",
+        "trách nhiện",
+        "trách nhiệm",
+        "chách nhiện"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “trách nhiệm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200001,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Đội thi hoàn thành nhiệm vụ suất sắc”, chọn từ thay thế cho “suất sắc” để sửa lỗi.",
+      "options": [
+        "suất sắc",
+        "xuất xắc",
+        "suất xắc",
+        "xuất sắc"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “xuất sắc”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200002,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Bạn vượt khó nhờ ngị lực”, chọn từ thay thế cho “ngị lực” để sửa lỗi.",
+      "options": [
+        "nghị lực",
+        "ngị lực",
+        "nghị lựt",
+        "ngị lựt"
+      ],
+      "correct": 0,
+      "explanation": "Cách viết đúng là “nghị lực”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200003,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Nhóm cần gép nối các mảnh bìa.”, chọn từ thay thế cho “gép nối” để sửa lỗi.",
+      "options": [
+        "gép nối",
+        "ghép nối",
+        "ghép nỗi",
+        "gép nỗi"
+      ],
+      "correct": 1,
+      "explanation": "Cách viết đúng là “ghép nối”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200004,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Đọc sách giúp mở rộng ciến thức”, chọn từ thay thế cho “ciến thức” để sửa lỗi.",
+      "options": [
+        "ciến thức",
+        "kiến thước",
+        "kiến thức",
+        "ciến thước"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “kiến thức”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200005,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Hãy xuy nghĩ kĩ trước khi trả lời.”, chọn từ thay thế cho “xuy nghĩ” để sửa lỗi.",
+      "options": [
+        "xuy nghĩ",
+        "suy ngĩ",
+        "xuy ngĩ",
+        "suy nghĩ"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “suy nghĩ”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200006,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Bà có lối sống dản dị”, chọn từ thay thế cho “dản dị” để sửa lỗi.",
+      "options": [
+        "giản dị",
+        "dản dị",
+        "giãn dị",
+        "dãn dị"
+      ],
+      "correct": 0,
+      "explanation": "Cách viết đúng là “giản dị”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200007,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Chúng em dèn luyện thói quen đọc sách.”, chọn từ thay thế cho “dèn luyện” để sửa lỗi.",
+      "options": [
+        "dèn luyện",
+        "rèn luyện",
+        "rèn luyên",
+        "dèn luyên"
+      ],
+      "correct": 1,
+      "explanation": "Cách viết đúng là “rèn luyện”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200008,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Bạn gửi lời cảm ơn trân thành”, chọn từ thay thế cho “trân thành” để sửa lỗi.",
+      "options": [
+        "trân thành",
+        "chân thàn",
+        "chân thành",
+        "trân thàn"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “chân thành”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200009,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Mỗi người cần tôn chọng ý kiến khác biệt.”, chọn từ thay thế cho “tôn chọng” để sửa lỗi.",
+      "options": [
+        "tôn chọng",
+        "tôn trọn",
+        "tôn chon",
+        "tôn trọng"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “tôn trọng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200010,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Dù gặp khó khăn, nhóm vẫn … tập luyện.”",
+      "options": [
+        "kiên trì",
+        "nản chí",
+        "vội vàng",
+        "cẩu thả"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: Dù gặp khó khăn, nhóm vẫn kiên trì tập luyện.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200011,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Người hàng xóm … thường giúp người khó khăn.”",
+      "options": [
+        "độc ác",
+        "nhân hậu",
+        "ích kỉ",
+        "lạnh nhạt"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: Người hàng xóm nhân hậu thường giúp người khó khăn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200012,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Dù đạt giải, Mai vẫn … và lắng nghe góp ý.”",
+      "options": [
+        "kiêu ngạo",
+        "tự mãn",
+        "khiêm tốn",
+        "khoe khoang"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: Dù đạt giải, Mai vẫn khiêm tốn và lắng nghe góp ý.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200013,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “An kiểm tra … số liệu trước khi nộp.”",
+      "options": [
+        "cẩu thả",
+        "qua loa",
+        "vội vã",
+        "cẩn thận"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: An kiểm tra cẩn thận số liệu trước khi nộp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200014,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Thư viện có sách … thuộc nhiều lĩnh vực.”",
+      "options": [
+        "phong phú",
+        "nghèo nàn",
+        "ít ỏi",
+        "đơn điệu"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: Thư viện có sách phong phú thuộc nhiều lĩnh vực.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200015,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Cả đội … thực hiện mục tiêu chung.”",
+      "options": [
+        "chia rẽ",
+        "đoàn kết",
+        "tranh chấp",
+        "tách rời"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: Cả đội đoàn kết thực hiện mục tiêu chung.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200016,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Nhóm thay đổi cách làm … khi gặp tình huống mới.”",
+      "options": [
+        "cứng nhắc",
+        "máy móc",
+        "linh hoạt",
+        "bất cẩn"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: Nhóm thay đổi cách làm linh hoạt khi gặp tình huống mới.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200017,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Lời xin lỗi … giúp hai bạn hiểu nhau hơn.”",
+      "options": [
+        "giả dối",
+        "giả tạo",
+        "lạnh lùng",
+        "chân thành"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: Lời xin lỗi chân thành giúp hai bạn hiểu nhau hơn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200018,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Chợ Tết … người mua bán từ sáng.”",
+      "options": [
+        "nhộn nhịp",
+        "vắng vẻ",
+        "im ắng",
+        "hoang vắng"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: Chợ Tết nhộn nhịp người mua bán từ sáng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200019,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Cô … tha thứ khi bạn đã sửa sai.”",
+      "options": [
+        "hẹp hòi",
+        "bao dung",
+        "ích kỉ",
+        "khắt khe"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: Cô bao dung tha thứ khi bạn đã sửa sai.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200020,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Xác định chủ ngữ đầy đủ của câu “Những chú chim nhỏ hót líu lo trên cành.”.",
+      "options": [
+        "hót líu lo trên cành",
+        "chim",
+        "Những chú chim nhỏ",
+        "nhỏ"
+      ],
+      "correct": 2,
+      "explanation": "Chủ ngữ là “Những chú chim nhỏ”; vị ngữ là “hót líu lo trên cành”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200021,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Xác định chủ ngữ đầy đủ của câu “Các bạn học sinh chăm chỉ đọc sách trong thư viện.”.",
+      "options": [
+        "đọc sách trong thư viện",
+        "học sinh",
+        "chăm chỉ",
+        "Các bạn học sinh chăm chỉ"
+      ],
+      "correct": 3,
+      "explanation": "Chủ ngữ là “Các bạn học sinh chăm chỉ”; vị ngữ là “đọc sách trong thư viện”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200022,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Xác định chủ ngữ đầy đủ của câu “Chiếc thuyền nhẹ trôi trên mặt hồ.”.",
+      "options": [
+        "Chiếc thuyền nhẹ",
+        "trôi trên mặt hồ",
+        "thuyền",
+        "nhẹ"
+      ],
+      "correct": 0,
+      "explanation": "Chủ ngữ là “Chiếc thuyền nhẹ”; vị ngữ là “trôi trên mặt hồ”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200023,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Xác định chủ ngữ đầy đủ của câu “Những bông hoa đỏ nở bên hàng rào.”.",
+      "options": [
+        "nở bên hàng rào",
+        "Những bông hoa đỏ",
+        "hoa",
+        "đỏ"
+      ],
+      "correct": 1,
+      "explanation": "Chủ ngữ là “Những bông hoa đỏ”; vị ngữ là “nở bên hàng rào”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200024,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Xác định chủ ngữ đầy đủ của câu “Chú mèo trắng nằm ngủ trên ghế.”.",
+      "options": [
+        "nằm ngủ trên ghế",
+        "mèo",
+        "Chú mèo trắng",
+        "trắng"
+      ],
+      "correct": 2,
+      "explanation": "Chủ ngữ là “Chú mèo trắng”; vị ngữ là “nằm ngủ trên ghế”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200025,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Xác định chủ ngữ đầy đủ của câu “Người thợ khéo léo làm chiếc giỏ tre.”.",
+      "options": [
+        "làm chiếc giỏ tre",
+        "thợ",
+        "khéo léo",
+        "Người thợ khéo léo"
+      ],
+      "correct": 3,
+      "explanation": "Chủ ngữ là “Người thợ khéo léo”; vị ngữ là “làm chiếc giỏ tre”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200026,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Xác định chủ ngữ đầy đủ của câu “Cây bàng cao tỏa bóng xuống sân.”.",
+      "options": [
+        "Cây bàng cao",
+        "tỏa bóng xuống sân",
+        "bàng",
+        "cao"
+      ],
+      "correct": 0,
+      "explanation": "Chủ ngữ là “Cây bàng cao”; vị ngữ là “tỏa bóng xuống sân”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200027,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Xác định chủ ngữ đầy đủ của câu “Những em bé vui vẻ chơi đùa trong công viên.”.",
+      "options": [
+        "chơi đùa trong công viên",
+        "Những em bé vui vẻ",
+        "em bé",
+        "vui vẻ"
+      ],
+      "correct": 1,
+      "explanation": "Chủ ngữ là “Những em bé vui vẻ”; vị ngữ là “chơi đùa trong công viên”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200028,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Xác định chủ ngữ đầy đủ của câu “Đàn cá nhỏ bơi quanh hòn đá.”.",
+      "options": [
+        "bơi quanh hòn đá",
+        "cá",
+        "Đàn cá nhỏ",
+        "nhỏ"
+      ],
+      "correct": 2,
+      "explanation": "Chủ ngữ là “Đàn cá nhỏ”; vị ngữ là “bơi quanh hòn đá”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200029,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Xác định chủ ngữ đầy đủ của câu “Chiếc xe mới chạy qua cầu.”.",
+      "options": [
+        "chạy qua cầu",
+        "xe",
+        "mới",
+        "Chiếc xe mới"
+      ],
+      "correct": 3,
+      "explanation": "Chủ ngữ là “Chiếc xe mới”; vị ngữ là “chạy qua cầu”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200030,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Phép nhân hóa trong câu “Chị gió khẽ gọi những chiếc lá.” có tác dụng gì?",
+      "options": [
+        "Gợi gió như người bạn gần gũi.",
+        "Nêu số lượng chính xác.",
+        "Giải thích công thức toán.",
+        "Chỉ thời gian theo đồng hồ."
+      ],
+      "correct": 0,
+      "explanation": "Gợi gió như người bạn gần gũi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200031,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Phép nhân hóa trong câu “Ông mặt trời mỉm cười sau đám mây.” có tác dụng gì?",
+      "options": [
+        "Nêu số lượng chính xác.",
+        "Gợi cảnh bình minh vui tươi.",
+        "Giải thích công thức toán.",
+        "Chỉ thời gian theo đồng hồ."
+      ],
+      "correct": 1,
+      "explanation": "Gợi cảnh bình minh vui tươi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200032,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Phép nhân hóa trong câu “Dòng sông ôm ấp xóm làng.” có tác dụng gì?",
+      "options": [
+        "Nêu số lượng chính xác.",
+        "Giải thích công thức toán.",
+        "Gợi sự chở che, gắn bó với làng.",
+        "Chỉ thời gian theo đồng hồ."
+      ],
+      "correct": 2,
+      "explanation": "Gợi sự chở che, gắn bó với làng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200033,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Phép nhân hóa trong câu “Hoa cúi đầu chào em.” có tác dụng gì?",
+      "options": [
+        "Nêu số lượng chính xác.",
+        "Giải thích công thức toán.",
+        "Chỉ thời gian theo đồng hồ.",
+        "Gợi hình ảnh hoa thân thiện."
+      ],
+      "correct": 3,
+      "explanation": "Gợi hình ảnh hoa thân thiện.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200034,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Phép nhân hóa trong câu “Cây bàng dang tay che mát sân.” có tác dụng gì?",
+      "options": [
+        "Gợi tán cây như cánh tay che chở.",
+        "Nêu số lượng chính xác.",
+        "Giải thích công thức toán.",
+        "Chỉ thời gian theo đồng hồ."
+      ],
+      "correct": 0,
+      "explanation": "Gợi tán cây như cánh tay che chở.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200035,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Phép nhân hóa trong câu “Trống trường gọi học sinh vào lớp.” có tác dụng gì?",
+      "options": [
+        "Nêu số lượng chính xác.",
+        "Gợi tiếng trống như lời nhắc nhở.",
+        "Giải thích công thức toán.",
+        "Chỉ thời gian theo đồng hồ."
+      ],
+      "correct": 1,
+      "explanation": "Gợi tiếng trống như lời nhắc nhở.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200036,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Phép nhân hóa trong câu “Mưa gõ cửa sổ suốt buổi chiều.” có tác dụng gì?",
+      "options": [
+        "Nêu số lượng chính xác.",
+        "Giải thích công thức toán.",
+        "Gợi tiếng mưa rơi vào cửa sổ.",
+        "Chỉ thời gian theo đồng hồ."
+      ],
+      "correct": 2,
+      "explanation": "Gợi tiếng mưa rơi vào cửa sổ.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200037,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Phép nhân hóa trong câu “Bác núi lặng lẽ canh giữ ngôi làng.” có tác dụng gì?",
+      "options": [
+        "Nêu số lượng chính xác.",
+        "Giải thích công thức toán.",
+        "Chỉ thời gian theo đồng hồ.",
+        "Gợi ngọn núi vững chãi bảo vệ làng."
+      ],
+      "correct": 3,
+      "explanation": "Gợi ngọn núi vững chãi bảo vệ làng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200038,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Phép nhân hóa trong câu “Sóng biển đuổi nhau vào bờ.” có tác dụng gì?",
+      "options": [
+        "Gợi các đợt sóng nối tiếp sinh động.",
+        "Nêu số lượng chính xác.",
+        "Giải thích công thức toán.",
+        "Chỉ thời gian theo đồng hồ."
+      ],
+      "correct": 0,
+      "explanation": "Gợi các đợt sóng nối tiếp sinh động.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200039,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Phép nhân hóa trong câu “Ngọn đèn thức cùng em bên trang vở.” có tác dụng gì?",
+      "options": [
+        "Nêu số lượng chính xác.",
+        "Gợi ánh đèn như người bạn đồng hành.",
+        "Giải thích công thức toán.",
+        "Chỉ thời gian theo đồng hồ."
+      ],
+      "correct": 1,
+      "explanation": "Gợi ánh đèn như người bạn đồng hành.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200040,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nhóm Mai làm áp phích môi trường. Mỗi bạn có ý tưởng riêng. Mai đề nghị ghi ý, chọn phần phù hợp rồi ghép thành bố cục chung. Nhóm hoàn thành đúng hạn. Vì sao cách làm hiệu quả?",
+      "options": [
+        "Loại mọi khác biệt",
+        "Không phân công",
+        "Tôn trọng ý kiến và tạo thống nhất",
+        "Chỉ nghe một người"
+      ],
+      "correct": 2,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Tôn trọng ý kiến và tạo thống nhất.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200041,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam làm chong chóng giấy nhưng khi chạy, chong chóng không quay. Bạn chỉnh độ nghiêng cánh, thử ở chỗ có gió; lần sau chong chóng quay đều. Điều gì giúp cải tiến?",
+      "options": [
+        "Đổ lỗi và bỏ cuộc",
+        "Chỉ đổi tên",
+        "Không kiểm tra",
+        "Quan sát lỗi rồi điều chỉnh"
+      ],
+      "correct": 3,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Quan sát lỗi rồi điều chỉnh.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200042,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Lớp 4A quyên góp sách cho điểm trường vùng xa. Các bạn lau bìa, kiểm tra sách và ghi thể loại trên từng thùng. Vì sao ghi thể loại hữu ích?",
+      "options": [
+        "Người nhận dễ phân loại và tìm sách",
+        "Thùng nặng hơn",
+        "Sách đổi màu",
+        "Không cần mở thùng"
+      ],
+      "correct": 0,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Người nhận dễ phân loại và tìm sách.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200043,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hà và em đọc bài báo về tiết kiệm nước. Hai chị em phát hiện vòi rỉ; Hà báo bố sửa, em nhắc mọi người khóa vòi. Bài học phù hợp?",
+      "options": [
+        "Đọc chỉ lấy điểm",
+        "Vận dụng điều đã đọc vào thực tế",
+        "Chờ người khác làm hết",
+        "Dùng nước không giới hạn"
+      ],
+      "correct": 1,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Vận dụng điều đã đọc vào thực tế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200044,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình đưa ra đáp án sai trong thảo luận. Bạn khác giải thích bằng hình vẽ. Bình cảm ơn, sửa bài và trình bày lại. Bình có thái độ nào?",
+      "options": [
+        "Giấu lỗi",
+        "Bảo vệ ý sai",
+        "Cởi mở với góp ý và biết sửa lỗi",
+        "Từ chối học"
+      ],
+      "correct": 2,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Cởi mở với góp ý và biết sửa lỗi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200045,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Chi xem triển lãm tranh. Không hiểu một bức tranh, bạn đọc giới thiệu rồi hỏi người hướng dẫn. Chi hiểu tác giả muốn nói về quê hương. Cách tìm hiểu của Chi cho thấy gì?",
+      "options": [
+        "Vội phán đoán",
+        "Không quan tâm",
+        "Chỉ nhìn màu",
+        "Chủ động tìm thông tin khi chưa hiểu"
+      ],
+      "correct": 3,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Chủ động tìm thông tin khi chưa hiểu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200046,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "An ghi lịch tập đàn. Sau một tuần, bạn nhận thấy luyện ngắn nhưng đều giúp nhớ bài hơn những lần tập dài không thường xuyên. Thông điệp chính?",
+      "options": [
+        "Luyện tập đều đặn có ích",
+        "Tập lâu luôn tốt hơn",
+        "Không cần kế hoạch",
+        "Chỉ học khi bị nhắc"
+      ],
+      "correct": 0,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Luyện tập đều đặn có ích.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200047,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hoa thấy sân có rác sau giờ chơi. Bạn đề xuất bảng nhắc bỏ rác đúng chỗ và phân công trực nhật. Vài ngày sau sân sạch hơn. Vì sao giải pháp bền vững hơn?",
+      "options": [
+        "Một người bận hơn",
+        "Nhiều người cùng hình thành thói quen",
+        "Không cần ai tham gia",
+        "Rác tự biến mất"
+      ],
+      "correct": 1,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Nhiều người cùng hình thành thói quen.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200048,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Linh kể ông nghe chuyến đi thực tế. Ông hỏi điều đáng nhớ nhất. Linh kể nơi đến và giải thích vì sao cần giữ gìn di tích. Điều gì cho thấy Linh hiểu sâu?",
+      "options": [
+        "Chỉ liệt kê nơi đến",
+        "Chỉ nhớ giờ xe",
+        "Giải thích ý nghĩa giữ gìn di tích",
+        "Chỉ kể món ăn"
+      ],
+      "correct": 2,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Giải thích ý nghĩa giữ gìn di tích.",
+      "effort": "paper"
+    },
+    {
+      "id": 71040200049,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Câu lạc bộ trồng cây, đánh dấu từng cây và ghi ngày tưới. Khi cây héo, các bạn xem bảng rồi điều chỉnh cách chăm sóc. Bảng theo dõi có ích gì?",
+      "options": [
+        "Làm cây lớn ngay",
+        "Thay thế tưới nước",
+        "Không cần quan sát",
+        "Nhận biết và điều chỉnh chăm sóc"
+      ],
+      "correct": 3,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Nhận biết và điều chỉnh chăm sóc.",
+      "effort": "paper"
+    }
+  ]
+}

@@ -1,0 +1,808 @@
+{
+  "schemaVersion": 1,
+  "grade": 5,
+  "subject": 3,
+  "level": "very-hard",
+  "questions": [
+    {
+      "id": 71050200000,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Tết là dịp gìn giữ chuyền thống tốt đẹp.”, chọn từ thay thế cho “chuyền thống” để sửa lỗi.",
+      "options": [
+        "chuyền thống",
+        "truyền thốn",
+        "truyền thống",
+        "chuyền thốn"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “truyền thống”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200001,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Nhóm tìm được cách giải rất xáng tạo”, chọn từ thay thế cho “xáng tạo” để sửa lỗi.",
+      "options": [
+        "xáng tạo",
+        "sáng tảo",
+        "xáng tảo",
+        "sáng tạo"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “sáng tạo”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200002,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Nhóm ngiên cứu tài liệu trước khi thuyết trình.”, chọn từ thay thế cho “ngiên cứu” để sửa lỗi.",
+      "options": [
+        "nghiên cứu",
+        "ngiên cứu",
+        "nghiên cưu",
+        "ngiên cưu"
+      ],
+      "correct": 0,
+      "explanation": "Cách viết đúng là “nghiên cứu”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200003,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Em nên học hỏi thay vì gen tị”, chọn từ thay thế cho “gen tị” để sửa lỗi.",
+      "options": [
+        "gen tị",
+        "ghen tị",
+        "ghen tĩ",
+        "gen tĩ"
+      ],
+      "correct": 1,
+      "explanation": "Cách viết đúng là “ghen tị”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200004,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Học sinh gửi ciến nghị cải thiện thư viện.”, chọn từ thay thế cho “ciến nghị” để sửa lỗi.",
+      "options": [
+        "ciến nghị",
+        "kiến ngị",
+        "kiến nghị",
+        "ciến ngị"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “kiến nghị”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200005,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Bạn cần dải thích lý do lựa chọn.”, chọn từ thay thế cho “dải thích” để sửa lỗi.",
+      "options": [
+        "dải thích",
+        "giãi thích",
+        "dãi thích",
+        "giải thích"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “giải thích”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200006,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Bài trình bày có bố cục dõ ràng”, chọn từ thay thế cho “dõ ràng” để sửa lỗi.",
+      "options": [
+        "rõ ràng",
+        "dõ ràng",
+        "rỏ ràng",
+        "dỏ ràng"
+      ],
+      "correct": 0,
+      "explanation": "Cách viết đúng là “rõ ràng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200007,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Cần kiểm tra để số liệu trính xác”, chọn từ thay thế cho “trính xác” để sửa lỗi.",
+      "options": [
+        "trính xác",
+        "chính xác",
+        "chính sác",
+        "trính sác"
+      ],
+      "correct": 1,
+      "explanation": "Cách viết đúng là “chính xác”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200008,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Cả lớp cùng sây dựng nội quy.”, chọn từ thay thế cho “sây dựng” để sửa lỗi.",
+      "options": [
+        "sây dựng",
+        "xây rựng",
+        "xây dựng",
+        "sây rựng"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “xây dựng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200009,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Buổi lễ nhằm tôn dinh người có đóng góp.”, chọn từ thay thế cho “tôn dinh” để sửa lỗi.",
+      "options": [
+        "tôn dinh",
+        "tôn vỉnh",
+        "tôn dỉnh",
+        "tôn vinh"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “tôn vinh”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200010,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Trường muốn hình thành thói quen đọc sách … chứ không chỉ một tuần.”",
+      "options": [
+        "bền vững",
+        "nhất thời",
+        "tạm bợ",
+        "vội vã"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: Trường muốn hình thành thói quen đọc sách bền vững chứ không chỉ một tuần.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200011,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Mai tập chuẩn bị đồ cá nhân để trở nên … hơn.”",
+      "options": [
+        "phụ thuộc",
+        "tự lập",
+        "dựa dẫm",
+        "lệ thuộc"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: Mai tập chuẩn bị đồ cá nhân để trở nên tự lập hơn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200012,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Khi nghe bạn kể chuyện buồn, An thể hiện sự …”",
+      "options": [
+        "vô cảm",
+        "thờ ơ",
+        "đồng cảm",
+        "lạnh nhạt"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: Khi nghe bạn kể chuyện buồn, An thể hiện sự đồng cảm",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200013,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Bảng thu chi được công bố … để mọi người kiểm tra.”",
+      "options": [
+        "mập mờ",
+        "mơ hồ",
+        "bí mật",
+        "minh bạch"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: Bảng thu chi được công bố minh bạch để mọi người kiểm tra.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200014,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Người vẽ sắp xếp màu sắc … để tranh dễ nhìn.”",
+      "options": [
+        "hài hòa",
+        "lệch lạc",
+        "rối loạn",
+        "chắp vá"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: Người vẽ sắp xếp màu sắc hài hòa để tranh dễ nhìn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200015,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Khi chấm bài, cần dựa vào tiêu chí chung và giữ thái độ …”",
+      "options": [
+        "thiên vị",
+        "công bằng",
+        "thiên lệch",
+        "cảm tính"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: Khi chấm bài, cần dựa vào tiêu chí chung và giữ thái độ công bằng",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200016,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Nhóm … tìm tài liệu trước khi cô yêu cầu.”",
+      "options": [
+        "thụ động",
+        "chậm trễ",
+        "chủ động",
+        "lười nhác"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: Nhóm chủ động tìm tài liệu trước khi cô yêu cầu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200017,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Cô giáo … hướng dẫn từng bạn gặp khó khăn.”",
+      "options": [
+        "hời hợt",
+        "qua loa",
+        "lơ là",
+        "tận tâm"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: Cô giáo tận tâm hướng dẫn từng bạn gặp khó khăn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200018,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Mọi người cùng … di sản văn hóa quê hương.”",
+      "options": [
+        "gìn giữ",
+        "phá hủy",
+        "hủy hoại",
+        "vứt bỏ"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: Mọi người cùng gìn giữ di sản văn hóa quê hương.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200019,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Bạn … báo lại kết quả dù nhóm chưa đạt mục tiêu.”",
+      "options": [
+        "gian dối",
+        "trung thực",
+        "khoe khoang",
+        "lơ đãng"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: Bạn trung thực báo lại kết quả dù nhóm chưa đạt mục tiêu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200020,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Lan đọc xong cuốn sách. Bạn ấy kể lại câu chuyện. Việc dùng “Bạn ấy” có tác dụng chính gì?",
+      "options": [
+        "Thay đổi thời gian",
+        "Biến câu kể thành câu hỏi",
+        "Liên kết hai câu và tránh lặp từ ngữ",
+        "Tạo nhân vật mới"
+      ],
+      "correct": 2,
+      "explanation": "“Bạn ấy” chỉ lại “Lan”, giúp liên kết câu và tránh lặp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200021,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Nam và Bình cùng dọn lớp. Hai bạn lau bảng trước. Việc dùng “Hai bạn” có tác dụng chính gì?",
+      "options": [
+        "Thay đổi thời gian",
+        "Biến câu kể thành câu hỏi",
+        "Tạo nhân vật mới",
+        "Liên kết hai câu và tránh lặp từ ngữ"
+      ],
+      "correct": 3,
+      "explanation": "“Hai bạn” chỉ lại “Nam và Bình”, giúp liên kết câu và tránh lặp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200022,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Mẹ mua một giỏ cam. Mẹ đặt nó trên bàn. Việc dùng “nó” có tác dụng chính gì?",
+      "options": [
+        "Liên kết hai câu và tránh lặp từ ngữ",
+        "Thay đổi thời gian",
+        "Biến câu kể thành câu hỏi",
+        "Tạo nhân vật mới"
+      ],
+      "correct": 0,
+      "explanation": "“nó” chỉ lại “giỏ cam”, giúp liên kết câu và tránh lặp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200023,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Cô giáo hướng dẫn cả lớp. Cô nhắc các em kiểm tra bài. Việc dùng “Cô” có tác dụng chính gì?",
+      "options": [
+        "Thay đổi thời gian",
+        "Liên kết hai câu và tránh lặp từ ngữ",
+        "Biến câu kể thành câu hỏi",
+        "Tạo nhân vật mới"
+      ],
+      "correct": 1,
+      "explanation": "“Cô” chỉ lại “Cô giáo”, giúp liên kết câu và tránh lặp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200024,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Hà và Mai đến thư viện. Họ mượn hai quyển truyện. Việc dùng “Họ” có tác dụng chính gì?",
+      "options": [
+        "Thay đổi thời gian",
+        "Biến câu kể thành câu hỏi",
+        "Liên kết hai câu và tránh lặp từ ngữ",
+        "Tạo nhân vật mới"
+      ],
+      "correct": 2,
+      "explanation": "“Họ” chỉ lại “Hà và Mai”, giúp liên kết câu và tránh lặp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200025,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Chi tìm thấy chiếc thước. Bạn đem nó trả lại cho An. Việc dùng “nó” có tác dụng chính gì?",
+      "options": [
+        "Thay đổi thời gian",
+        "Biến câu kể thành câu hỏi",
+        "Tạo nhân vật mới",
+        "Liên kết hai câu và tránh lặp từ ngữ"
+      ],
+      "correct": 3,
+      "explanation": "“nó” chỉ lại “chiếc thước”, giúp liên kết câu và tránh lặp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200026,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Ông trồng một cây xoài. Ông chăm sóc nó mỗi ngày. Việc dùng “nó” có tác dụng chính gì?",
+      "options": [
+        "Liên kết hai câu và tránh lặp từ ngữ",
+        "Thay đổi thời gian",
+        "Biến câu kể thành câu hỏi",
+        "Tạo nhân vật mới"
+      ],
+      "correct": 0,
+      "explanation": "“nó” chỉ lại “cây xoài”, giúp liên kết câu và tránh lặp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200027,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Bình và em làm một chiếc diều. Hai anh em đem nó ra sân. Việc dùng “nó” có tác dụng chính gì?",
+      "options": [
+        "Thay đổi thời gian",
+        "Liên kết hai câu và tránh lặp từ ngữ",
+        "Biến câu kể thành câu hỏi",
+        "Tạo nhân vật mới"
+      ],
+      "correct": 1,
+      "explanation": "“nó” chỉ lại “chiếc diều”, giúp liên kết câu và tránh lặp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200028,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Hoa viết thư cho bà. Bạn gửi bức thư ấy vào sáng thứ Hai. Việc dùng “bức thư ấy” có tác dụng chính gì?",
+      "options": [
+        "Thay đổi thời gian",
+        "Biến câu kể thành câu hỏi",
+        "Liên kết hai câu và tránh lặp từ ngữ",
+        "Tạo nhân vật mới"
+      ],
+      "correct": 2,
+      "explanation": "“bức thư ấy” chỉ lại “thư Hoa viết cho bà”, giúp liên kết câu và tránh lặp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200029,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Linh và các bạn thu gom giấy. Các em đem giấy đến điểm tái chế. Việc dùng “Các em” có tác dụng chính gì?",
+      "options": [
+        "Thay đổi thời gian",
+        "Biến câu kể thành câu hỏi",
+        "Tạo nhân vật mới",
+        "Liên kết hai câu và tránh lặp từ ngữ"
+      ],
+      "correct": 3,
+      "explanation": "“Các em” chỉ lại “Linh và các bạn”, giúp liên kết câu và tránh lặp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200030,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Trong câu “Vì trời mưa lớn nên trận đấu phải hoãn.”, cặp kết từ có tác dụng chính gì?",
+      "options": [
+        "Làm rõ quan hệ nguyên nhân – kết quả",
+        "Thay tên nhân vật",
+        "Chỉ số lượng đồ vật",
+        "Thay đổi cách viết hoa"
+      ],
+      "correct": 0,
+      "explanation": "Cặp “Vì … nên” làm rõ quan hệ nguyên nhân – kết quả giữa các vế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200031,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Trong câu “Tuy Nam đã chuẩn bị kĩ nhưng bạn vẫn kiểm tra bài.”, cặp kết từ có tác dụng chính gì?",
+      "options": [
+        "Thay tên nhân vật",
+        "Làm rõ quan hệ tương phản",
+        "Chỉ số lượng đồ vật",
+        "Thay đổi cách viết hoa"
+      ],
+      "correct": 1,
+      "explanation": "Cặp “Tuy … nhưng” làm rõ quan hệ tương phản giữa các vế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200032,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Trong câu “Nếu mọi người phân loại rác đúng cách thì việc tái chế sẽ thuận lợi hơn.”, cặp kết từ có tác dụng chính gì?",
+      "options": [
+        "Thay tên nhân vật",
+        "Chỉ số lượng đồ vật",
+        "Làm rõ quan hệ điều kiện – kết quả",
+        "Thay đổi cách viết hoa"
+      ],
+      "correct": 2,
+      "explanation": "Cặp “Nếu … thì” làm rõ quan hệ điều kiện – kết quả giữa các vế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200033,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Trong câu “Lan không những đọc sách mà còn ghi chép điều mới.”, cặp kết từ có tác dụng chính gì?",
+      "options": [
+        "Thay tên nhân vật",
+        "Chỉ số lượng đồ vật",
+        "Thay đổi cách viết hoa",
+        "Làm rõ quan hệ tăng tiến"
+      ],
+      "correct": 3,
+      "explanation": "Cặp “Không những … mà còn” làm rõ quan hệ tăng tiến giữa các vế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200034,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Trong câu “Vì cây thiếu nước nên lá cây héo.”, cặp kết từ có tác dụng chính gì?",
+      "options": [
+        "Làm rõ quan hệ nguyên nhân – kết quả",
+        "Thay tên nhân vật",
+        "Chỉ số lượng đồ vật",
+        "Thay đổi cách viết hoa"
+      ],
+      "correct": 0,
+      "explanation": "Cặp “Vì … nên” làm rõ quan hệ nguyên nhân – kết quả giữa các vế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200035,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Trong câu “Tuy đường đến trường khá xa nhưng An luôn đến đúng giờ.”, cặp kết từ có tác dụng chính gì?",
+      "options": [
+        "Thay tên nhân vật",
+        "Làm rõ quan hệ tương phản",
+        "Chỉ số lượng đồ vật",
+        "Thay đổi cách viết hoa"
+      ],
+      "correct": 1,
+      "explanation": "Cặp “Tuy … nhưng” làm rõ quan hệ tương phản giữa các vế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200036,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Trong câu “Nếu cả nhóm hợp tác thì công việc sẽ hoàn thành nhanh.”, cặp kết từ có tác dụng chính gì?",
+      "options": [
+        "Thay tên nhân vật",
+        "Chỉ số lượng đồ vật",
+        "Làm rõ quan hệ điều kiện – kết quả",
+        "Thay đổi cách viết hoa"
+      ],
+      "correct": 2,
+      "explanation": "Cặp “Nếu … thì” làm rõ quan hệ điều kiện – kết quả giữa các vế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200037,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Trong câu “Bình không những giúp bạn hiểu bài mà còn động viên bạn.”, cặp kết từ có tác dụng chính gì?",
+      "options": [
+        "Thay tên nhân vật",
+        "Chỉ số lượng đồ vật",
+        "Thay đổi cách viết hoa",
+        "Làm rõ quan hệ tăng tiến"
+      ],
+      "correct": 3,
+      "explanation": "Cặp “Không những … mà còn” làm rõ quan hệ tăng tiến giữa các vế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200038,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Trong câu “Vì Chi quên áo mưa nên bạn bị ướt trên đường về.”, cặp kết từ có tác dụng chính gì?",
+      "options": [
+        "Làm rõ quan hệ nguyên nhân – kết quả",
+        "Thay tên nhân vật",
+        "Chỉ số lượng đồ vật",
+        "Thay đổi cách viết hoa"
+      ],
+      "correct": 0,
+      "explanation": "Cặp “Vì … nên” làm rõ quan hệ nguyên nhân – kết quả giữa các vế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200039,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Trong câu “Tuy bài toán khó nhưng Mai kiên trì tìm cách giải.”, cặp kết từ có tác dụng chính gì?",
+      "options": [
+        "Thay tên nhân vật",
+        "Làm rõ quan hệ tương phản",
+        "Chỉ số lượng đồ vật",
+        "Thay đổi cách viết hoa"
+      ],
+      "correct": 1,
+      "explanation": "Cặp “Tuy … nhưng” làm rõ quan hệ tương phản giữa các vế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200040,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Trường tổ chức tuần giảm rác nhựa. Nhóm Lan đề xuất đặt bình nước lớn ở mỗi tầng và ghi số cốc nhựa sử dụng mỗi ngày. Sau một tuần số cốc giảm rõ. Vì sao theo dõi số cốc có ý nghĩa?",
+      "options": [
+        "Làm cốc biến mất ngay",
+        "Thay thế mọi hành động",
+        "Đánh giá hiệu quả biện pháp",
+        "Chỉ trang trí"
+      ],
+      "correct": 2,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Đánh giá hiệu quả biện pháp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200041,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam đọc hai bài về một di tích: bài đầu kể chuyện dân gian, bài sau ghi niên đại và nguồn tài liệu. Nam phân biệt chi tiết có căn cứ với truyền thuyết trước khi trình bày. Nam thể hiện kĩ năng nào?",
+      "options": [
+        "Tin mọi chi tiết như nhau",
+        "Chép không đọc",
+        "Chọn bài dài hơn",
+        "Phân biệt thông tin và căn cứ"
+      ],
+      "correct": 3,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Phân biệt thông tin và căn cứ.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200042,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Câu lạc bộ sách khảo sát sở thích, chia sách theo thể loại rồi tổ chức giới thiệu. Các bạn được tự chọn sách thay vì phải đọc cùng một cuốn. Điều gì tôn trọng người đọc?",
+      "options": [
+        "Cho chọn sách phù hợp sở thích",
+        "Bắt đọc một cuốn",
+        "Chỉ dành sách cho nhóm cũ",
+        "Không lắng nghe"
+      ],
+      "correct": 0,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Cho chọn sách phù hợp sở thích.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200043,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hà quan sát nước ao ở ba vị trí cùng thời điểm mỗi ngày, ghi màu nước và thời tiết. Khi báo cáo, bạn không kết luận chất lượng nước chỉ từ màu sắc. Vì sao không kết luận chỉ từ màu?",
+      "options": [
+        "Màu không đổi",
+        "Một dấu hiệu chưa đủ để khẳng định",
+        "Không cần dữ liệu",
+        "Mọi mẫu giống nhau"
+      ],
+      "correct": 1,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Một dấu hiệu chưa đủ để khẳng định.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200044,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình chuẩn bị bài nói về làm gốm. Bạn phỏng vấn nghệ nhân, chụp ảnh khi được phép và ghi công đoạn. Trong bài, Bình nêu rõ nguồn phỏng vấn. Nêu nguồn giúp bài nói thế nào?",
+      "options": [
+        "Không cần kiểm tra",
+        "Chỉ dài hơn",
+        "Có căn cứ và đáng tin hơn",
+        "Che giấu người cung cấp"
+      ],
+      "correct": 2,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Có căn cứ và đáng tin hơn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200045,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Chi phụ trách một phần vở kịch. Hai diễn viên phối hợp chưa nhịp nhàng. Chi đề nghị tập riêng đoạn chuyển cảnh, nghe góp ý và đổi cách ra hiệu. Tổng duyệt trôi chảy. Vì sao cách xử lý hiệu quả?",
+      "options": [
+        "Ép làm theo mà không tập",
+        "Bỏ đoạn tùy tiện",
+        "Chỉ đổi trang phục",
+        "Tập trung điểm khó và điều chỉnh qua góp ý"
+      ],
+      "correct": 3,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Tập trung điểm khó và điều chỉnh qua góp ý.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200046,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "An viết bài kêu gọi giữ gìn công viên. Bản đầu ít ví dụ. Sau góp ý, An bổ sung số thùng rác và những việc người dân có thể làm. Bài cụ thể hơn. Vì sao bổ sung ví dụ hữu ích?",
+      "options": [
+        "Giúp hiểu việc cần làm và có căn cứ",
+        "Mọi câu tự đúng",
+        "Không cần lập luận",
+        "Chỉ tăng số chữ"
+      ],
+      "correct": 0,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Giúp hiểu việc cần làm và có căn cứ.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200047,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hoa và em làm hộp bút từ bìa cũ. Hộp đầu bị đổ do đáy nhỏ. Hai chị em làm đáy rộng, dán góc chắc hơn; hộp mới đứng vững. Cách làm thể hiện gì?",
+      "options": [
+        "Chỉ chú trọng trang trí",
+        "Dùng kết quả thử để cải tiến",
+        "Bỏ qua nguyên nhân",
+        "Không cần thử lại"
+      ],
+      "correct": 1,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Dùng kết quả thử để cải tiến.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200048,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Linh nghe tin thư viện sắp đóng cửa. Bạn không chia sẻ ngay mà đọc thông báo chính thức và hỏi cô thủ thư. Thư viện chỉ đóng một buổi để xếp sách. Bài học là gì?",
+      "options": [
+        "Tin đồn luôn đúng",
+        "Chỉ tin tin gây chú ý",
+        "Kiểm tra nguồn tin trước khi chia sẻ",
+        "Không cần hỏi ai"
+      ],
+      "correct": 2,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Kiểm tra nguồn tin trước khi chia sẻ.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050200049,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Tổ Mai giới thiệu sản phẩm tái chế. Mỗi bạn có sở trường vẽ, viết, trình bày hoặc lắp ráp. Tổ phân công theo thế mạnh rồi cùng xem lại. Mọi người đều đóng góp. Thông điệp phù hợp?",
+      "options": [
+        "Một người làm tất cả",
+        "Không cần xem lại",
+        "Chỉ người nói giỏi có giá trị",
+        "Hợp tác và phát huy thế mạnh giúp đạt mục tiêu"
+      ],
+      "correct": 3,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Hợp tác và phát huy thế mạnh giúp đạt mục tiêu.",
+      "effort": "paper"
+    }
+  ]
+}

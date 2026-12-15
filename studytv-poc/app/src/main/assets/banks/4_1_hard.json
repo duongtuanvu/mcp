@@ -1,0 +1,1308 @@
+{
+  "schemaVersion": 1,
+  "grade": 4,
+  "subject": 1,
+  "level": "hard",
+  "questions": [
+    {
+      "id": 61040100000,
+      "subject": 1,
+      "topic": "en-g4-u02",
+      "topicName": "Giờ và sinh hoạt",
+      "semester": 1,
+      "text": "The first meal of the day is ___.",
+      "options": [
+        "lunch",
+        "breakfast",
+        "get up",
+        "brush my teeth"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: “The first meal of the day is breakfast.”. Từ “breakfast” có nghĩa là bữa sáng, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "The first meal of the day is blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100001,
+      "subject": 1,
+      "topic": "en-g4-u02",
+      "topicName": "Giờ và sinh hoạt",
+      "semester": 1,
+      "text": "We have our midday meal, ___, at twelve.",
+      "options": [
+        "dinner",
+        "go to school",
+        "lunch",
+        "have a shower"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “We have our midday meal, lunch, at twelve.”. Từ “lunch” có nghĩa là bữa trưa, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We have our midday meal, blank, at twelve."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100002,
+      "subject": 1,
+      "topic": "en-g4-u02",
+      "topicName": "Giờ và sinh hoạt",
+      "semester": 1,
+      "text": "Our evening meal is called ___.",
+      "options": [
+        "get up",
+        "go to bed",
+        "do homework",
+        "dinner"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: “Our evening meal is called dinner.”. Từ “dinner” có nghĩa là bữa tối, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "Our evening meal is called blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100003,
+      "subject": 1,
+      "topic": "en-g4-u02",
+      "topicName": "Giờ và sinh hoạt",
+      "semester": 1,
+      "text": "I ___ from bed at six every morning.",
+      "options": [
+        "get up",
+        "go to school",
+        "brush my teeth",
+        "watch TV"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: “I get up from bed at six every morning.”. Từ “get up” có nghĩa là thức dậy, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "I blank from bed at six every morning."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100004,
+      "subject": 1,
+      "topic": "en-g4-u02",
+      "topicName": "Giờ và sinh hoạt",
+      "semester": 1,
+      "text": "On weekdays I ___ to attend lessons.",
+      "options": [
+        "go to bed",
+        "go to school",
+        "have a shower",
+        "breakfast"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: “On weekdays I go to school to attend lessons.”. Từ “go to school” có nghĩa là đi học, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "On weekdays I blank to attend lessons."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100005,
+      "subject": 1,
+      "topic": "en-g4-u02",
+      "topicName": "Giờ và sinh hoạt",
+      "semester": 1,
+      "text": "I ___ to sleep at nine in the evening.",
+      "options": [
+        "brush my teeth",
+        "do homework",
+        "go to bed",
+        "lunch"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “I go to bed to sleep at nine in the evening.”. Từ “go to bed” có nghĩa là đi ngủ, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "I blank to sleep at nine in the evening."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100006,
+      "subject": 1,
+      "topic": "en-g4-u02",
+      "topicName": "Giờ và sinh hoạt",
+      "semester": 1,
+      "text": "I use a toothbrush to ___ before bed.",
+      "options": [
+        "have a shower",
+        "watch TV",
+        "dinner",
+        "brush my teeth"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: “I use a toothbrush to brush my teeth before bed.”. Từ “brush my teeth” có nghĩa là đánh răng, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "I use a toothbrush to blank before bed."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100007,
+      "subject": 1,
+      "topic": "en-g4-u02",
+      "topicName": "Giờ và sinh hoạt",
+      "semester": 1,
+      "text": "I ___ to wash my body after football.",
+      "options": [
+        "have a shower",
+        "do homework",
+        "breakfast",
+        "get up"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: “I have a shower to wash my body after football.”. Từ “have a shower” có nghĩa là tắm vòi sen, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "I blank to wash my body after football."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100008,
+      "subject": 1,
+      "topic": "en-g4-u02",
+      "topicName": "Giờ và sinh hoạt",
+      "semester": 1,
+      "text": "I ___ to complete my school tasks at home.",
+      "options": [
+        "watch TV",
+        "do homework",
+        "lunch",
+        "go to school"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: “I do homework to complete my school tasks at home.”. Từ “do homework” có nghĩa là làm bài tập về nhà, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "I blank to complete my school tasks at home."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100009,
+      "subject": 1,
+      "topic": "en-g4-u02",
+      "topicName": "Giờ và sinh hoạt",
+      "semester": 1,
+      "text": "I ___ to see my favourite programme.",
+      "options": [
+        "breakfast",
+        "dinner",
+        "watch TV",
+        "go to bed"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “I watch TV to see my favourite programme.”. Từ “watch TV” có nghĩa là xem tivi, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "I blank to see my favourite programme."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100010,
+      "subject": 1,
+      "topic": "en-g4-u08",
+      "topicName": "Môn học yêu thích",
+      "semester": 1,
+      "text": "We learn numbers and shapes in ___.",
+      "options": [
+        "English",
+        "Art",
+        "History",
+        "Maths"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: “We learn numbers and shapes in Maths.”. Từ “Maths” có nghĩa là Toán, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We learn numbers and shapes in blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100011,
+      "subject": 1,
+      "topic": "en-g4-u08",
+      "topicName": "Môn học yêu thích",
+      "semester": 1,
+      "text": "We practise speaking the language of this sentence in ___.",
+      "options": [
+        "English",
+        "Science",
+        "Music",
+        "Geography"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: “We practise speaking the language of this sentence in English.”. Từ “English” có nghĩa là Tiếng Anh, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We practise speaking the language of this sentence in blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100012,
+      "subject": 1,
+      "topic": "en-g4-u08",
+      "topicName": "Môn học yêu thích",
+      "semester": 1,
+      "text": "We learn how plants grow in ___.",
+      "options": [
+        "Art",
+        "Science",
+        "PE",
+        "IT"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: “We learn how plants grow in Science.”. Từ “Science” có nghĩa là Khoa học, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We learn how plants grow in blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100013,
+      "subject": 1,
+      "topic": "en-g4-u08",
+      "topicName": "Môn học yêu thích",
+      "semester": 1,
+      "text": "We paint pictures in ___.",
+      "options": [
+        "Music",
+        "History",
+        "Art",
+        "Vietnamese"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “We paint pictures in Art.”. Từ “Art” có nghĩa là Mĩ thuật, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We paint pictures in blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100014,
+      "subject": 1,
+      "topic": "en-g4-u08",
+      "topicName": "Môn học yêu thích",
+      "semester": 1,
+      "text": "We sing songs in ___.",
+      "options": [
+        "PE",
+        "Geography",
+        "Maths",
+        "Music"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: “We sing songs in Music.”. Từ “Music” có nghĩa là Âm nhạc, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We sing songs in blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100015,
+      "subject": 1,
+      "topic": "en-g4-u08",
+      "topicName": "Môn học yêu thích",
+      "semester": 1,
+      "text": "We exercise and play sports in ___.",
+      "options": [
+        "PE",
+        "History",
+        "IT",
+        "English"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: “We exercise and play sports in PE.”. Từ “PE” có nghĩa là Thể dục, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We exercise and play sports in blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100016,
+      "subject": 1,
+      "topic": "en-g4-u08",
+      "topicName": "Môn học yêu thích",
+      "semester": 1,
+      "text": "We learn about people and events in the past in ___.",
+      "options": [
+        "Geography",
+        "History",
+        "Vietnamese",
+        "Science"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: “We learn about people and events in the past in History.”. Từ “History” có nghĩa là Lịch sử, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We learn about people and events in the past in blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100017,
+      "subject": 1,
+      "topic": "en-g4-u08",
+      "topicName": "Môn học yêu thích",
+      "semester": 1,
+      "text": "We learn about maps and places in ___.",
+      "options": [
+        "IT",
+        "Maths",
+        "Geography",
+        "Art"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “We learn about maps and places in Geography.”. Từ “Geography” có nghĩa là Địa lí, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We learn about maps and places in blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100018,
+      "subject": 1,
+      "topic": "en-g4-u08",
+      "topicName": "Môn học yêu thích",
+      "semester": 1,
+      "text": "We learn to use computers in ___.",
+      "options": [
+        "Vietnamese",
+        "English",
+        "Music",
+        "IT"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: “We learn to use computers in IT.”. Từ “IT” có nghĩa là Tin học, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We learn to use computers in blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100019,
+      "subject": 1,
+      "topic": "en-g4-u08",
+      "topicName": "Môn học yêu thích",
+      "semester": 1,
+      "text": "We study our national language, ___.",
+      "options": [
+        "Vietnamese",
+        "Maths",
+        "Science",
+        "PE"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: “We study our national language, Vietnamese.”. Từ “Vietnamese” có nghĩa là Tiếng Việt, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We study our national language, blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100020,
+      "subject": 1,
+      "topic": "en-g4-u12",
+      "topicName": "Nghề nghiệp",
+      "semester": 2,
+      "text": "A ___ examines patients and diagnoses illnesses.",
+      "options": [
+        "teacher",
+        "doctor",
+        "driver",
+        "pilot"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: “A doctor examines patients and diagnoses illnesses.”. Từ “doctor” có nghĩa là bác sĩ, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A blank examines patients and diagnoses illnesses."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100021,
+      "subject": 1,
+      "topic": "en-g4-u12",
+      "topicName": "Nghề nghiệp",
+      "semester": 2,
+      "text": "A ___ helps pupils learn in class.",
+      "options": [
+        "farmer",
+        "cook",
+        "teacher",
+        "worker"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “A teacher helps pupils learn in class.”. Từ “teacher” có nghĩa là giáo viên, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A blank helps pupils learn in class."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100022,
+      "subject": 1,
+      "topic": "en-g4-u12",
+      "topicName": "Nghề nghiệp",
+      "semester": 2,
+      "text": "A ___ grows crops on a farm.",
+      "options": [
+        "driver",
+        "nurse",
+        "police officer",
+        "farmer"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: “A farmer grows crops on a farm.”. Từ “farmer” có nghĩa là nông dân, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A blank grows crops on a farm."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100023,
+      "subject": 1,
+      "topic": "en-g4-u12",
+      "topicName": "Nghề nghiệp",
+      "semester": 2,
+      "text": "A bus ___ takes people to different places.",
+      "options": [
+        "driver",
+        "cook",
+        "pilot",
+        "artist"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: “A bus driver takes people to different places.”. Từ “driver” có nghĩa là lái xe, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A bus blank takes people to different places."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100024,
+      "subject": 1,
+      "topic": "en-g4-u12",
+      "topicName": "Nghề nghiệp",
+      "semester": 2,
+      "text": "A ___ prepares meals in a kitchen.",
+      "options": [
+        "nurse",
+        "cook",
+        "worker",
+        "doctor"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: “A cook prepares meals in a kitchen.”. Từ “cook” có nghĩa là đầu bếp, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A blank prepares meals in a kitchen."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100025,
+      "subject": 1,
+      "topic": "en-g4-u12",
+      "topicName": "Nghề nghiệp",
+      "semester": 2,
+      "text": "A ___ looks after patients and helps doctors.",
+      "options": [
+        "pilot",
+        "police officer",
+        "nurse",
+        "teacher"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “A nurse looks after patients and helps doctors.”. Từ “nurse” có nghĩa là y tá, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A blank looks after patients and helps doctors."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100026,
+      "subject": 1,
+      "topic": "en-g4-u12",
+      "topicName": "Nghề nghiệp",
+      "semester": 2,
+      "text": "A ___ flies a plane.",
+      "options": [
+        "worker",
+        "artist",
+        "farmer",
+        "pilot"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: “A pilot flies a plane.”. Từ “pilot” có nghĩa là phi công, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A blank flies a plane."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100027,
+      "subject": 1,
+      "topic": "en-g4-u12",
+      "topicName": "Nghề nghiệp",
+      "semester": 2,
+      "text": "A factory ___ makes products.",
+      "options": [
+        "worker",
+        "police officer",
+        "doctor",
+        "driver"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: “A factory worker makes products.”. Từ “worker” có nghĩa là công nhân, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A factory blank makes products."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100028,
+      "subject": 1,
+      "topic": "en-g4-u12",
+      "topicName": "Nghề nghiệp",
+      "semester": 2,
+      "text": "A ___ enforces laws and helps keep people safe.",
+      "options": [
+        "artist",
+        "police officer",
+        "teacher",
+        "cook"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: “A police officer enforces laws and helps keep people safe.”. Từ “police officer” có nghĩa là cảnh sát, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A blank enforces laws and helps keep people safe."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100029,
+      "subject": 1,
+      "topic": "en-g4-u12",
+      "topicName": "Nghề nghiệp",
+      "semester": 2,
+      "text": "An ___ creates paintings.",
+      "options": [
+        "doctor",
+        "farmer",
+        "artist",
+        "nurse"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “An artist creates paintings.”. Từ “artist” có nghĩa là họa sĩ, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "An blank creates paintings."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100030,
+      "subject": 1,
+      "topic": "en-g4-u16",
+      "topicName": "Thời tiết",
+      "semester": 2,
+      "text": "It is ___: the sun is shining.",
+      "options": [
+        "rainy",
+        "windy",
+        "warm",
+        "sunny"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: “It is sunny: the sun is shining.”. Từ “sunny” có nghĩa là có nắng, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "It is blank: the sun is shining."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100031,
+      "subject": 1,
+      "topic": "en-g4-u16",
+      "topicName": "Thời tiết",
+      "semester": 2,
+      "text": "It is ___, with water falling from clouds.",
+      "options": [
+        "rainy",
+        "cloudy",
+        "hot",
+        "cool"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: “It is rainy, with water falling from clouds.”. Từ “rainy” có nghĩa là có mưa, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "It is blank, with water falling from clouds."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100032,
+      "subject": 1,
+      "topic": "en-g4-u16",
+      "topicName": "Thời tiết",
+      "semester": 2,
+      "text": "It is ___, with many clouds in the sky.",
+      "options": [
+        "windy",
+        "cloudy",
+        "cold",
+        "snowy"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: “It is cloudy, with many clouds in the sky.”. Từ “cloudy” có nghĩa là nhiều mây, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "It is blank, with many clouds in the sky."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100033,
+      "subject": 1,
+      "topic": "en-g4-u16",
+      "topicName": "Thời tiết",
+      "semester": 2,
+      "text": "It is ___: air is blowing and trees are moving.",
+      "options": [
+        "hot",
+        "warm",
+        "windy",
+        "stormy"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “It is windy: air is blowing and trees are moving.”. Từ “windy” có nghĩa là có gió, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "It is blank: air is blowing and trees are moving."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100034,
+      "subject": 1,
+      "topic": "en-g4-u16",
+      "topicName": "Thời tiết",
+      "semester": 2,
+      "text": "It is ___, with a temperature of 38 degrees.",
+      "options": [
+        "cold",
+        "cool",
+        "sunny",
+        "hot"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: “It is hot, with a temperature of 38 degrees.”. Từ “hot” có nghĩa là nóng, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "It is blank, with a temperature of 38 degrees."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100035,
+      "subject": 1,
+      "topic": "en-g4-u16",
+      "topicName": "Thời tiết",
+      "semester": 2,
+      "text": "It is ___, with a temperature of 2 degrees.",
+      "options": [
+        "cold",
+        "warm",
+        "snowy",
+        "rainy"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: “It is cold, with a temperature of 2 degrees.”. Từ “cold” có nghĩa là lạnh, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "It is blank, with a temperature of 2 degrees."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100036,
+      "subject": 1,
+      "topic": "en-g4-u16",
+      "topicName": "Thời tiết",
+      "semester": 2,
+      "text": "The room is comfortably ___, not cold. We do not need a coat indoors.",
+      "options": [
+        "cold",
+        "warm",
+        "stormy",
+        "cloudy"
+      ],
+      "correct": 1,
+      "explanation": "“Warm” means pleasantly or moderately hot, so it matches the room described.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "The room is comfortably blank, not cold. We do not need a coat indoors."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100037,
+      "subject": 1,
+      "topic": "en-g4-u16",
+      "topicName": "Thời tiết",
+      "semester": 2,
+      "text": "After the hot day, the air is pleasantly ___ and slightly cold.",
+      "options": [
+        "snowy",
+        "sunny",
+        "cool",
+        "windy"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “After the hot day, the air is pleasantly cool and slightly cold.”. Từ “cool” có nghĩa là mát mẻ, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "After the hot day, the air is pleasantly blank and slightly cold."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100038,
+      "subject": 1,
+      "topic": "en-g4-u16",
+      "topicName": "Thời tiết",
+      "semester": 2,
+      "text": "It is ___: white flakes cover the ground.",
+      "options": [
+        "stormy",
+        "rainy",
+        "hot",
+        "snowy"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: “It is snowy: white flakes cover the ground.”. Từ “snowy” có nghĩa là có tuyết, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "It is blank: white flakes cover the ground."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100039,
+      "subject": 1,
+      "topic": "en-g4-u16",
+      "topicName": "Thời tiết",
+      "semester": 2,
+      "text": "It is ___, with strong wind and thunder.",
+      "options": [
+        "stormy",
+        "sunny",
+        "cloudy",
+        "cold"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: “It is stormy, with strong wind and thunder.”. Từ “stormy” có nghĩa là có bão, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "It is blank, with strong wind and thunder."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100040,
+      "subject": 1,
+      "topic": "en-g4-u17",
+      "topicName": "Trong thành phố",
+      "semester": 2,
+      "text": "I borrow books from the ___.",
+      "options": [
+        "supermarket",
+        "library",
+        "cinema",
+        "museum"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: “I borrow books from the library.”. Từ “library” có nghĩa là thư viện, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "I borrow books from the blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100041,
+      "subject": 1,
+      "topic": "en-g4-u17",
+      "topicName": "Trong thành phố",
+      "semester": 2,
+      "text": "We buy groceries at a large ___.",
+      "options": [
+        "hospital",
+        "park",
+        "supermarket",
+        "bus stop"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “We buy groceries at a large supermarket.”. Từ “supermarket” có nghĩa là siêu thị, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We buy groceries at a large blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100042,
+      "subject": 1,
+      "topic": "en-g4-u17",
+      "topicName": "Trong thành phố",
+      "semester": 2,
+      "text": "Sick people receive medical treatment at the ___.",
+      "options": [
+        "cinema",
+        "bakery",
+        "post office",
+        "hospital"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: “Sick people receive medical treatment at the hospital.”. Từ “hospital” có nghĩa là bệnh viện, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "Sick people receive medical treatment at the blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100043,
+      "subject": 1,
+      "topic": "en-g4-u17",
+      "topicName": "Trong thành phố",
+      "semester": 2,
+      "text": "We watch films on a big screen at the ___.",
+      "options": [
+        "cinema",
+        "park",
+        "museum",
+        "bookshop"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: “We watch films on a big screen at the cinema.”. Từ “cinema” có nghĩa là rạp chiếu phim, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We watch films on a big screen at the blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100044,
+      "subject": 1,
+      "topic": "en-g4-u17",
+      "topicName": "Trong thành phố",
+      "semester": 2,
+      "text": "We play outdoors in the public ___.",
+      "options": [
+        "bakery",
+        "park",
+        "bus stop",
+        "library"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: “We play outdoors in the public park.”. Từ “park” có nghĩa là công viên, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We play outdoors in the public blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100045,
+      "subject": 1,
+      "topic": "en-g4-u17",
+      "topicName": "Trong thành phố",
+      "semester": 2,
+      "text": "We buy freshly baked bread at the ___.",
+      "options": [
+        "museum",
+        "post office",
+        "bakery",
+        "supermarket"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “We buy freshly baked bread at the bakery.”. Từ “bakery” có nghĩa là tiệm bánh, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We buy freshly baked bread at the blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100046,
+      "subject": 1,
+      "topic": "en-g4-u17",
+      "topicName": "Trong thành phố",
+      "semester": 2,
+      "text": "We see historical objects and exhibits at the ___.",
+      "options": [
+        "bus stop",
+        "bookshop",
+        "hospital",
+        "museum"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: “We see historical objects and exhibits at the museum.”. Từ “museum” có nghĩa là bảo tàng, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We see historical objects and exhibits at the blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100047,
+      "subject": 1,
+      "topic": "en-g4-u17",
+      "topicName": "Trong thành phố",
+      "semester": 2,
+      "text": "We wait for a bus at the ___.",
+      "options": [
+        "bus stop",
+        "post office",
+        "library",
+        "cinema"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: “We wait for a bus at the bus stop.”. Từ “bus stop” có nghĩa là điểm dừng xe buýt, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We wait for a bus at the blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100048,
+      "subject": 1,
+      "topic": "en-g4-u17",
+      "topicName": "Trong thành phố",
+      "semester": 2,
+      "text": "We send letters and parcels at the ___.",
+      "options": [
+        "bookshop",
+        "post office",
+        "supermarket",
+        "park"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: “We send letters and parcels at the post office.”. Từ “post office” có nghĩa là bưu điện, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We send letters and parcels at the blank."
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 61040100049,
+      "subject": 1,
+      "topic": "en-g4-u17",
+      "topicName": "Trong thành phố",
+      "semester": 2,
+      "text": "We buy books at the ___.",
+      "options": [
+        "library",
+        "hospital",
+        "bookshop",
+        "bakery"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: “We buy books at the bookshop.”. Từ “bookshop” có nghĩa là nhà sách, phù hợp với thông tin trong câu.",
+      "effort": "paper",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "We buy books at the blank."
+          }
+        ],
+        "readOptions": true
+      }
+    }
+  ]
+}
