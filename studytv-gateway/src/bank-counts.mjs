@@ -1,6 +1,6 @@
 // Build-time index only. Refresh with npm run banks:sync in studytv-gateway.
 export const snapshotCounts = {
-  "1_medium": [100,400,100,100],
+  "1_medium": [100,500,100,100],
   "1_hard": [60,160,88,100],
   "1_very-hard": [64,112,80,100],
   "2_medium": [80,80,96,80],
