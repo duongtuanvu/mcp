@@ -2,6 +2,7 @@
 // controls semantic, and all event handlers in /control.js.
 const paths = {
   qr: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM21 14v3M17 21h4M14 19v2"/>',
+  eye: '<path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4.5 21a7.5 6 0 0 1 15 0"/>',
   down: '<path d="m6 9 6 6 6-6"/>',
   left: '<path d="m15 6-6 6 6 6"/>',
@@ -203,8 +204,8 @@ tbody tr:hover{background:#fafbff}.correct{color:#047252;font-weight:650}.wrong{
 .form{margin-top:18px}
 #bank-status,#settings-notice{grid-column:1/-1;font-size:14px}
 #bank-status{padding:12px;border-radius:12px;background:#f3f6ff;color:#334875}
-#settings-notice,#login-error{color:#ad2342}
-#settings-notice:empty,#login-error:empty{display:none}
+#settings-notice,.credentials .auth-error{color:#ad2342}
+#settings-notice:empty,.auth-error:empty{display:none}
 .dialog p{margin:12px 0;font-size:14px}
 .pair-scanner{position:relative;width:100%;max-height:43vh;aspect-ratio:4/3;background:#161d43;overflow:hidden;margin-bottom:14px;border-radius:16px}
 .pair-scanner video{width:100%;height:100%;object-fit:cover;display:block}
@@ -215,13 +216,20 @@ tbody tr:hover{background:#fafbff}.correct{color:#047252;font-weight:650}.wrong{
 .welcome{background:var(--wash);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:30px;padding:32px 22px}
 .welcome .brand{font-size:32px}
 .welcome .classroom{width:100%}
-.credentials{padding:38px}
-.credentials h2{font-size:28px}
-.credentials p{font-size:14px;margin-top:8px}
+.credentials{padding:36px;min-width:0;align-self:center}
+.credentials h2{font-size:28px;outline:none}
+.credentials p{font-size:14px;margin-top:8px;text-wrap:pretty}
 .credentials label{margin-top:18px}
-.credentials button{width:100%;margin-top:12px}
-#login-button{margin-top:22px}
-#register-fields{margin-top:16px}
+.credentials small{display:block;margin-top:5px;line-height:1.4;text-wrap:balance}
+.credentials .primary{width:100%;margin-top:22px;min-height:48px}
+.credentials input[aria-invalid="true"]{border-color:#b42d49}
+.credentials .auth-switch{display:flex;align-items:center;justify-content:center;gap:4px;flex-wrap:wrap}
+.auth-switch button{color:#3441c3;padding:0 4px;background:transparent;font-weight:700}
+.auth-switch button:hover{text-decoration:underline}
+.secret{position:relative}
+.secret input{padding-right:48px}
+.reveal{position:absolute;right:1px;top:1px;background:transparent;color:var(--muted);width:44px;padding:0}
+.reveal[aria-pressed="true"]{color:var(--blue);background:var(--pale)}
 @media(max-width:960px){
   .app{gap:16px;padding-inline:max(16px,env(safe-area-inset-left)) max(16px,env(safe-area-inset-right))}
   .hero,.stats{padding:24px}.hero .classroom{right:1%}
@@ -233,7 +241,11 @@ tbody tr:hover{background:#fafbff}.correct{color:#047252;font-weight:650}.wrong{
   .login-box{display:block;max-width:420px}
   .welcome{padding:16px 24px;flex-direction:row;justify-content:space-between;gap:0}
   .welcome .brand{font-size:25px}.welcome .classroom{width:40%}
-  .credentials{padding:24px}.credentials h2{font-size:24px}
+  .credentials{padding:22px 22px 14px}.credentials h2{font-size:24px}
+  .credentials label{margin-top:13px}
+  .credentials .primary{margin-top:18px}
+  .credentials .auth-switch{margin-top:4px}
+  .welcome{padding-block:12px}
   .subtitle,.desktop,#qr-shortcut span{display:none}
   .brand{font-size:21px;gap:7px}.brand svg{width:34px;height:34px}
   .account-actions{gap:7px}
@@ -408,21 +420,40 @@ tbody tr:hover{background:#fafbff}.correct{color:#047252;font-weight:650}.wrong{
       ${brand}
       ${classroom}
     </div>
-    <div class="credentials">
-      <h2 id="login-title">Đăng nhập</h2>
-      <p>Dùng tài khoản StudyTV để điều khiển TV và xem kết quả học tập của con.</p>
+    <form class="credentials" id="login-form" method="post" aria-labelledby="login-title" novalidate>
+      <h2 id="login-title" tabindex="-1">Đăng nhập</h2>
+      <p>Điều khiển TV và xem kết quả học của con.</p>
       <label for="username">Tên đăng nhập</label>
-      <input id="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="Nhập tên đăng nhập">
+      <input id="username" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" placeholder="Nhập tên đăng nhập" required>
       <label for="password">Mật khẩu</label>
-      <input id="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu">
-      <p id="login-error" role="alert"></p>
-      <button class="primary" id="login-button" type="button">Đăng nhập</button>
-      <button class="minor" id="toggle-register" aria-controls="register-fields" aria-expanded="false" type="button">Tạo tài khoản miễn phí</button>
-      <div id="register-fields" hidden>
-        <p>Điền thông tin ở trên. Tên gồm 3–24 ký tự, bắt đầu bằng chữ cái. Mật khẩu cần ít nhất 10 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.</p>
-        <button class="primary" id="register-button" type="button">Tạo tài khoản</button>
+      <div class="secret">
+        <input id="password" name="password" type="password" autocomplete="current-password" placeholder="Nhập mật khẩu" required>
+        <button class="reveal" type="button" aria-label="Hiện mật khẩu" aria-pressed="false" aria-controls="password">${icon("eye")}</button>
       </div>
-    </div>
+      <p class="auth-error" id="login-error" role="alert" tabindex="-1"></p>
+      <button class="primary" id="login-button" type="submit">Đăng nhập</button>
+      <p class="auth-switch">Chưa có tài khoản? <button id="toggle-register" aria-controls="register-form" type="button">Tạo tài khoản</button></p>
+    </form>
+    <form class="credentials" id="register-form" method="post" aria-labelledby="register-title" novalidate hidden>
+      <h2 id="register-title" tabindex="-1">Tạo tài khoản</h2>
+      <label for="register-username">Tên đăng nhập</label>
+      <input id="register-username" name="username" autocomplete="username" autocapitalize="off" spellcheck="false" maxlength="24" aria-describedby="username-hint" placeholder="Ví dụ: minh_anh" required>
+      <small id="username-hint">3–24 ký tự (a–z, 0–9, _). Bắt đầu bằng chữ cái.</small>
+      <label for="register-password">Mật khẩu</label>
+      <div class="secret">
+        <input id="register-password" name="password" type="password" autocomplete="new-password" aria-describedby="password-hint" placeholder="Tạo mật khẩu" required>
+        <button class="reveal" type="button" aria-label="Hiện mật khẩu" aria-pressed="false" aria-controls="register-password">${icon("eye")}</button>
+      </div>
+      <small id="password-hint">10–128 ký tự, có chữ hoa, chữ thường, số và ký tự đặc biệt.</small>
+      <label for="confirm-password">Xác nhận mật khẩu</label>
+      <div class="secret">
+        <input id="confirm-password" type="password" autocomplete="new-password" placeholder="Nhập lại mật khẩu" required>
+        <button class="reveal" type="button" aria-label="Hiện mật khẩu xác nhận" aria-pressed="false" aria-controls="confirm-password">${icon("eye")}</button>
+      </div>
+      <p class="auth-error" id="register-error" role="alert" tabindex="-1"></p>
+      <button class="primary" id="register-button" type="submit">Đăng ký</button>
+      <p class="auth-switch">Đã có tài khoản? <button id="back-login" aria-controls="login-form" type="button">Đăng nhập</button></p>
+    </form>
   </div>
 </div>
 </body></html>`;
@@ -611,10 +642,39 @@ function notice(s,bad){
  id("notice").textContent=s||"";id("notice").style.color=bad?"#a11938":"#33476d";
  id("settings-notice").textContent=bad?s:"";
 }
+var loginForm=id("login-form"),registerForm=id("register-form");
+function clearAuthError(form){
+ form.querySelector(".auth-error").textContent="";
+ form.querySelectorAll("[aria-invalid]").forEach(function(input){input.removeAttribute("aria-invalid");input.removeAttribute("aria-errormessage");});
+}
+function resetAuthForms(){
+ [loginForm,registerForm].forEach(function(form){
+  form.reset();
+  clearAuthError(form);
+  form.querySelectorAll(".reveal").forEach(function(button){
+   id(button.getAttribute("aria-controls")).type="password";
+   button.setAttribute("aria-pressed","false");
+  });
+ });
+}
+function showAuthForm(signup){
+ resetAuthForms();
+ loginForm.hidden=signup;
+ registerForm.hidden=!signup;
+ var title=signup?"register-title":"login-title";
+ var dialog=document.querySelector(".login-box");
+ dialog.setAttribute("aria-labelledby",title);
+ dialog.scrollTop=0;
+ id(title).focus({preventScroll:true});
+}
 function loginScreen(msg){
- id("login-overlay").hidden=false;lockBackground();id("login-error").textContent=msg||"";
- id("password").value="";id("account-name").textContent="Đăng nhập";
+ if(!id("pair-overlay").hidden)closePair();
+ if(!id("control-panel").hidden)setControlsOpen(false);
+ id("login-overlay").hidden=false;lockBackground();
+ id("account-name").textContent="Đăng nhập";
  setAccountPopup(false);
+ showAuthForm(false);
+ id("login-error").textContent=msg||"";
 }
 async function readJsonResponse(response){
  var type=(response.headers.get("content-type")||"").toLowerCase();
@@ -624,11 +684,12 @@ async function readJsonResponse(response){
  catch(e){throw Error("Phản hồi máy chủ không hợp lệ (HTTP "+response.status+").");}
 }
 async function api(path,method,body){
- var opts={method:method||"GET",headers:{"Authorization":"Bearer "+token}};
+ var requestToken=token;
+ var opts={method:method||"GET",headers:requestToken?{"Authorization":"Bearer "+requestToken}:{}};
  if(body!==undefined){opts.headers["Content-Type"]="application/json";opts.body=JSON.stringify(body);}
  var r=await fetch("/api/"+path,opts);
  var data=await readJsonResponse(r);
- if(r.status===401&&!path.startsWith("auth/login")&&!path.startsWith("auth/register")){
+ if(r.status===401&&requestToken&&token===requestToken&&!path.startsWith("auth/login")&&!path.startsWith("auth/register")){
   token="";sessionStorage.removeItem("studytv_token");loginScreen("Phiên đăng nhập đã hết hạn");
   throw Error("Phiên đăng nhập đã hết hạn");
  }
@@ -769,32 +830,63 @@ async function changeBank(){
  }catch(e){id("bank-status").textContent="Lỗi chọn bộ câu hỏi: "+e.message;}
  finally{bankBusy=false;id("study-grade").disabled=false;id("study-level").disabled=false;}
 }
-async function login(){
- var username=id("username").value.trim().toLowerCase();
- var password=id("password").value;
- if(!username||!password){id("login-error").textContent="Nhập tài khoản và mật khẩu";return;}
- try{
-  var result=await api("auth/login","POST",{username:username,password:password});
-  token=result.token;
-  sessionStorage.setItem("studytv_token",token);
-  id("account-name").textContent=result.user.username;
-  id("login-overlay").hidden=true;lockBackground();
-  id("password").value="";
-  await Promise.all([loadStatus(),loadHistory(),loadStats()]);
- }catch(e){id("login-error").textContent=e.message;}
+function invalidAuth(form,input,message){
+ form.querySelector(".auth-error").textContent=message;
+ input.setAttribute("aria-invalid","true");
+ input.setAttribute("aria-errormessage",form.querySelector(".auth-error").id);
+ input.focus();
 }
-async function register(){
- var username=id("username").value.trim().toLowerCase(),password=id("password").value;
- if(!username||!password){id("login-error").textContent="Điền tên đăng nhập và mật khẩu";return;}
+function setAuthBusy(form,busy){
+ form.setAttribute("aria-busy",String(busy));
+ form.querySelectorAll("button").forEach(function(b){b.disabled=busy;});
+ form.querySelectorAll("input").forEach(function(input){input.readOnly=busy;});
+ var submit=form.querySelector("button[type=submit]");
+ submit.textContent=form===registerForm?(busy?"Đang tạo tài khoản…":"Đăng ký"):(busy?"Đang đăng nhập…":"Đăng nhập");
+}
+async function submitAuth(event){
+ event.preventDefault();
+ var form=event.currentTarget,signup=form===registerForm;
+ if(form.hidden||id("login-overlay").hidden||form.getAttribute("aria-busy")==="true")return;
+ clearAuthError(form);
+ var user=form.elements.username,pass=form.elements.password;
+ var username=user.value.trim().toLowerCase(),password=pass.value;
+ if(!username)return invalidAuth(form,user,"Hãy nhập tên đăng nhập.");
+ if(signup&&!/^[a-z][a-z0-9_]{2,23}$/.test(username))
+  return invalidAuth(form,user,"Tên đăng nhập chưa đúng định dạng.");
+ if(!password)return invalidAuth(form,pass,"Hãy nhập mật khẩu.");
+ if(signup){
+  if(password.length<10||password.length>128||!/[A-Z]/.test(password)||!/[a-z]/.test(password)||
+     !/[0-9]/.test(password)||!/[^A-Za-z0-9]/.test(password))
+   return invalidAuth(form,pass,"Mật khẩu chưa đủ các yêu cầu ở trên.");
+  if(id("confirm-password").value!==password)
+   return invalidAuth(form,id("confirm-password"),"Mật khẩu xác nhận không khớp.");
+ }
+ var created=false;
+ setAuthBusy(form,true);
  try{
-  var response=await fetch("/api/auth/register",{method:"POST",
-    headers:{"Content-Type":"application/json"},
-    body:JSON.stringify({username:username,password:password})});
-  var result=await readJsonResponse(response);
-  if(!response.ok)throw Error(result.error||"Không tạo được tài khoản (HTTP "+response.status+")");
-  id("register-fields").hidden=true;id("toggle-register").setAttribute("aria-expanded","false");
-  await login();
- }catch(e){id("login-error").textContent=e.message;}
+  // Registration creates the account only. Use the same credentials for a browser session.
+  if(signup){
+   await api("auth/register","POST",{username:username,password:password});
+   created=true;
+  }
+  var result=await api("auth/login","POST",{username:username,password:password});
+  sessionStorage.setItem("studytv_token",result.token);
+  token=result.token;
+  id("account-name").textContent=result.user.username;
+  resetAuthForms();
+  id("login-overlay").hidden=true;lockBackground();
+  id("account-name").focus({preventScroll:true});
+ }catch(e){
+  if(created){
+   loginScreen("Tài khoản đã được tạo. Hãy đăng nhập để tiếp tục.");
+   id("username").value=username;
+  }else{
+   form.querySelector(".auth-error").textContent=e.message;
+   form.querySelector(".auth-error").focus();
+  }
+  return;
+ }finally{setAuthBusy(form,false);}
+ await Promise.all([loadStatus(),loadHistory(),loadStats()]);
 }
 
 function setAccountPopup(open){
@@ -833,12 +925,23 @@ id("menu-pair").addEventListener("click",openPair);
 id("pair-close").addEventListener("click",closePair);
 id("pair-submit").addEventListener("click",function(){approvePair(id("pair-code").value);});
 id("pair-code").addEventListener("keydown",function(e){if(e.key==="Enter")approvePair(id("pair-code").value);});
-id("login-button").addEventListener("click",login);
-id("password").addEventListener("keydown",function(e){if(e.key==="Enter")login();});
-id("toggle-register").addEventListener("click",function(){id("register-fields").hidden=!id("register-fields").hidden;
- id("toggle-register").setAttribute("aria-expanded",String(!id("register-fields").hidden));
- id("login-error").textContent="";});
-id("register-button").addEventListener("click",register);
+[loginForm,registerForm].forEach(function(form){
+ form.addEventListener("submit",submitAuth);
+ form.addEventListener("input",function(){clearAuthError(form);});
+});
+document.querySelectorAll(".reveal").forEach(function(button){
+ button.addEventListener("click",function(){
+  var input=id(button.getAttribute("aria-controls"));
+  var reveal=input.type==="password";
+  input.type=reveal?"text":"password";
+  button.setAttribute("aria-pressed",String(reveal));
+ });
+});
+id("toggle-register").addEventListener("click",function(){showAuthForm(true);});
+id("back-login").addEventListener("click",function(){showAuthForm(false);});
+registerForm.addEventListener("keydown",function(event){
+ if(event.key==="Escape"&&!id("back-login").disabled)showAuthForm(false);
+});
 id("logout").addEventListener("click",async function(){
  closePair();setAccountPopup(false);
  var old=token;
@@ -857,11 +960,13 @@ var debounce;
 id("search").addEventListener("input",function(){var val=this.value.trim().slice(0,100);clearTimeout(debounce);debounce=setTimeout(function(){search=val;page=1;id("table-scroller").scrollTop=0;loadHistory();},300);});
 lockBackground();
 if(token){
+  setAuthBusy(loginForm,true);
   api("auth/me","GET").then(function(v){
     id("account-name").textContent=v.user.username;
     id("login-overlay").hidden=true;lockBackground();
     loadStatus();loadHistory();loadStats();
-  }).catch(function(){token="";sessionStorage.removeItem("studytv_token");loginScreen("Phiên hết hạn, đăng nhập lại");});
+  }).catch(function(){token="";sessionStorage.removeItem("studytv_token");loginScreen("Phiên hết hạn, đăng nhập lại");})
+    .finally(function(){setAuthBusy(loginForm,false);});
 }else loginScreen("");
 setInterval(function(){if(token)loadStatus();},5000);
 setInterval(function(){if(token){loadHistory();loadStats();}},15000);
