@@ -24,7 +24,7 @@ test("All 60 authored offline banks are complete and TV-compatible",()=>{
       assert.equal(q.options.length,4);assert.ok(q.options.every(clean));
       assert.equal(new Set(q.options.map(x=>x.normalize("NFC").trim().toLowerCase())).size,4);
       assert.ok(Number.isInteger(q.correct)&&q.correct>=0&&q.correct<4);
-      const identity=JSON.stringify([q.text.normalize("NFC").trim(),q.context??"",q.speech?.segments??[],q.visual??null]);
+      const identity=JSON.stringify([q.text.normalize("NFC").trim(),q.context??"",q.speech?.segments??[],q.speech?.mode?[...q.options].sort():[],q.visual??null]);
       assert.ok(!prompts.has(identity),key+" duplicate "+q.id);prompts.add(identity);
       if(q.speech?.mode){
         assert.ok(q.speech.segments.some(s=>s.lang==="en-US"&&clean(s.text)));

@@ -16,6 +16,7 @@ import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
 import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
 import java.util.Locale;
 import android.util.DisplayMetrics;
 import android.util.Log;
@@ -75,6 +76,16 @@ public final class QuizService extends Service {
       if(tts!=null&&status==TextToSpeech.SUCCESS){
         int result=tts.setLanguage(Locale.US);
         englishReady=result>=TextToSpeech.LANG_AVAILABLE;
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener(){
+          @Override public void onStart(String id){}
+          @Override public void onDone(String id){}
+          @Override public void onError(String id){
+            handler.post(()->{
+              if(overlay!=null&&!locked&&!finished&&current!=null&&questionId.equals(id))
+                questionView.setText(current.fallback);
+            });
+          }
+        });
       }
     }));
     gateway=new GatewayClient(this,gradeStore,new GatewayClient.Listener(){
@@ -495,7 +506,7 @@ public final class QuizService extends Service {
     if(tts!=null)tts.stop();
     boolean good=chosen==current.correct;
     if(gateway!=null)gateway.recordAnswer(
-      current.text,current.options[chosen],current.options[current.correct],
+      current.fallback,current.options[chosen],current.options[current.correct],
       good,SystemClock.elapsedRealtime()-questionStartedMs,questionAskedAt,
       questionId,current.subject);
     if(good) correct++; else wrong++;
