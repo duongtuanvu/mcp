@@ -1,0 +1,808 @@
+{
+  "schemaVersion": 1,
+  "grade": 4,
+  "subject": 3,
+  "level": "medium",
+  "questions": [
+    {
+      "id": 71040000000,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Mỗi bạn có … với việc chung.”",
+      "options": [
+        "trách nhiệm",
+        "chách nhiệm",
+        "trách nhiện",
+        "chách nhiện"
+      ],
+      "correct": 0,
+      "explanation": "Cách viết đúng là “trách nhiệm”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000001,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Đội thi hoàn thành nhiệm vụ …”",
+      "options": [
+        "suất sắc",
+        "xuất sắc",
+        "xuất xắc",
+        "suất xắc"
+      ],
+      "correct": 1,
+      "explanation": "Cách viết đúng là “xuất sắc”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000002,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Bạn vượt khó nhờ …”",
+      "options": [
+        "ngị lực",
+        "nghị lựt",
+        "nghị lực",
+        "ngị lựt"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “nghị lực”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000003,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Nhóm cần … các mảnh bìa.”",
+      "options": [
+        "gép nối",
+        "ghép nỗi",
+        "gép nỗi",
+        "ghép nối"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “ghép nối”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000004,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Đọc sách giúp mở rộng …”",
+      "options": [
+        "kiến thức",
+        "ciến thức",
+        "kiến thước",
+        "ciến thước"
+      ],
+      "correct": 0,
+      "explanation": "Cách viết đúng là “kiến thức”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000005,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Hãy … kĩ trước khi trả lời.”",
+      "options": [
+        "xuy nghĩ",
+        "suy nghĩ",
+        "suy ngĩ",
+        "xuy ngĩ"
+      ],
+      "correct": 1,
+      "explanation": "Cách viết đúng là “suy nghĩ”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000006,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Bà có lối sống …”",
+      "options": [
+        "dản dị",
+        "giãn dị",
+        "giản dị",
+        "dãn dị"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “giản dị”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000007,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Chúng em … thói quen đọc sách.”",
+      "options": [
+        "dèn luyện",
+        "rèn luyên",
+        "dèn luyên",
+        "rèn luyện"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “rèn luyện”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000008,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Bạn gửi lời cảm ơn …”",
+      "options": [
+        "chân thành",
+        "trân thành",
+        "chân thàn",
+        "trân thàn"
+      ],
+      "correct": 0,
+      "explanation": "Cách viết đúng là “chân thành”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000009,
+      "subject": 3,
+      "topic": "vi-g4-spelling",
+      "topicName": "Chính tả",
+      "text": "Chọn từ viết đúng điền vào câu: “Mỗi người cần … ý kiến khác biệt.”",
+      "options": [
+        "tôn chọng",
+        "tôn trọng",
+        "tôn trọn",
+        "tôn chon"
+      ],
+      "correct": 1,
+      "explanation": "Cách viết đúng là “tôn trọng”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000010,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “kiên trì”?",
+      "options": [
+        "nản chí",
+        "vội vàng",
+        "bền bỉ",
+        "cẩu thả"
+      ],
+      "correct": 2,
+      "explanation": "“bền bỉ” có nghĩa gần với “kiên trì”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000011,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “nhân hậu”?",
+      "options": [
+        "độc ác",
+        "ích kỉ",
+        "lạnh nhạt",
+        "nhân ái"
+      ],
+      "correct": 3,
+      "explanation": "“nhân ái” có nghĩa gần với “nhân hậu”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000012,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “khiêm tốn”?",
+      "options": [
+        "khiêm nhường",
+        "kiêu ngạo",
+        "tự mãn",
+        "khoe khoang"
+      ],
+      "correct": 0,
+      "explanation": "“khiêm nhường” có nghĩa gần với “khiêm tốn”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000013,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “cẩn thận”?",
+      "options": [
+        "cẩu thả",
+        "kĩ lưỡng",
+        "qua loa",
+        "vội vã"
+      ],
+      "correct": 1,
+      "explanation": "“kĩ lưỡng” có nghĩa gần với “cẩn thận”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000014,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “phong phú”?",
+      "options": [
+        "nghèo nàn",
+        "ít ỏi",
+        "đa dạng",
+        "đơn điệu"
+      ],
+      "correct": 2,
+      "explanation": "“đa dạng” có nghĩa gần với “phong phú”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000015,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “đoàn kết”?",
+      "options": [
+        "chia rẽ",
+        "tranh chấp",
+        "tách rời",
+        "đồng lòng"
+      ],
+      "correct": 3,
+      "explanation": "“đồng lòng” có nghĩa gần với “đoàn kết”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000016,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “linh hoạt”?",
+      "options": [
+        "uyển chuyển",
+        "cứng nhắc",
+        "máy móc",
+        "bất cẩn"
+      ],
+      "correct": 0,
+      "explanation": "“uyển chuyển” có nghĩa gần với “linh hoạt”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000017,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “chân thành”?",
+      "options": [
+        "giả dối",
+        "thành thật",
+        "giả tạo",
+        "lạnh lùng"
+      ],
+      "correct": 1,
+      "explanation": "“thành thật” có nghĩa gần với “chân thành”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000018,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “nhộn nhịp”?",
+      "options": [
+        "vắng vẻ",
+        "im ắng",
+        "tấp nập",
+        "hoang vắng"
+      ],
+      "correct": 2,
+      "explanation": "“tấp nập” có nghĩa gần với “nhộn nhịp”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000019,
+      "subject": 3,
+      "topic": "vi-g4-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào gần nghĩa nhất với “bao dung”?",
+      "options": [
+        "hẹp hòi",
+        "ích kỉ",
+        "khắt khe",
+        "vị tha"
+      ],
+      "correct": 3,
+      "explanation": "“vị tha” có nghĩa gần với “bao dung”.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000020,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Những chú chim nhỏ hót líu lo trên cành.”, từ nào là danh từ?",
+      "options": [
+        "chim",
+        "hót",
+        "nhỏ",
+        "hót líu lo trên cành"
+      ],
+      "correct": 0,
+      "explanation": "“chim” gọi tên sự vật hoặc người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000021,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Các bạn học sinh chăm chỉ đọc sách trong thư viện.”, từ nào là danh từ?",
+      "options": [
+        "đọc",
+        "học sinh",
+        "chăm chỉ",
+        "đọc sách trong thư viện"
+      ],
+      "correct": 1,
+      "explanation": "“học sinh” gọi tên sự vật hoặc người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000022,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Chiếc thuyền nhẹ trôi trên mặt hồ.”, từ nào là danh từ?",
+      "options": [
+        "trôi",
+        "nhẹ",
+        "thuyền",
+        "trôi trên mặt hồ"
+      ],
+      "correct": 2,
+      "explanation": "“thuyền” gọi tên sự vật hoặc người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000023,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Những bông hoa đỏ nở bên hàng rào.”, từ nào là danh từ?",
+      "options": [
+        "nở",
+        "đỏ",
+        "nở bên hàng rào",
+        "hoa"
+      ],
+      "correct": 3,
+      "explanation": "“hoa” gọi tên sự vật hoặc người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000024,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Chú mèo trắng nằm ngủ trên ghế.”, từ nào là danh từ?",
+      "options": [
+        "mèo",
+        "ngủ",
+        "trắng",
+        "nằm ngủ trên ghế"
+      ],
+      "correct": 0,
+      "explanation": "“mèo” gọi tên sự vật hoặc người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000025,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Người thợ khéo léo làm chiếc giỏ tre.”, từ nào là danh từ?",
+      "options": [
+        "làm",
+        "thợ",
+        "khéo léo",
+        "làm chiếc giỏ tre"
+      ],
+      "correct": 1,
+      "explanation": "“thợ” gọi tên sự vật hoặc người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000026,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Cây bàng cao tỏa bóng xuống sân.”, từ nào là danh từ?",
+      "options": [
+        "tỏa",
+        "cao",
+        "bàng",
+        "tỏa bóng xuống sân"
+      ],
+      "correct": 2,
+      "explanation": "“bàng” gọi tên sự vật hoặc người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000027,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Những em bé vui vẻ chơi đùa trong công viên.”, từ nào là danh từ?",
+      "options": [
+        "chơi",
+        "vui vẻ",
+        "chơi đùa trong công viên",
+        "em bé"
+      ],
+      "correct": 3,
+      "explanation": "“em bé” gọi tên sự vật hoặc người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000028,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Đàn cá nhỏ bơi quanh hòn đá.”, từ nào là danh từ?",
+      "options": [
+        "cá",
+        "bơi",
+        "nhỏ",
+        "bơi quanh hòn đá"
+      ],
+      "correct": 0,
+      "explanation": "“cá” gọi tên sự vật hoặc người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000029,
+      "subject": 3,
+      "topic": "vi-g4-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Chiếc xe mới chạy qua cầu.”, từ nào là danh từ?",
+      "options": [
+        "chạy",
+        "xe",
+        "mới",
+        "chạy qua cầu"
+      ],
+      "correct": 1,
+      "explanation": "“xe” gọi tên sự vật hoặc người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000030,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Chị gió khẽ gọi những chiếc lá.”, sự vật nào được nhân hóa?",
+      "options": [
+        "chiếc bút",
+        "quyển sách",
+        "gió",
+        "người kể chuyện"
+      ],
+      "correct": 2,
+      "explanation": "“gió” được miêu tả như con người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000031,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Ông mặt trời mỉm cười sau đám mây.”, sự vật nào được nhân hóa?",
+      "options": [
+        "chiếc bút",
+        "quyển sách",
+        "người kể chuyện",
+        "mặt trời"
+      ],
+      "correct": 3,
+      "explanation": "“mặt trời” được miêu tả như con người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000032,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Dòng sông ôm ấp xóm làng.”, sự vật nào được nhân hóa?",
+      "options": [
+        "dòng sông",
+        "chiếc bút",
+        "quyển sách",
+        "người kể chuyện"
+      ],
+      "correct": 0,
+      "explanation": "“dòng sông” được miêu tả như con người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000033,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Hoa cúi đầu chào em.”, sự vật nào được nhân hóa?",
+      "options": [
+        "chiếc bút",
+        "hoa",
+        "quyển sách",
+        "người kể chuyện"
+      ],
+      "correct": 1,
+      "explanation": "“hoa” được miêu tả như con người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000034,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Cây bàng dang tay che mát sân.”, sự vật nào được nhân hóa?",
+      "options": [
+        "chiếc bút",
+        "quyển sách",
+        "cây bàng",
+        "người kể chuyện"
+      ],
+      "correct": 2,
+      "explanation": "“cây bàng” được miêu tả như con người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000035,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Trống trường gọi học sinh vào lớp.”, sự vật nào được nhân hóa?",
+      "options": [
+        "chiếc bút",
+        "quyển sách",
+        "người kể chuyện",
+        "trống trường"
+      ],
+      "correct": 3,
+      "explanation": "“trống trường” được miêu tả như con người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000036,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Mưa gõ cửa sổ suốt buổi chiều.”, sự vật nào được nhân hóa?",
+      "options": [
+        "mưa",
+        "chiếc bút",
+        "quyển sách",
+        "người kể chuyện"
+      ],
+      "correct": 0,
+      "explanation": "“mưa” được miêu tả như con người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000037,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Bác núi lặng lẽ canh giữ ngôi làng.”, sự vật nào được nhân hóa?",
+      "options": [
+        "chiếc bút",
+        "núi",
+        "quyển sách",
+        "người kể chuyện"
+      ],
+      "correct": 1,
+      "explanation": "“núi” được miêu tả như con người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000038,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Sóng biển đuổi nhau vào bờ.”, sự vật nào được nhân hóa?",
+      "options": [
+        "chiếc bút",
+        "quyển sách",
+        "sóng biển",
+        "người kể chuyện"
+      ],
+      "correct": 2,
+      "explanation": "“sóng biển” được miêu tả như con người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000039,
+      "subject": 3,
+      "topic": "vi-g4-personification",
+      "topicName": "Nhân hóa",
+      "text": "Trong câu “Ngọn đèn thức cùng em bên trang vở.”, sự vật nào được nhân hóa?",
+      "options": [
+        "chiếc bút",
+        "quyển sách",
+        "người kể chuyện",
+        "ngọn đèn"
+      ],
+      "correct": 3,
+      "explanation": "“ngọn đèn” được miêu tả như con người.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000040,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nhóm Mai làm áp phích môi trường. Mỗi bạn có ý tưởng riêng. Mai đề nghị ghi ý, chọn phần phù hợp rồi ghép thành bố cục chung. Nhóm hoàn thành đúng hạn. Nhóm làm sản phẩm gì?",
+      "options": [
+        "Áp phích",
+        "Báo cáo",
+        "Bài hát",
+        "Tranh chân dung"
+      ],
+      "correct": 0,
+      "explanation": "Chi tiết trong đoạn cho biết: Áp phích.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000041,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam làm chong chóng giấy nhưng khi chạy, chong chóng không quay. Bạn chỉnh độ nghiêng cánh, thử ở chỗ có gió; lần sau chong chóng quay đều. Nam làm đồ chơi gì?",
+      "options": [
+        "Đèn lồng",
+        "Chong chóng",
+        "Thuyền",
+        "Con rối"
+      ],
+      "correct": 1,
+      "explanation": "Chi tiết trong đoạn cho biết: Chong chóng.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000042,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Lớp 4A quyên góp sách cho điểm trường vùng xa. Các bạn lau bìa, kiểm tra sách và ghi thể loại trên từng thùng. Lớp quyên góp gì?",
+      "options": [
+        "Thực phẩm",
+        "Áo",
+        "Sách",
+        "Đồ điện tử"
+      ],
+      "correct": 2,
+      "explanation": "Chi tiết trong đoạn cho biết: Sách.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000043,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hà và em đọc bài báo về tiết kiệm nước. Hai chị em phát hiện vòi rỉ; Hà báo bố sửa, em nhắc mọi người khóa vòi. Bài báo nói về gì?",
+      "options": [
+        "Trồng lúa",
+        "Giao thông",
+        "Động vật",
+        "Tiết kiệm nước"
+      ],
+      "correct": 3,
+      "explanation": "Chi tiết trong đoạn cho biết: Tiết kiệm nước.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000044,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình đưa ra đáp án sai trong thảo luận. Bạn khác giải thích bằng hình vẽ. Bình cảm ơn, sửa bài và trình bày lại. Bình đưa ra điều gì lúc đầu?",
+      "options": [
+        "Đáp án sai",
+        "Đáp án đúng",
+        "Bài hát",
+        "Bức tranh"
+      ],
+      "correct": 0,
+      "explanation": "Chi tiết trong đoạn cho biết: Đáp án sai.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000045,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Chi xem triển lãm tranh. Không hiểu một bức tranh, bạn đọc giới thiệu rồi hỏi người hướng dẫn. Chi hiểu tác giả muốn nói về quê hương. Chi xem gì?",
+      "options": [
+        "Trận bóng",
+        "Triển lãm tranh",
+        "Vở kịch",
+        "Thi Toán"
+      ],
+      "correct": 1,
+      "explanation": "Chi tiết trong đoạn cho biết: Triển lãm tranh.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000046,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "An ghi lịch tập đàn. Sau một tuần, bạn nhận thấy luyện ngắn nhưng đều giúp nhớ bài hơn những lần tập dài không thường xuyên. An ghi lịch hoạt động gì?",
+      "options": [
+        "Tập bơi",
+        "Đọc báo",
+        "Tập đàn",
+        "Làm bánh"
+      ],
+      "correct": 2,
+      "explanation": "Chi tiết trong đoạn cho biết: Tập đàn.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000047,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hoa thấy sân có rác sau giờ chơi. Bạn đề xuất bảng nhắc bỏ rác đúng chỗ và phân công trực nhật. Vài ngày sau sân sạch hơn. Sân trường gặp vấn đề gì?",
+      "options": [
+        "Thiếu cây",
+        "Thiếu cổng",
+        "Bàn ghế hỏng",
+        "Rác ở sân"
+      ],
+      "correct": 3,
+      "explanation": "Chi tiết trong đoạn cho biết: Rác ở sân.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000048,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Linh kể ông nghe chuyến đi thực tế. Ông hỏi điều đáng nhớ nhất. Linh kể nơi đến và giải thích vì sao cần giữ gìn di tích. Linh kể về việc gì?",
+      "options": [
+        "Chuyến đi thực tế",
+        "Bữa cơm",
+        "Trận bóng",
+        "Bài hát"
+      ],
+      "correct": 0,
+      "explanation": "Chi tiết trong đoạn cho biết: Chuyến đi thực tế.",
+      "effort": "mental"
+    },
+    {
+      "id": 71040000049,
+      "subject": 3,
+      "topic": "vi-g4-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Câu lạc bộ trồng cây, đánh dấu từng cây và ghi ngày tưới. Khi cây héo, các bạn xem bảng rồi điều chỉnh cách chăm sóc. Câu lạc bộ làm gì?",
+      "options": [
+        "Bán sách",
+        "Trồng cây",
+        "Đua xe",
+        "May áo"
+      ],
+      "correct": 1,
+      "explanation": "Chi tiết trong đoạn cho biết: Trồng cây.",
+      "effort": "mental"
+    }
+  ]
+}

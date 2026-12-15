@@ -1,0 +1,808 @@
+{
+  "schemaVersion": 1,
+  "grade": 1,
+  "subject": 3,
+  "level": "hard",
+  "questions": [
+    {
+      "id": 71010100000,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Tiếng nào có cùng chữ cái đứng đầu với tiếng “bà”?",
+      "options": [
+        "mẹ",
+        "bé",
+        "lá",
+        "cá"
+      ],
+      "correct": 1,
+      "explanation": "“bà” và “bé” đều bắt đầu bằng chữ b.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100001,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Tiếng nào có cùng chữ cái đứng đầu với tiếng “mẹ”?",
+      "options": [
+        "bà",
+        "cò",
+        "mũ",
+        "lá"
+      ],
+      "correct": 2,
+      "explanation": "“mẹ” và “mũ” đều bắt đầu bằng chữ m.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100002,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Tiếng nào có cùng chữ cái đứng đầu với tiếng “lá”?",
+      "options": [
+        "cá",
+        "na",
+        "bò",
+        "lê"
+      ],
+      "correct": 3,
+      "explanation": "“lá” và “lê” đều bắt đầu bằng chữ l.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100003,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Tiếng nào có cùng chữ cái đứng đầu với tiếng “na”?",
+      "options": [
+        "nơ",
+        "hoa",
+        "mơ",
+        "gà"
+      ],
+      "correct": 0,
+      "explanation": "“na” và “nơ” đều bắt đầu bằng chữ n.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100004,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Tiếng nào có cùng chữ cái đứng đầu với tiếng “táo”?",
+      "options": [
+        "cam",
+        "tổ",
+        "mít",
+        "lê"
+      ],
+      "correct": 1,
+      "explanation": "“táo” và “tổ” đều bắt đầu bằng chữ t.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100005,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Tiếng nào có cùng chữ cái đứng đầu với tiếng “hoa”?",
+      "options": [
+        "lá",
+        "cây",
+        "hè",
+        "quả"
+      ],
+      "correct": 2,
+      "explanation": "“hoa” và “hè” đều bắt đầu bằng chữ h.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100006,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Tiếng nào có cùng chữ cái đứng đầu với tiếng “voi”?",
+      "options": [
+        "cá",
+        "hổ",
+        "gà",
+        "vở"
+      ],
+      "correct": 3,
+      "explanation": "“voi” và “vở” đều bắt đầu bằng chữ v.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100007,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Tiếng nào có cùng chữ cái đứng đầu với tiếng “sao”?",
+      "options": [
+        "sữa",
+        "mây",
+        "gió",
+        "nắng"
+      ],
+      "correct": 0,
+      "explanation": "“sao” và “sữa” đều bắt đầu bằng chữ s.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100008,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Tiếng nào có cùng chữ cái đứng đầu với tiếng “rổ”?",
+      "options": [
+        "bát",
+        "rau",
+        "cốc",
+        "đĩa"
+      ],
+      "correct": 1,
+      "explanation": "“rổ” và “rau” đều bắt đầu bằng chữ r.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100009,
+      "subject": 3,
+      "topic": "vi-g1-phonics-b01",
+      "topicName": "Âm và chữ",
+      "text": "Tiếng nào có cùng chữ cái đứng đầu với tiếng “đá”?",
+      "options": [
+        "gỗ",
+        "tre",
+        "đèn",
+        "lá"
+      ],
+      "correct": 2,
+      "explanation": "“đá” và “đèn” đều bắt đầu bằng chữ đ.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100010,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Tiếng “mèo” mang thanh gì?",
+      "options": [
+        "ngang",
+        "sắc",
+        "hỏi",
+        "huyền"
+      ],
+      "correct": 3,
+      "explanation": "Tiếng “mèo” mang thanh huyền.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100011,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Tiếng “mẹ” mang thanh gì?",
+      "options": [
+        "nặng",
+        "ngang",
+        "sắc",
+        "huyền"
+      ],
+      "correct": 0,
+      "explanation": "Tiếng “mẹ” mang thanh nặng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100012,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Tiếng “táo” mang thanh gì?",
+      "options": [
+        "ngang",
+        "sắc",
+        "huyền",
+        "hỏi"
+      ],
+      "correct": 1,
+      "explanation": "Tiếng “táo” mang thanh sắc.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100013,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Tiếng “ô” mang thanh gì?",
+      "options": [
+        "sắc",
+        "huyền",
+        "ngang",
+        "hỏi"
+      ],
+      "correct": 2,
+      "explanation": "Tiếng “ô” mang thanh ngang.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100014,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Tiếng “gà” mang thanh gì?",
+      "options": [
+        "ngang",
+        "sắc",
+        "hỏi",
+        "huyền"
+      ],
+      "correct": 3,
+      "explanation": "Tiếng “gà” mang thanh huyền.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100015,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Tiếng “hoa” mang thanh gì?",
+      "options": [
+        "ngang",
+        "sắc",
+        "huyền",
+        "hỏi"
+      ],
+      "correct": 0,
+      "explanation": "Tiếng “hoa” mang thanh ngang.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100016,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Tiếng “vở” mang thanh gì?",
+      "options": [
+        "ngang",
+        "hỏi",
+        "sắc",
+        "huyền"
+      ],
+      "correct": 1,
+      "explanation": "Tiếng “vở” mang thanh hỏi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100017,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Tiếng “giày” mang thanh gì?",
+      "options": [
+        "ngang",
+        "sắc",
+        "huyền",
+        "hỏi"
+      ],
+      "correct": 2,
+      "explanation": "Tiếng “giày” mang thanh huyền.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100018,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Tiếng “ghế” mang thanh gì?",
+      "options": [
+        "ngang",
+        "huyền",
+        "hỏi",
+        "sắc"
+      ],
+      "correct": 3,
+      "explanation": "Tiếng “ghế” mang thanh sắc.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100019,
+      "subject": 3,
+      "topic": "vi-g1-spelling",
+      "topicName": "Chính tả",
+      "text": "Tiếng “cá” mang thanh gì?",
+      "options": [
+        "sắc",
+        "ngang",
+        "huyền",
+        "hỏi"
+      ],
+      "correct": 0,
+      "explanation": "Tiếng “cá” mang thanh sắc.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100020,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Trong câu “Lan đọc sách.”, Lan đang làm gì?",
+      "options": [
+        "uống sách",
+        "đọc sách",
+        "bơi sách",
+        "mặc sách"
+      ],
+      "correct": 1,
+      "explanation": "Câu cho biết hoạt động là “đọc sách”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100021,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Trong câu “Mẹ nấu cơm.”, mẹ đang làm gì?",
+      "options": [
+        "bay cơm",
+        "gáy cơm",
+        "nấu cơm",
+        "bơi cơm"
+      ],
+      "correct": 2,
+      "explanation": "Câu cho biết hoạt động là “nấu cơm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100022,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Trong câu “Bà tưới hoa.”, Bà đang làm gì?",
+      "options": [
+        "đọc hoa",
+        "mặc hoa",
+        "uống hoa",
+        "tưới hoa"
+      ],
+      "correct": 3,
+      "explanation": "Câu cho biết hoạt động là “tưới hoa”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100023,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Trong câu “An vẽ tranh.”, An đang làm gì?",
+      "options": [
+        "vẽ tranh",
+        "uống tranh",
+        "bơi tranh",
+        "nấu tranh"
+      ],
+      "correct": 0,
+      "explanation": "Câu cho biết hoạt động là “vẽ tranh”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100024,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Trong câu “Bé uống sữa.”, Bé đang làm gì?",
+      "options": [
+        "đọc sữa",
+        "uống sữa",
+        "vẽ sữa",
+        "mặc sữa"
+      ],
+      "correct": 1,
+      "explanation": "Câu cho biết hoạt động là “uống sữa”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100025,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Trong câu “Ông đọc báo.”, Ông đang làm gì?",
+      "options": [
+        "uống báo",
+        "ăn báo",
+        "đọc báo",
+        "mặc báo"
+      ],
+      "correct": 2,
+      "explanation": "Câu cho biết hoạt động là “đọc báo”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100026,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Trong câu “Nam quét nhà.”, Nam đang làm gì?",
+      "options": [
+        "uống nhà",
+        "đọc nhà",
+        "mặc nhà",
+        "quét nhà"
+      ],
+      "correct": 3,
+      "explanation": "Câu cho biết hoạt động là “quét nhà”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100027,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Trong câu “Hà gấp áo.”, Hà đang làm gì?",
+      "options": [
+        "gấp áo",
+        "ăn áo",
+        "uống áo",
+        "đọc áo"
+      ],
+      "correct": 0,
+      "explanation": "Câu cho biết hoạt động là “gấp áo”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100028,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Trong câu “Bố trồng cây.”, Bố đang làm gì?",
+      "options": [
+        "uống cây",
+        "trồng cây",
+        "đọc cây",
+        "mặc cây"
+      ],
+      "correct": 1,
+      "explanation": "Câu cho biết hoạt động là “trồng cây”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100029,
+      "subject": 3,
+      "topic": "vi-g1-sentences",
+      "topicName": "Từ và câu",
+      "text": "Trong câu “Mai cất bút.”, Mai đang làm gì?",
+      "options": [
+        "uống bút",
+        "ăn bút",
+        "cất bút",
+        "mặc bút"
+      ],
+      "correct": 2,
+      "explanation": "Câu cho biết hoạt động là “cất bút”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100030,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Lan có một con mèo trắng. Mỗi sáng, Lan cho mèo ăn. Lan làm gì mỗi sáng?",
+      "options": [
+        "Tắm cho chó",
+        "Đọc truyện",
+        "Tưới cây",
+        "Cho mèo ăn"
+      ],
+      "correct": 3,
+      "explanation": "Đọc kĩ câu chuyện: Lan có một con mèo trắng. Mỗi sáng, Lan cho mèo ăn. Câu trả lời phù hợp là “Cho mèo ăn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100031,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam nhặt được một chiếc bút ở sân. Nam đưa bút cho cô giáo. Nam đưa bút cho ai?",
+      "options": [
+        "Cô giáo",
+        "Bố",
+        "Mẹ",
+        "Em bé"
+      ],
+      "correct": 0,
+      "explanation": "Đọc kĩ câu chuyện: Nam nhặt được một chiếc bút ở sân. Nam đưa bút cho cô giáo. Câu trả lời phù hợp là “Cô giáo”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100032,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Mai khát nước. Mẹ đưa Mai một cốc nước. Mẹ đưa Mai vật gì?",
+      "options": [
+        "Bút chì",
+        "Cốc nước",
+        "Quyển sách",
+        "Chiếc ô"
+      ],
+      "correct": 1,
+      "explanation": "Đọc kĩ câu chuyện: Mai khát nước. Mẹ đưa Mai một cốc nước. Câu trả lời phù hợp là “Cốc nước”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100033,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "An muốn vẽ hoa. An lấy giấy và bút màu. An lấy gì?",
+      "options": [
+        "Bát và đũa",
+        "Áo và mũ",
+        "Giấy và bút màu",
+        "Bóng và giày"
+      ],
+      "correct": 2,
+      "explanation": "Đọc kĩ câu chuyện: An muốn vẽ hoa. An lấy giấy và bút màu. Câu trả lời phù hợp là “Giấy và bút màu”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100034,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hà thấy sân có lá khô. Hà lấy chổi quét sân. Hà lấy gì?",
+      "options": [
+        "Bút",
+        "Thước",
+        "Cốc",
+        "Chổi"
+      ],
+      "correct": 3,
+      "explanation": "Đọc kĩ câu chuyện: Hà thấy sân có lá khô. Hà lấy chổi quét sân. Câu trả lời phù hợp là “Chổi”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100035,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bà làm rơi chiếc khăn. Chi nhặt khăn đưa bà. Ai nhặt khăn?",
+      "options": [
+        "Chi",
+        "Bà",
+        "Bố",
+        "Mẹ"
+      ],
+      "correct": 0,
+      "explanation": "Đọc kĩ câu chuyện: Bà làm rơi chiếc khăn. Chi nhặt khăn đưa bà. Câu trả lời phù hợp là “Chi”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100036,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Trời mưa. Hoa mở ô rồi đi học. Hoa làm gì trước khi đi học?",
+      "options": [
+        "Đọc sách",
+        "Mở ô",
+        "Tắt đèn",
+        "Nấu cơm"
+      ],
+      "correct": 1,
+      "explanation": "Đọc kĩ câu chuyện: Trời mưa. Hoa mở ô rồi đi học. Câu trả lời phù hợp là “Mở ô”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100037,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình chơi xong, cất đồ chơi vào hộp. Bình cất đồ chơi ở đâu?",
+      "options": [
+        "Dưới ao",
+        "Ngoài đường",
+        "Trong hộp",
+        "Trên cây"
+      ],
+      "correct": 2,
+      "explanation": "Đọc kĩ câu chuyện: Bình chơi xong, cất đồ chơi vào hộp. Câu trả lời phù hợp là “Trong hộp”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100038,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Linh nghe chuông báo vào lớp. Bạn dừng chơi và đi vào lớp. Sau khi nghe chuông, Linh làm gì?",
+      "options": [
+        "Đi về nhà",
+        "Ra chợ",
+        "Tiếp tục chơi",
+        "Đi vào lớp"
+      ],
+      "correct": 3,
+      "explanation": "Đọc kĩ câu chuyện: Linh nghe chuông báo vào lớp. Bạn dừng chơi và đi vào lớp. Câu trả lời phù hợp là “Đi vào lớp”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100039,
+      "subject": 3,
+      "topic": "vi-g1-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Ông gieo hạt trong vườn. An giúp ông tưới nước. An giúp ông làm gì?",
+      "options": [
+        "Tưới nước",
+        "Hái quả",
+        "Chặt cây",
+        "Đóng cửa"
+      ],
+      "correct": 0,
+      "explanation": "Đọc kĩ câu chuyện: Ông gieo hạt trong vườn. An giúp ông tưới nước. Câu trả lời phù hợp là “Tưới nước”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100040,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách viết đúng của câu hỏi “Bạn tên gì”.",
+      "options": [
+        "Bạn tên gì.",
+        "Bạn tên gì?",
+        "Bạn tên gì,",
+        "Bạn tên gì:"
+      ],
+      "correct": 1,
+      "explanation": "Câu hỏi kết thúc bằng dấu chấm hỏi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100041,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách viết đúng của câu hỏi “Bạn đi đâu”.",
+      "options": [
+        "Bạn đi đâu.",
+        "Bạn đi đâu,",
+        "Bạn đi đâu?",
+        "Bạn đi đâu:"
+      ],
+      "correct": 2,
+      "explanation": "Câu hỏi kết thúc bằng dấu chấm hỏi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100042,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách viết đúng của câu hỏi “Con mèo đâu rồi”.",
+      "options": [
+        "Con mèo đâu rồi.",
+        "Con mèo đâu rồi,",
+        "Con mèo đâu rồi:",
+        "Con mèo đâu rồi?"
+      ],
+      "correct": 3,
+      "explanation": "Câu hỏi kết thúc bằng dấu chấm hỏi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100043,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách viết đúng của câu hỏi “Ai gõ cửa”.",
+      "options": [
+        "Ai gõ cửa?",
+        "Ai gõ cửa.",
+        "Ai gõ cửa,",
+        "Ai gõ cửa:"
+      ],
+      "correct": 0,
+      "explanation": "Câu hỏi kết thúc bằng dấu chấm hỏi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100044,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách viết đúng của câu hỏi “Em bao nhiêu tuổi”.",
+      "options": [
+        "Em bao nhiêu tuổi.",
+        "Em bao nhiêu tuổi?",
+        "Em bao nhiêu tuổi,",
+        "Em bao nhiêu tuổi:"
+      ],
+      "correct": 1,
+      "explanation": "Câu hỏi kết thúc bằng dấu chấm hỏi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100045,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách viết đúng của câu hỏi “Bạn có bút không”.",
+      "options": [
+        "Bạn có bút không.",
+        "Bạn có bút không,",
+        "Bạn có bút không?",
+        "Bạn có bút không:"
+      ],
+      "correct": 2,
+      "explanation": "Câu hỏi kết thúc bằng dấu chấm hỏi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100046,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách viết đúng của câu hỏi “Mẹ ở đâu”.",
+      "options": [
+        "Mẹ ở đâu.",
+        "Mẹ ở đâu,",
+        "Mẹ ở đâu:",
+        "Mẹ ở đâu?"
+      ],
+      "correct": 3,
+      "explanation": "Câu hỏi kết thúc bằng dấu chấm hỏi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100047,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách viết đúng của câu hỏi “Bạn thích màu gì”.",
+      "options": [
+        "Bạn thích màu gì?",
+        "Bạn thích màu gì.",
+        "Bạn thích màu gì,",
+        "Bạn thích màu gì:"
+      ],
+      "correct": 0,
+      "explanation": "Câu hỏi kết thúc bằng dấu chấm hỏi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100048,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách viết đúng của câu hỏi “Khi nào bạn đến”.",
+      "options": [
+        "Khi nào bạn đến.",
+        "Khi nào bạn đến?",
+        "Khi nào bạn đến,",
+        "Khi nào bạn đến:"
+      ],
+      "correct": 1,
+      "explanation": "Câu hỏi kết thúc bằng dấu chấm hỏi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71010100049,
+      "subject": 3,
+      "topic": "punctuation",
+      "topicName": "Dấu câu",
+      "text": "Chọn cách viết đúng của câu hỏi “Hôm nay là thứ mấy”.",
+      "options": [
+        "Hôm nay là thứ mấy.",
+        "Hôm nay là thứ mấy,",
+        "Hôm nay là thứ mấy?",
+        "Hôm nay là thứ mấy:"
+      ],
+      "correct": 2,
+      "explanation": "Câu hỏi kết thúc bằng dấu chấm hỏi.",
+      "effort": "paper"
+    }
+  ]
+}

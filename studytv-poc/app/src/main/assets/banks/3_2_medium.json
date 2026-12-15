@@ -1,0 +1,1308 @@
+{
+  "schemaVersion": 1,
+  "grade": 3,
+  "subject": 2,
+  "level": "medium",
+  "questions": [
+    {
+      "id": 51032000000,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 48 pencils. How many are in one of 6 equal groups?",
+      "options": [
+        "42",
+        "6",
+        "8",
+        "9"
+      ],
+      "correct": 2,
+      "explanation": "Divide 48 into 6 equal groups: 48 ÷ 6 = 8.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 48 pencils. How many are in one of 6 equal groups?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000001,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 56 books. How many are in one of 7 equal groups?",
+      "options": [
+        "49",
+        "7",
+        "9",
+        "8"
+      ],
+      "correct": 3,
+      "explanation": "Divide 56 into 7 equal groups: 56 ÷ 7 = 8.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 56 books. How many are in one of 7 equal groups?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000002,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 36 apples. How many are in one of 4 equal groups?",
+      "options": [
+        "9",
+        "32",
+        "4",
+        "10"
+      ],
+      "correct": 0,
+      "explanation": "Divide 36 into 4 equal groups: 36 ÷ 4 = 9.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 36 apples. How many are in one of 4 equal groups?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000003,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 54 stickers. How many are in one of 9 equal groups?",
+      "options": [
+        "45",
+        "6",
+        "9",
+        "7"
+      ],
+      "correct": 1,
+      "explanation": "Divide 54 into 9 equal groups: 54 ÷ 9 = 6.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 54 stickers. How many are in one of 9 equal groups?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000004,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 42 marbles. How many are in one of 7 equal groups?",
+      "options": [
+        "35",
+        "7",
+        "6",
+        "5"
+      ],
+      "correct": 2,
+      "explanation": "Divide 42 into 7 equal groups: 42 ÷ 7 = 6.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 42 marbles. How many are in one of 7 equal groups?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000005,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 32 flowers. How many are in one of 4 equal groups?",
+      "options": [
+        "28",
+        "4",
+        "9",
+        "8"
+      ],
+      "correct": 3,
+      "explanation": "Divide 32 into 4 equal groups: 32 ÷ 4 = 8.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 32 flowers. How many are in one of 4 equal groups?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000006,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 45 notebooks. How many are in one of 5 equal groups?",
+      "options": [
+        "9",
+        "40",
+        "5",
+        "10"
+      ],
+      "correct": 0,
+      "explanation": "Divide 45 into 5 equal groups: 45 ÷ 5 = 9.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 45 notebooks. How many are in one of 5 equal groups?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000007,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 63 cards. How many are in one of 7 equal groups?",
+      "options": [
+        "56",
+        "9",
+        "7",
+        "10"
+      ],
+      "correct": 1,
+      "explanation": "Divide 63 into 7 equal groups: 63 ÷ 7 = 9.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 63 cards. How many are in one of 7 equal groups?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000008,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 72 seeds. How many are in one of 8 equal groups?",
+      "options": [
+        "64",
+        "8",
+        "9",
+        "10"
+      ],
+      "correct": 2,
+      "explanation": "Divide 72 into 8 equal groups: 72 ÷ 8 = 9.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 72 seeds. How many are in one of 8 equal groups?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000009,
+      "subject": 2,
+      "topic": "math-en-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "There are 40 crayons. How many are in one of 5 equal groups?",
+      "options": [
+        "35",
+        "5",
+        "9",
+        "8"
+      ],
+      "correct": 3,
+      "explanation": "Divide 40 into 5 equal groups: 40 ÷ 5 = 8.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 40 crayons. How many are in one of 5 equal groups?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000010,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 6 boxes with 8 pencils in each, plus 3 extra. How many pencils are there altogether?",
+      "options": [
+        "51",
+        "48",
+        "57",
+        "45"
+      ],
+      "correct": 0,
+      "explanation": "The boxes hold 48 items. Add 3 to get 51.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 6 boxes with 8 pencils in each, plus 3 extra. How many pencils are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000011,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 7 boxes with 8 books in each, plus 4 extra. How many books are there altogether?",
+      "options": [
+        "56",
+        "60",
+        "67",
+        "52"
+      ],
+      "correct": 1,
+      "explanation": "The boxes hold 56 items. Add 4 to get 60.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 7 boxes with 8 books in each, plus 4 extra. How many books are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000012,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 4 boxes with 9 apples in each, plus 5 extra. How many apples are there altogether?",
+      "options": [
+        "36",
+        "45",
+        "41",
+        "31"
+      ],
+      "correct": 2,
+      "explanation": "The boxes hold 36 items. Add 5 to get 41.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 4 boxes with 9 apples in each, plus 5 extra. How many apples are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000013,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 9 boxes with 6 stickers in each, plus 6 extra. How many stickers are there altogether?",
+      "options": [
+        "54",
+        "69",
+        "48",
+        "60"
+      ],
+      "correct": 3,
+      "explanation": "The boxes hold 54 items. Add 6 to get 60.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 9 boxes with 6 stickers in each, plus 6 extra. How many stickers are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000014,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 7 boxes with 6 marbles in each, plus 2 extra. How many marbles are there altogether?",
+      "options": [
+        "44",
+        "42",
+        "51",
+        "40"
+      ],
+      "correct": 0,
+      "explanation": "The boxes hold 42 items. Add 2 to get 44.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 7 boxes with 6 marbles in each, plus 2 extra. How many marbles are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000015,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 4 boxes with 8 flowers in each, plus 3 extra. How many flowers are there altogether?",
+      "options": [
+        "32",
+        "35",
+        "39",
+        "29"
+      ],
+      "correct": 1,
+      "explanation": "The boxes hold 32 items. Add 3 to get 35.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 4 boxes with 8 flowers in each, plus 3 extra. How many flowers are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000016,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 5 boxes with 9 notebooks in each, plus 7 extra. How many notebooks are there altogether?",
+      "options": [
+        "45",
+        "57",
+        "52",
+        "38"
+      ],
+      "correct": 2,
+      "explanation": "The boxes hold 45 items. Add 7 to get 52.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 5 boxes with 9 notebooks in each, plus 7 extra. How many notebooks are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000017,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 7 boxes with 9 cards in each, plus 8 extra. How many cards are there altogether?",
+      "options": [
+        "63",
+        "78",
+        "55",
+        "71"
+      ],
+      "correct": 3,
+      "explanation": "The boxes hold 63 items. Add 8 to get 71.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 7 boxes with 9 cards in each, plus 8 extra. How many cards are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000018,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 8 boxes with 9 seeds in each, plus 4 extra. How many seeds are there altogether?",
+      "options": [
+        "76",
+        "72",
+        "84",
+        "68"
+      ],
+      "correct": 0,
+      "explanation": "The boxes hold 72 items. Add 4 to get 76.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 8 boxes with 9 seeds in each, plus 4 extra. How many seeds are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000019,
+      "subject": 2,
+      "topic": "math-en-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "There are 5 boxes with 8 crayons in each, plus 6 extra. How many crayons are there altogether?",
+      "options": [
+        "40",
+        "46",
+        "51",
+        "34"
+      ],
+      "correct": 1,
+      "explanation": "The boxes hold 40 items. Add 6 to get 46.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "There are 5 boxes with 8 crayons in each, plus 6 extra. How many crayons are there altogether?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000020,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle is 8 cm long and 4 cm wide. What is its area in cm²?",
+      "options": [
+        "24",
+        "36",
+        "32",
+        "28"
+      ],
+      "correct": 2,
+      "explanation": "Area = length × width = 8 × 4 = 32 cm².",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle is 8 cm long and 4 cm wide. What is its area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000021,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle is 9 cm long and 3 cm wide. What is its area in cm²?",
+      "options": [
+        "24",
+        "30",
+        "28",
+        "27"
+      ],
+      "correct": 3,
+      "explanation": "Area = length × width = 9 × 3 = 27 cm².",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle is 9 cm long and 3 cm wide. What is its area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000022,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle is 7 cm long and 5 cm wide. What is its area in cm²?",
+      "options": [
+        "35",
+        "24",
+        "40",
+        "30"
+      ],
+      "correct": 0,
+      "explanation": "Area = length × width = 7 × 5 = 35 cm².",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle is 7 cm long and 5 cm wide. What is its area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000023,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle is 12 cm long and 4 cm wide. What is its area in cm²?",
+      "options": [
+        "32",
+        "48",
+        "52",
+        "44"
+      ],
+      "correct": 1,
+      "explanation": "Area = length × width = 12 × 4 = 48 cm².",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle is 12 cm long and 4 cm wide. What is its area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000024,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle is 10 cm long and 6 cm wide. What is its area in cm²?",
+      "options": [
+        "32",
+        "66",
+        "60",
+        "54"
+      ],
+      "correct": 2,
+      "explanation": "Area = length × width = 10 × 6 = 60 cm².",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle is 10 cm long and 6 cm wide. What is its area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000025,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle is 11 cm long and 7 cm wide. What is its area in cm²?",
+      "options": [
+        "36",
+        "84",
+        "70",
+        "77"
+      ],
+      "correct": 3,
+      "explanation": "Area = length × width = 11 × 7 = 77 cm².",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle is 11 cm long and 7 cm wide. What is its area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000026,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle is 6 cm long and 4 cm wide. What is its area in cm²?",
+      "options": [
+        "24",
+        "20",
+        "28",
+        "25"
+      ],
+      "correct": 0,
+      "explanation": "Area = length × width = 6 × 4 = 24 cm².",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle is 6 cm long and 4 cm wide. What is its area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000027,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle is 13 cm long and 5 cm wide. What is its area in cm²?",
+      "options": [
+        "36",
+        "65",
+        "70",
+        "60"
+      ],
+      "correct": 1,
+      "explanation": "Area = length × width = 13 × 5 = 65 cm².",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle is 13 cm long and 5 cm wide. What is its area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000028,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle is 15 cm long and 6 cm wide. What is its area in cm²?",
+      "options": [
+        "42",
+        "96",
+        "90",
+        "84"
+      ],
+      "correct": 2,
+      "explanation": "Area = length × width = 15 × 6 = 90 cm².",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle is 15 cm long and 6 cm wide. What is its area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000029,
+      "subject": 2,
+      "topic": "math-en-g3-area3",
+      "topicName": "Diện tích hình chữ nhật vuông",
+      "semester": 2,
+      "text": "A rectangle is 14 cm long and 8 cm wide. What is its area in cm²?",
+      "options": [
+        "44",
+        "120",
+        "104",
+        "112"
+      ],
+      "correct": 3,
+      "explanation": "Area = length × width = 14 × 8 = 112 cm².",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A rectangle is 14 cm long and 8 cm wide. What is its area in cm²?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000030,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A class starts at 7:00 and lasts 25 minutes. When does it finish?",
+      "options": [
+        "7:25",
+        "7:15",
+        "7:35",
+        "7:00"
+      ],
+      "correct": 0,
+      "explanation": "Add 25 minutes to 7:00 to get 7:25.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A class starts at 7:00 and lasts 25 minutes. When does it finish?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000031,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A class starts at 8:15 and lasts 25 minutes. When does it finish?",
+      "options": [
+        "8:30",
+        "8:40",
+        "8:50",
+        "8:15"
+      ],
+      "correct": 1,
+      "explanation": "Add 25 minutes to 8:15 to get 8:40.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A class starts at 8:15 and lasts 25 minutes. When does it finish?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000032,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A class starts at 9:00 and lasts 40 minutes. When does it finish?",
+      "options": [
+        "9:30",
+        "9:50",
+        "9:40",
+        "9:00"
+      ],
+      "correct": 2,
+      "explanation": "Add 40 minutes to 9:00 to get 9:40.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A class starts at 9:00 and lasts 40 minutes. When does it finish?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000033,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A class starts at 10:30 and lasts 25 minutes. When does it finish?",
+      "options": [
+        "10:45",
+        "11:05",
+        "10:30",
+        "10:55"
+      ],
+      "correct": 3,
+      "explanation": "Add 25 minutes to 10:30 to get 10:55.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A class starts at 10:30 and lasts 25 minutes. When does it finish?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000034,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A class starts at 11:00 and lasts 25 minutes. When does it finish?",
+      "options": [
+        "11:25",
+        "11:15",
+        "11:35",
+        "11:00"
+      ],
+      "correct": 0,
+      "explanation": "Add 25 minutes to 11:00 to get 11:25.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A class starts at 11:00 and lasts 25 minutes. When does it finish?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000035,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A class starts at 13:15 and lasts 40 minutes. When does it finish?",
+      "options": [
+        "13:45",
+        "13:55",
+        "14:05",
+        "13:15"
+      ],
+      "correct": 1,
+      "explanation": "Add 40 minutes to 13:15 to get 13:55.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A class starts at 13:15 and lasts 40 minutes. When does it finish?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000036,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A class starts at 14:00 and lasts 25 minutes. When does it finish?",
+      "options": [
+        "14:15",
+        "14:35",
+        "14:25",
+        "14:00"
+      ],
+      "correct": 2,
+      "explanation": "Add 25 minutes to 14:00 to get 14:25.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A class starts at 14:00 and lasts 25 minutes. When does it finish?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000037,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A class starts at 15:30 and lasts 25 minutes. When does it finish?",
+      "options": [
+        "15:45",
+        "16:05",
+        "15:30",
+        "15:55"
+      ],
+      "correct": 3,
+      "explanation": "Add 25 minutes to 15:30 to get 15:55.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A class starts at 15:30 and lasts 25 minutes. When does it finish?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000038,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A class starts at 16:00 and lasts 40 minutes. When does it finish?",
+      "options": [
+        "16:40",
+        "16:30",
+        "16:50",
+        "16:00"
+      ],
+      "correct": 0,
+      "explanation": "Add 40 minutes to 16:00 to get 16:40.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A class starts at 16:00 and lasts 40 minutes. When does it finish?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000039,
+      "subject": 2,
+      "topic": "math-en-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "A class starts at 17:15 and lasts 25 minutes. When does it finish?",
+      "options": [
+        "17:30",
+        "17:40",
+        "17:50",
+        "17:15"
+      ],
+      "correct": 1,
+      "explanation": "Add 25 minutes to 17:15 to get 17:40.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "A class starts at 17:15 and lasts 25 minutes. When does it finish?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000040,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You buy 2 pencils at 2000 dong each. How much do you pay in total?",
+      "options": [
+        "2000",
+        "6000",
+        "4000",
+        "4001"
+      ],
+      "correct": 2,
+      "explanation": "Multiply 2 by 2000: 4000 dong.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You buy 2 pencils at 2000 dong each. How much do you pay in total?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000041,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You buy 3 rulers at 3000 dong each. How much do you pay in total?",
+      "options": [
+        "3000",
+        "6000",
+        "12000",
+        "9000"
+      ],
+      "correct": 3,
+      "explanation": "Multiply 3 by 3000: 9000 dong.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You buy 3 rulers at 3000 dong each. How much do you pay in total?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000042,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You buy 4 erasers at 2000 dong each. How much do you pay in total?",
+      "options": [
+        "8000",
+        "2000",
+        "6000",
+        "10000"
+      ],
+      "correct": 0,
+      "explanation": "Multiply 4 by 2000: 8000 dong.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You buy 4 erasers at 2000 dong each. How much do you pay in total?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000043,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You buy 2 notebooks at 5000 dong each. How much do you pay in total?",
+      "options": [
+        "5000",
+        "10000",
+        "15000",
+        "10001"
+      ],
+      "correct": 1,
+      "explanation": "Multiply 2 by 5000: 10000 dong.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You buy 2 notebooks at 5000 dong each. How much do you pay in total?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000044,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You buy 3 cakes at 4000 dong each. How much do you pay in total?",
+      "options": [
+        "4000",
+        "8000",
+        "12000",
+        "16000"
+      ],
+      "correct": 2,
+      "explanation": "Multiply 3 by 4000: 12000 dong.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You buy 3 cakes at 4000 dong each. How much do you pay in total?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000045,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You buy 4 cartons of milk at 5000 dong each. How much do you pay in total?",
+      "options": [
+        "5000",
+        "15000",
+        "25000",
+        "20000"
+      ],
+      "correct": 3,
+      "explanation": "Multiply 4 by 5000: 20000 dong.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You buy 4 cartons of milk at 5000 dong each. How much do you pay in total?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000046,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You buy 2 notebook labels at 1000 dong each. How much do you pay in total?",
+      "options": [
+        "2000",
+        "1000",
+        "3000",
+        "2001"
+      ],
+      "correct": 0,
+      "explanation": "Multiply 2 by 1000: 2000 dong.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You buy 2 notebook labels at 1000 dong each. How much do you pay in total?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000047,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You buy 3 postcards at 3000 dong each. How much do you pay in total?",
+      "options": [
+        "3000",
+        "9000",
+        "6000",
+        "12000"
+      ],
+      "correct": 1,
+      "explanation": "Multiply 3 by 3000: 9000 dong.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You buy 3 postcards at 3000 dong each. How much do you pay in total?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000048,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You buy 4 seed packets at 4000 dong each. How much do you pay in total?",
+      "options": [
+        "4000",
+        "12000",
+        "16000",
+        "20000"
+      ],
+      "correct": 2,
+      "explanation": "Multiply 4 by 4000: 16000 dong.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You buy 4 seed packets at 4000 dong each. How much do you pay in total?"
+          }
+        ],
+        "readOptions": true
+      }
+    },
+    {
+      "id": 51032000049,
+      "subject": 2,
+      "topic": "math-en-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "You buy 2 cards at 2000 dong each. How much do you pay in total?",
+      "options": [
+        "2000",
+        "6000",
+        "4001",
+        "4000"
+      ],
+      "correct": 3,
+      "explanation": "Multiply 2 by 2000: 4000 dong.",
+      "effort": "mental",
+      "speech": {
+        "segments": [
+          {
+            "lang": "en-US",
+            "text": "You buy 2 cards at 2000 dong each. How much do you pay in total?"
+          }
+        ],
+        "readOptions": true
+      }
+    }
+  ]
+}

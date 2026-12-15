@@ -1,0 +1,808 @@
+{
+  "schemaVersion": 1,
+  "grade": 3,
+  "subject": 3,
+  "level": "hard",
+  "questions": [
+    {
+      "id": 71030100000,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ăm sóc”.",
+      "options": [
+        "tr",
+        "ch",
+        "s",
+        "x"
+      ],
+      "correct": 1,
+      "explanation": "Điền “ch” để được từ “chăm sóc”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100001,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…áng sớm”.",
+      "options": [
+        "x",
+        "ch",
+        "s",
+        "tr"
+      ],
+      "correct": 2,
+      "explanation": "Điền “s” để được từ “sáng sớm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100002,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ân trọng”.",
+      "options": [
+        "ch",
+        "s",
+        "x",
+        "tr"
+      ],
+      "correct": 3,
+      "explanation": "Điền “tr” để được từ “trân trọng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100003,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…iêm túc”.",
+      "options": [
+        "ngh",
+        "ng",
+        "g",
+        "gh"
+      ],
+      "correct": 0,
+      "explanation": "Điền “ngh” để được từ “nghiêm túc”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100004,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…é thăm”.",
+      "options": [
+        "g",
+        "gh",
+        "ng",
+        "ngh"
+      ],
+      "correct": 1,
+      "explanation": "Điền “gh” để được từ “ghé thăm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100005,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…iên nhẫn”.",
+      "options": [
+        "c",
+        "q",
+        "k",
+        "g"
+      ],
+      "correct": 2,
+      "explanation": "Điền “k” để được từ “kiên nhẫn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100006,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ữ gìn”.",
+      "options": [
+        "d",
+        "r",
+        "ch",
+        "gi"
+      ],
+      "correct": 3,
+      "explanation": "Điền “gi” để được từ “giữ gìn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100007,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ộn ràng”.",
+      "options": [
+        "r",
+        "d",
+        "gi",
+        "l"
+      ],
+      "correct": 0,
+      "explanation": "Điền “r” để được từ “rộn ràng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100008,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…anh xao”.",
+      "options": [
+        "s",
+        "x",
+        "ch",
+        "tr"
+      ],
+      "correct": 1,
+      "explanation": "Điền “x” để được từ “xanh xao”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100009,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ũng cảm”.",
+      "options": [
+        "r",
+        "gi",
+        "d",
+        "l"
+      ],
+      "correct": 2,
+      "explanation": "Điền “d” để được từ “dũng cảm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100010,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “siêng năng”?",
+      "options": [
+        "chăm chỉ",
+        "siêng năng",
+        "rực rỡ",
+        "lười biếng"
+      ],
+      "correct": 3,
+      "explanation": "“lười biếng” diễn tả ý nghĩa đối lập với “siêng năng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100011,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “vui vẻ”?",
+      "options": [
+        "buồn bã",
+        "hớn hở",
+        "vui vẻ",
+        "gồ ghề"
+      ],
+      "correct": 0,
+      "explanation": "“buồn bã” diễn tả ý nghĩa đối lập với “vui vẻ”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100012,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “dũng cảm”?",
+      "options": [
+        "can đảm",
+        "nhút nhát",
+        "dũng cảm",
+        "bừa bộn"
+      ],
+      "correct": 1,
+      "explanation": "“nhút nhát” diễn tả ý nghĩa đối lập với “dũng cảm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100013,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “gọn gàng”?",
+      "options": [
+        "ngăn nắp",
+        "gọn gàng",
+        "bừa bộn",
+        "nặng nề"
+      ],
+      "correct": 2,
+      "explanation": "“bừa bộn” diễn tả ý nghĩa đối lập với “gọn gàng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100014,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “yên tĩnh”?",
+      "options": [
+        "tĩnh lặng",
+        "yên tĩnh",
+        "chật vật",
+        "ồn ào"
+      ],
+      "correct": 3,
+      "explanation": "“ồn ào” diễn tả ý nghĩa đối lập với “yên tĩnh”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100015,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “nhanh nhẹn”?",
+      "options": [
+        "chậm chạp",
+        "lanh lợi",
+        "nhanh nhẹn",
+        "bừa bộn"
+      ],
+      "correct": 0,
+      "explanation": "“chậm chạp” diễn tả ý nghĩa đối lập với “nhanh nhẹn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100016,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “rộng lớn”?",
+      "options": [
+        "bao la",
+        "chật hẹp",
+        "rộng lớn",
+        "gồ ghề"
+      ],
+      "correct": 1,
+      "explanation": "“chật hẹp” diễn tả ý nghĩa đối lập với “rộng lớn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100017,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “thật thà”?",
+      "options": [
+        "trung thực",
+        "thật thà",
+        "gian dối",
+        "bừa bộn"
+      ],
+      "correct": 2,
+      "explanation": "“gian dối” diễn tả ý nghĩa đối lập với “thật thà”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100018,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “ấm áp”?",
+      "options": [
+        "ấm cúng",
+        "ấm áp",
+        "chật vật",
+        "lạnh lẽo"
+      ],
+      "correct": 3,
+      "explanation": "“lạnh lẽo” diễn tả ý nghĩa đối lập với “ấm áp”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100019,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “sạch sẽ”?",
+      "options": [
+        "bẩn thỉu",
+        "tinh tươm",
+        "sạch sẽ",
+        "tối tăm"
+      ],
+      "correct": 0,
+      "explanation": "“bẩn thỉu” diễn tả ý nghĩa đối lập với “sạch sẽ”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100020,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Lan tưới hoa trong vườn.”, từ nào gọi tên sự vật gắn với hoạt động “tưới”?",
+      "options": [
+        "tưới",
+        "hoa",
+        "đẹp",
+        "trong vườn"
+      ],
+      "correct": 1,
+      "explanation": "“hoa” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100021,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Nam đọc truyện ở thư viện.”, từ nào gọi tên sự vật gắn với hoạt động “đọc”?",
+      "options": [
+        "đọc",
+        "dày",
+        "truyện",
+        "ở thư viện"
+      ],
+      "correct": 2,
+      "explanation": "“truyện” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100022,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Mẹ nấu cơm trong bếp.”, từ nào gọi tên sự vật gắn với hoạt động “nấu”?",
+      "options": [
+        "nấu",
+        "ngon",
+        "trong bếp",
+        "cơm"
+      ],
+      "correct": 3,
+      "explanation": "“cơm” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100023,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Bố sửa xe ngoài sân.”, từ nào gọi tên sự vật gắn với hoạt động “sửa”?",
+      "options": [
+        "xe",
+        "sửa",
+        "cũ",
+        "ngoài sân"
+      ],
+      "correct": 0,
+      "explanation": "“xe” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100024,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Bà gấp áo trên bàn.”, từ nào gọi tên sự vật gắn với hoạt động “gấp”?",
+      "options": [
+        "gấp",
+        "áo",
+        "mới",
+        "trên bàn"
+      ],
+      "correct": 1,
+      "explanation": "“áo” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100025,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “An vẽ tranh ở lớp.”, từ nào gọi tên sự vật gắn với hoạt động “vẽ”?",
+      "options": [
+        "vẽ",
+        "đẹp",
+        "tranh",
+        "ở lớp"
+      ],
+      "correct": 2,
+      "explanation": "“tranh” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100026,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Hà lau bảng trong lớp.”, từ nào gọi tên sự vật gắn với hoạt động “lau”?",
+      "options": [
+        "lau",
+        "sạch",
+        "trong lớp",
+        "bảng"
+      ],
+      "correct": 3,
+      "explanation": "“bảng” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100027,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Bình xếp ghế ở hội trường.”, từ nào gọi tên sự vật gắn với hoạt động “xếp”?",
+      "options": [
+        "ghế",
+        "xếp",
+        "chắc",
+        "ở hội trường"
+      ],
+      "correct": 0,
+      "explanation": "“ghế” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100028,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Ông trồng rau sau nhà.”, từ nào gọi tên sự vật gắn với hoạt động “trồng”?",
+      "options": [
+        "trồng",
+        "rau",
+        "tươi",
+        "sau nhà"
+      ],
+      "correct": 1,
+      "explanation": "“rau” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100029,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Trong câu “Mai viết thư bên cửa sổ.”, từ nào gọi tên sự vật gắn với hoạt động “viết”?",
+      "options": [
+        "viết",
+        "dài",
+        "thư",
+        "bên cửa sổ"
+      ],
+      "correct": 2,
+      "explanation": "“thư” gọi tên sự vật.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100030,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Mặt hồ phẳng như tấm gương.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Mặt hồ",
+        "chiếc bàn",
+        "cánh cửa",
+        "tấm gương"
+      ],
+      "correct": 3,
+      "explanation": "Hình ảnh đứng sau “như” là tấm gương.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100031,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Mái tóc bà bạc như cước.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "cước",
+        "Mái tóc bà",
+        "chiếc bàn",
+        "cánh cửa"
+      ],
+      "correct": 0,
+      "explanation": "Hình ảnh đứng sau “như” là cước.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100032,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Những bông hoa đỏ như đốm lửa.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Những bông hoa",
+        "đốm lửa",
+        "chiếc bàn",
+        "cánh cửa"
+      ],
+      "correct": 1,
+      "explanation": "Hình ảnh đứng sau “như” là đốm lửa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100033,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Đôi mắt bé sáng như hai vì sao.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Đôi mắt bé",
+        "chiếc bàn",
+        "hai vì sao",
+        "cánh cửa"
+      ],
+      "correct": 2,
+      "explanation": "Hình ảnh đứng sau “như” là hai vì sao.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100034,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Mây trắng như bông.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Mây",
+        "chiếc bàn",
+        "cánh cửa",
+        "bông"
+      ],
+      "correct": 3,
+      "explanation": "Hình ảnh đứng sau “như” là bông.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100035,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Tiếng suối trong như tiếng hát xa.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "tiếng hát xa",
+        "Tiếng suối",
+        "chiếc bàn",
+        "cánh cửa"
+      ],
+      "correct": 0,
+      "explanation": "Hình ảnh đứng sau “như” là tiếng hát xa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100036,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Hạt sương tròn như viên ngọc.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Hạt sương",
+        "viên ngọc",
+        "chiếc bàn",
+        "cánh cửa"
+      ],
+      "correct": 1,
+      "explanation": "Hình ảnh đứng sau “như” là viên ngọc.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100037,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Cánh đồng vàng như tấm thảm vàng.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Cánh đồng",
+        "chiếc bàn",
+        "tấm thảm vàng",
+        "cánh cửa"
+      ],
+      "correct": 2,
+      "explanation": "Hình ảnh đứng sau “như” là tấm thảm vàng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100038,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Chú thỏ nhanh như tên bắn.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "Chú thỏ",
+        "chiếc bàn",
+        "cánh cửa",
+        "tên bắn"
+      ],
+      "correct": 3,
+      "explanation": "Hình ảnh đứng sau “như” là tên bắn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100039,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Mặt trăng tròn như chiếc đĩa.”. Hình ảnh nào đứng sau từ so sánh “như”?",
+      "options": [
+        "chiếc đĩa",
+        "Mặt trăng",
+        "chiếc bàn",
+        "cánh cửa"
+      ],
+      "correct": 0,
+      "explanation": "Hình ảnh đứng sau “như” là chiếc đĩa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100040,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Lan đọc truyện về biển mỗi tối và ghi lại điều thú vị. Khi trả sách, Lan kể cho nhóm nghe về cá heo. Lan làm gì khi đọc?",
+      "options": [
+        "Xé sách",
+        "Ghi lại điều thú vị",
+        "Vẽ lên sách",
+        "Chỉ xem bìa"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Ghi lại điều thú vị.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100041,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam và Hà làm cầu giấy. Cầu đầu bị võng. Hai bạn gấp giấy thành nhiều nếp rồi thử lại; cầu chịu được nhiều vật hơn. Cầu đầu gặp vấn đề gì?",
+      "options": [
+        "Bị mất",
+        "Bị ướt",
+        "Bị võng",
+        "Quá dài"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Bị võng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100042,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Mai mang chai nước cá nhân theo lời cô dặn. Bạn nhắc các bạn lấy nước ở vòi uống thay vì mua chai mới. Mai nhắc bạn làm gì?",
+      "options": [
+        "Mua chai mới",
+        "Đổ nước đi",
+        "Mang bánh",
+        "Lấy nước ở vòi uống"
+      ],
+      "correct": 3,
+      "explanation": "Đọc lại đoạn văn để xác định: Lấy nước ở vòi uống.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100043,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Ông trồng hai luống rau. Một luống thiếu nước vì vòi tắc. An giúp ông thông vòi và tưới đều. Vì sao một luống thiếu nước?",
+      "options": [
+        "Vòi tắc",
+        "Trời mưa",
+        "Chưa gieo hạt",
+        "Rau quá xanh"
+      ],
+      "correct": 0,
+      "explanation": "Đọc lại đoạn văn để xác định: Vòi tắc.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100044,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hà viết thiệp tặng bà. Nhớ bà thích hoa cúc, Hà tự vẽ hoa cúc lên thiệp. Bà mỉm cười khi nhận quà. Hà vẽ hoa gì?",
+      "options": [
+        "Hoa sen",
+        "Hoa cúc",
+        "Hoa hồng",
+        "Hoa đào"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Hoa cúc.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100045,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình thấy bạn mới đứng một mình ở sân trường. Bạn đến chào, hỏi tên và rủ bạn mới cùng chơi. Bình làm gì sau khi chào?",
+      "options": [
+        "Chạy đi",
+        "Giấu đồ",
+        "Hỏi tên và rủ chơi",
+        "Cười nhạo"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Hỏi tên và rủ chơi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100046,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hoa đến bảo tàng cùng lớp. Bạn đọc bảng giới thiệu trước mỗi hiện vật và hỏi cô khi chưa hiểu. Hoa làm gì trước hiện vật?",
+      "options": [
+        "Chạm mọi vật",
+        "Chạy qua",
+        "Vẽ tường",
+        "Đọc bảng giới thiệu"
+      ],
+      "correct": 3,
+      "explanation": "Đọc lại đoạn văn để xác định: Đọc bảng giới thiệu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100047,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Chi và em xếp hình. Em làm rơi mảnh ghép dưới bàn. Chi giúp tìm lại rồi hai chị em tiếp tục chơi. Mảnh ghép ở đâu?",
+      "options": [
+        "Dưới bàn",
+        "Trên mái",
+        "Ngoài sân",
+        "Trong bếp"
+      ],
+      "correct": 0,
+      "explanation": "Đọc lại đoạn văn để xác định: Dưới bàn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100048,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Linh định đi bộ đến nhà bạn. Thấy mây đen, Linh mang áo mưa. Trên đường trời đổ mưa. Linh mang gì?",
+      "options": [
+        "Bóng",
+        "Áo mưa",
+        "Kéo",
+        "Khăn bàn"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Áo mưa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030100049,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Cả tổ tập hát nhưng hát không đều. Tổ trưởng đề nghị tập từng câu chậm hơn; lần sau cả tổ hát cùng nhịp. Tổ trưởng đề nghị gì?",
+      "options": [
+        "Hát thật nhanh",
+        "Không tập nữa",
+        "Tập từng câu chậm hơn",
+        "Bỏ cả bài"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Tập từng câu chậm hơn.",
+      "effort": "paper"
+    }
+  ]
+}

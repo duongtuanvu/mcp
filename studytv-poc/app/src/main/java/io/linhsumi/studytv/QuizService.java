@@ -15,6 +15,9 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
+import android.speech.tts.TextToSpeech;
+import android.speech.tts.UtteranceProgressListener;
+import java.util.Locale;
 import android.util.DisplayMetrics;
 import android.util.Log;
 import android.view.Gravity;
@@ -50,6 +53,9 @@ public final class QuizService extends Service {
   private LinearLayout panel;
   private TextView subjectView, countView, starsView, questionView, feedbackView, footerView;
   private Button[] choices;
+  private QuestionDiagramView diagramView;
+  private TextToSpeech tts;
+  private boolean englishReady=false;
   private GradeQuestionStore.Deck deck;
   private QuestionBank.Question current;
   private long questionStartedMs=0L, questionAskedAt=0L;
@@ -66,6 +72,22 @@ public final class QuizService extends Service {
     api=new LocalApiServer(this);
     api.start();
     gradeStore=new GradeQuestionStore(this);
+    tts=new TextToSpeech(this,status->handler.post(()->{
+      if(tts!=null&&status==TextToSpeech.SUCCESS){
+        int result=tts.setLanguage(Locale.US);
+        englishReady=result>=TextToSpeech.LANG_AVAILABLE;
+        tts.setOnUtteranceProgressListener(new UtteranceProgressListener(){
+          @Override public void onStart(String id){}
+          @Override public void onDone(String id){}
+          @Override public void onError(String id){
+            handler.post(()->{
+              if(overlay!=null&&!locked&&!finished&&current!=null&&questionId.equals(id))
+                questionView.setText(current.fallback);
+            });
+          }
+        });
+      }
+    }));
     gateway=new GatewayClient(this,gradeStore,new GatewayClient.Listener(){
       @Override public boolean onRemoteCommand(String command,int min,int count){
         if("START".equals(command)){
@@ -358,7 +380,14 @@ public final class QuizService extends Service {
     questionView=text(25,Color.WHITE,true);
     questionView.setPadding(dp(12),dp(3),dp(12),dp(3));
     questionView.setBackground(solid(0x904f457a,15));
-    panel.addView(questionView,rowParams(98));
+    questionView.setAutoSizeTextTypeUniformWithConfiguration(14,25,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+    LinearLayout questionRow=new LinearLayout(this);
+    questionRow.setOrientation(LinearLayout.HORIZONTAL);
+    panel.addView(questionRow,rowParams(125));
+    questionRow.addView(questionView,new LinearLayout.LayoutParams(0,-1,1));
+    diagramView=new QuestionDiagramView(this);
+    diagramView.setVisibility(View.GONE);
+    questionRow.addView(diagramView,new LinearLayout.LayoutParams(dp(240),-1));
     LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,dp(10));
     panel.addView(new View(this),gap);
 
@@ -373,6 +402,7 @@ public final class QuizService extends Service {
         Button b=new Button(this);
         b.setId(View.generateViewId());
         b.setTextSize(20);
+        b.setAutoSizeTextTypeUniformWithConfiguration(12,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         b.setAllCaps(false);
         b.setTextColor(Color.WHITE);
         b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
@@ -437,7 +467,13 @@ public final class QuizService extends Service {
   }
   private void nextQuestion() {
     if (overlay==null||finished) return;
-    current=deck.next();
+    try{current=deck.next();}
+    catch(IllegalStateException error){
+      Log.e(TAG,"Question bank unavailable",error);
+      closeRound(true);
+      notifyState("Không đọc được ngân hàng câu hỏi. Hãy cập nhật StudyTV.");
+      return;
+    }
     questionAskedAt=System.currentTimeMillis();
     questionStartedMs=SystemClock.elapsedRealtime();
     questionId=java.util.UUID.randomUUID().toString();
@@ -447,7 +483,12 @@ public final class QuizService extends Service {
     drawProgress();
     subjectView.setText(QuestionBank.SUBJECTS[current.subject]);
     subjectView.setBackground(solid(subjectColors[current.subject],14));
-    questionView.setText(current.text);
+    if(tts!=null)tts.stop();
+    boolean listening=englishReady&&!current.spoken.isEmpty();
+    if(listening&&tts.speak(current.spoken,TextToSpeech.QUEUE_FLUSH,null,questionId)==TextToSpeech.ERROR)
+      listening=false;
+    questionView.setText(listening?current.text:current.fallback);
+    diagramView.setDiagram(current.visual);
     feedbackView.setText("Chọn đáp án con cho là đúng nhé!");
     for(int i=0;i<4;i++){
       choices[i].setVisibility(View.VISIBLE);
@@ -462,9 +503,10 @@ public final class QuizService extends Service {
   private void answer(int chosen) {
     if (locked||finished||overlay==null||current==null) return;
     locked=true;
+    if(tts!=null)tts.stop();
     boolean good=chosen==current.correct;
     if(gateway!=null)gateway.recordAnswer(
-      current.text,current.options[chosen],current.options[current.correct],
+      current.fallback,current.options[chosen],current.options[current.correct],
       good,SystemClock.elapsedRealtime()-questionStartedMs,questionAskedAt,
       questionId,current.subject);
     if(good) correct++; else wrong++;
@@ -484,6 +526,7 @@ public final class QuizService extends Service {
     finished=true;
     subjectView.setText("HOÀN THÀNH");
     subjectView.setBackground(solid(0xff90efb2,15));
+    diagramView.setDiagram(null);
     questionView.setText("Tuyệt vời! Con đã trả lời đúng "+target+" câu! ★");
     feedbackView.setText("Tổng "+asked+" câu • "+wrong+" câu sai. Chuẩn bị xem tiếp nhé!");
     for(Button b:choices) b.setVisibility(View.GONE);
@@ -491,6 +534,7 @@ public final class QuizService extends Service {
     handler.postDelayed(()->closeRound(false),2400);
   }
   private void removeOverlay() {
+    if(tts!=null)tts.stop();
     if(overlay!=null&&wm!=null){
       try { wm.removeViewImmediate(overlay); }
       catch(Exception e){Log.w(TAG,"Overlay cleanup",e);}
@@ -530,6 +574,8 @@ public final class QuizService extends Service {
     if(api!=null)api.stop();
     if(gateway!=null)gateway.destroy();
     if(updater!=null)updater.stop();
+    if(tts!=null){tts.shutdown();tts=null;}
+    englishReady=false;
     super.onDestroy();
   }
   @Override public IBinder onBind(Intent i) { return null; }

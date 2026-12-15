@@ -1,0 +1,808 @@
+{
+  "schemaVersion": 1,
+  "grade": 5,
+  "subject": 3,
+  "level": "hard",
+  "questions": [
+    {
+      "id": 71050100000,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…uyền thống”.",
+      "options": [
+        "ch",
+        "tr",
+        "s",
+        "x"
+      ],
+      "correct": 1,
+      "explanation": "Điền “tr” để được từ “truyền thống”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100001,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…áng tạo”.",
+      "options": [
+        "x",
+        "ch",
+        "s",
+        "tr"
+      ],
+      "correct": 2,
+      "explanation": "Điền “s” để được từ “sáng tạo”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100002,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…iên cứu”.",
+      "options": [
+        "ng",
+        "g",
+        "gh",
+        "ngh"
+      ],
+      "correct": 3,
+      "explanation": "Điền “ngh” để được từ “nghiên cứu”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100003,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…en tị”.",
+      "options": [
+        "gh",
+        "g",
+        "ng",
+        "ngh"
+      ],
+      "correct": 0,
+      "explanation": "Điền “gh” để được từ “ghen tị”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100004,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…iến nghị”.",
+      "options": [
+        "c",
+        "k",
+        "q",
+        "g"
+      ],
+      "correct": 1,
+      "explanation": "Điền “k” để được từ “kiến nghị”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100005,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ải thích”.",
+      "options": [
+        "d",
+        "r",
+        "gi",
+        "ch"
+      ],
+      "correct": 2,
+      "explanation": "Điền “gi” để được từ “giải thích”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100006,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…õ ràng”.",
+      "options": [
+        "d",
+        "gi",
+        "l",
+        "r"
+      ],
+      "correct": 3,
+      "explanation": "Điền “r” để được từ “rõ ràng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100007,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ính xác”.",
+      "options": [
+        "ch",
+        "tr",
+        "s",
+        "x"
+      ],
+      "correct": 0,
+      "explanation": "Điền “ch” để được từ “chính xác”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100008,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “…ây dựng”.",
+      "options": [
+        "s",
+        "x",
+        "ch",
+        "tr"
+      ],
+      "correct": 1,
+      "explanation": "Điền “x” để được từ “xây dựng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100009,
+      "subject": 3,
+      "topic": "vi-g5-spelling",
+      "topicName": "Chính tả",
+      "text": "Điền chữ hoặc nhóm chữ vào “tôn …inh”.",
+      "options": [
+        "d",
+        "gi",
+        "v",
+        "r"
+      ],
+      "correct": 2,
+      "explanation": "Điền “v” để được từ “tôn vinh”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100010,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “bền vững”?",
+      "options": [
+        "lâu bền",
+        "bền vững",
+        "rời rạc",
+        "nhất thời"
+      ],
+      "correct": 3,
+      "explanation": "“nhất thời” diễn tả ý nghĩa đối lập với “bền vững”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100011,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “tự lập”?",
+      "options": [
+        "phụ thuộc",
+        "tự chủ",
+        "tự lập",
+        "thụ động"
+      ],
+      "correct": 0,
+      "explanation": "“phụ thuộc” diễn tả ý nghĩa đối lập với “tự lập”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100012,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “đồng cảm”?",
+      "options": [
+        "thấu hiểu",
+        "vô cảm",
+        "đồng cảm",
+        "chế giễu"
+      ],
+      "correct": 1,
+      "explanation": "“vô cảm” diễn tả ý nghĩa đối lập với “đồng cảm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100013,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “minh bạch”?",
+      "options": [
+        "rõ ràng",
+        "minh bạch",
+        "mập mờ",
+        "rối rắm"
+      ],
+      "correct": 2,
+      "explanation": "“mập mờ” diễn tả ý nghĩa đối lập với “minh bạch”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100014,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “hài hòa”?",
+      "options": [
+        "cân đối",
+        "hài hòa",
+        "lộn xộn",
+        "lệch lạc"
+      ],
+      "correct": 3,
+      "explanation": "“lệch lạc” diễn tả ý nghĩa đối lập với “hài hòa”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100015,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “công bằng”?",
+      "options": [
+        "thiên vị",
+        "công tâm",
+        "công bằng",
+        "thiên tư"
+      ],
+      "correct": 0,
+      "explanation": "“thiên vị” diễn tả ý nghĩa đối lập với “công bằng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100016,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “chủ động”?",
+      "options": [
+        "tích cực",
+        "thụ động",
+        "chủ động",
+        "thờ ơ"
+      ],
+      "correct": 1,
+      "explanation": "“thụ động” diễn tả ý nghĩa đối lập với “chủ động”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100017,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “tận tâm”?",
+      "options": [
+        "hết lòng",
+        "tận tâm",
+        "hời hợt",
+        "thiếu chú ý"
+      ],
+      "correct": 2,
+      "explanation": "“hời hợt” diễn tả ý nghĩa đối lập với “tận tâm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100018,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “gìn giữ”?",
+      "options": [
+        "bảo tồn",
+        "gìn giữ",
+        "lãng quên",
+        "phá hủy"
+      ],
+      "correct": 3,
+      "explanation": "“phá hủy” diễn tả ý nghĩa đối lập với “gìn giữ”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100019,
+      "subject": 3,
+      "topic": "vi-g5-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Từ nào trái nghĩa nhất với “trung thực”?",
+      "options": [
+        "gian dối",
+        "thật thà",
+        "trung thực",
+        "bừa bộn"
+      ],
+      "correct": 0,
+      "explanation": "“gian dối” diễn tả ý nghĩa đối lập với “trung thực”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100020,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Lan đọc xong cuốn sách. Bạn ấy kể lại câu chuyện. Từ ngữ nào ở câu sau nhắc lại “Lan”?",
+      "options": [
+        "cuốn sách",
+        "Bạn ấy",
+        "câu chuyện",
+        "tác giả"
+      ],
+      "correct": 1,
+      "explanation": "“Bạn ấy” nhắc lại đối tượng đã nêu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100021,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Nam và Bình cùng dọn lớp. Hai bạn lau bảng trước. Từ ngữ nào ở câu sau nhắc lại “Nam và Bình”?",
+      "options": [
+        "lớp",
+        "bảng",
+        "Hai bạn",
+        "cô giáo"
+      ],
+      "correct": 2,
+      "explanation": "“Hai bạn” nhắc lại đối tượng đã nêu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100022,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Mẹ mua một giỏ cam. Mẹ đặt nó trên bàn. Từ ngữ nào ở câu sau nhắc lại “giỏ cam”?",
+      "options": [
+        "Mẹ",
+        "bàn",
+        "quả táo",
+        "nó"
+      ],
+      "correct": 3,
+      "explanation": "“nó” nhắc lại đối tượng đã nêu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100023,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Cô giáo hướng dẫn cả lớp. Cô nhắc các em kiểm tra bài. Từ ngữ nào ở câu sau nhắc lại “Cô giáo”?",
+      "options": [
+        "Cô",
+        "cả lớp",
+        "bài",
+        "các em"
+      ],
+      "correct": 0,
+      "explanation": "“Cô” nhắc lại đối tượng đã nêu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100024,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Hà và Mai đến thư viện. Họ mượn hai quyển truyện. Từ ngữ nào ở câu sau nhắc lại “Hà và Mai”?",
+      "options": [
+        "thư viện",
+        "Họ",
+        "quyển truyện",
+        "thủ thư"
+      ],
+      "correct": 1,
+      "explanation": "“Họ” nhắc lại đối tượng đã nêu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100025,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Chi tìm thấy chiếc thước. Bạn đem nó trả lại cho An. Từ ngữ nào ở câu sau nhắc lại “chiếc thước”?",
+      "options": [
+        "Chi",
+        "An",
+        "nó",
+        "bạn"
+      ],
+      "correct": 2,
+      "explanation": "“nó” nhắc lại đối tượng đã nêu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100026,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Ông trồng một cây xoài. Ông chăm sóc nó mỗi ngày. Từ ngữ nào ở câu sau nhắc lại “cây xoài”?",
+      "options": [
+        "Ông",
+        "mỗi ngày",
+        "vườn",
+        "nó"
+      ],
+      "correct": 3,
+      "explanation": "“nó” nhắc lại đối tượng đã nêu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100027,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Bình và em làm một chiếc diều. Hai anh em đem nó ra sân. Từ ngữ nào ở câu sau nhắc lại “chiếc diều”?",
+      "options": [
+        "nó",
+        "Bình và em",
+        "sân",
+        "hai anh em"
+      ],
+      "correct": 0,
+      "explanation": "“nó” nhắc lại đối tượng đã nêu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100028,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Hoa viết thư cho bà. Bạn gửi bức thư ấy vào sáng thứ Hai. Từ ngữ nào ở câu sau nhắc lại “thư Hoa viết cho bà”?",
+      "options": [
+        "Hoa",
+        "bức thư ấy",
+        "bà",
+        "sáng thứ Hai"
+      ],
+      "correct": 1,
+      "explanation": "“bức thư ấy” nhắc lại đối tượng đã nêu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100029,
+      "subject": 3,
+      "topic": "vi-g5-word-classes",
+      "topicName": "Liên kết câu",
+      "text": "Đọc: Linh và các bạn thu gom giấy. Các em đem giấy đến điểm tái chế. Từ ngữ nào ở câu sau nhắc lại “Linh và các bạn”?",
+      "options": [
+        "giấy",
+        "điểm tái chế",
+        "Các em",
+        "cô giáo"
+      ],
+      "correct": 2,
+      "explanation": "“Các em” nhắc lại đối tượng đã nêu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100030,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Vì trời mưa lớn nên trận đấu phải hoãn.” thể hiện quan hệ ý nghĩa gì?",
+      "options": [
+        "tương phản",
+        "điều kiện – kết quả",
+        "tăng tiến",
+        "nguyên nhân – kết quả"
+      ],
+      "correct": 3,
+      "explanation": "Cặp “Vì … nên” biểu thị nguyên nhân – kết quả.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100031,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Tuy Nam đã chuẩn bị kĩ nhưng bạn vẫn kiểm tra bài.” thể hiện quan hệ ý nghĩa gì?",
+      "options": [
+        "tương phản",
+        "nguyên nhân – kết quả",
+        "điều kiện – kết quả",
+        "tăng tiến"
+      ],
+      "correct": 0,
+      "explanation": "Cặp “Tuy … nhưng” biểu thị tương phản.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100032,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Nếu mọi người phân loại rác đúng cách thì việc tái chế sẽ thuận lợi hơn.” thể hiện quan hệ ý nghĩa gì?",
+      "options": [
+        "nguyên nhân – kết quả",
+        "điều kiện – kết quả",
+        "tương phản",
+        "tăng tiến"
+      ],
+      "correct": 1,
+      "explanation": "Cặp “Nếu … thì” biểu thị điều kiện – kết quả.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100033,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Lan không những đọc sách mà còn ghi chép điều mới.” thể hiện quan hệ ý nghĩa gì?",
+      "options": [
+        "nguyên nhân – kết quả",
+        "tương phản",
+        "tăng tiến",
+        "điều kiện – kết quả"
+      ],
+      "correct": 2,
+      "explanation": "Cặp “Không những … mà còn” biểu thị tăng tiến.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100034,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Vì cây thiếu nước nên lá cây héo.” thể hiện quan hệ ý nghĩa gì?",
+      "options": [
+        "tương phản",
+        "điều kiện – kết quả",
+        "tăng tiến",
+        "nguyên nhân – kết quả"
+      ],
+      "correct": 3,
+      "explanation": "Cặp “Vì … nên” biểu thị nguyên nhân – kết quả.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100035,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Tuy đường đến trường khá xa nhưng An luôn đến đúng giờ.” thể hiện quan hệ ý nghĩa gì?",
+      "options": [
+        "tương phản",
+        "nguyên nhân – kết quả",
+        "điều kiện – kết quả",
+        "tăng tiến"
+      ],
+      "correct": 0,
+      "explanation": "Cặp “Tuy … nhưng” biểu thị tương phản.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100036,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Nếu cả nhóm hợp tác thì công việc sẽ hoàn thành nhanh.” thể hiện quan hệ ý nghĩa gì?",
+      "options": [
+        "nguyên nhân – kết quả",
+        "điều kiện – kết quả",
+        "tương phản",
+        "tăng tiến"
+      ],
+      "correct": 1,
+      "explanation": "Cặp “Nếu … thì” biểu thị điều kiện – kết quả.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100037,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Bình không những giúp bạn hiểu bài mà còn động viên bạn.” thể hiện quan hệ ý nghĩa gì?",
+      "options": [
+        "nguyên nhân – kết quả",
+        "tương phản",
+        "tăng tiến",
+        "điều kiện – kết quả"
+      ],
+      "correct": 2,
+      "explanation": "Cặp “Không những … mà còn” biểu thị tăng tiến.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100038,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Vì Chi quên áo mưa nên bạn bị ướt trên đường về.” thể hiện quan hệ ý nghĩa gì?",
+      "options": [
+        "tương phản",
+        "điều kiện – kết quả",
+        "tăng tiến",
+        "nguyên nhân – kết quả"
+      ],
+      "correct": 3,
+      "explanation": "Cặp “Vì … nên” biểu thị nguyên nhân – kết quả.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100039,
+      "subject": 3,
+      "topic": "vi-g5-connectives",
+      "topicName": "Kết từ",
+      "text": "Câu “Tuy bài toán khó nhưng Mai kiên trì tìm cách giải.” thể hiện quan hệ ý nghĩa gì?",
+      "options": [
+        "tương phản",
+        "nguyên nhân – kết quả",
+        "điều kiện – kết quả",
+        "tăng tiến"
+      ],
+      "correct": 0,
+      "explanation": "Cặp “Tuy … nhưng” biểu thị tương phản.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100040,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Trường tổ chức tuần giảm rác nhựa. Nhóm Lan đề xuất đặt bình nước lớn ở mỗi tầng và ghi số cốc nhựa sử dụng mỗi ngày. Sau một tuần số cốc giảm rõ. Nhóm ghi số liệu gì?",
+      "options": [
+        "Số bạn vắng",
+        "Số cốc nhựa mỗi ngày",
+        "Giá bình nước",
+        "Số bài tập"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Số cốc nhựa mỗi ngày.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100041,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam đọc hai bài về một di tích: bài đầu kể chuyện dân gian, bài sau ghi niên đại và nguồn tài liệu. Nam phân biệt chi tiết có căn cứ với truyền thuyết trước khi trình bày. Bài sau có gì?",
+      "options": [
+        "Danh sách món ăn",
+        "Giá vé phim",
+        "Niên đại và nguồn tài liệu",
+        "Lời bài hát"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Niên đại và nguồn tài liệu.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100042,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Câu lạc bộ sách khảo sát sở thích, chia sách theo thể loại rồi tổ chức giới thiệu. Các bạn được tự chọn sách thay vì phải đọc cùng một cuốn. Sách được chia theo gì?",
+      "options": [
+        "Cân nặng bạn đọc",
+        "Giờ ăn",
+        "Màu áo",
+        "Thể loại"
+      ],
+      "correct": 3,
+      "explanation": "Đọc lại đoạn văn để xác định: Thể loại.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100043,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hà quan sát nước ao ở ba vị trí cùng thời điểm mỗi ngày, ghi màu nước và thời tiết. Khi báo cáo, bạn không kết luận chất lượng nước chỉ từ màu sắc. Hà ghi gì?",
+      "options": [
+        "Màu nước và thời tiết",
+        "Giá cá và số xe",
+        "Điểm số",
+        "Tên bạn"
+      ],
+      "correct": 0,
+      "explanation": "Đọc lại đoạn văn để xác định: Màu nước và thời tiết.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100044,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình chuẩn bị bài nói về làm gốm. Bạn phỏng vấn nghệ nhân, chụp ảnh khi được phép và ghi công đoạn. Trong bài, Bình nêu rõ nguồn phỏng vấn. Bình thu thập bằng cách nào?",
+      "options": [
+        "Bịa chuyện",
+        "Phỏng vấn nghệ nhân",
+        "Chép tên ảnh",
+        "Chỉ đoán"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Phỏng vấn nghệ nhân.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100045,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Chi phụ trách một phần vở kịch. Hai diễn viên phối hợp chưa nhịp nhàng. Chi đề nghị tập riêng đoạn chuyển cảnh, nghe góp ý và đổi cách ra hiệu. Tổng duyệt trôi chảy. Vấn đề lúc đầu là gì?",
+      "options": [
+        "Không có sân khấu",
+        "Không có kịch bản",
+        "Hai diễn viên phối hợp chưa nhịp nhàng",
+        "Khán giả muộn"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Hai diễn viên phối hợp chưa nhịp nhàng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100046,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "An viết bài kêu gọi giữ gìn công viên. Bản đầu ít ví dụ. Sau góp ý, An bổ sung số thùng rác và những việc người dân có thể làm. Bài cụ thể hơn. Bản đầu thiếu gì?",
+      "options": [
+        "Tiêu đề dài",
+        "Hình nền",
+        "Tên tác giả",
+        "Ví dụ cụ thể"
+      ],
+      "correct": 3,
+      "explanation": "Đọc lại đoạn văn để xác định: Ví dụ cụ thể.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100047,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hoa và em làm hộp bút từ bìa cũ. Hộp đầu bị đổ do đáy nhỏ. Hai chị em làm đáy rộng, dán góc chắc hơn; hộp mới đứng vững. Hộp đầu bị đổ vì sao?",
+      "options": [
+        "Đáy nhỏ",
+        "Màu không đẹp",
+        "Bút quá ngắn",
+        "Không có nhãn"
+      ],
+      "correct": 0,
+      "explanation": "Đọc lại đoạn văn để xác định: Đáy nhỏ.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100048,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Linh nghe tin thư viện sắp đóng cửa. Bạn không chia sẻ ngay mà đọc thông báo chính thức và hỏi cô thủ thư. Thư viện chỉ đóng một buổi để xếp sách. Linh xác minh thế nào?",
+      "options": [
+        "Kể lại ngay",
+        "Đọc thông báo và hỏi thủ thư",
+        "Đoán từ tin nhắn",
+        "Hỏi người không liên quan"
+      ],
+      "correct": 1,
+      "explanation": "Đọc lại đoạn văn để xác định: Đọc thông báo và hỏi thủ thư.",
+      "effort": "paper"
+    },
+    {
+      "id": 71050100049,
+      "subject": 3,
+      "topic": "vi-g5-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Tổ Mai giới thiệu sản phẩm tái chế. Mỗi bạn có sở trường vẽ, viết, trình bày hoặc lắp ráp. Tổ phân công theo thế mạnh rồi cùng xem lại. Mọi người đều đóng góp. Phân công dựa vào gì?",
+      "options": [
+        "Chiều cao",
+        "Màu áo",
+        "Thế mạnh mỗi bạn",
+        "Ngày sinh"
+      ],
+      "correct": 2,
+      "explanation": "Đọc lại đoạn văn để xác định: Thế mạnh mỗi bạn.",
+      "effort": "paper"
+    }
+  ]
+}

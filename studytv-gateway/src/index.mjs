@@ -1,4 +1,4 @@
-import { generateGradeBank } from "./question-generator.mjs";
+import { bankInfo } from "./bank-info.mjs";
 import { CONTROL_HTML, CONTROL_JS } from "./control-page.mjs";
 import { JSQR_SOURCE } from "./jsqr-vendor.mjs";
 import { StudyTvAccounts } from "./accounts.mjs";
@@ -325,14 +325,14 @@ export class StudyTvRoom {
       const banks=[];
       for(let grade=1;grade<=5;grade++)
         for(const level of ["medium","hard","very-hard"])
-          banks.push({grade,level,total:2000,counts:[500,500,500,500],source:"bundled-apk"});
+          banks.push(bankInfo(grade,level));
       return respond({banks,selectedGrade:await this.ctx.storage.get("selectedGrade")||3,
         selectedLevel:await this.ctx.storage.get("selectedLevel")||"medium"});
     }
     const bankMatch=path.match(/^\/api\/banks\/([1-5])$/);
     if(bankMatch&&method==="GET")
       return respond({grade:Number(bankMatch[1]),levels:["medium","hard","very-hard"],
-        questionsPerLevel:2000,questionsPerSubject:500,source:"bundled-apk"});
+        questionsPerLevel:bankInfo(Number(bankMatch[1]),"medium").total,counts:bankInfo(Number(bankMatch[1]),"medium").counts,source:"bundled-apk"});
     if(path==="/api/banks/generate"&&method==="POST")
       return respond({error:"Question banks are bundled with StudyTV APK; generation is disabled"},410);
     if(path==="/api/banks/select"&&method==="POST"){
@@ -343,7 +343,7 @@ export class StudyTvRoom {
       await this.ctx.storage.put("selectedGrade",grade);
       await this.ctx.storage.put("selectedLevel",level);
       if(connected)await this.sendBankSelection(this.currentSocket(),grade,level);
-      return respond({selected:true,grade,level,total:2000,tvOnline:connected,
+      return respond({selected:true,grade,level,total:bankInfo(grade,level).total,tvOnline:connected,
         appliedToTv:connected?"awaiting-tv-ack":"on-next-connection",
         ackId:"bank-"+grade+"-"+level},202);
     }
@@ -367,7 +367,7 @@ export class StudyTvRoom {
   }
   async sendBankSelection(ws,grade,level){
     if(!ws)return;
-    ws.send(JSON.stringify({type:"bank-selection",grade,level,version:2}));
+    ws.send(JSON.stringify({type:"bank-selection",grade,level,version:3}));
   }
   async webSocketMessage(ws,message) {
     if(typeof message!=="string"||message.length>8192) {
@@ -387,7 +387,7 @@ export class StudyTvRoom {
         selectedGrade:Number(data.grade)||3,
         selectedLevel:["medium","hard","very-hard"].includes(data.level)?data.level:"medium",
         remainingSeconds:Number(data.remainingSeconds)||0,
-        enabled:!!data.enabled,at:Date.now()};
+        enabled:!!data.enabled,bankVersion:Number(data.version)||2,at:Date.now()};
       await this.ctx.storage.put("lastTvStatus",minimal);
     } else if(data.type==="question-asked"){
       const ok=this.saveQuestionAsked(data);

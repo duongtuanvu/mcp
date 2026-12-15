@@ -1,0 +1,808 @@
+{
+  "schemaVersion": 1,
+  "grade": 3,
+  "subject": 3,
+  "level": "very-hard",
+  "questions": [
+    {
+      "id": 71030200000,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Bé thường xuyên trăm sóc cây.”, chọn từ thay thế cho “trăm sóc” để sửa lỗi.",
+      "options": [
+        "trăm sóc",
+        "chăm sót",
+        "chăm sóc",
+        "trăm sót"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “chăm sóc”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200001,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Bà tập thể dục từ xáng sớm”, chọn từ thay thế cho “xáng sớm” để sửa lỗi.",
+      "options": [
+        "xáng sớm",
+        "sáng xớm",
+        "xáng xớm",
+        "sáng sớm"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “sáng sớm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200002,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Em chân trọng tình cảm gia đình.”, chọn từ thay thế cho “chân trọng” để sửa lỗi.",
+      "options": [
+        "trân trọng",
+        "chân trọng",
+        "trân chọng",
+        "chân chọng"
+      ],
+      "correct": 0,
+      "explanation": "Cách viết đúng là “trân trọng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200003,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Các bạn ngiêm túc thực hiện nội quy.”, chọn từ thay thế cho “ngiêm túc” để sửa lỗi.",
+      "options": [
+        "ngiêm túc",
+        "nghiêm túc",
+        "nghiêm tút",
+        "ngiêm tút"
+      ],
+      "correct": 1,
+      "explanation": "Cách viết đúng là “nghiêm túc”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200004,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Em gé thăm ông bà vào chủ nhật.”, chọn từ thay thế cho “gé thăm” để sửa lỗi.",
+      "options": [
+        "gé thăm",
+        "ghé thâm",
+        "ghé thăm",
+        "gé thâm"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “ghé thăm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200005,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Mai ciên nhẫn hướng dẫn em tập viết.”, chọn từ thay thế cho “ciên nhẫn” để sửa lỗi.",
+      "options": [
+        "ciên nhẫn",
+        "kiên nhẩn",
+        "ciên nhẩn",
+        "kiên nhẫn"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “kiên nhẫn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200006,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Chúng em dữ gìn sách vở.”, chọn từ thay thế cho “dữ gìn” để sửa lỗi.",
+      "options": [
+        "giữ gìn",
+        "dữ gìn",
+        "giử gìn",
+        "dử gìn"
+      ],
+      "correct": 0,
+      "explanation": "Cách viết đúng là “giữ gìn”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200007,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Sân trường dộn ràng tiếng cười.”, chọn từ thay thế cho “dộn ràng” để sửa lỗi.",
+      "options": [
+        "dộn ràng",
+        "rộn ràng",
+        "rộn dàng",
+        "dộn dàng"
+      ],
+      "correct": 1,
+      "explanation": "Cách viết đúng là “rộn ràng”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200008,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Sau trận ốm, gương mặt bạn hơi sanh xao”, chọn từ thay thế cho “sanh xao” để sửa lỗi.",
+      "options": [
+        "sanh xao",
+        "xanh sao",
+        "xanh xao",
+        "sanh sao"
+      ],
+      "correct": 2,
+      "explanation": "Cách viết đúng là “xanh xao”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200009,
+      "subject": 3,
+      "topic": "vi-g3-spelling",
+      "topicName": "Chính tả",
+      "text": "Trong câu “Nam rũng cảm nhận lỗi.”, chọn từ thay thế cho “rũng cảm” để sửa lỗi.",
+      "options": [
+        "rũng cảm",
+        "dủng cảm",
+        "rủng cảm",
+        "dũng cảm"
+      ],
+      "correct": 3,
+      "explanation": "Cách viết đúng là “dũng cảm”.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200010,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Hoa … ôn bài mỗi ngày.”",
+      "options": [
+        "siêng năng",
+        "lười biếng",
+        "ồn ào",
+        "xa xôi"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: Hoa siêng năng ôn bài mỗi ngày.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200011,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Nhận quà, em bé … mỉm cười.”",
+      "options": [
+        "buồn bã",
+        "vui vẻ",
+        "nặng nề",
+        "tối tăm"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: Nhận quà, em bé vui vẻ mỉm cười.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200012,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Nam … đứng lên nhận lỗi.”",
+      "options": [
+        "nhút nhát",
+        "lạnh lẽo",
+        "dũng cảm",
+        "xa xôi"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: Nam dũng cảm đứng lên nhận lỗi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200013,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Lan xếp sách vở … vào ngăn bàn.”",
+      "options": [
+        "bừa bộn",
+        "lộn xộn",
+        "xa xôi",
+        "gọn gàng"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: Lan xếp sách vở gọn gàng vào ngăn bàn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200014,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Các bạn giữ thư viện … để đọc sách.”",
+      "options": [
+        "yên tĩnh",
+        "ồn ào",
+        "náo nhiệt",
+        "rực rỡ"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: Các bạn giữ thư viện yên tĩnh để đọc sách.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200015,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Hà … xếp ghế trước giờ học.”",
+      "options": [
+        "chậm chạp",
+        "nhanh nhẹn",
+        "nặng nề",
+        "tối tăm"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: Hà nhanh nhẹn xếp ghế trước giờ học.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200016,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Cánh đồng … trải dài đến chân trời.”",
+      "options": [
+        "chật hẹp",
+        "tối tăm",
+        "rộng lớn",
+        "nhỏ bé"
+      ],
+      "correct": 2,
+      "explanation": "Câu hoàn chỉnh: Cánh đồng rộng lớn trải dài đến chân trời.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200017,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Dù mắc lỗi, Bình vẫn … kể lại sự việc.”",
+      "options": [
+        "gian dối",
+        "ồn ào",
+        "lơ đãng",
+        "thật thà"
+      ],
+      "correct": 3,
+      "explanation": "Câu hoàn chỉnh: Dù mắc lỗi, Bình vẫn thật thà kể lại sự việc.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200018,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Căn phòng trở nên … khi cả nhà quây quần.”",
+      "options": [
+        "ấm áp",
+        "lạnh lẽo",
+        "tối om",
+        "xa xôi"
+      ],
+      "correct": 0,
+      "explanation": "Câu hoàn chỉnh: Căn phòng trở nên ấm áp khi cả nhà quây quần.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200019,
+      "subject": 3,
+      "topic": "vi-g3-vocabulary",
+      "topicName": "Mở rộng vốn từ",
+      "text": "Chọn từ phù hợp nhất: “Sau khi dọn dẹp, lớp học trở nên …”",
+      "options": [
+        "bẩn thỉu",
+        "sạch sẽ",
+        "hỗn độn",
+        "lạnh lẽo"
+      ],
+      "correct": 1,
+      "explanation": "Câu hoàn chỉnh: Sau khi dọn dẹp, lớp học trở nên sạch sẽ",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200020,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Đọc “Lan tưới hoa trong vườn.”. Trả lời đầy đủ câu hỏi: Lan làm gì, ở đâu?",
+      "options": [
+        "tưới hoa",
+        "trong vườn",
+        "tưới hoa trong vườn",
+        "Lan hoa"
+      ],
+      "correct": 2,
+      "explanation": "Cần nêu cả hoạt động và nơi chốn: tưới hoa trong vườn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200021,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Đọc “Nam đọc truyện ở thư viện.”. Trả lời đầy đủ câu hỏi: Nam làm gì, ở đâu?",
+      "options": [
+        "đọc truyện",
+        "ở thư viện",
+        "Nam truyện",
+        "đọc truyện ở thư viện"
+      ],
+      "correct": 3,
+      "explanation": "Cần nêu cả hoạt động và nơi chốn: đọc truyện ở thư viện.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200022,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Đọc “Mẹ nấu cơm trong bếp.”. Trả lời đầy đủ câu hỏi: Mẹ làm gì, ở đâu?",
+      "options": [
+        "nấu cơm trong bếp",
+        "nấu cơm",
+        "trong bếp",
+        "Mẹ cơm"
+      ],
+      "correct": 0,
+      "explanation": "Cần nêu cả hoạt động và nơi chốn: nấu cơm trong bếp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200023,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Đọc “Bố sửa xe ngoài sân.”. Trả lời đầy đủ câu hỏi: Bố làm gì, ở đâu?",
+      "options": [
+        "sửa xe",
+        "sửa xe ngoài sân",
+        "ngoài sân",
+        "Bố xe"
+      ],
+      "correct": 1,
+      "explanation": "Cần nêu cả hoạt động và nơi chốn: sửa xe ngoài sân.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200024,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Đọc “Bà gấp áo trên bàn.”. Trả lời đầy đủ câu hỏi: Bà làm gì, ở đâu?",
+      "options": [
+        "gấp áo",
+        "trên bàn",
+        "gấp áo trên bàn",
+        "Bà áo"
+      ],
+      "correct": 2,
+      "explanation": "Cần nêu cả hoạt động và nơi chốn: gấp áo trên bàn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200025,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Đọc “An vẽ tranh ở lớp.”. Trả lời đầy đủ câu hỏi: An làm gì, ở đâu?",
+      "options": [
+        "vẽ tranh",
+        "ở lớp",
+        "An tranh",
+        "vẽ tranh ở lớp"
+      ],
+      "correct": 3,
+      "explanation": "Cần nêu cả hoạt động và nơi chốn: vẽ tranh ở lớp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200026,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Đọc “Hà lau bảng trong lớp.”. Trả lời đầy đủ câu hỏi: Hà làm gì, ở đâu?",
+      "options": [
+        "lau bảng trong lớp",
+        "lau bảng",
+        "trong lớp",
+        "Hà bảng"
+      ],
+      "correct": 0,
+      "explanation": "Cần nêu cả hoạt động và nơi chốn: lau bảng trong lớp.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200027,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Đọc “Bình xếp ghế ở hội trường.”. Trả lời đầy đủ câu hỏi: Bình làm gì, ở đâu?",
+      "options": [
+        "xếp ghế",
+        "xếp ghế ở hội trường",
+        "ở hội trường",
+        "Bình ghế"
+      ],
+      "correct": 1,
+      "explanation": "Cần nêu cả hoạt động và nơi chốn: xếp ghế ở hội trường.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200028,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Đọc “Ông trồng rau sau nhà.”. Trả lời đầy đủ câu hỏi: Ông làm gì, ở đâu?",
+      "options": [
+        "trồng rau",
+        "sau nhà",
+        "trồng rau sau nhà",
+        "Ông rau"
+      ],
+      "correct": 2,
+      "explanation": "Cần nêu cả hoạt động và nơi chốn: trồng rau sau nhà.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200029,
+      "subject": 3,
+      "topic": "vi-g3-word-classes",
+      "topicName": "Từ loại và thành phần câu",
+      "text": "Đọc “Mai viết thư bên cửa sổ.”. Trả lời đầy đủ câu hỏi: Mai làm gì, ở đâu?",
+      "options": [
+        "viết thư",
+        "bên cửa sổ",
+        "Mai thư",
+        "viết thư bên cửa sổ"
+      ],
+      "correct": 3,
+      "explanation": "Cần nêu cả hoạt động và nơi chốn: viết thư bên cửa sổ.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200030,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Mặt hồ phẳng như tấm gương.”. Phép so sánh làm nổi bật đặc điểm nào?",
+      "options": [
+        "phẳng",
+        "khối lượng",
+        "mùi vị",
+        "nhiệt độ"
+      ],
+      "correct": 0,
+      "explanation": "Câu làm nổi bật đặc điểm phẳng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200031,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Mái tóc bà bạc như cước.”. Phép so sánh làm nổi bật đặc điểm nào?",
+      "options": [
+        "khối lượng",
+        "bạc",
+        "mùi vị",
+        "nhiệt độ"
+      ],
+      "correct": 1,
+      "explanation": "Câu làm nổi bật đặc điểm bạc.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200032,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Những bông hoa đỏ như đốm lửa.”. Phép so sánh làm nổi bật đặc điểm nào?",
+      "options": [
+        "khối lượng",
+        "mùi vị",
+        "đỏ",
+        "nhiệt độ"
+      ],
+      "correct": 2,
+      "explanation": "Câu làm nổi bật đặc điểm đỏ.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200033,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Đôi mắt bé sáng như hai vì sao.”. Phép so sánh làm nổi bật đặc điểm nào?",
+      "options": [
+        "khối lượng",
+        "mùi vị",
+        "nhiệt độ",
+        "sáng"
+      ],
+      "correct": 3,
+      "explanation": "Câu làm nổi bật đặc điểm sáng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200034,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Mây trắng như bông.”. Phép so sánh làm nổi bật đặc điểm nào?",
+      "options": [
+        "trắng",
+        "khối lượng",
+        "mùi vị",
+        "nhiệt độ"
+      ],
+      "correct": 0,
+      "explanation": "Câu làm nổi bật đặc điểm trắng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200035,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Tiếng suối trong như tiếng hát xa.”. Phép so sánh làm nổi bật đặc điểm nào?",
+      "options": [
+        "khối lượng",
+        "trong trẻo",
+        "mùi vị",
+        "nhiệt độ"
+      ],
+      "correct": 1,
+      "explanation": "Câu làm nổi bật đặc điểm trong trẻo.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200036,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Hạt sương tròn như viên ngọc.”. Phép so sánh làm nổi bật đặc điểm nào?",
+      "options": [
+        "khối lượng",
+        "mùi vị",
+        "tròn",
+        "nhiệt độ"
+      ],
+      "correct": 2,
+      "explanation": "Câu làm nổi bật đặc điểm tròn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200037,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Cánh đồng vàng như tấm thảm vàng.”. Phép so sánh làm nổi bật đặc điểm nào?",
+      "options": [
+        "khối lượng",
+        "mùi vị",
+        "nhiệt độ",
+        "vàng"
+      ],
+      "correct": 3,
+      "explanation": "Câu làm nổi bật đặc điểm vàng.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200038,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Chú thỏ nhanh như tên bắn.”. Phép so sánh làm nổi bật đặc điểm nào?",
+      "options": [
+        "nhanh",
+        "khối lượng",
+        "mùi vị",
+        "nhiệt độ"
+      ],
+      "correct": 0,
+      "explanation": "Câu làm nổi bật đặc điểm nhanh.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200039,
+      "subject": 3,
+      "topic": "vi-g3-comparison",
+      "topicName": "So sánh",
+      "text": "Đọc “Mặt trăng tròn như chiếc đĩa.”. Phép so sánh làm nổi bật đặc điểm nào?",
+      "options": [
+        "khối lượng",
+        "tròn",
+        "mùi vị",
+        "nhiệt độ"
+      ],
+      "correct": 1,
+      "explanation": "Câu làm nổi bật đặc điểm tròn.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200040,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Lan đọc truyện về biển mỗi tối và ghi lại điều thú vị. Khi trả sách, Lan kể cho nhóm nghe về cá heo. Thói quen giúp Lan kể tốt là gì?",
+      "options": [
+        "Đọc lướt rồi quên",
+        "Không mở sách",
+        "Đọc kĩ và ghi chép",
+        "Chỉ xem bìa"
+      ],
+      "correct": 2,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Đọc kĩ và ghi chép.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200041,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Nam và Hà làm cầu giấy. Cầu đầu bị võng. Hai bạn gấp giấy thành nhiều nếp rồi thử lại; cầu chịu được nhiều vật hơn. Điều gì giúp cải tiến?",
+      "options": [
+        "Giấu lỗi",
+        "Bỏ cuộc",
+        "Chỉ đổi màu",
+        "Thử nghiệm và sửa thiết kế"
+      ],
+      "correct": 3,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Thử nghiệm và sửa thiết kế.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200042,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Mai mang chai nước cá nhân theo lời cô dặn. Bạn nhắc các bạn lấy nước ở vòi uống thay vì mua chai mới. Dùng lại chai có ích gì?",
+      "options": [
+        "Giảm chai dùng một lần",
+        "Tăng rác",
+        "Tốn thêm chai",
+        "Làm mất nước"
+      ],
+      "correct": 0,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Giảm chai dùng một lần.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200043,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Ông trồng hai luống rau. Một luống thiếu nước vì vòi tắc. An giúp ông thông vòi và tưới đều. An giải quyết thế nào?",
+      "options": [
+        "Nhổ rau",
+        "Thông vòi rồi tưới đều",
+        "Đóng vòi",
+        "Đổi màu lá"
+      ],
+      "correct": 1,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Thông vòi rồi tưới đều.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200044,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hà viết thiệp tặng bà. Nhớ bà thích hoa cúc, Hà tự vẽ hoa cúc lên thiệp. Bà mỉm cười khi nhận quà. Vì sao bà vui?",
+      "options": [
+        "Thiệp rất đắt",
+        "Thiệp không có nội dung",
+        "Hà quan tâm sở thích của bà",
+        "Bà không thích hoa"
+      ],
+      "correct": 2,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Hà quan tâm sở thích của bà.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200045,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Bình thấy bạn mới đứng một mình ở sân trường. Bạn đến chào, hỏi tên và rủ bạn mới cùng chơi. Bạn mới có thể cảm thấy thế nào?",
+      "options": [
+        "Bị xa lánh",
+        "Sợ đến trường",
+        "Bị mất đồ chơi",
+        "Được chào đón"
+      ],
+      "correct": 3,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Được chào đón.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200046,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Hoa đến bảo tàng cùng lớp. Bạn đọc bảng giới thiệu trước mỗi hiện vật và hỏi cô khi chưa hiểu. Cách nào giúp Hoa học được nhiều?",
+      "options": [
+        "Đọc thông tin và hỏi",
+        "Chỉ nhìn lướt",
+        "Không nghe hướng dẫn",
+        "Chỉ chơi điện thoại"
+      ],
+      "correct": 0,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Đọc thông tin và hỏi.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200047,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Chi và em xếp hình. Em làm rơi mảnh ghép dưới bàn. Chi giúp tìm lại rồi hai chị em tiếp tục chơi. Chi thể hiện điều gì?",
+      "options": [
+        "Không quan tâm",
+        "Giúp đỡ và hợp tác",
+        "Tranh giành",
+        "Bỏ cuộc"
+      ],
+      "correct": 1,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Giúp đỡ và hợp tác.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200048,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Linh định đi bộ đến nhà bạn. Thấy mây đen, Linh mang áo mưa. Trên đường trời đổ mưa. Vì sao mang áo mưa hợp lý?",
+      "options": [
+        "Linh muốn đi bơi",
+        "Linh không xem trời",
+        "Linh dự đoán có thể mưa",
+        "Linh ở trong nhà"
+      ],
+      "correct": 2,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Linh dự đoán có thể mưa.",
+      "effort": "paper"
+    },
+    {
+      "id": 71030200049,
+      "subject": 3,
+      "topic": "vi-g3-reading-theme01",
+      "topicName": "Đọc hiểu",
+      "text": "Cả tổ tập hát nhưng hát không đều. Tổ trưởng đề nghị tập từng câu chậm hơn; lần sau cả tổ hát cùng nhịp. Bài học là gì?",
+      "options": [
+        "Chỉ cần may mắn",
+        "Sai thì bỏ ngay",
+        "Không cần hợp tác",
+        "Luyện tập có phương pháp giúp tiến bộ"
+      ],
+      "correct": 3,
+      "explanation": "Từ diễn biến và kết quả trong đoạn, kết luận phù hợp là: Luyện tập có phương pháp giúp tiến bộ.",
+      "effort": "paper"
+    }
+  ]
+}

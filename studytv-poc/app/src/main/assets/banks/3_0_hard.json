@@ -1,0 +1,1818 @@
+{
+  "schemaVersion": 1,
+  "grade": 3,
+  "subject": 0,
+  "level": "hard",
+  "questions": [
+    {
+      "id": 30380000000,
+      "subject": 0,
+      "topic": "math-g3-num100000",
+      "topicName": "Số đến 100 000",
+      "semester": 2,
+      "text": "Dùng mỗi chữ số 1, 3, 6, 8 đúng một lần, lập số có bốn chữ số bé nhất.",
+      "options": [
+        "1 368",
+        "1 386",
+        "3 168",
+        "1 638"
+      ],
+      "correct": 0,
+      "explanation": "Để số bé nhất, xếp các chữ số từ bé đến lớn: 1, 3, 6, 8.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000001,
+      "subject": 0,
+      "topic": "math-g3-num100000",
+      "topicName": "Số đến 100 000",
+      "semester": 2,
+      "text": "Một số có 6 chục nghìn, 2 nghìn và 9 chục. Số đó viết như thế nào?",
+      "options": [
+        "62 900",
+        "62 090",
+        "60 290",
+        "62 009"
+      ],
+      "correct": 1,
+      "explanation": "6 chục nghìn là 60 000; 2 nghìn là 2 000; 9 chục là 90. Cộng lại được 62 090.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000002,
+      "subject": 0,
+      "topic": "math-g3-num100000",
+      "topicName": "Số đến 100 000",
+      "semester": 2,
+      "text": "Số 28 456 thay chữ số hàng nghìn bằng 5, giữ nguyên các chữ số khác. Số mới bé hơn số cũ bao nhiêu?",
+      "options": [
+        "300",
+        "5 000",
+        "3 000",
+        "2 000"
+      ],
+      "correct": 2,
+      "explanation": "Chữ số hàng nghìn giảm từ 8 xuống 5, tức giảm 3 nghìn. Số mới giảm 3 000.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000003,
+      "subject": 0,
+      "topic": "math-g3-num100000",
+      "topicName": "Số đến 100 000",
+      "semester": 2,
+      "text": "Trong các số 12 350, 12 503, 12 305 và 12 530, số lớn thứ hai là số nào?",
+      "options": [
+        "12 530",
+        "12 350",
+        "12 305",
+        "12 503"
+      ],
+      "correct": 3,
+      "explanation": "Xếp từ lớn đến bé: 12 530, 12 503, 12 350, 12 305. Số lớn thứ hai là 12 503.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000004,
+      "subject": 0,
+      "topic": "math-g3-num100000",
+      "topicName": "Số đến 100 000",
+      "semester": 2,
+      "text": "Làm tròn số 24 680 đến hàng nghìn, sau đó làm tròn kết quả đến hàng chục nghìn. Số cuối cùng là bao nhiêu?",
+      "options": [
+        "30 000",
+        "20 000",
+        "25 000",
+        "24 000"
+      ],
+      "correct": 0,
+      "explanation": "24 680 làm tròn đến hàng nghìn thành 25 000. 25 000 làm tròn đến hàng chục nghìn thành 30 000.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000005,
+      "subject": 0,
+      "topic": "math-g3-num100000",
+      "topicName": "Số đến 100 000",
+      "semester": 2,
+      "text": "Dãy số 3 250; 3 500; 3 750; …; 4 250 có các số liên tiếp cách đều nhau. Số còn thiếu là bao nhiêu?",
+      "options": [
+        "3 900",
+        "4 000",
+        "4 100",
+        "3 850"
+      ],
+      "correct": 1,
+      "explanation": "Mỗi số tăng 250. Số còn thiếu là 3 750 + 250 = 4 000.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000006,
+      "subject": 0,
+      "topic": "math-g3-num100000",
+      "topicName": "Số đến 100 000",
+      "semester": 2,
+      "text": "Số nào có chữ số hàng trăm bằng 7, chữ số hàng chục bằng 0 và lớn hơn 15 700 nhưng nhỏ hơn 15 710?",
+      "options": [
+        "15 740",
+        "15 700",
+        "15 704",
+        "15 714"
+      ],
+      "correct": 2,
+      "explanation": "15 704 có hàng trăm là 7, hàng chục là 0 và nằm giữa 15 700 và 15 710.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000007,
+      "subject": 0,
+      "topic": "math-g3-num100000",
+      "topicName": "Số đến 100 000",
+      "semester": 2,
+      "text": "Một số có năm chữ số. Chữ số hàng chục nghìn là 4 và chữ số hàng đơn vị là 9. Nếu đổi chỗ hai chữ số đó, số mới tăng thêm bao nhiêu?",
+      "options": [
+        "50 005",
+        "50 000",
+        "45 000",
+        "49 995"
+      ],
+      "correct": 3,
+      "explanation": "Hàng chục nghìn tăng 5 đơn vị, giá trị tăng 50 000. Hàng đơn vị giảm 5. Số tăng 50 000 − 5 = 49 995.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000008,
+      "subject": 0,
+      "topic": "math-g3-num100000",
+      "topicName": "Số đến 100 000",
+      "semester": 2,
+      "text": "Số nào dưới đây khi làm tròn đến hàng trăm được 8 600?",
+      "options": [
+        "8 572",
+        "8 549",
+        "8 650",
+        "8 498"
+      ],
+      "correct": 0,
+      "explanation": "8 572 có chữ số hàng chục là 7, nên làm tròn thành 8 600. Các số khác làm tròn lần lượt thành 8 500, 8 700 và 8 500.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000009,
+      "subject": 0,
+      "topic": "math-g3-num100000",
+      "topicName": "Số đến 100 000",
+      "semester": 2,
+      "text": "Có bao nhiêu số tự nhiên lớn hơn 9 995 và nhỏ hơn 10 001?",
+      "options": [
+        "4 số",
+        "5 số",
+        "6 số",
+        "7 số"
+      ],
+      "correct": 1,
+      "explanation": "Các số cần tìm là 9 996, 9 997, 9 998, 9 999 và 10 000. Có 5 số.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000010,
+      "subject": 0,
+      "topic": "math-g3-expression3",
+      "topicName": "Giá trị biểu thức",
+      "semester": 1,
+      "text": "Tính giá trị biểu thức 240 − 6 × 9 + 14.",
+      "options": [
+        "180",
+        "214",
+        "200",
+        "194"
+      ],
+      "correct": 2,
+      "explanation": "Thực hiện 6 × 9 = 54 trước, sau đó 240 − 54 + 14 = 200.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000011,
+      "subject": 0,
+      "topic": "math-g3-expression3",
+      "topicName": "Giá trị biểu thức",
+      "semester": 1,
+      "text": "Tìm số thích hợp: □ : 7 + 16 = 25.",
+      "options": [
+        "9",
+        "175",
+        "42",
+        "63"
+      ],
+      "correct": 3,
+      "explanation": "Thương phải bằng 25 − 16 = 9. Số bị chia là 9 × 7 = 63.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000012,
+      "subject": 0,
+      "topic": "math-g3-expression3",
+      "topicName": "Giá trị biểu thức",
+      "semester": 1,
+      "text": "Biểu thức 96 : 3 + 8 × 4 có giá trị bằng bao nhiêu?",
+      "options": [
+        "64",
+        "40",
+        "160",
+        "56"
+      ],
+      "correct": 0,
+      "explanation": "96 : 3 = 32; 8 × 4 = 32; 32 + 32 = 64.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000013,
+      "subject": 0,
+      "topic": "math-g3-expression3",
+      "topicName": "Giá trị biểu thức",
+      "semester": 1,
+      "text": "Biểu thức nào có giá trị nhỏ nhất?",
+      "options": [
+        "48 : 4 + 4",
+        "48 : (4 + 4)",
+        "(48 − 4) : 4",
+        "48 − 4 × 4"
+      ],
+      "correct": 1,
+      "explanation": "Bốn biểu thức lần lượt bằng 6, 16, 11 và 32. Giá trị nhỏ nhất là 6.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000014,
+      "subject": 0,
+      "topic": "math-g3-expression3",
+      "topicName": "Giá trị biểu thức",
+      "semester": 1,
+      "text": "Tìm số còn thiếu: 84 − □ × 5 = 39.",
+      "options": [
+        "8",
+        "10",
+        "9",
+        "15"
+      ],
+      "correct": 2,
+      "explanation": "Tích □ × 5 bằng 84 − 39 = 45. Số cần tìm là 45 : 5 = 9.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000015,
+      "subject": 0,
+      "topic": "math-g3-expression3",
+      "topicName": "Giá trị biểu thức",
+      "semester": 1,
+      "text": "Giá trị của 7 × (18 − 9) lớn hơn giá trị của 7 × 8 bao nhiêu?",
+      "options": [
+        "1",
+        "9",
+        "14",
+        "7"
+      ],
+      "correct": 3,
+      "explanation": "7 × (18 − 9) = 63; 7 × 8 = 56. Hiệu là 63 − 56 = 7.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000016,
+      "subject": 0,
+      "topic": "math-g3-expression3",
+      "topicName": "Giá trị biểu thức",
+      "semester": 1,
+      "text": "Tính nhanh 375 + 198 + 25 + 2.",
+      "options": [
+        "600",
+        "575",
+        "590",
+        "610"
+      ],
+      "correct": 0,
+      "explanation": "Nhóm 375 + 25 = 400 và 198 + 2 = 200. Tổng bằng 600.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000017,
+      "subject": 0,
+      "topic": "math-g3-expression3",
+      "topicName": "Giá trị biểu thức",
+      "semester": 1,
+      "text": "Tìm số cần điền vào ô trống: (□ − 18) × 3 = 45.",
+      "options": [
+        "15",
+        "33",
+        "27",
+        "63"
+      ],
+      "correct": 1,
+      "explanation": "Số trong ngoặc là 45 : 3 = 15. Số cần tìm là 15 + 18 = 33.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000018,
+      "subject": 0,
+      "topic": "math-g3-expression3",
+      "topicName": "Giá trị biểu thức",
+      "semester": 1,
+      "text": "Biểu thức nào có cùng giá trị với 64 : 8 × 6?",
+      "options": [
+        "64 : (8 × 6)",
+        "64 − 8 × 6",
+        "8 × 6",
+        "64 : 8 + 6"
+      ],
+      "correct": 2,
+      "explanation": "64 : 8 = 8 nên 64 : 8 × 6 = 8 × 6 = 48.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000019,
+      "subject": 0,
+      "topic": "math-g3-expression3",
+      "topicName": "Giá trị biểu thức",
+      "semester": 1,
+      "text": "Nếu thay số 5 trong biểu thức 9 × 5 + 12 bằng số 7, giá trị biểu thức tăng bao nhiêu?",
+      "options": [
+        "2",
+        "14",
+        "20",
+        "18"
+      ],
+      "correct": 3,
+      "explanation": "Tích tăng thêm 9 × (7 − 5) = 18. Số 12 không thay đổi, nên biểu thức tăng 18.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000020,
+      "subject": 0,
+      "topic": "math-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "Có 28 quả cam. Mẹ lấy một phần tư số cam để ép nước. Còn lại bao nhiêu quả cam?",
+      "options": [
+        "21 quả",
+        "7 quả",
+        "24 quả",
+        "14 quả"
+      ],
+      "correct": 0,
+      "explanation": "Mẹ lấy 28 : 4 = 7 quả. Còn lại 28 − 7 = 21 quả.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000021,
+      "subject": 0,
+      "topic": "math-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "Một phần sáu số bút chì trong hộp là 8 chiếc. Hỏi trong hộp có tất cả bao nhiêu chiếc bút chì?",
+      "options": [
+        "14 chiếc",
+        "48 chiếc",
+        "42 chiếc",
+        "56 chiếc"
+      ],
+      "correct": 1,
+      "explanation": "Hộp có 6 phần bằng nhau, mỗi phần 8 chiếc. Số bút là 8 × 6 = 48 chiếc.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000022,
+      "subject": 0,
+      "topic": "math-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "An có 45 nhãn dán. An cho bạn một phần năm số nhãn dán. An còn bao nhiêu nhãn dán?",
+      "options": [
+        "9 nhãn",
+        "40 nhãn",
+        "36 nhãn",
+        "30 nhãn"
+      ],
+      "correct": 2,
+      "explanation": "An cho 45 : 5 = 9 nhãn. Còn 45 − 9 = 36 nhãn.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000023,
+      "subject": 0,
+      "topic": "math-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "Một mảnh vải dài 56 cm. Người thợ dùng một phần bảy chiều dài mảnh vải. Phần chưa dùng dài bao nhiêu?",
+      "options": [
+        "8 cm",
+        "49 cm",
+        "42 cm",
+        "48 cm"
+      ],
+      "correct": 3,
+      "explanation": "Phần đã dùng dài 56 : 7 = 8 cm. Phần còn lại dài 56 − 8 = 48 cm.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000024,
+      "subject": 0,
+      "topic": "math-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "Mai có 6 quyển truyện. Số truyện của Mai bằng một phần ba số truyện của Lan. Lan có nhiều hơn Mai bao nhiêu quyển?",
+      "options": [
+        "12 quyển",
+        "18 quyển",
+        "8 quyển",
+        "9 quyển"
+      ],
+      "correct": 0,
+      "explanation": "Lan có 6 × 3 = 18 quyển. Lan nhiều hơn Mai 18 − 6 = 12 quyển.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000025,
+      "subject": 0,
+      "topic": "math-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "Một hộp có 32 viên bi, trong đó một phần tư là bi xanh, số còn lại là bi đỏ. Có bao nhiêu viên bi đỏ?",
+      "options": [
+        "8 viên",
+        "24 viên",
+        "28 viên",
+        "16 viên"
+      ],
+      "correct": 1,
+      "explanation": "Có 32 : 4 = 8 viên bi xanh. Số bi đỏ là 32 − 8 = 24 viên.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000026,
+      "subject": 0,
+      "topic": "math-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "Một phần tám số cây trong vườn là 5 cây. Bác trồng thêm 7 cây. Vườn có tất cả bao nhiêu cây sau khi trồng thêm?",
+      "options": [
+        "40 cây",
+        "42 cây",
+        "47 cây",
+        "45 cây"
+      ],
+      "correct": 2,
+      "explanation": "Ban đầu có 5 × 8 = 40 cây. Sau khi trồng thêm có 40 + 7 = 47 cây.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000027,
+      "subject": 0,
+      "topic": "math-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "Hai hộp có lần lượt 18 và 30 chiếc kẹo. Lấy một phần ba số kẹo của mỗi hộp. Lấy được tất cả bao nhiêu chiếc kẹo?",
+      "options": [
+        "6 chiếc",
+        "10 chiếc",
+        "24 chiếc",
+        "16 chiếc"
+      ],
+      "correct": 3,
+      "explanation": "Hộp thứ nhất lấy 18 : 3 = 6 chiếc. Hộp thứ hai lấy 30 : 3 = 10 chiếc. Tổng là 16 chiếc.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000028,
+      "subject": 0,
+      "topic": "math-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "Một cuốn truyện có 63 trang. Bình đã đọc một phần chín số trang. Bình còn phải đọc bao nhiêu trang để hết cuốn truyện?",
+      "options": [
+        "56 trang",
+        "7 trang",
+        "54 trang",
+        "60 trang"
+      ],
+      "correct": 0,
+      "explanation": "Bình đã đọc 63 : 9 = 7 trang. Còn 63 − 7 = 56 trang.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000029,
+      "subject": 0,
+      "topic": "math-g3-unitfrac3",
+      "topicName": "Một phần mấy",
+      "semester": 1,
+      "text": "Lan có 24 chiếc kẹp tóc. Số kẹp của Hà bằng một phần tư số kẹp của Lan. Lan nhiều hơn Hà bao nhiêu chiếc?",
+      "options": [
+        "6 chiếc",
+        "18 chiếc",
+        "20 chiếc",
+        "16 chiếc"
+      ],
+      "correct": 1,
+      "explanation": "Hà có 24 : 4 = 6 chiếc. Lan nhiều hơn Hà 24 − 6 = 18 chiếc.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000030,
+      "subject": 0,
+      "topic": "math-g3-remainder3",
+      "topicName": "Chia hết và chia có dư",
+      "semester": 1,
+      "text": "Có 38 học sinh. Mỗi bàn ngồi được nhiều nhất 4 học sinh. Cần ít nhất bao nhiêu bàn để tất cả học sinh có chỗ ngồi?",
+      "options": [
+        "9 bàn",
+        "8 bàn",
+        "10 bàn",
+        "11 bàn"
+      ],
+      "correct": 2,
+      "explanation": "38 : 4 = 9 dư 2. Cần 9 bàn đầy và thêm 1 bàn cho 2 em còn lại.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000031,
+      "subject": 0,
+      "topic": "math-g3-remainder3",
+      "topicName": "Chia hết và chia có dư",
+      "semester": 1,
+      "text": "Có 57 quả táo. Người bán xếp mỗi hộp đúng 6 quả. Sau khi xếp các hộp đầy, còn thừa bao nhiêu quả?",
+      "options": [
+        "9 quả",
+        "6 quả",
+        "4 quả",
+        "3 quả"
+      ],
+      "correct": 3,
+      "explanation": "57 : 6 = 9 dư 3. Còn thừa 3 quả.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000032,
+      "subject": 0,
+      "topic": "math-g3-remainder3",
+      "topicName": "Chia hết và chia có dư",
+      "semester": 1,
+      "text": "Một phép chia có thương là 9, số chia là 8 và số dư là 4. Số bị chia là bao nhiêu?",
+      "options": [
+        "76",
+        "72",
+        "68",
+        "80"
+      ],
+      "correct": 0,
+      "explanation": "Số bị chia bằng 8 × 9 + 4 = 76.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000033,
+      "subject": 0,
+      "topic": "math-g3-remainder3",
+      "topicName": "Chia hết và chia có dư",
+      "semester": 1,
+      "text": "Một cuộn dây dài 43 m. Cắt thành các đoạn dài đúng 5 m. Cần nối thêm ít nhất bao nhiêu mét dây để phần thừa đủ cắt một đoạn nữa?",
+      "options": [
+        "3 m",
+        "2 m",
+        "5 m",
+        "1 m"
+      ],
+      "correct": 1,
+      "explanation": "43 : 5 = 8 dư 3. Phần thừa dài 3 m, cần thêm 5 − 3 = 2 m.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000034,
+      "subject": 0,
+      "topic": "math-g3-remainder3",
+      "topicName": "Chia hết và chia có dư",
+      "semester": 1,
+      "text": "Số nào khi chia cho 6 được thương là 7 và có dư?",
+      "options": [
+        "42",
+        "48",
+        "45",
+        "36"
+      ],
+      "correct": 2,
+      "explanation": "45 : 6 = 7 dư 3. Ba số còn lại đều chia hết cho 6.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000035,
+      "subject": 0,
+      "topic": "math-g3-remainder3",
+      "topicName": "Chia hết và chia có dư",
+      "semester": 1,
+      "text": "Có 68 nhãn vở. Cô giáo dùng 5 nhãn, rồi chia đều số nhãn còn lại cho 7 học sinh. Mỗi học sinh được bao nhiêu nhãn?",
+      "options": [
+        "8 nhãn",
+        "10 nhãn",
+        "7 nhãn",
+        "9 nhãn"
+      ],
+      "correct": 3,
+      "explanation": "Còn 68 − 5 = 63 nhãn. Chia đều cho 7 học sinh được 63 : 7 = 9 nhãn mỗi em.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000036,
+      "subject": 0,
+      "topic": "math-g3-remainder3",
+      "topicName": "Chia hết và chia có dư",
+      "semester": 1,
+      "text": "Có 74 chiếc cốc, xếp mỗi thùng 9 chiếc. Xếp đầy được 8 thùng. Cần thêm bao nhiêu chiếc để xếp đầy thùng thứ 9?",
+      "options": [
+        "7 chiếc",
+        "2 chiếc",
+        "8 chiếc",
+        "5 chiếc"
+      ],
+      "correct": 0,
+      "explanation": "Tám thùng có 8 × 9 = 72 chiếc. Còn 2 chiếc, cần thêm 9 − 2 = 7 chiếc.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000037,
+      "subject": 0,
+      "topic": "math-g3-remainder3",
+      "topicName": "Chia hết và chia có dư",
+      "semester": 1,
+      "text": "Trong phép chia cho 9, nếu thương là 6 và số dư lớn nhất có thể, số bị chia là bao nhiêu?",
+      "options": [
+        "63",
+        "62",
+        "54",
+        "60"
+      ],
+      "correct": 1,
+      "explanation": "Số dư lớn nhất là 8. Số bị chia bằng 9 × 6 + 8 = 62.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000038,
+      "subject": 0,
+      "topic": "math-g3-remainder3",
+      "topicName": "Chia hết và chia có dư",
+      "semester": 1,
+      "text": "Có 87 quyển truyện, đóng thành các gói, mỗi gói 10 quyển. Người ta lấy đi 3 gói đầy. Còn lại bao nhiêu quyển truyện?",
+      "options": [
+        "50 quyển",
+        "84 quyển",
+        "57 quyển",
+        "30 quyển"
+      ],
+      "correct": 2,
+      "explanation": "Ba gói có 3 × 10 = 30 quyển. Còn lại 87 − 30 = 57 quyển.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000039,
+      "subject": 0,
+      "topic": "math-g3-remainder3",
+      "topicName": "Chia hết và chia có dư",
+      "semester": 1,
+      "text": "Có 64 quả trứng. Người bán muốn xếp vào các khay, mỗi khay đúng 9 quả. Nếu bớt đi ít nhất số trứng cần thiết để xếp hết, phải bớt bao nhiêu quả?",
+      "options": [
+        "8 quả",
+        "7 quả",
+        "4 quả",
+        "1 quả"
+      ],
+      "correct": 3,
+      "explanation": "64 : 9 = 7 dư 1. Bớt 1 quả còn 63 quả, vừa đủ 7 khay.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000040,
+      "subject": 0,
+      "topic": "math-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "Cửa hàng có 9 thùng nước, mỗi thùng 12 chai. Buổi sáng bán 25 chai. Cửa hàng còn bao nhiêu chai nước?",
+      "options": [
+        "83 chai",
+        "108 chai",
+        "73 chai",
+        "93 chai"
+      ],
+      "correct": 0,
+      "explanation": "Ban đầu có 9 × 12 = 108 chai. Bán 25 chai còn 108 − 25 = 83 chai.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000041,
+      "subject": 0,
+      "topic": "math-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "Hai đội thu gom giấy. Đội thứ nhất thu 48 kg, đội thứ hai thu gấp đôi đội thứ nhất. Hai đội thu được bao nhiêu ki-lô-gam giấy?",
+      "options": [
+        "96 kg",
+        "144 kg",
+        "120 kg",
+        "148 kg"
+      ],
+      "correct": 1,
+      "explanation": "Đội hai thu 48 × 2 = 96 kg. Hai đội thu 48 + 96 = 144 kg.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000042,
+      "subject": 0,
+      "topic": "math-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "Một lớp có 36 học sinh. Một phần ba số học sinh tham gia đội văn nghệ, số còn lại chia đều thành 4 nhóm. Mỗi nhóm có bao nhiêu học sinh?",
+      "options": [
+        "9 học sinh",
+        "12 học sinh",
+        "6 học sinh",
+        "8 học sinh"
+      ],
+      "correct": 2,
+      "explanation": "Đội văn nghệ có 36 : 3 = 12 em. Còn 24 em. Mỗi nhóm có 24 : 4 = 6 em.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000043,
+      "subject": 0,
+      "topic": "math-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "Bố mua 72 viên gạch. Bố dùng 16 viên để sửa bậc thềm, rồi chia đều số gạch còn lại vào 7 chồng. Mỗi chồng có bao nhiêu viên gạch?",
+      "options": [
+        "10 viên",
+        "9 viên",
+        "7 viên",
+        "8 viên"
+      ],
+      "correct": 3,
+      "explanation": "Còn 72 − 16 = 56 viên. Mỗi chồng có 56 : 7 = 8 viên.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000044,
+      "subject": 0,
+      "topic": "math-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "Một vườn có 126 cây cam và số cây bưởi ít hơn số cây cam 47 cây. Vườn có tất cả bao nhiêu cây cam và bưởi?",
+      "options": [
+        "205 cây",
+        "173 cây",
+        "79 cây",
+        "215 cây"
+      ],
+      "correct": 0,
+      "explanation": "Số cây bưởi là 126 − 47 = 79 cây. Cả hai loại có 126 + 79 = 205 cây.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000045,
+      "subject": 0,
+      "topic": "math-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "Một đội có 8 nhóm, mỗi nhóm 9 học sinh. Có 14 học sinh chuyển sang nhóm hoạt động khác. Còn bao nhiêu học sinh trong đội?",
+      "options": [
+        "72 học sinh",
+        "58 học sinh",
+        "56 học sinh",
+        "86 học sinh"
+      ],
+      "correct": 1,
+      "explanation": "Ban đầu có 8 × 9 = 72 em. Chuyển 14 em, còn 72 − 14 = 58 em.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000046,
+      "subject": 0,
+      "topic": "math-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "Hà có 96 hạt cườm. Hà dùng 24 hạt để trang trí. Số hạt còn lại dùng để làm 8 vòng tay giống nhau. Mỗi vòng cần bao nhiêu hạt?",
+      "options": [
+        "12 hạt",
+        "8 hạt",
+        "9 hạt",
+        "10 hạt"
+      ],
+      "correct": 2,
+      "explanation": "Số hạt còn lại là 96 − 24 = 72. Mỗi vòng cần 72 : 8 = 9 hạt.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000047,
+      "subject": 0,
+      "topic": "math-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "Thư viện có 145 sách khoa học. Số sách truyện nhiều gấp 3 lần số sách khoa học. Hỏi sách truyện nhiều hơn sách khoa học bao nhiêu quyển?",
+      "options": [
+        "435 quyển",
+        "580 quyển",
+        "145 quyển",
+        "290 quyển"
+      ],
+      "correct": 3,
+      "explanation": "Sách truyện có 145 × 3 = 435 quyển. Nhiều hơn 435 − 145 = 290 quyển.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000048,
+      "subject": 0,
+      "topic": "math-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "Một người đi xe đạp trong hai giờ. Giờ thứ nhất đi 12 km, giờ thứ hai đi nhiều hơn giờ thứ nhất 3 km. Người đó đi cả hai giờ được bao nhiêu ki-lô-mét?",
+      "options": [
+        "27 km",
+        "15 km",
+        "24 km",
+        "30 km"
+      ],
+      "correct": 0,
+      "explanation": "Giờ thứ hai đi 12 + 3 = 15 km. Cả hai giờ đi 12 + 15 = 27 km.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000049,
+      "subject": 0,
+      "topic": "math-g3-word2step3",
+      "topicName": "Bài toán hai bước",
+      "semester": 1,
+      "text": "Có 135 quyển vở chia đều cho 5 tổ. Mỗi tổ phát 18 quyển cho các bạn. Mỗi tổ còn lại bao nhiêu quyển vở?",
+      "options": [
+        "27 quyển",
+        "9 quyển",
+        "18 quyển",
+        "7 quyển"
+      ],
+      "correct": 1,
+      "explanation": "Mỗi tổ nhận 135 : 5 = 27 quyển. Phát 18 quyển, còn 27 − 18 = 9 quyển.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000050,
+      "subject": 0,
+      "topic": "math-g3-area3",
+      "topicName": "Diện tích hình chữ nhật, hình vuông",
+      "semester": 2,
+      "text": "Một hình chữ nhật dài 9 cm, rộng 4 cm. Một hình vuông có diện tích bằng hình chữ nhật đó. Cạnh hình vuông dài bao nhiêu?",
+      "options": [
+        "9 cm",
+        "4 cm",
+        "6 cm",
+        "8 cm"
+      ],
+      "correct": 2,
+      "explanation": "Diện tích hình chữ nhật là 9 × 4 = 36 cm². Vì 6 × 6 = 36 nên cạnh hình vuông là 6 cm.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000051,
+      "subject": 0,
+      "topic": "math-g3-area3",
+      "topicName": "Diện tích hình chữ nhật, hình vuông",
+      "semester": 2,
+      "text": "Một tấm bìa hình chữ nhật dài 10 cm, rộng 6 cm. Người ta cắt bỏ một phần hình chữ nhật dài 6 cm, rộng 2 cm ở mép tấm bìa như hình vẽ. Tính diện tích phần còn lại.",
+      "options": [
+        "60 cm²",
+        "12 cm²",
+        "44 cm²",
+        "48 cm²"
+      ],
+      "correct": 3,
+      "explanation": "Diện tích ban đầu là 60 cm², phần cắt bỏ là 2 × 6 = 12 cm². Còn 60 − 12 = 48 cm².",
+      "effort": "paper",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 340,
+        "height": 195,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 50,
+            "y": 30,
+            "w": 180,
+            "h": 108,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 50,
+            "y": 30,
+            "w": 36,
+            "h": 108,
+            "fill": "#fce8d3",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 140,
+            "y": 20,
+            "value": "10 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 260,
+            "y": 85,
+            "value": "6 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 68,
+            "y": 155,
+            "value": "2 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 170,
+            "y": 183,
+            "value": "Phần màu cam được cắt bỏ",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      }
+    },
+    {
+      "id": 30380000052,
+      "subject": 0,
+      "topic": "math-g3-area3",
+      "topicName": "Diện tích hình chữ nhật, hình vuông",
+      "semester": 2,
+      "text": "Một hình vuông có cạnh 5 cm. Nếu tăng độ dài mỗi cạnh thêm 2 cm, diện tích tăng bao nhiêu?",
+      "options": [
+        "24 cm²",
+        "14 cm²",
+        "4 cm²",
+        "49 cm²"
+      ],
+      "correct": 0,
+      "explanation": "Diện tích cũ là 25 cm². Cạnh mới dài 7 cm, diện tích mới là 49 cm². Tăng 49 − 25 = 24 cm².",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000053,
+      "subject": 0,
+      "topic": "math-g3-area3",
+      "topicName": "Diện tích hình chữ nhật, hình vuông",
+      "semester": 2,
+      "text": "Một hình chữ nhật có chiều rộng 4 cm và chiều dài gấp 3 lần chiều rộng. Diện tích là bao nhiêu?",
+      "options": [
+        "16 cm²",
+        "48 cm²",
+        "32 cm²",
+        "36 cm²"
+      ],
+      "correct": 1,
+      "explanation": "Chiều dài là 4 × 3 = 12 cm. Diện tích là 12 × 4 = 48 cm².",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000054,
+      "subject": 0,
+      "topic": "math-g3-area3",
+      "topicName": "Diện tích hình chữ nhật, hình vuông",
+      "semester": 2,
+      "text": "Hai hình chữ nhật không chồng lên nhau có diện tích lần lượt là 24 cm² và 35 cm². Ghép kín hai hình thành một hình lớn. Diện tích hình lớn là bao nhiêu?",
+      "options": [
+        "11 cm²",
+        "60 cm²",
+        "59 cm²",
+        "48 cm²"
+      ],
+      "correct": 2,
+      "explanation": "Diện tích hình ghép bằng tổng diện tích hai phần: 24 + 35 = 59 cm².",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000055,
+      "subject": 0,
+      "topic": "math-g3-area3",
+      "topicName": "Diện tích hình chữ nhật, hình vuông",
+      "semester": 2,
+      "text": "Một hình chữ nhật có chiều dài 12 cm, chiều rộng 5 cm. Nếu giảm chiều dài đi 3 cm và giữ nguyên chiều rộng, diện tích giảm bao nhiêu?",
+      "options": [
+        "45 cm²",
+        "3 cm²",
+        "20 cm²",
+        "15 cm²"
+      ],
+      "correct": 3,
+      "explanation": "Chiều dài giảm 3 cm, chiều rộng vẫn là 5 cm. Diện tích giảm 3 × 5 = 15 cm².",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000056,
+      "subject": 0,
+      "topic": "math-g3-area3",
+      "topicName": "Diện tích hình chữ nhật, hình vuông",
+      "semester": 2,
+      "text": "Một hình vuông có diện tích 64 cm². Một hình chữ nhật có chiều dài bằng cạnh hình vuông, chiều rộng 3 cm. Diện tích hình chữ nhật là bao nhiêu?",
+      "options": [
+        "24 cm²",
+        "32 cm²",
+        "48 cm²",
+        "18 cm²"
+      ],
+      "correct": 0,
+      "explanation": "Vì 8 × 8 = 64 nên cạnh hình vuông là 8 cm. Diện tích hình chữ nhật bằng 8 × 3 = 24 cm².",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000057,
+      "subject": 0,
+      "topic": "math-g3-area3",
+      "topicName": "Diện tích hình chữ nhật, hình vuông",
+      "semester": 2,
+      "text": "Một hình chữ nhật có diện tích 72 cm², chiều rộng 8 cm. Một hình vuông có cạnh bằng chiều dài hình chữ nhật. Diện tích hình vuông là bao nhiêu?",
+      "options": [
+        "64 cm²",
+        "81 cm²",
+        "72 cm²",
+        "49 cm²"
+      ],
+      "correct": 1,
+      "explanation": "Chiều dài hình chữ nhật là 72 : 8 = 9 cm. Diện tích hình vuông là 9 × 9 = 81 cm².",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000058,
+      "subject": 0,
+      "topic": "math-g3-area3",
+      "topicName": "Diện tích hình chữ nhật, hình vuông",
+      "semester": 2,
+      "text": "Một tấm bìa dài 8 cm, rộng 6 cm, được chia thành hai phần có diện tích bằng nhau. Mỗi phần có diện tích bao nhiêu?",
+      "options": [
+        "48 cm²",
+        "28 cm²",
+        "24 cm²",
+        "12 cm²"
+      ],
+      "correct": 2,
+      "explanation": "Diện tích tấm bìa là 8 × 6 = 48 cm². Mỗi phần là 48 : 2 = 24 cm².",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000059,
+      "subject": 0,
+      "topic": "math-g3-area3",
+      "topicName": "Diện tích hình chữ nhật, hình vuông",
+      "semester": 2,
+      "text": "Một hình chữ nhật dài 7 cm, rộng 5 cm. Một hình vuông cạnh 6 cm. Diện tích hình vuông lớn hơn diện tích hình chữ nhật bao nhiêu?",
+      "options": [
+        "6 cm²",
+        "11 cm²",
+        "5 cm²",
+        "1 cm²"
+      ],
+      "correct": 3,
+      "explanation": "Hình vuông có diện tích 36 cm², hình chữ nhật có diện tích 35 cm². Hiệu là 1 cm².",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000060,
+      "subject": 0,
+      "topic": "math-g3-perimeter3",
+      "topicName": "Chu vi hình phẳng",
+      "semester": 2,
+      "text": "Một hình chữ nhật dài 16 cm, chiều rộng bằng một nửa chiều dài. Tính chu vi hình chữ nhật.",
+      "options": [
+        "48 cm",
+        "24 cm",
+        "32 cm",
+        "40 cm"
+      ],
+      "correct": 0,
+      "explanation": "Chiều rộng là 16 : 2 = 8 cm. Chu vi là (16 + 8) × 2 = 48 cm.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000061,
+      "subject": 0,
+      "topic": "math-g3-perimeter3",
+      "topicName": "Chu vi hình phẳng",
+      "semester": 2,
+      "text": "Một hình vuông có chu vi 44 cm. Nếu tăng cạnh thêm 2 cm, chu vi mới là bao nhiêu?",
+      "options": [
+        "46 cm",
+        "52 cm",
+        "48 cm",
+        "50 cm"
+      ],
+      "correct": 1,
+      "explanation": "Cạnh cũ là 44 : 4 = 11 cm. Cạnh mới là 13 cm. Chu vi mới là 13 × 4 = 52 cm.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000062,
+      "subject": 0,
+      "topic": "math-g3-perimeter3",
+      "topicName": "Chu vi hình phẳng",
+      "semester": 2,
+      "text": "Một hình chữ nhật có chu vi 36 cm, chiều rộng 7 cm. Chiều dài là bao nhiêu?",
+      "options": [
+        "18 cm",
+        "14 cm",
+        "11 cm",
+        "29 cm"
+      ],
+      "correct": 2,
+      "explanation": "Nửa chu vi là 36 : 2 = 18 cm. Chiều dài là 18 − 7 = 11 cm.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000063,
+      "subject": 0,
+      "topic": "math-g3-perimeter3",
+      "topicName": "Chu vi hình phẳng",
+      "semester": 2,
+      "text": "Một hình tam giác có hai cạnh dài 9 cm và 12 cm. Chu vi của hình là 31 cm. Cạnh còn lại dài bao nhiêu?",
+      "options": [
+        "11 cm",
+        "13 cm",
+        "21 cm",
+        "10 cm"
+      ],
+      "correct": 3,
+      "explanation": "Cạnh còn lại dài 31 − 9 − 12 = 10 cm.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000064,
+      "subject": 0,
+      "topic": "math-g3-perimeter3",
+      "topicName": "Chu vi hình phẳng",
+      "semester": 2,
+      "text": "Một sân hình chữ nhật dài 20 m, rộng 12 m. Mai chạy 2 vòng quanh sân. Mai chạy được bao nhiêu mét?",
+      "options": [
+        "128 m",
+        "64 m",
+        "96 m",
+        "120 m"
+      ],
+      "correct": 0,
+      "explanation": "Một vòng dài (20 + 12) × 2 = 64 m. Hai vòng dài 64 × 2 = 128 m.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000065,
+      "subject": 0,
+      "topic": "math-g3-perimeter3",
+      "topicName": "Chu vi hình phẳng",
+      "semester": 2,
+      "text": "Một hình vuông cạnh 6 cm và một hình chữ nhật dài 10 cm, rộng 4 cm. Chu vi hình chữ nhật lớn hơn chu vi hình vuông bao nhiêu?",
+      "options": [
+        "8 cm",
+        "4 cm",
+        "2 cm",
+        "12 cm"
+      ],
+      "correct": 1,
+      "explanation": "Chu vi hình chữ nhật là 28 cm; chu vi hình vuông là 24 cm. Hiệu là 4 cm.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000066,
+      "subject": 0,
+      "topic": "math-g3-perimeter3",
+      "topicName": "Chu vi hình phẳng",
+      "semester": 2,
+      "text": "Hai tấm bìa hình vuông cạnh 7 cm ghép sát nhau theo một cạnh như hình vẽ. Hình chữ nhật tạo thành có chu vi bao nhiêu?",
+      "options": [
+        "56 cm",
+        "28 cm",
+        "42 cm",
+        "49 cm"
+      ],
+      "correct": 2,
+      "explanation": "Hình mới dài 14 cm, rộng 7 cm. Chu vi là (14 + 7) × 2 = 42 cm.",
+      "effort": "paper",
+      "visual": {
+        "format": "diagram-v1",
+        "width": 320,
+        "height": 155,
+        "primitives": [
+          {
+            "type": "rect",
+            "x": 60,
+            "y": 30,
+            "w": 100,
+            "h": 100,
+            "fill": "#d9eaf9",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "rect",
+            "x": 160,
+            "y": 30,
+            "w": 100,
+            "h": 100,
+            "fill": "#dcefe5",
+            "stroke": "#24374b",
+            "width": 2
+          },
+          {
+            "type": "text",
+            "x": 110,
+            "y": 20,
+            "value": "7 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 210,
+            "y": 20,
+            "value": "7 cm",
+            "size": 14,
+            "fill": "#24374b"
+          },
+          {
+            "type": "text",
+            "x": 35,
+            "y": 80,
+            "value": "7 cm",
+            "size": 14,
+            "fill": "#24374b"
+          }
+        ]
+      }
+    },
+    {
+      "id": 30380000067,
+      "subject": 0,
+      "topic": "math-g3-perimeter3",
+      "topicName": "Chu vi hình phẳng",
+      "semester": 2,
+      "text": "Một khu đất hình chữ nhật dài 18 m, rộng 10 m. Người ta làm hàng rào xung quanh nhưng chừa một cổng rộng 2 m. Hàng rào dài bao nhiêu?",
+      "options": [
+        "56 m",
+        "52 m",
+        "28 m",
+        "54 m"
+      ],
+      "correct": 3,
+      "explanation": "Chu vi là (18 + 10) × 2 = 56 m. Bỏ phần cổng 2 m, cần 54 m hàng rào.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000068,
+      "subject": 0,
+      "topic": "math-g3-perimeter3",
+      "topicName": "Chu vi hình phẳng",
+      "semester": 2,
+      "text": "Một hình chữ nhật dài 11 cm, rộng 5 cm. Nếu tăng chiều rộng thêm 3 cm và giữ nguyên chiều dài, chu vi tăng bao nhiêu?",
+      "options": [
+        "6 cm",
+        "3 cm",
+        "8 cm",
+        "12 cm"
+      ],
+      "correct": 0,
+      "explanation": "Hai cạnh rộng cùng tăng 3 cm, nên chu vi tăng 3 × 2 = 6 cm.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000069,
+      "subject": 0,
+      "topic": "math-g3-perimeter3",
+      "topicName": "Chu vi hình phẳng",
+      "semester": 2,
+      "text": "Một sợi dây dài 40 cm vừa đủ uốn thành một hình vuông. Nếu uốn thành hình chữ nhật dài 12 cm thì chiều rộng là bao nhiêu?",
+      "options": [
+        "10 cm",
+        "8 cm",
+        "20 cm",
+        "16 cm"
+      ],
+      "correct": 1,
+      "explanation": "Nửa chu vi là 40 : 2 = 20 cm. Chiều rộng bằng 20 − 12 = 8 cm.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000070,
+      "subject": 0,
+      "topic": "math-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "Một buổi tập bắt đầu lúc 8 giờ 40 phút và kéo dài 35 phút. Buổi tập kết thúc lúc mấy giờ?",
+      "options": [
+        "9 giờ 05 phút",
+        "9 giờ 25 phút",
+        "9 giờ 15 phút",
+        "8 giờ 55 phút"
+      ],
+      "correct": 2,
+      "explanation": "Từ 8 giờ 40 phút đến 9 giờ là 20 phút. Còn 15 phút, nên kết thúc lúc 9 giờ 15 phút.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000071,
+      "subject": 0,
+      "topic": "math-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "Nam đọc sách từ 15 giờ 50 phút đến 16 giờ 20 phút. Nam đọc sách trong bao lâu?",
+      "options": [
+        "20 phút",
+        "40 phút",
+        "50 phút",
+        "30 phút"
+      ],
+      "correct": 3,
+      "explanation": "Từ 15 giờ 50 phút đến 16 giờ là 10 phút; thêm 20 phút nữa là 30 phút.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000072,
+      "subject": 0,
+      "topic": "math-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "Xe rời bến lúc 7 giờ 25 phút. Sau 1 giờ 10 phút xe đến nơi. Xe đến lúc mấy giờ?",
+      "options": [
+        "8 giờ 35 phút",
+        "8 giờ 25 phút",
+        "8 giờ 45 phút",
+        "7 giờ 35 phút"
+      ],
+      "correct": 0,
+      "explanation": "7 giờ 25 phút cộng 1 giờ là 8 giờ 25 phút; thêm 10 phút là 8 giờ 35 phút.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000073,
+      "subject": 0,
+      "topic": "math-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "Lan có tiết học kết thúc lúc 10 giờ 05 phút. Tiết học kéo dài 35 phút. Tiết học bắt đầu lúc mấy giờ?",
+      "options": [
+        "9 giờ 40 phút",
+        "9 giờ 30 phút",
+        "9 giờ 25 phút",
+        "10 giờ 40 phút"
+      ],
+      "correct": 1,
+      "explanation": "Lùi 5 phút đến 10 giờ, rồi lùi thêm 30 phút. Tiết học bắt đầu lúc 9 giờ 30 phút.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000074,
+      "subject": 0,
+      "topic": "math-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "Mai làm bài tập 25 phút, nghỉ 10 phút rồi làm tiếp 20 phút. Từ lúc bắt đầu đến lúc làm xong, Mai đã sử dụng bao nhiêu phút?",
+      "options": [
+        "45 phút",
+        "35 phút",
+        "55 phút",
+        "50 phút"
+      ],
+      "correct": 2,
+      "explanation": "Tổng thời gian gồm cả nghỉ là 25 + 10 + 20 = 55 phút.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000075,
+      "subject": 0,
+      "topic": "math-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "Một chương trình bắt đầu lúc 19 giờ và kết thúc lúc 20 giờ 15 phút. Chương trình dài bao nhiêu phút?",
+      "options": [
+        "65 phút",
+        "60 phút",
+        "85 phút",
+        "75 phút"
+      ],
+      "correct": 3,
+      "explanation": "Thời gian là 1 giờ 15 phút, tức 60 + 15 = 75 phút.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000076,
+      "subject": 0,
+      "topic": "math-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "Bình dự định đến lớp lúc 7 giờ 15 phút nhưng đến sớm hơn 20 phút. Bình đến lớp lúc mấy giờ?",
+      "options": [
+        "6 giờ 55 phút",
+        "6 giờ 45 phút",
+        "7 giờ 05 phút",
+        "7 giờ 35 phút"
+      ],
+      "correct": 0,
+      "explanation": "Lùi 15 phút về 7 giờ, rồi lùi thêm 5 phút, được 6 giờ 55 phút.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000077,
+      "subject": 0,
+      "topic": "math-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "Mỗi buổi tập thể dục kéo dài 30 phút. Trong 4 ngày, An tập mỗi ngày một buổi. Tổng thời gian tập là bao nhiêu giờ?",
+      "options": [
+        "1 giờ",
+        "2 giờ",
+        "3 giờ",
+        "4 giờ"
+      ],
+      "correct": 1,
+      "explanation": "30 × 4 = 120 phút. 120 phút bằng 2 giờ.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000078,
+      "subject": 0,
+      "topic": "math-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "Một đồng hồ chạy chậm 5 phút. Khi đồng hồ chỉ 14 giờ 58 phút, giờ đúng là mấy giờ?",
+      "options": [
+        "14 giờ 53 phút",
+        "15 giờ 05 phút",
+        "15 giờ 03 phút",
+        "14 giờ 55 phút"
+      ],
+      "correct": 2,
+      "explanation": "Đồng hồ chậm nên giờ đúng muộn hơn số chỉ 5 phút. 14 giờ 58 phút cộng 5 phút là 15 giờ 03 phút.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000079,
+      "subject": 0,
+      "topic": "math-g3-clock3",
+      "topicName": "Xem đồng hồ",
+      "semester": 2,
+      "text": "Một cuộc thi kéo dài 45 phút. Nếu bắt đầu lúc 8 giờ 25 phút và thí sinh nộp bài sớm 5 phút, thí sinh nộp bài lúc mấy giờ?",
+      "options": [
+        "9 giờ 10 phút",
+        "9 giờ 15 phút",
+        "8 giờ 55 phút",
+        "9 giờ 05 phút"
+      ],
+      "correct": 3,
+      "explanation": "Thí sinh làm 45 − 5 = 40 phút. 8 giờ 25 phút cộng 40 phút là 9 giờ 05 phút.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000080,
+      "subject": 0,
+      "topic": "math-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "Mai có 40 000 đồng. Mai mua 2 quyển vở, mỗi quyển 9 000 đồng, và 1 chiếc bút giá 7 000 đồng. Mai còn bao nhiêu tiền?",
+      "options": [
+        "15 000 đồng",
+        "22 000 đồng",
+        "25 000 đồng",
+        "13 000 đồng"
+      ],
+      "correct": 0,
+      "explanation": "Tiền vở là 18 000 đồng. Tổng tiền mua là 25 000 đồng. Mai còn 40 000 − 25 000 = 15 000 đồng.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000081,
+      "subject": 0,
+      "topic": "math-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "Một hộp bánh có 6 chiếc, giá cả hộp là 36 000 đồng. Nếu mỗi chiếc có giá như nhau, mua 4 chiếc bánh cùng loại phải trả bao nhiêu tiền?",
+      "options": [
+        "18 000 đồng",
+        "24 000 đồng",
+        "6 000 đồng",
+        "30 000 đồng"
+      ],
+      "correct": 1,
+      "explanation": "Giá mỗi chiếc bánh là 36 000 : 6 = 6 000 đồng. Bốn chiếc bánh giá 6 000 × 4 = 24 000 đồng.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000082,
+      "subject": 0,
+      "topic": "math-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "Nam mua một quyển sách giá 28 000 đồng và một chiếc thước giá 7 000 đồng. Nam trả bằng tờ 50 000 đồng. Người bán trả lại bao nhiêu?",
+      "options": [
+        "22 000 đồng",
+        "35 000 đồng",
+        "15 000 đồng",
+        "12 000 đồng"
+      ],
+      "correct": 2,
+      "explanation": "Tổng tiền mua là 28 000 + 7 000 = 35 000 đồng. Tiền thừa là 50 000 − 35 000 = 15 000 đồng.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000083,
+      "subject": 0,
+      "topic": "math-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "Một chiếc bút chì giá 4 000 đồng. Một chiếc bút mực đắt hơn bút chì 6 000 đồng. Mua 2 chiếc bút mực hết bao nhiêu tiền?",
+      "options": [
+        "12 000 đồng",
+        "10 000 đồng",
+        "16 000 đồng",
+        "20 000 đồng"
+      ],
+      "correct": 3,
+      "explanation": "Bút mực giá 4 000 + 6 000 = 10 000 đồng. Hai chiếc giá 20 000 đồng.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000084,
+      "subject": 0,
+      "topic": "math-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "Lan có 3 tờ 10 000 đồng và 2 tờ 5 000 đồng. Lan mua một món đồ giá 32 000 đồng. Lan còn bao nhiêu tiền?",
+      "options": [
+        "8 000 đồng",
+        "10 000 đồng",
+        "5 000 đồng",
+        "12 000 đồng"
+      ],
+      "correct": 0,
+      "explanation": "Lan có 30 000 + 10 000 = 40 000 đồng. Mua đồ hết 32 000 đồng, còn 8 000 đồng.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000085,
+      "subject": 0,
+      "topic": "math-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "Một túi có 5 chiếc bánh giá 30 000 đồng. Nếu giá mỗi chiếc như nhau, 3 chiếc bánh cùng loại có giá bao nhiêu?",
+      "options": [
+        "15 000 đồng",
+        "18 000 đồng",
+        "6 000 đồng",
+        "20 000 đồng"
+      ],
+      "correct": 1,
+      "explanation": "Mỗi chiếc giá 30 000 : 5 = 6 000 đồng. Ba chiếc giá 6 000 × 3 = 18 000 đồng.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000086,
+      "subject": 0,
+      "topic": "math-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "Bình để dành 5 000 đồng mỗi ngày trong 6 ngày. Bình mua một quyển truyện giá 19 000 đồng. Bình còn bao nhiêu?",
+      "options": [
+        "30 000 đồng",
+        "10 000 đồng",
+        "11 000 đồng",
+        "12 000 đồng"
+      ],
+      "correct": 2,
+      "explanation": "Bình có 5 000 × 6 = 30 000 đồng. Còn 30 000 − 19 000 = 11 000 đồng.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000087,
+      "subject": 0,
+      "topic": "math-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "Hà có 55 000 đồng. Hà mua một món đồ giá 26 000 đồng và một món đồ giá 18 000 đồng. Hà có đủ tiền mua thêm chiếc bút giá 12 000 đồng không?",
+      "options": [
+        "Có, còn thừa 1 000 đồng",
+        "Có, vừa đủ",
+        "Không, thiếu 2 000 đồng",
+        "Không, thiếu 1 000 đồng"
+      ],
+      "correct": 3,
+      "explanation": "Hà đã chi 26 000 + 18 000 = 44 000 đồng, còn 11 000 đồng. Bút giá 12 000 đồng nên thiếu 1 000 đồng.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000088,
+      "subject": 0,
+      "topic": "math-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "An cần 48 000 đồng để mua quà. An đã có 30 000 đồng và được mẹ cho thêm 15 000 đồng. An còn thiếu bao nhiêu tiền?",
+      "options": [
+        "3 000 đồng",
+        "18 000 đồng",
+        "15 000 đồng",
+        "5 000 đồng"
+      ],
+      "correct": 0,
+      "explanation": "An có 30 000 + 15 000 = 45 000 đồng. Còn thiếu 48 000 − 45 000 = 3 000 đồng.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000089,
+      "subject": 0,
+      "topic": "math-g3-money3",
+      "topicName": "Tiền Việt Nam",
+      "semester": 2,
+      "text": "Một chiếc bánh giá 8 000 đồng. Với 40 000 đồng, Mai mua 4 chiếc bánh. Mai còn bao nhiêu tiền?",
+      "options": [
+        "32 000 đồng",
+        "8 000 đồng",
+        "12 000 đồng",
+        "4 000 đồng"
+      ],
+      "correct": 1,
+      "explanation": "Tiền mua bánh là 8 000 × 4 = 32 000 đồng. Mai còn 40 000 − 32 000 = 8 000 đồng.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000090,
+      "subject": 0,
+      "topic": "math-g3-data3",
+      "topicName": "Bảng số liệu",
+      "semester": 2,
+      "text": "Ba lớp thu gom giấy: lớp 3A 32 kg, lớp 3B 28 kg, lớp 3C 35 kg. Hai lớp thu được nhiều nhất có tổng bao nhiêu ki-lô-gam?",
+      "options": [
+        "60 kg",
+        "63 kg",
+        "67 kg",
+        "95 kg"
+      ],
+      "correct": 2,
+      "explanation": "Hai lớp thu được nhiều nhất là 3C và 3A. Tổng là 35 + 32 = 67 kg.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000091,
+      "subject": 0,
+      "topic": "math-g3-data3",
+      "topicName": "Bảng số liệu",
+      "semester": 2,
+      "text": "Thư viện ghi số sách mượn: thứ Hai 24 quyển, thứ Ba 31 quyển, thứ Tư 27 quyển. Tổng số sách hai ngày đầu nhiều hơn ngày cuối bao nhiêu quyển?",
+      "options": [
+        "55 quyển",
+        "7 quyển",
+        "24 quyển",
+        "28 quyển"
+      ],
+      "correct": 3,
+      "explanation": "Hai ngày đầu mượn 24 + 31 = 55 quyển. Nhiều hơn ngày cuối 55 − 27 = 28 quyển.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000092,
+      "subject": 0,
+      "topic": "math-g3-data3",
+      "topicName": "Bảng số liệu",
+      "semester": 2,
+      "text": "Một lớp có 12 học sinh thích bóng đá, 9 em thích cầu lông và 7 em thích bơi. Mỗi em chọn một môn. Có bao nhiêu học sinh chọn cầu lông hoặc bơi?",
+      "options": [
+        "16 học sinh",
+        "28 học sinh",
+        "19 học sinh",
+        "21 học sinh"
+      ],
+      "correct": 0,
+      "explanation": "Hai nhóm không trùng nhau. Có 9 + 7 = 16 học sinh.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000093,
+      "subject": 0,
+      "topic": "math-g3-data3",
+      "topicName": "Bảng số liệu",
+      "semester": 2,
+      "text": "Số cây bốn tổ trồng lần lượt là 15, 18, 12, 21. Tổ trồng ít nhất cần trồng thêm bao nhiêu cây để bằng tổ trồng nhiều nhất?",
+      "options": [
+        "6 cây",
+        "9 cây",
+        "3 cây",
+        "12 cây"
+      ],
+      "correct": 1,
+      "explanation": "Tổ ít nhất trồng 12 cây, tổ nhiều nhất trồng 21 cây. Cần thêm 21 − 12 = 9 cây.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000094,
+      "subject": 0,
+      "topic": "math-g3-data3",
+      "topicName": "Bảng số liệu",
+      "semester": 2,
+      "text": "Một cửa hàng bán trong ba buổi: sáng 37 chiếc bánh, trưa 25 chiếc, chiều 42 chiếc. Cửa hàng chuẩn bị 120 chiếc bánh. Cuối ngày còn bao nhiêu chiếc?",
+      "options": [
+        "104 chiếc",
+        "20 chiếc",
+        "16 chiếc",
+        "26 chiếc"
+      ],
+      "correct": 2,
+      "explanation": "Đã bán 37 + 25 + 42 = 104 chiếc. Còn 120 − 104 = 16 chiếc.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000095,
+      "subject": 0,
+      "topic": "math-g3-data3",
+      "topicName": "Bảng số liệu",
+      "semester": 2,
+      "text": "Trong 4 ngày, Mai đọc lần lượt 14, 20, 17 và 19 trang sách. Mai còn cần đọc bao nhiêu trang để đủ 80 trang?",
+      "options": [
+        "70 trang",
+        "12 trang",
+        "9 trang",
+        "10 trang"
+      ],
+      "correct": 3,
+      "explanation": "Tổng đã đọc là 14 + 20 + 17 + 19 = 70 trang. Cần đọc thêm 10 trang.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000096,
+      "subject": 0,
+      "topic": "math-g3-data3",
+      "topicName": "Bảng số liệu",
+      "semester": 2,
+      "text": "Kết quả ba lượt chơi của Nam là 18 điểm, 27 điểm và 24 điểm. Lượt cao nhất hơn lượt thấp nhất bao nhiêu điểm?",
+      "options": [
+        "9 điểm",
+        "6 điểm",
+        "3 điểm",
+        "12 điểm"
+      ],
+      "correct": 0,
+      "explanation": "Điểm cao nhất 27, điểm thấp nhất 18. Hiệu là 27 − 18 = 9 điểm.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000097,
+      "subject": 0,
+      "topic": "math-g3-data3",
+      "topicName": "Bảng số liệu",
+      "semester": 2,
+      "text": "Tổ A có 16 bạn, tổ B có 14 bạn. Hai tổ cùng tham gia trồng cây, mỗi bạn trồng 3 cây. Hai tổ trồng tất cả bao nhiêu cây?",
+      "options": [
+        "30 cây",
+        "90 cây",
+        "48 cây",
+        "84 cây"
+      ],
+      "correct": 1,
+      "explanation": "Hai tổ có 16 + 14 = 30 bạn. Mỗi bạn trồng 3 cây, tổng là 30 × 3 = 90 cây.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000098,
+      "subject": 0,
+      "topic": "math-g3-data3",
+      "topicName": "Bảng số liệu",
+      "semester": 2,
+      "text": "Một cửa hàng có số vở các loại: vở ô li 46 quyển, vở kẻ ngang 28 quyển, vở vẽ 19 quyển. Nếu bán hết vở vẽ và 10 quyển vở ô li, còn lại bao nhiêu quyển vở?",
+      "options": [
+        "74 quyển",
+        "93 quyển",
+        "64 quyển",
+        "54 quyển"
+      ],
+      "correct": 2,
+      "explanation": "Còn 46 − 10 = 36 quyển vở ô li và 28 quyển vở kẻ ngang. Tổng là 64 quyển.",
+      "effort": "paper"
+    },
+    {
+      "id": 30380000099,
+      "subject": 0,
+      "topic": "math-g3-data3",
+      "topicName": "Bảng số liệu",
+      "semester": 2,
+      "text": "Bốn nhóm có số tranh lần lượt là 8, 12, 10, 14. Nếu mỗi nhóm vẽ thêm 2 tranh, số tranh của cả bốn nhóm là bao nhiêu?",
+      "options": [
+        "44 tranh",
+        "48 tranh",
+        "54 tranh",
+        "52 tranh"
+      ],
+      "correct": 3,
+      "explanation": "Ban đầu có 8 + 12 + 10 + 14 = 44 tranh. Thêm 4 × 2 = 8 tranh, tổng là 52 tranh.",
+      "effort": "paper"
+    }
+  ]
+}
