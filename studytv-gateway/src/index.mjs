@@ -1,4 +1,4 @@
-import { bankInfo } from "./bank-info.mjs";
+import { bankInfo, catalogFor } from "./bank-info.mjs";
 import { CONTROL_HTML, CONTROL_JS } from "./control-page.mjs";
 import { JSQR_SOURCE } from "./jsqr-vendor.mjs";
 import { StudyTvAccounts } from "./accounts.mjs";
@@ -321,18 +321,26 @@ export class StudyTvRoom {
         lastTvStatus:await this.ctx.storage.get("lastTvStatus")||null,
         lastAck:await this.ctx.storage.get("lastAck")||null});
     }
-    if(path==="/api/banks"&&method==="GET"){
-      const banks=[];
-      for(let grade=1;grade<=5;grade++)
-        for(const level of ["medium","hard","very-hard"])
-          banks.push(bankInfo(grade,level));
-      return respond({banks,selectedGrade:await this.ctx.storage.get("selectedGrade")||3,
-        selectedLevel:await this.ctx.storage.get("selectedLevel")||"medium"});
+    if (path === "/api/banks" && method === "GET") {
+      const catalog = await this.bankCatalog();
+      const banks = [];
+      for (let grade = 1; grade <= 5; grade++)
+        for (const level of ["medium", "hard", "very-hard"])
+          banks.push(bankInfo(grade, level, catalog.catalogVersion));
+      return respond({ ...catalog, banks, selectedGrade: await this.ctx.storage.get("selectedGrade") || 3,
+        selectedLevel: await this.ctx.storage.get("selectedLevel") || "medium" });
     }
-    const bankMatch=path.match(/^\/api\/banks\/([1-5])$/);
-    if(bankMatch&&method==="GET")
-      return respond({grade:Number(bankMatch[1]),levels:["medium","hard","very-hard"],
-        questionsPerLevel:bankInfo(Number(bankMatch[1]),"medium").total,counts:bankInfo(Number(bankMatch[1]),"medium").counts,source:"bundled-apk"});
+    const bankMatch = path.match(/^\/api\/banks\/([1-5])$/);
+    if (bankMatch && method === "GET") {
+      const grade = Number(bankMatch[1]), catalog = await this.bankCatalog();
+      const levels = ["medium", "hard", "very-hard"];
+      const level = query.level ?? "medium";
+      if (!levels.includes(level)) return respond({error: "Invalid level"}, 400);
+      const byLevel = Object.fromEntries(levels.map(l => [l, bankInfo(grade, l, catalog.catalogVersion)]));
+      // Keep the original scalar fields for old clients; each level can now differ.
+      return respond({ ...catalog, grade, levels, level, byLevel,
+        questionsPerLevel: byLevel[level].total, counts: byLevel[level].counts, source: "bundled-apk" });
+    }
     if(path==="/api/banks/generate"&&method==="POST")
       return respond({error:"Question banks are bundled with StudyTV APK; generation is disabled"},410);
     if(path==="/api/banks/select"&&method==="POST"){
@@ -342,8 +350,9 @@ export class StudyTvRoom {
         return respond({error:"Select grade 1..5 and level medium/hard/very-hard"},400);
       await this.ctx.storage.put("selectedGrade",grade);
       await this.ctx.storage.put("selectedLevel",level);
-      if(connected)await this.sendBankSelection(this.currentSocket(),grade,level);
-      return respond({selected:true,grade,level,total:bankInfo(grade,level).total,tvOnline:connected,
+      const catalog = await this.bankCatalog();
+      if(connected)await this.sendBankSelection(this.currentSocket(),grade,level,catalog.catalogVersion);
+      return respond({...catalog,selected:true,grade,level,total:bankInfo(grade,level,catalog.catalogVersion).total,tvOnline:connected,
         appliedToTv:connected?"awaiting-tv-ack":"on-next-connection",
         ackId:"bank-"+grade+"-"+level},202);
     }
@@ -365,9 +374,16 @@ export class StudyTvRoom {
     }
     return respond({error:"Unknown endpoint"},404);
   }
-  async sendBankSelection(ws,grade,level){
+  async bankCatalog(){
+    const socket = this.currentSocket();
+    // A replacement TV must not inherit the previous TV's reported revision.
+    const version = socket ? socket.deserializeAttachment?.()?.bankVersion
+      : (await this.ctx.storage.get("lastTvStatus"))?.bankVersion;
+    return catalogFor(version);
+  }
+  async sendBankSelection(ws,grade,level,version){
     if(!ws)return;
-    ws.send(JSON.stringify({type:"bank-selection",grade,level,version:3}));
+    ws.send(JSON.stringify({type:"bank-selection",grade,level,version}));
   }
   async webSocketMessage(ws,message) {
     if(typeof message!=="string"||message.length>8192) {
@@ -376,10 +392,15 @@ export class StudyTvRoom {
     }
     let data;
     try{data=JSON.parse(message);}catch{return;}
+    if(!data || typeof data !== "object")return;
+    const revision = Number.isSafeInteger(data.version) && data.version > 0 ? data.version : null;
+    if(data.type==="hello" || data.type==="status"){
+      ws.serializeAttachment?.({bankVersion:revision});
+    }
     if(data.type==="hello") {
       const grade=await this.ctx.storage.get("selectedGrade")||3;
       const level=await this.ctx.storage.get("selectedLevel")||"medium";
-      await this.sendBankSelection(ws,grade,level);
+      await this.sendBankSelection(ws,grade,level,catalogFor(revision).catalogVersion);
     } else if(data.type==="status"){
       const minimal={phase:String(data.phase||"").slice(0,64),
         watching:!!data.watching,
@@ -387,7 +408,7 @@ export class StudyTvRoom {
         selectedGrade:Number(data.grade)||3,
         selectedLevel:["medium","hard","very-hard"].includes(data.level)?data.level:"medium",
         remainingSeconds:Number(data.remainingSeconds)||0,
-        enabled:!!data.enabled,bankVersion:Number(data.version)||2,at:Date.now()};
+        enabled:!!data.enabled,bankVersion:revision??2,at:Date.now()};
       await this.ctx.storage.put("lastTvStatus",minimal);
     } else if(data.type==="question-asked"){
       const ok=this.saveQuestionAsked(data);
