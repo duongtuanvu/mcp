@@ -118,6 +118,9 @@ public class GradeQuestionStoreTest {
   @Test public void recentIdsSurviveDeckRecreationAndExhaustion()throws Exception{
     Map<Integer,ArrayDeque<Long>> history=new HashMap<>();
     FilesAndHistory files=new FilesAndHistory();
+    int[] limits=new int[4];
+    for(int subject=0;subject<4;subject++)
+      limits[subject]=Math.min(100,asset(1,subject,"medium").getJSONArray("questions").length()-1);
     for(int pass=0;pass<2;pass++){
       // Deliberately replay the same RNG seed. A memory-only history would repeat immediately.
       GradeQuestionStore.Deck deck=new GradeQuestionStore.Deck(files,1,"medium",new Random(810));
@@ -127,17 +130,55 @@ public class GradeQuestionStoreTest {
         ArrayDeque<Long> prior=history.computeIfAbsent(q.subject,key->new ArrayDeque<>());
         assertFalse(prior.contains(q.id));
         prior.addLast(q.id);
-        if(prior.size()>GradeQuestionStore.MAX_RECENT)prior.removeFirst();
+        if(prior.size()>limits[q.subject])prior.removeFirst();
       }
       FilesAndHistory restart=new FilesAndHistory();
       restart.saved.putAll(files.saved);
       files=restart;
-      for(String ids:files.saved.values())assertEquals(GradeQuestionStore.MAX_RECENT,new JSONArray(ids).length());
+      for(int subject=0;subject<4;subject++)
+        assertEquals(limits[subject],new JSONArray(files.recent("banks/1_"+subject+"_medium.json")).length());
     }
     Map<String,String> saved=new HashMap<>(files.saved);
     new GradeQuestionStore.Deck(files,2,"hard",new Random(810)).next();
     assertEquals(5,files.saved.size());
     for(String key:saved.keySet())assertEquals(saved.get(key),files.saved.get(key));
+  }
+
+  @Test public void oldHistoryGrowsToOneHundredWithoutSkippingCardsAcrossRefills()throws Exception{
+    int[] sizes={80,101,200,240};
+    int[] limits={79,100,100,100};
+    Map<String,byte[]> banks=new HashMap<>();
+    for(int subject=0;subject<4;subject++){
+      JSONArray questions=new JSONArray();
+      for(int i=0;i<sizes[subject];i++){
+        long id=8_000_000_000L+subject*1000+i;
+        questions.put(new JSONObject().put("id",id).put("subject",subject).put("text","Q"+id)
+          .put("options",new JSONArray(Arrays.asList("A","B","C","D"))).put("correct",0).put("explanation","A"));
+      }
+      JSONObject bank=new JSONObject().put("schemaVersion",1).put("grade",3).put("subject",subject)
+        .put("level","hard").put("questions",questions);
+      banks.put("banks/3_"+subject+"_hard.json",bank.toString().getBytes(StandardCharsets.UTF_8));
+    }
+    FilesAndHistory files=new FilesAndHistory(){
+      @Override public InputStream open(String asset){return new ByteArrayInputStream(banks.get(asset));}
+    };
+    Map<Integer,ArrayDeque<Long>> history=new HashMap<>();
+    // Restart with a legacy 24-ID history, then with a full window. Reuse the seed to force collisions.
+    for(int rounds:new int[]{24,100,481}){
+      GradeQuestionStore.Deck deck=new GradeQuestionStore.Deck(files,3,"hard",new Random(770));
+      Map<Integer,Set<Long>> cycle=new HashMap<>();
+      for(int i=0;i<rounds*4;i++){
+        QuestionBank.Question q=deck.next();
+        ArrayDeque<Long> prior=history.computeIfAbsent(q.subject,key->new ArrayDeque<>());
+        assertFalse("Repeated within recent window: "+q.id,prior.contains(q.id));
+        prior.addLast(q.id);
+        if(prior.size()>limits[q.subject])prior.removeFirst();
+        assertEquals(new JSONArray(prior).toString(),files.recent("banks/3_"+q.subject+"_hard.json"));
+        Set<Long> seen=cycle.computeIfAbsent(q.subject,key->new HashSet<>());
+        assertTrue("Repeated before exhaustion: "+q.id,seen.add(q.id));
+        if(seen.size()==sizes[q.subject])seen.clear();
+      }
+    }
   }
 
   @Test public void corruptHistoryDoesNotBlockLearning(){
