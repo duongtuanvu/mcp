@@ -1,7 +1,6 @@
 package io.linhsumi.studytv;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 import java.util.Random;
@@ -12,6 +11,8 @@ public final class QuestionBank {
   private static final List<Question> ALL = create();
 
   public static final class Question {
+    // Bank IDs exceed Integer.MAX_VALUE; these are not per-attempt Gateway UUIDs.
+    final long id;
     public final int subject;
     public final String text;
     public final String[] options;
@@ -20,12 +21,26 @@ public final class QuestionBank {
     public final JSONObject visual;
     public final String spoken, fallback;
     Question(int subject, String text, String[] options, int correct, String explanation) {
-      this(subject,text,options,correct,explanation,null,"",text);
+      this(0L,subject,text,options,correct,explanation,null,"",text);
     }
-    Question(int subject, String text, String[] options, int correct, String explanation,
+    Question(long id,int subject, String text, String[] options, int correct, String explanation,
         JSONObject visual,String spoken,String fallback) {
+      this.id=id;
       this.subject=subject; this.text=text; this.options=options; this.correct=correct; this.explanation=explanation;
       this.visual=visual; this.spoken=spoken; this.fallback=fallback;
+    }
+
+    // Shuffle a copy and follow the correct position, not the rendered text.
+    Question shuffled(Random random) {
+      String[] shuffled=options.clone();
+      int answer=correct;
+      for(int i=shuffled.length-1;i>0;i--){
+        int j=random.nextInt(i+1);
+        String temp=shuffled[i];shuffled[i]=shuffled[j];shuffled[j]=temp;
+        if(answer==i)answer=j;
+        else if(answer==j)answer=i;
+      }
+      return new Question(id,subject,text,shuffled,answer,explanation,visual,spoken,fallback);
     }
   }
 
@@ -304,11 +319,7 @@ public final class QuestionBank {
         Collections.shuffle(buckets[sub], random);
       }
       Question q = buckets[sub].remove(buckets[sub].size()-1);
-      List<String> shuffled = new ArrayList<>(Arrays.asList(q.options));
-      String rightAnswer = q.options[q.correct];
-      Collections.shuffle(shuffled,random);
-      return new Question(q.subject,q.text,shuffled.toArray(new String[0]),
-          shuffled.indexOf(rightAnswer),q.explanation);
+      return q.shuffled(random);
     }
   }
 

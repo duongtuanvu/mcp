@@ -433,6 +433,7 @@ public final class QuizService extends Service {
     choices[3].setNextFocusUpId(choices[1].getId());
     choices[3].setNextFocusLeftId(choices[2].getId());
     feedbackView=text(16,0xffcdf6ff,false);
+    feedbackView.setAutoSizeTextTypeUniformWithConfiguration(12,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
     panel.addView(feedbackView,rowParams(51));
     footerView=text(13,0xffc6cde5,false);
     footerView.setText("▲ ▼ ◀ ▶ để chọn  •  OK để trả lời  •  Bố mẹ điều khiển qua iPhone");
@@ -484,9 +485,14 @@ public final class QuizService extends Service {
     subjectView.setText(QuestionBank.SUBJECTS[current.subject]);
     subjectView.setBackground(solid(subjectColors[current.subject],14));
     if(tts!=null)tts.stop();
-    boolean listening=englishReady&&!current.spoken.isEmpty();
-    if(listening&&tts.speak(current.spoken,TextToSpeech.QUEUE_FLUSH,null,questionId)==TextToSpeech.ERROR)
-      listening=false;
+    boolean listening=false;
+    if(tts!=null&&englishReady&&!current.spoken.isEmpty()){
+      try{
+        listening=tts.speak(current.spoken,TextToSpeech.QUEUE_FLUSH,null,questionId)==TextToSpeech.SUCCESS;
+      }catch(RuntimeException error){
+        Log.w(TAG,"English playback unavailable; showing reading prompt",error);
+      }
+    }
     questionView.setText(listening?current.text:current.fallback);
     diagramView.setDiagram(current.visual);
     feedbackView.setText("Chọn đáp án con cho là đúng nhé!");
