@@ -87,3 +87,20 @@ Tại [PR #135](https://github.com/duongtuanvu/mcp/pull/135) (15/12/2026, 10:33:
 - Kiểm tra cục bộ: Gateway 34/34 bài đạt. Chế độ tăng dần ghi nhận 0 lỗi và 0 mục cũ được hoãn.
 - Kiểm tra nghiêm ngặt **chưa đạt**: 58 lỗi, đều do mỗi tệp chưa đủ 500 câu (`bank.size`). Chỉ hai tệp Tiếng Anh lớp 1, `1_1_medium.json` và `1_1_hard.json`, đủ 500 câu mỗi tệp. Cần rà soát 45 cặp gần trùng; đây là gợi ý của công cụ, không phải lỗi đã xác nhận. Kiểm tra tự động không thay thế thẩm định nội dung.
 - Bản APK Full Test đã gửi riêng là [PR #123](https://github.com/duongtuanvu/mcp/pull/123) (`a8a3dc54`, **5.520 câu**), không phải bản 6.326 câu. Giao diện đăng ký Gateway ở PR #132 là thay đổi web riêng, không nằm trong APK. Mốc #135 chưa được kiểm thử trên TV thật và chưa đủ điều kiện phát hành.
+
+## Mốc 10.088 câu · 1022c4367a6373112f09c3da3c894ea8092f94be
+
+Khi [PR #181](https://github.com/duongtuanvu/mcp/pull/181) được hợp nhất vào `studytv-poc-native` (15/12/2026, 11:54:51 giờ Việt Nam), 60 tệp nguồn có **10.088/30.000 câu**. Số liệu dưới đây chỉ áp dụng cho mốc này.
+
+| Lớp | medium | hard | very-hard | Tổng | Còn thiếu |
+|---|---:|---:|---:|---:|---:|
+| 1 | 800 | 748 | 744 | 2.292 | 3.708 |
+| 2 | 756 | 740 | 740 | 2.236 | 3.764 |
+| 3 | 1.644 | 1.344 | 488 | 3.476 | 2.524 |
+| 4 | 360 | 340 | 340 | 1.040 | 4.960 |
+| 5 | 364 | 340 | 340 | 1.044 | 4.956 |
+| **Tổng** | **3.924** | **3.512** | **2.652** | **10.088** | **19.912** |
+
+- Kiểm tra cục bộ: Gateway đạt 34/34. Kiểm tra tăng dần: 0 lỗi, 0 mục hoãn.
+- Kiểm tra nghiêm ngặt **chưa đạt**: 9 tệp đủ 500 câu, 51 tệp còn thiếu (`bank.size`), không có lỗi khác. Công cụ không gợi ý cặp gần trùng nào; kết quả này không thay thế việc giáo viên thẩm định nội dung.
+- APK Full Test v22 đã gửi riêng vẫn có **5.520 câu** từ mốc `a8a3dc54`. Chưa kiểm thử mốc 10.088 câu trên TV thật, chưa phát hành.
