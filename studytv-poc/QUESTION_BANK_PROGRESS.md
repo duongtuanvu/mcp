@@ -53,3 +53,20 @@ Sau PR #65 và #66 trên `studytv-poc-native`, 60 tệp trong APK debug khớp v
 
 - Kiểm tra tăng dần: không có lỗi mới. Còn 711 mục đã ghi nhận (700 thiếu học kỳ và 11 đề trùng) và 1.204 cặp gần trùng cần rà soát. **Chưa đạt điều kiện phát hành.**
 - Kiểm tra cục bộ: Node 32/32, JVM 6/6, Gradle 8.7 tạo APK debug thành công. SHA-256: `ccb5f9076507444a6d948506ab771bee449d62972da798c2cc204b61d38e267c`. Chưa thử trên TV thật, chưa phát hành. Kết quả mô phỏng 3.270 không thay thế kiểm thử của mốc này.
+
+## Mốc 4.022 câu · 8f4d705fbda7d5d9378b30955182eb5cc186917d
+
+Tại thời điểm hợp nhất PR #88 (15/12/2026, 09:19:26 giờ Việt Nam), sau đợt PR #69–#88, nhánh `studytv-poc-native` có **4.022/30.000 câu**. Đây là số đếm tại commit trên, chưa trừ các đề cần xử lý trùng. Chưa tệp nào trong 60 tệp đủ 500 câu.
+
+| Lớp | medium | hard | very-hard | Tổng | Còn thiếu |
+|---|---:|---:|---:|---:|---:|
+| 1 | 400 | 308 | 304 | 1.012 | 4.988 |
+| 2 | 336 | 340 | 310 | 986 | 5.014 |
+| 3 | 324 | 250 | 250 | 824 | 5.176 |
+| 4 | 200 | 200 | 200 | 600 | 5.400 |
+| 5 | 200 | 200 | 200 | 600 | 5.400 |
+| **Tổng** | **1.460** | **1.298** | **1.264** | **4.022** | **25.978** |
+
+- Kiểm tra tăng dần: không có lỗi mới. Còn 456 mục cũ: 450 câu Tiếng Việt thiếu học kỳ và 6 cặp đề Tiếng Anh trùng chính xác giữa lớp 4 và lớp 5 ở mức medium. 782 cặp có nội dung gần nhau do công cụ gợi ý cần đọc lại, chưa thể kết luận là trùng.
+- Kiểm thử cục bộ: Node 34/34, JVM 6/6. Gradle 8.7 tạo APK debug thành công; 60 tệp JSON đóng gói khớp từng byte với nguồn. SHA-256 của APK debug: `59688eea32c0af3249bc3011ce8d7f4150fd04ecc86f247d82dc2eae70f66ce0`.
+- Giao diện câu hỏi Android TV được duyệt qua bản xem trước trên trình giả lập (PR #83). Việc triển khai giao diện Gateway (PR #75) là đợt riêng, không tự cập nhật ứng dụng trên TV. Mốc này chưa được kiểm thử trên TV thật hoặc phát hành dưới dạng APK release. **Chưa đạt điều kiện phát hành ngân hàng câu hỏi.**
