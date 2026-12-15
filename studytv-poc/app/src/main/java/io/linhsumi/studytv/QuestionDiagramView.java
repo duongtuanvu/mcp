@@ -40,8 +40,14 @@ final class QuestionDiagramView extends View {
     super.onDraw(canvas);if(diagram==null)return;
     float w=n(diagram,"width",320),h=n(diagram,"height",180);
     if(w<=0||h<=0)return;
-    float scale=Math.min(getWidth()/w,getHeight()/h);
-    canvas.save();canvas.translate((getWidth()-w*scale)/2,(getHeight()-h*scale)/2);canvas.scale(scale,scale);
+    // Fit the full authored canvas inside the frame. Do not clip corner labels.
+    float width=getWidth()-getPaddingLeft()-getPaddingRight();
+    float height=getHeight()-getPaddingTop()-getPaddingBottom();
+    if(width<=0||height<=0)return;
+    float scale=Math.min(width/w,height/h);
+    canvas.save();
+    canvas.translate(getPaddingLeft()+(width-w*scale)/2,getPaddingTop()+(height-h*scale)/2);
+    canvas.scale(scale,scale);
     paint.setStyle(Paint.Style.FILL);paint.setColor(Color.WHITE);canvas.drawRect(0,0,w,h,paint);
     JSONArray elements=diagram.optJSONArray("primitives");
     if(elements!=null)for(int i=0;i<elements.length();i++){

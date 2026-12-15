@@ -46,12 +46,14 @@ public final class QuizService extends Service {
   private boolean watching=false;
   private String watchReason="Chưa theo dõi YouTube";
   private final Runnable tickTask=this::onTick;
-  private final int[] buttonColors = {0xff246de8, 0xff8a48df, 0xff0c9d8a, 0xffef8252};
-  private final int[] subjectColors = {0xfff8bf49, 0xff54d7ff, 0xff8be88a, 0xffffa5d7};
+  private float layoutScale;
+  private View progressFill;
+  private TextView[] keys;
+  private LinearLayout[] answerRows;
   private WindowManager wm;
   private FrameLayout overlay;
   private LinearLayout panel;
-  private TextView subjectView, countView, starsView, questionView, feedbackView, footerView;
+  private TextView subjectView, countView, questionView, feedbackView;
   private Button[] choices;
   private QuestionDiagramView diagramView;
   private TextToSpeech tts;
@@ -322,33 +324,37 @@ public final class QuizService extends Service {
     }
   }
 
-  private int dp(float value) { return (int)(value*getResources().getDisplayMetrics().density+0.5f); }
-  private GradientDrawable solid(int color,int r) {
+  // TV devices use different density buckets for the same 16:9 panel. Keep
+  // the full quiz inside the central safe area even on a 720p display.
+  private int unit(float value) { return Math.round(value*layoutScale); }
+  private GradientDrawable solid(int color,int radius) {
     GradientDrawable d=new GradientDrawable();
     d.setColor(color);
-    d.setCornerRadius(dp(r));
+    d.setCornerRadius(unit(radius));
     return d;
   }
-  private GradientDrawable gradient(int[] colors, int radius) {
-    GradientDrawable d=new GradientDrawable(GradientDrawable.Orientation.TL_BR,colors);
-    d.setCornerRadius(dp(radius));
-    return d;
+  private void fitText(TextView t,int min,int max) {
+    t.setAutoSizeTextTypeUniformWithConfiguration(Math.max(1,unit(min)),
+      unit(max*Math.max(1f,getResources().getConfiguration().fontScale)),1,
+      android.util.TypedValue.COMPLEX_UNIT_PX);
   }
-  private TextView text(int size, int color, boolean bold) {
+  private TextView text(int size,int color,boolean bold) {
     TextView t=new TextView(this);
     t.setTextColor(color);
-    t.setTextSize(size);
+    fitText(t,12,size);
     t.setGravity(Gravity.CENTER);
-    if (bold) t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
+    if(bold)t.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
     return t;
   }
   private LinearLayout.LayoutParams rowParams(int height) {
-    return new LinearLayout.LayoutParams(-1,dp(height));
+    return new LinearLayout.LayoutParams(-1,unit(height));
   }
   private void buildOverlay() {
     wm=(WindowManager)getSystemService(WINDOW_SERVICE);
+    DisplayMetrics dm=getResources().getDisplayMetrics();
+    layoutScale=Math.min(dm.widthPixels/960f,dm.heightPixels/540f);
     overlay=new FrameLayout(this);
-    overlay.setBackground(gradient(new int[]{0xff152761,0xff5a3098,0xff932f7b},0));
+    overlay.setBackgroundColor(0xff0e192b);
     overlay.setFocusableInTouchMode(true);
     // Let the D-pad recover focus on an answer when leaving touch mode.
     overlay.setDescendantFocusability(android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS);
@@ -356,74 +362,79 @@ public final class QuizService extends Service {
     panel=new LinearLayout(this);
     panel.setOrientation(LinearLayout.VERTICAL);
     panel.setGravity(Gravity.CENTER_HORIZONTAL);
-    panel.setPadding(dp(24),dp(16),dp(24),dp(16));
-    panel.setBackground(gradient(new int[]{0xff122c52,0xff23264a},24));
-    DisplayMetrics dm=getResources().getDisplayMetrics();
-    int available=dm.widthPixels-dp(44);
-    FrameLayout.LayoutParams pp=new FrameLayout.LayoutParams(Math.min(dp(790),available),-2,Gravity.CENTER);
-    overlay.addView(panel,pp);
-
-    TextView heading=text(23,0xffffd86b,true);
-    heading.setText("★  STUDY TV  ★  THỬ THÁCH HỌC VUI");
-    panel.addView(heading,rowParams(38));
+    overlay.addView(panel,new FrameLayout.LayoutParams(unit(802),-2,Gravity.CENTER));
 
     LinearLayout header=new LinearLayout(this);
     header.setGravity(Gravity.CENTER_VERTICAL);
-    header.setOrientation(LinearLayout.HORIZONTAL);
-    panel.addView(header,rowParams(36));
-    subjectView=text(17,0xff12254a,true);
-    subjectView.setBackground(solid(0xfff8bf49,15));
-    header.addView(subjectView,new LinearLayout.LayoutParams(dp(180),dp(34)));
-    countView=text(17,0xffffffff,true);
-    header.addView(countView,new LinearLayout.LayoutParams(0,dp(36),1));
-    starsView=text(21,0xffffd45e,true);
-    panel.addView(starsView,rowParams(33));
+    panel.addView(header,rowParams(34));
+    subjectView=text(17,0xffd7e4f9,true);
+    subjectView.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+    header.addView(subjectView,new LinearLayout.LayoutParams(0,-1,1));
+    countView=text(16,0xffbdcde3,false);
+    countView.setGravity(Gravity.END|Gravity.CENTER_VERTICAL);
+    header.addView(countView,new LinearLayout.LayoutParams(0,-1,1));
 
-    questionView=text(25,Color.WHITE,true);
-    questionView.setPadding(dp(12),dp(3),dp(12),dp(3));
-    questionView.setBackground(solid(0x904f457a,15));
-    questionView.setAutoSizeTextTypeUniformWithConfiguration(14,25,1,android.util.TypedValue.COMPLEX_UNIT_SP);
+    LinearLayout track=new LinearLayout(this);
+    track.setBackground(solid(0xff2c3d55,2));
+    track.setWeightSum(1f);
+    progressFill=new View(this);
+    progressFill.setBackground(solid(0xff90bcff,2));
+    track.addView(progressFill,new LinearLayout.LayoutParams(0,-1));
+    panel.addView(track,rowParams(3));
+
     LinearLayout questionRow=new LinearLayout(this);
-    questionRow.setOrientation(LinearLayout.HORIZONTAL);
-    panel.addView(questionRow,rowParams(125));
+    LinearLayout.LayoutParams qr=rowParams(166);
+    qr.topMargin=unit(19);
+    qr.bottomMargin=unit(22);
+    panel.addView(questionRow,qr);
+    questionView=text(31,0xfff5f8ff,true);
+    questionView.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
     questionRow.addView(questionView,new LinearLayout.LayoutParams(0,-1,1));
     diagramView=new QuestionDiagramView(this);
     diagramView.setVisibility(View.GONE);
-    questionRow.addView(diagramView,new LinearLayout.LayoutParams(dp(240),-1));
-    LinearLayout.LayoutParams gap=new LinearLayout.LayoutParams(-1,dp(10));
-    panel.addView(new View(this),gap);
+    diagramView.setBackground(solid(Color.WHITE,13));
+    diagramView.setPadding(unit(7),unit(7),unit(7),unit(7));
+    LinearLayout.LayoutParams art=new LinearLayout.LayoutParams(unit(290),-1);
+    art.leftMargin=unit(20);
+    questionRow.addView(diagramView,art);
 
     choices=new Button[4];
+    keys=new TextView[4];
+    answerRows=new LinearLayout[2];
     for(int row=0;row<2;row++){
-      LinearLayout line=new LinearLayout(this);
-      line.setOrientation(LinearLayout.HORIZONTAL);
-      LinearLayout.LayoutParams lineP=rowParams(80); lineP.bottomMargin=dp(9);
+      LinearLayout line=answerRows[row]=new LinearLayout(this);
+      LinearLayout.LayoutParams lineP=rowParams(80);
+      if(row==1)lineP.topMargin=unit(12);
       panel.addView(line,lineP);
-      for(int col=0;col<2;col++) {
+      for(int col=0;col<2;col++){
         final int idx=row*2+col;
-        Button b=new Button(this);
+        FrameLayout cell=new FrameLayout(this);
+        LinearLayout.LayoutParams cp=new LinearLayout.LayoutParams(0,-1,1);
+        if(col==0)cp.rightMargin=unit(12);
+        line.addView(cell,cp);
+        Button b=choices[idx]=new Button(this);
         b.setId(View.generateViewId());
-        b.setTextSize(20);
-        b.setAutoSizeTextTypeUniformWithConfiguration(12,20,1,android.util.TypedValue.COMPLEX_UNIT_SP);
         b.setAllCaps(false);
-        b.setTextColor(Color.WHITE);
         b.setTypeface(Typeface.DEFAULT,Typeface.BOLD);
-        b.setGravity(Gravity.CENTER);
+        b.setGravity(Gravity.START|Gravity.CENTER_VERTICAL);
+        b.setStateListAnimator(null);
+        b.setPadding(unit(64),unit(6),unit(16),unit(6));
+        fitText(b,12,22);
         b.setFocusable(true);
-        b.setPadding(dp(8),dp(6),dp(8),dp(6));
-        b.setBackground(choiceBackground(idx,false));
         b.setOnFocusChangeListener((view,focus)->{
-          view.setBackground(choiceBackground(idx,focus));
-          ((Button)view).setTextColor(focus?0xff15255a:Color.WHITE);
-          view.setScaleX(focus?1.025f:1.0f);
-          view.setScaleY(focus?1.025f:1.0f);
+          if(!locked)styleChoice(idx,focus?ChoiceState.FOCUSED:ChoiceState.IDLE);
         });
         b.setOnKeyListener((view,key,event)->key==KeyEvent.KEYCODE_BACK);
         b.setOnClickListener(view->answer(idx));
-        LinearLayout.LayoutParams bp=new LinearLayout.LayoutParams(0,-1,1);
-        if(col==0) bp.rightMargin=dp(9);
-        line.addView(b,bp);
-        choices[idx]=b;
+        cell.addView(b,new FrameLayout.LayoutParams(-1,-1));
+        // The button names the shortcut too. The letter is not a second
+        // interactive element and must never become a remote focus stop.
+        TextView key=keys[idx]=text(17,Color.WHITE,true);
+        key.setText(String.valueOf((char)('A'+idx)));
+        key.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_NO);
+        FrameLayout.LayoutParams kp=new FrameLayout.LayoutParams(unit(34),unit(34),Gravity.START|Gravity.CENTER_VERTICAL);
+        kp.leftMargin=unit(16);
+        cell.addView(key,kp);
       }
     }
     choices[0].setNextFocusRightId(choices[1].getId());
@@ -434,12 +445,12 @@ public final class QuizService extends Service {
     choices[2].setNextFocusRightId(choices[3].getId());
     choices[3].setNextFocusUpId(choices[1].getId());
     choices[3].setNextFocusLeftId(choices[2].getId());
-    feedbackView=text(16,0xffcdf6ff,false);
-    feedbackView.setAutoSizeTextTypeUniformWithConfiguration(12,16,1,android.util.TypedValue.COMPLEX_UNIT_SP);
-    panel.addView(feedbackView,rowParams(51));
-    footerView=text(13,0xffc6cde5,false);
-    footerView.setText("▲ ▼ ◀ ▶ để chọn  •  OK để trả lời  •  Bố mẹ điều khiển qua iPhone");
-    panel.addView(footerView,rowParams(32));
+    feedbackView=text(17,0xffc1d0e6,false);
+    feedbackView.setBreakStrategy(android.text.Layout.BREAK_STRATEGY_BALANCED);
+    feedbackView.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_POLITE);
+    LinearLayout.LayoutParams feedback=rowParams(59);
+    feedback.topMargin=unit(7);
+    panel.addView(feedbackView,feedback);
 
     WindowManager.LayoutParams window=new WindowManager.LayoutParams(-1,-1,
       WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
@@ -448,25 +459,27 @@ public final class QuizService extends Service {
     window.gravity=Gravity.CENTER;
     wm.addView(overlay,window);
   }
-  private GradientDrawable choiceBackground(int idx, boolean focus) {
-    int c=focus?0xffffd45e:buttonColors[idx];
-    GradientDrawable d=gradient(new int[]{c, shade(c)},13);
-    d.setStroke(dp(focus?4:1),focus?0xffffffff:0x77ffffff);
-    return d;
-  }
-  private int shade(int color) {
-    return Color.rgb((int)(Color.red(color)*.77),(int)(Color.green(color)*.77),(int)(Color.blue(color)*.77));
-  }
-  private String stars() {
-    StringBuilder result=new StringBuilder();
-    int n=Math.min(7,target);
-    int lit=(int)Math.round((double)correct*n/target);
-    for(int i=0;i<n;i++) result.append(i<lit?"★  ":"☆  ");
-    return result.toString();
+  private enum ChoiceState { IDLE, FOCUSED, RIGHT, WRONG }
+  private void styleChoice(int idx,ChoiceState state) {
+    int bg=0xff1c2b41, edge=0xff384c67, ink=0xfff3f7ff, key=0xff31445f;
+    if(state==ChoiceState.FOCUSED){
+      bg=0xffdeebff; edge=0xff93bfff; ink=0xff10274c; key=0xff2355af;
+    }else if(state==ChoiceState.RIGHT){
+      bg=0xff133933; edge=0xff69d8af; key=0xff136b51;
+    }else if(state==ChoiceState.WRONG){
+      bg=0xff412636; edge=0xffff9fae; key=0xff9f3854;
+    }
+    GradientDrawable shape=solid(bg,14);
+    shape.setStroke(unit(state==ChoiceState.IDLE?1:2),edge);
+    choices[idx].setBackground(shape);
+    choices[idx].setTextColor(ink);
+    keys[idx].setBackground(solid(key,10));
   }
   private void drawProgress() {
-    countView.setText("ĐÚNG "+correct+"/"+target+"   •   SAI "+wrong);
-    starsView.setText(stars());
+    countView.setText("Đúng "+correct+"/"+target+"     ·     Sai "+wrong);
+    LinearLayout.LayoutParams fill=(LinearLayout.LayoutParams)progressFill.getLayoutParams();
+    fill.weight=(float)correct/target;
+    progressFill.setLayoutParams(fill);
   }
   private void nextQuestion() {
     if (overlay==null||finished) return;
@@ -485,7 +498,7 @@ public final class QuizService extends Service {
     locked=false;
     drawProgress();
     subjectView.setText(QuestionBank.SUBJECTS[current.subject]);
-    subjectView.setBackground(solid(subjectColors[current.subject],14));
+    questionView.setGravity(current.visual==null?Gravity.CENTER:Gravity.START|Gravity.CENTER_VERTICAL);
     if(tts!=null)tts.stop();
     boolean listening=false;
     if(tts!=null&&englishReady&&!current.spoken.isEmpty()){
@@ -497,13 +510,14 @@ public final class QuizService extends Service {
     }
     questionView.setText(listening?current.text:current.fallback);
     diagramView.setDiagram(current.visual);
-    feedbackView.setText("Chọn đáp án con cho là đúng nhé!");
+    feedbackView.setTextColor(0xffb9cbe3);
+    feedbackView.setText("Dùng phím mũi tên để chọn   ·   Nhấn OK để trả lời");
     for(int i=0;i<4;i++){
       choices[i].setVisibility(View.VISIBLE);
       choices[i].setEnabled(true);
-      choices[i].setText(((char)('A'+i))+". "+current.options[i]);
-      choices[i].setBackground(choiceBackground(i,choices[i].hasFocus()));
-      choices[i].setTextColor(choices[i].hasFocus()?0xff15255a:Color.WHITE);
+      choices[i].setText(current.options[i]);
+      choices[i].setContentDescription(keys[i].getText()+". "+current.options[i]);
+      styleChoice(i,choices[i].hasFocus()?ChoiceState.FOCUSED:ChoiceState.IDLE);
     }
     choices[0].requestFocus();
     persist("quiz");
@@ -519,12 +533,15 @@ public final class QuizService extends Service {
       questionId,current.subject);
     if(good) correct++; else wrong++;
     drawProgress();
-    String answer=current.options[current.correct];
+    String answer=keys[current.correct].getText()+". "+current.options[current.correct];
     feedbackView.setText(good
-      ? "★ CHÍNH XÁC!  "+current.explanation
-      : "Chưa đúng. Đáp án: "+answer+". "+current.explanation);
-    feedbackView.setTextColor(good?0xffa8ffbd:0xffffdf9a);
-    for(Button b:choices) b.setEnabled(false);
+      ? "Chính xác!  "+current.explanation
+      : "Chưa đúng. Đáp án: "+answer+".  "+current.explanation);
+    feedbackView.setTextColor(good?0xff99efd1:0xffffbcc5);
+    for(int i=0;i<choices.length;i++){
+      choices[i].setEnabled(false);
+      styleChoice(i,i==current.correct?ChoiceState.RIGHT:i==chosen?ChoiceState.WRONG:ChoiceState.IDLE);
+    }
     persist("quiz");
     if(correct>=target) handler.postDelayed(this::showSuccess,1900);
     else handler.postDelayed(this::nextQuestion,2100);
@@ -532,12 +549,13 @@ public final class QuizService extends Service {
   private void showSuccess() {
     if(overlay==null||finished) return;
     finished=true;
-    subjectView.setText("HOÀN THÀNH");
-    subjectView.setBackground(solid(0xff90efb2,15));
+    subjectView.setText("Hoàn thành");
     diagramView.setDiagram(null);
-    questionView.setText("Tuyệt vời! Con đã trả lời đúng "+target+" câu! ★");
-    feedbackView.setText("Tổng "+asked+" câu • "+wrong+" câu sai. Chuẩn bị xem tiếp nhé!");
-    for(Button b:choices) b.setVisibility(View.GONE);
+    questionView.setGravity(Gravity.CENTER);
+    questionView.setText("Con đã trả lời đúng "+target+" câu!");
+    feedbackView.setText("Tổng cộng "+asked+" câu. Chuẩn bị xem tiếp nhé!");
+    for(Button b:choices)b.setVisibility(View.GONE);
+    for(LinearLayout row:answerRows)row.setVisibility(View.GONE);
     panel.requestFocus();
     handler.postDelayed(()->closeRound(false),2400);
   }

@@ -9,6 +9,9 @@ import android.view.InputEvent;
 import android.view.KeyEvent;
 import android.widget.Button;
 import android.widget.FrameLayout;
+import android.widget.TextView;
+import android.view.View;
+import org.robolectric.annotation.GraphicsMode;
 import org.junit.After;
 import org.junit.Test;
 import org.junit.runner.RunWith;
@@ -83,5 +86,51 @@ public class TvFocusTest {
     assertEquals(current.correct==0?1:0,(int)getField(service,"correct"));
     assertEquals(current.correct==0?0:1,(int)getField(service,"wrong"));
     assertFalse(choices[0].isEnabled());
+  }
+
+  private static void assertReadable(TextView view) {
+    assertNotNull(view.getLayout());
+    assertTrue(view.getLayout().getHeight()<=view.getHeight()
+      -view.getCompoundPaddingTop()-view.getCompoundPaddingBottom());
+    for(int line=0;line<view.getLineCount();line++)assertEquals(0,view.getLayout().getEllipsisCount(line));
+  }
+
+  private void checkLayout(int width,int height,boolean answerCorrect) {
+    open(false);
+    assertEquals(width,service.getResources().getDisplayMetrics().widthPixels);
+    assertEquals(height,service.getResources().getDisplayMetrics().heightPixels);
+    View panel=getField(service,"panel");
+    TextView prompt=getField(service,"questionView");
+    TextView feedback=getField(service,"feedbackView");
+    QuestionBank.Question q=getField(service,"current");
+    assertTrue(panel.getTop()>=0&&panel.getBottom()<=height);
+    assertTrue(panel.getLeft()>=0&&panel.getRight()<=width);
+    assertReadable(prompt);
+    for(int i=0;i<4;i++){
+      assertEquals(q.options[i],choices[i].getText().toString());
+      assertEquals((char)('A'+i)+". "+q.options[i],choices[i].getContentDescription());
+      assertReadable(choices[i]);
+    }
+    int selected=answerCorrect?q.correct:(q.correct+1)%4;
+    if(selected%2==1)press(KeyEvent.KEYCODE_DPAD_RIGHT);
+    if(selected>=2)press(KeyEvent.KEYCODE_DPAD_DOWN);
+    assertSame(choices[selected],overlay.findFocus());
+    press(KeyEvent.KEYCODE_DPAD_CENTER);
+    assertReadable(feedback);
+    String message=feedback.getText().toString();
+    assertTrue(message.startsWith(answerCorrect?"Chính xác!":"Chưa đúng."));
+    if(!answerCorrect)assertTrue(message.contains(choices[q.correct].getContentDescription()));
+    for(Button choice:choices)assertFalse(choice.isEnabled());
+  }
+
+  @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  public void tv1080ShowsFeedbackWithoutDependingOnColor(){
+    checkLayout(1920,1080,true);
+  }
+
+  @Test @GraphicsMode(GraphicsMode.Mode.NATIVE)
+  @Config(sdk=30,qualifiers="w640dp-h360dp-land-television-xhdpi")
+  public void tv720ShowsCorrectLetterAndAnswerAfterMistake(){
+    checkLayout(1280,720,false);
   }
 }
