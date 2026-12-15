@@ -350,6 +350,8 @@ public final class QuizService extends Service {
     overlay=new FrameLayout(this);
     overlay.setBackground(gradient(new int[]{0xff152761,0xff5a3098,0xff932f7b},0));
     overlay.setFocusableInTouchMode(true);
+    // Let the D-pad recover focus on an answer when leaving touch mode.
+    overlay.setDescendantFocusability(android.view.ViewGroup.FOCUS_AFTER_DESCENDANTS);
     overlay.setOnKeyListener((v,k,e)->k==KeyEvent.KEYCODE_BACK);
     panel=new LinearLayout(this);
     panel.setOrientation(LinearLayout.VERTICAL);
