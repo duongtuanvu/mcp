@@ -18,7 +18,7 @@ import java.util.Random;
 public final class GradeQuestionStore {
   private static final String TAG="StudyTV-Bank";
   static final int MAX_BANK_BYTES=2*1024*1024;
-  static final int MAX_RECENT=24;
+  static final int MAX_RECENT=100;
   // Only the bundled asset and a short local list of IDs are needed by Deck.
   interface Storage {
     InputStream open(String asset)throws IOException;
@@ -103,7 +103,7 @@ public final class GradeQuestionStore {
       Bucket(int subject)throws Exception{
         asset=assetName(grade,level,subject);
         remaining=readSubject(subject,asset);
-        limit=Math.min(MAX_RECENT,remaining.size()/2);
+        limit=Math.min(MAX_RECENT,remaining.size()-1);
         try{
           JSONArray ids=new JSONArray(storage.recent(asset));
           for(int i=Math.max(0,ids.length()-limit);i<ids.length();i++)recent.addLast(ids.getLong(i));
@@ -112,8 +112,8 @@ public final class GradeQuestionStore {
         }
       }
       QuestionBank.Question draw(){
-        // A window <= half a bank leaves at least one fresh candidate until
-        // all IDs from the previous deck have aged out. Never discard cards.
+        // After k draws, at most max(0, limit-k) IDs from the previous deck
+        // still block the n-k remaining cards. With limit < n one is always fresh.
         int i=remaining.size()-1;
         while(i>0&&recent.contains(remaining.get(i).id))i--;
         QuestionBank.Question q=remaining.remove(i);
