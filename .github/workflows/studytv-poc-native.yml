@@ -1,4 +1,4 @@
-name: Build and publish signed StudyTV APK to R2
+name: Validate StudyTV APK and publish approved releases
 on:
   push:
     branches: [studytv-poc-native]
@@ -8,6 +8,12 @@ on:
       - 'studytv-gateway/test/**'
       - '.github/workflows/studytv-poc-native.yml'
   workflow_dispatch:
+    inputs:
+      publish_sha:
+        description: 'Full approved studytv-poc-native commit to sign and publish. Leave empty for checks only.'
+        type: string
+        required: false
+        default: ''
 concurrency:
   group: studytv-native-${{ github.ref }}
   cancel-in-progress: true
@@ -21,6 +27,9 @@ jobs:
         working-directory: studytv-poc
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -32,12 +41,45 @@ jobs:
         run: |
           SDKMANAGER="$(find "$ANDROID_HOME/cmdline-tools" -type f -name sdkmanager | head -n 1)"
           test -n "$SDKMANAGER"
-          "$SDKMANAGER" --install "platforms;android-35" "build-tools;35.0.0"
+          "$SDKMANAGER" --install "platforms;android-35" "build-tools;34.0.0" "build-tools;35.0.0"
       - name: Validate committed offline question banks
         working-directory: studytv-gateway
         run: node --test
-      - name: Compile and sign APK with permanent key
+      # Push/merge validation must never sign or publish unfinished banks.
+      - name: Test and compile debug APK
+        run: gradle --no-daemon :app:testDebugUnitTest :app:assembleDebug
+      - name: Verify explicit release approval and complete 30,000-question snapshot
+        id: release
+        if: github.event_name == 'workflow_dispatch' && inputs.publish_sha != ''
         env:
+          APPROVED_SHA: ${{ inputs.publish_sha }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REPOSITORY" = "duongtuanvu/mcp"
+          test "$GITHUB_REF" = "refs/heads/studytv-poc-native"
+          test "$APPROVED_SHA" = "$GITHUB_SHA"
+          node scripts/verify-banks.mjs
+          # The starter version must never be reused, even on manual dispatch.
+          python - <<'PYTHON'
+          import os, re, runpy
+          from pathlib import Path
+          gradle = Path("app/build.gradle").read_text()
+          code = int(re.search(r"(?m)^\s*versionCode\s+(\d+)\s*$", gradle)[1])
+          name = re.search(r"""(?m)^\s*versionName\s+['"]([0-9]+\.\d+\.\d+)['"]\s*$""", gradle)[1]
+          if code <= 21 or tuple(map(int, name.split("."))) <= (1, 0, 11):
+              raise SystemExit("Bump StudyTV versionCode and versionName before releasing.")
+          release = runpy.run_path("scripts/publish-apk-r2.py")
+          filename = f"StudyTV-PoC-v{name}.apk"
+          if (release["VERSION_CODE"], release["VERSION"], release["FILENAME"]) != (code, f"v{name}", filename):
+              raise SystemExit("R2 metadata must match Android versionCode and versionName.")
+          with open(os.environ["GITHUB_OUTPUT"], "a") as output:
+              print("filename=" + filename, file=output)
+          PYTHON
+          echo "approved=true" >> "$GITHUB_OUTPUT"
+      - name: Compile and sign APK with permanent key
+        if: steps.release.outputs.approved == 'true'
+        env:
+          APK_NAME: ${{ steps.release.outputs.filename }}
           STUDYTV_SIGNING_KEY_B64: ${{ secrets.STUDYTV_SIGNING_KEY_B64 }}
           STUDYTV_SIGNING_PASSWORD: ${{ secrets.STUDYTV_SIGNING_PASSWORD }}
         run: |
@@ -63,22 +105,24 @@ jobs:
           find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -printf '%f\n'
           apk="$(find app/build/outputs/apk/release -maxdepth 1 -type f -name '*.apk' -print -quit)"
           test -n "$apk" || { echo "::error::Gradle produced no release APK"; exit 1; }
-          cp "$apk" StudyTV-PoC-v1.0.11.apk
-          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose StudyTV-PoC-v1.0.11.apk
-          actual="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs StudyTV-PoC-v1.0.11.apk | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]')"
+          cp "$apk" "$APK_NAME"
+          "$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --verbose "$APK_NAME"
+          actual="$("$ANDROID_HOME/build-tools/35.0.0/apksigner" verify --print-certs "$APK_NAME" | sed -n 's/^Signer #1 certificate SHA-256 digest: //p' | tr '[:upper:]' '[:lower:]')"
           test "$actual" = "cb6d2378d6057b66ebcb1f1d6afb265404ff36d2d96c67ba337f4fecf421ad1e" || { echo "::error::Unexpected APK signer"; exit 1; }
           echo "Stable release signing certificate verified"
       # Upload directly to Cloudflare R2 in this job. No GitHub Actions Artifact,
       # GitHub Release, or GITHUB_TOKEN write permission needed.
       - name: Install R2 S3 client
+        if: steps.release.outputs.approved == 'true'
         run: python -m pip install 'boto3==1.40.60'
       - name: Publish StudyTV APK to Cloudflare R2
+        if: steps.release.outputs.approved == 'true'
         env:
           GITHUB_TOKEN: ${{ github.token }}
           R2_ACCESS_KEY_ID: ${{ secrets.LINSUMI_R2_ACCESS_KEY_ID }}
           R2_SECRET_ACCESS_KEY: ${{ secrets.LINSUMI_R2_SECRET_ACCESS_KEY }}
           R2_ACCOUNT_ID: cdadc931cb2764297764e70159c2710c
-          STUDYTV_APK_PATH: studytv-poc/StudyTV-PoC-v1.0.11.apk
+          STUDYTV_APK_PATH: studytv-poc/${{ steps.release.outputs.filename }}
         working-directory: .
         run: |
           set -euo pipefail
