@@ -38,3 +38,18 @@ node studytv-poc/scripts/verify-banks.mjs --json > bank-report.json
 - Kiểm tra toán chỉ giải biểu thức xác định, một số dạng lời văn nhận dạng trọn đề và đếm góc đơn giản. Kiểm tra cấu trúc lời giải và các đẳng thức đọc được không chứng minh lập luận đúng. Cần đọc lại ngôn ngữ, dữ kiện, đơn vị, đáp án, lời giải, tính phù hợp với lớp, độ khó và ứng viên trùng trước phát hành. Phải thử hình, TTS và phương án thay thế khi không có giọng đọc trên TV thật.
 
 Mỗi đợt tích hợp ghi thêm mốc, số lượng, lỗi tồn và kết quả đã chạy; không thay mốc gốc bằng dự báo.
+
+## Mốc 3.280 câu · 121b487d4873dfc7c6a189f4cd9c09c46f65972a
+
+PR #59–#64 đã hợp nhất vào `studytv-poc-native`. APK debug chứa 60 tệp trùng khớp với nguồn: **3.280/30.000 câu**, còn thiếu 26.720 trước khi xử lý trùng. Lớp 1 có 730 câu (medium 300, hard 220, very-hard 210); lớp 2–5 giữ nguyên lần lượt 600, 750, 600, 600.
+
+- Kiểm tra tăng dần đạt, không phát sinh lỗi mới ngoài 761 mục đã ghi nhận (750 thiếu học kỳ và 11 đề trùng). Còn 1.250 cặp gần trùng do thuật toán gợi ý, cần người rà soát. Chưa đạt tiêu chí cuối cùng.
+- Kiểm tra cục bộ: Node 32/32, JVM 6/6, Gradle 8.7 tạo APK debug thành công. SHA-256: `50814ce2cb4cf455f7fe8691bb64c94a8d0bb179d542a7fda82bd574383097a5`. Không phát hành hoặc cập nhật TV.
+- Kiểm tra riêng trên **bản thử 3.270 câu** bằng Robolectric API 30, cấu hình TV không cảm ứng 1920 × 1080: mở/đóng màn câu hỏi, bốn phím hướng và OK, bộ đếm đúng/sai, chữ dài, đa giác, lịch sử và lời nhắc khi TTS báo lỗi. Đây là mô phỏng cục bộ, không xác nhận âm thanh, điều khiển, tạm dừng/phát tiếp YouTube hoặc hiển thị trên TV thật.
+
+## Mốc 3.380 câu · bc38cf69c07b6d00bc6dd4cf60a72e897d5a2672
+
+Sau PR #65 và #66 trên `studytv-poc-native`, 60 tệp trong APK debug khớp với nguồn tại mốc này: **3.380/30.000 câu**, còn thiếu 26.620 trước khi xử lý trùng. Lớp 1 có 830 câu (medium 400, hard 220, very-hard 210); lớp 2–5 không đổi so với mốc 3.280.
+
+- Kiểm tra tăng dần: không có lỗi mới. Còn 711 mục đã ghi nhận (700 thiếu học kỳ và 11 đề trùng) và 1.204 cặp gần trùng cần rà soát. **Chưa đạt điều kiện phát hành.**
+- Kiểm tra cục bộ: Node 32/32, JVM 6/6, Gradle 8.7 tạo APK debug thành công. SHA-256: `ccb5f9076507444a6d948506ab771bee449d62972da798c2cc204b61d38e267c`. Chưa thử trên TV thật, chưa phát hành. Kết quả mô phỏng 3.270 không thay thế kiểm thử của mốc này.
