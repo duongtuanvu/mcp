@@ -5,6 +5,8 @@
   "type": "module",
   "scripts": {
     "test": "node --test",
+    "banks:sync": "node scripts/sync-bank-counts.mjs",
+    "banks:check": "node scripts/sync-bank-counts.mjs --check",
     "deploy": "wrangler deploy",
     "dev": "wrangler dev"
   },

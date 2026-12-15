@@ -17,23 +17,24 @@ Send `Authorization: Bearer <STUDYTV_ADMIN_TOKEN>` for every API call.
 | POST | /api/stop | Stop learning, not the gateway |
 | POST | /api/quiz | Force a quiz |
 | GET | /api/status | TV online, selected grade, last status, last acknowledgement |
-| POST | /api/banks/generate | `{"grade":3}` generates **1000 questions** (250 per subject) |
-| POST | /api/banks/select | `{"grade":3}` selects existing grade; TV synchronizes |
-| GET | /api/banks | List generated grade banks |
-| GET | /api/banks/3 | Retrieve generated grade-3 questions |
+| POST | /api/banks/generate | Disabled (410); no runtime generation |
+| POST | /api/banks/select | Select grade and level, e.g. {"grade":3,"level":"hard"} |
+| GET | /api/banks | 15 grade/level entries with four subject counts each |
+| GET | /api/banks/3?level=hard | Grade summary with per-level counts; the scalar fields default to medium |
 
-Supported grades: **1, 2, 3, 4, 5**. Each has 250 math questions,
-250 English, 250 English-math, and 250 Vietnamese. Math includes
-reasoning, patterns, geometry, and word problems; Vietnamese is Unicode.
-Correct answers are computed by validated templates, **not arbitrary
-LLM output**. The generator test asserts each numeric result and
-question uniqueness. Templates still need teacher review for
-pedagogical quality and grade-appropriate wording.
+Questions are static APK assets. Only the selection is sent to a TV. A paired
+TV reports its bank revision over the existing socket. The v3 starter catalog
+is fixed at 3,150 questions. A TV reporting v4 uses the separate checked-in
+candidate index. No v4 APK is implied by this change. Unknown or older versions
+get v3 reference counts with countsMatchReportedVersion=false. When offline,
+the last reported version is used if known. This is not verification of an
+installed APK. A replacement socket must identify its own revision.
 
-Each subject is a separate 250-question record in Durable Object storage.
-Only the selected grade is pushed to the TV (4 WebSocket messages).
-The TV stores it on disk and loads it for a quiz. It comes with an
-offline bundled grade-3 bank on first installation.
+After editing any bank, run npm run banks:sync from studytv-gateway to refresh
+src/bank-counts.mjs, then npm run banks:check and node --test. Commit the index
+with the changed assets. The indexer reads the file metadata and array lengths;
+it cannot create questions. Never change the published v3 snapshot. Assign a
+new bank version and preserve v4 separately before a subsequent content release.
 
 ## Deploy
 
@@ -57,7 +58,7 @@ This is a separate Worker named `studytv-gateway`.
 
        am broadcast -a io.linhsumi.studytv.CONFIGURE_GATEWAY -n io.linhsumi.studytv/.QuizReceiver --es url wss://study.linhsumi.io.vn/ws/tv --es token YOUR_STUDYTV_DEVICE_TOKEN
 
-6. Create the grade bank and choose it from an HTTPS-capable client
+6. Select the bundled grade and level from an HTTPS-capable client
    (iPhone Shortcuts > Get Contents of URL) with the ADMIN token.
 
 NEVER commit tokens, share the device token with the iPhone client,
