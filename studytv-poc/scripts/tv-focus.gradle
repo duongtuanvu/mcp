@@ -1,0 +1,18 @@
+// Optional host regression from studytv-poc (Gradle 8.7, JDK 17, Android SDK 35):
+// gradle -I scripts/tv-focus.gradle :app:testDebugUnitTest --tests '*TvFocusTest'
+// Test only: Maven Central org.robolectric:robolectric:4.14.1, Android 11 runtime
+// org.robolectric:android-all-instrumented:11-robolectric-6757853-i7 and compile resources
+// 15-robolectric-12650502-i7 from https://repo.maven.apache.org/maven2/org/robolectric/.
+// No script application, extra test dependency or APK change in ordinary builds.
+gradle.beforeProject { p ->
+  if (p.path == ':app') {
+    p.pluginManager.withPlugin('com.android.application') {
+      p.android.testOptions.unitTests.includeAndroidResources = true
+      p.android.sourceSets.test.java.srcDir(p.rootProject.file('scripts/tv-focus'))
+      p.dependencies.add('testImplementation', 'org.robolectric:robolectric:4.14.1')
+      p.tasks.withType(org.gradle.api.tasks.testing.Test).configureEach {
+        systemProperty 'robolectric.dependency.repo.url', 'https://repo.maven.apache.org/maven2'
+      }
+    }
+  }
+}
