@@ -70,3 +70,20 @@ Tại thời điểm hợp nhất PR #88 (15/12/2026, 09:19:26 giờ Việt Nam)
 - Kiểm tra tăng dần: không có lỗi mới. Còn 456 mục cũ: 450 câu Tiếng Việt thiếu học kỳ và 6 cặp đề Tiếng Anh trùng chính xác giữa lớp 4 và lớp 5 ở mức medium. 782 cặp có nội dung gần nhau do công cụ gợi ý cần đọc lại, chưa thể kết luận là trùng.
 - Kiểm thử cục bộ: Node 34/34, JVM 6/6. Gradle 8.7 tạo APK debug thành công; 60 tệp JSON đóng gói khớp từng byte với nguồn. SHA-256 của APK debug: `59688eea32c0af3249bc3011ce8d7f4150fd04ecc86f247d82dc2eae70f66ce0`.
 - Giao diện câu hỏi Android TV được duyệt qua bản xem trước trên trình giả lập (PR #83). Việc triển khai giao diện Gateway (PR #75) là đợt riêng, không tự cập nhật ứng dụng trên TV. Mốc này chưa được kiểm thử trên TV thật hoặc phát hành dưới dạng APK release. **Chưa đạt điều kiện phát hành ngân hàng câu hỏi.**
+
+## Mốc 6.326 câu · eeed646f56c3747ede72deebd31da273a1569886
+
+Tại [PR #135](https://github.com/duongtuanvu/mcp/pull/135) (15/12/2026, 10:33:19 giờ Việt Nam), nhánh `studytv-poc-native` có **6.326/30.000 câu** trong 60 tệp. Đây là mốc lịch sử, không phải số liệu trực tiếp của nhánh hay của TV.
+
+| Lớp | medium | hard | very-hard | Tổng | Còn thiếu |
+|---|---:|---:|---:|---:|---:|
+| 1 | 800 | 748 | 356 | 1.904 | 4.096 |
+| 2 | 536 | 340 | 340 | 1.216 | 4.784 |
+| 3 | 400 | 384 | 368 | 1.152 | 4.848 |
+| 4 | 360 | 340 | 340 | 1.040 | 4.960 |
+| 5 | 364 | 340 | 310 | 1.014 | 4.986 |
+| **Tổng** | **2.460** | **2.152** | **1.714** | **6.326** | **23.674** |
+
+- Kiểm tra cục bộ: Gateway 34/34 bài đạt. Chế độ tăng dần ghi nhận 0 lỗi và 0 mục cũ được hoãn.
+- Kiểm tra nghiêm ngặt **chưa đạt**: 58 lỗi, đều do mỗi tệp chưa đủ 500 câu (`bank.size`). Chỉ hai tệp Tiếng Anh lớp 1, `1_1_medium.json` và `1_1_hard.json`, đủ 500 câu mỗi tệp. Cần rà soát 45 cặp gần trùng; đây là gợi ý của công cụ, không phải lỗi đã xác nhận. Kiểm tra tự động không thay thế thẩm định nội dung.
+- Bản APK Full Test đã gửi riêng là [PR #123](https://github.com/duongtuanvu/mcp/pull/123) (`a8a3dc54`, **5.520 câu**), không phải bản 6.326 câu. Giao diện đăng ký Gateway ở PR #132 là thay đổi web riêng, không nằm trong APK. Mốc #135 chưa được kiểm thử trên TV thật và chưa đủ điều kiện phát hành.
