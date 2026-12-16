@@ -14,5 +14,5 @@ export const snapshotCounts = {
   "4_very-hard": [80,500,416,500],
   "5_medium": [88,500,96,500],
   "5_hard": [80,500,80,380],
-  "5_very-hard": [80,500,80,80]
+  "5_very-hard": [80,500,80,108]
 };
