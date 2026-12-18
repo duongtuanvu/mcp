@@ -82,9 +82,9 @@ test('Exam catalog has unique slugs, sourced events and only approved Fermat loo
       assert.ok(['announced','tentative'].includes(event.status));
     }
     const html = await read('tra-cuu-diem-thi/'+e.id+'/index.html');
-    if (e.id !== 'timo') assert.ok(html.includes(e.lookup));
+    const supported = ['timo', 'hkimo'].includes(e.id);
+    if (!supported) assert.ok(html.includes(`href="${e.lookup}"`), e.id + ': missing official lookup link');
     assert.ok(html.includes('rel="noopener noreferrer"'));
-    const supported = ['timo','hkimo'].includes(e.id);
     assert.equal(html.includes('<form'), supported, e.id + ': unexpected form');
     const apiPaths = [...html.matchAll(/\/api\/[^\s"'<>]*/g)].map(match => match[0]);
     assert.deepEqual(apiPaths, supported ? ['/api/exams/fermat/lookup'] : [], e.id + ': unexpected API endpoint');
@@ -92,27 +92,23 @@ test('Exam catalog has unique slugs, sourced events and only approved Fermat loo
 });
 
 
-test('TIMO opens with the native form; HKIMO keeps its optional lookup and fallback', async () => {
+test('TIMO and HKIMO open with the native form; external-only pages keep their organizer link', async () => {
   for (const e of examData.exams) {
     const html=await read('tra-cuu-diem-thi/'+e.id+'/index.html');
     const supported=['timo','hkimo'].includes(e.id);
     assert.equal(html.includes('data-fermat-form'),supported);
     assert.ok(!html.includes('<iframe'));
     if(supported) {
-      if (e.id === 'timo') {
-        assert.match(html, /data-fermat-panel data-fermat-inline aria-labelledby/);
-        assert.doesNotMatch(html, /data-fermat-open|data-fermat-close|Thông tin kỳ thi|tra cứu trực tiếp trên Fermat/i);
-        assert.ok(html.indexOf('data-fermat-form') < html.indexOf('<h2>Lịch thi TIMO</h2>'));
-        assert.match(html, /<h2>Lịch thi TIMO<\/h2>/);
-      } else {
-        assert.match(html, /data-fermat-panel hidden/);
-        assert.match(html, /data-fermat-open/);
-        assert.match(html, /Tra cứu trực tiếp trên Fermat/);
-      }
+      assert.match(html, /data-fermat-panel data-fermat-inline aria-labelledby/);
+      assert.doesNotMatch(html, /data-fermat-open|data-fermat-close|Thông tin kỳ thi|tra cứu trực tiếp trên Fermat/i);
+      const schedule = html.indexOf(`<h2>Lịch thi ${e.name}</h2>`);
+      assert.ok(schedule > html.indexOf('data-fermat-form'), e.id + ': show form before schedule');
       assert.match(html,/id="fermat-consent"/);
       assert.match(html,/action="\/api\/exams\/fermat\/lookup"/);
       assert.match(html,/id="fermat-birth" type="text" inputmode="numeric"/);
       assert.match(html,/dấu \/ tự động xuất hiện/);
+    } else {
+      assert.doesNotMatch(html,/data-fermat-panel|data-fermat-open|data-fermat-close/);
     }
   }
   const js=await read('src/portal.js');
