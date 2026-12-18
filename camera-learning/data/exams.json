@@ -153,6 +153,30 @@
       ]
     },
     {
+      "id": "ioe",
+      "name": "IOE",
+      "full": "Olympic tiếng Anh trên Internet",
+      "category": "online",
+      "description": "Cuộc thi tiếng Anh trực tuyến dành cho học sinh phổ thông.",
+      "organizer": "Ban Tổ chức IOE",
+      "source": "https://ioe.vn/",
+      "lookup": "https://ioe.vn/tong-hop/bang-xep-hang/thi-chinh-thuc",
+      "honors": "https://ioe.vn/tong-hop/bang-xep-hang/vinh-danh",
+      "kind": "account",
+      "guide": "Để xem điểm cá nhân của con, đăng nhập và mở phần kết quả trong tài khoản học sinh trên IOE.",
+      "verifiedOn": "2026-12-18",
+      "events": [
+        {
+          "season": "2026–2027",
+          "name": "Vòng cấp trường",
+          "start": "2026-11-26",
+          "end": "2026-11-29",
+          "status": "announced",
+          "source": "https://ioe.vn/chi-tiet/tin-tu-ban-to-chuc/tin-tu-ban-to-chuc-1-7907"
+        }
+      ]
+    },
+    {
       "id": "vioedu",
       "name": "VioEdu",
       "full": "Đấu trường VioEdu",

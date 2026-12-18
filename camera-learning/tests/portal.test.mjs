@@ -83,9 +83,9 @@ test('Exam catalog has unique slugs, sourced events and only approved Fermat loo
     }
     const html = await read('tra-cuu-diem-thi/'+e.id+'/index.html');
     const supported = ['timo', 'hkimo'].includes(e.id);
-    if (!supported) assert.ok(html.includes(`href="${e.lookup}"`), e.id + ': missing official lookup link');
+    if (!supported && e.id !== 'ioe') assert.ok(html.includes(`href="${e.lookup}"`), e.id + ': missing official lookup link');
     assert.ok(html.includes('rel="noopener noreferrer"'));
-    assert.equal(html.includes('<form'), supported, e.id + ': unexpected form');
+    assert.equal(html.includes('<form'), supported || e.id === 'ioe', e.id + ': unexpected form');
     const apiPaths = [...html.matchAll(/\/api\/[^\s"'<>]*/g)].map(match => match[0]);
     assert.deepEqual(apiPaths, supported ? ['/api/exams/fermat/lookup'] : [], e.id + ': unexpected API endpoint');
   }
@@ -114,4 +114,21 @@ test('TIMO and HKIMO open with the native form; external-only pages keep their o
   const js=await read('src/portal.js');
   assert.match(js,/\/api\/exams\/fermat\/catalog/);
   assert.ok(!js.includes('frame.contentDocument'));
+});
+
+test('IOE offers two public ranking destinations without collecting personal details', async () => {
+  const route = '/tra-cuu-diem-thi/ioe/';
+  const html = await read(route.slice(1) + 'index.html');
+  const picker = html.match(/<form data-ioe-form[^>]*>[\s\S]*?<\/form>/)?.[0];
+  assert.ok(picker, 'picker visible in first HTML response');
+  assert.match(picker, /action="https:\/\/ioe\.vn\/tong-hop\/bang-xep-hang\/thi-chinh-thuc" method="get"/);
+  assert.match(picker, /formaction="https:\/\/ioe\.vn\/tong-hop\/bang-xep-hang\/vinh-danh"/);
+  assert.deepEqual([...picker.matchAll(/<button[^>]*>([^<]*)<\/button>/g)].map(m=>m[1]), ['Điểm vòng thi','Vinh danh']);
+  assert.doesNotMatch(picker, /<input|<textarea|name=|hidden|disabled/);
+  assert.doesNotMatch(html, /data-fermat-|\/api\/exams|<iframe/);
+  assert.match(html, /bảng xếp hạng vòng thi chính thức/);
+  assert.match(html, /tài khoản học sinh trên IOE/);
+  assert.ok(html.indexOf(picker) < html.indexOf('Lịch thi IOE'));
+  assert.ok((await read('tra-cuu-diem-thi/index.html')).includes('href="'+route+'"'));
+  assert.ok((await read('public/sitemap.xml')).includes('<loc>'+origin+route+'</loc>'));
 });
