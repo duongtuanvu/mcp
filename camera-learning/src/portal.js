@@ -85,16 +85,13 @@ import fermatSnapshot from '../data/fermat-catalog.json';
 import { normalizeCatalog } from './fermat-catalog.mjs';
 
 // Same-origin lookup: the Worker validates and forwards only consented requests.
-const fermatOpen = document.querySelector('[data-fermat-open]');
 const fermatPanel = document.querySelector('[data-fermat-panel]');
-const inlineLookup = fermatPanel?.hasAttribute('data-fermat-inline');
-if (fermatPanel && (inlineLookup || fermatOpen)) {
+if (fermatPanel) {
   const form = fermatPanel.querySelector('[data-fermat-form]');
   const exam = form.querySelector('#fermat-exam');
   const submit = form.querySelector('button[type=submit]');
   const status = fermatPanel.querySelector('[data-fermat-status]');
   const result = fermatPanel.querySelector('[data-fermat-result]');
-  const heading = fermatPanel.querySelector('#fermat-title');
   const phone = form.querySelector('#fermat-phone');
   const name = form.querySelector('#fermat-name');
   const birth = form.querySelector('#fermat-birth');
@@ -130,7 +127,7 @@ if (fermatPanel && (inlineLookup || fermatOpen)) {
     const date=typeof verifiedOn==='string' && /^\d{4}-\d{2}-\d{2}$/.test(verifiedOn)?verifiedOn.split('-').reverse().join('/'):'không rõ ngày';
     setStatus(state==='live'
       ? 'Đã tải '+catalog.length+' kỳ thi từ Fermat. Chọn đúng năm thi.'
-      : 'Đang dùng '+catalog.length+' kỳ thi dự phòng đã xác nhận ngày '+date+(inlineLookup ? '. Nếu chưa thấy kỳ thi cần tìm, hãy tải lại danh sách sau.' : '. Danh sách tại thời điểm kiểm tra có thể đã thay đổi; hãy mở Fermat nếu không thấy kỳ thi cần tìm.'));
+      : 'Đang dùng '+catalog.length+' kỳ thi dự phòng đã xác nhận ngày '+date+'. Nếu chưa thấy kỳ thi cần tìm, hãy tải lại danh sách sau.');
   };
   const load = async () => {
     abort(); catalog=[]; loadingCatalog=true; resetResult();
@@ -152,20 +149,6 @@ if (fermatPanel && (inlineLookup || fermatOpen)) {
       if(pending===controller){pending=null;loadingCatalog=false;ready();}
     }
   };
-  if (inlineLookup) {
-    // Only load the public catalog on entry. A lookup still requires an explicit submission.
-    syncMode(); void load();
-  } else {
-    fermatOpen.hidden=false;
-    fermatOpen.addEventListener('click', () => {
-      if(!fermatPanel.hidden){heading.focus();return;}
-      fermatPanel.hidden=false; fermatOpen.setAttribute('aria-expanded','true'); heading.focus(); syncMode(); void load();
-    });
-    fermatPanel.querySelector('[data-fermat-close]').addEventListener('click',()=>{
-      abort(); catalog=[]; form.reset(); syncMode(); setStatus(''); ready();
-      fermatPanel.hidden=true; fermatOpen.setAttribute('aria-expanded','false'); fermatOpen.focus();
-    });
-  }
   fermatPanel.querySelector('[data-fermat-reload]').addEventListener('click',()=>void load());
   form.querySelectorAll('input[name=mode]').forEach(r=>r.addEventListener('change',()=>{if(!loadingCatalog)abort();syncMode();ready();}));
   exam.addEventListener('change',()=>{if(!loadingCatalog)abort();resetResult();ready();});
@@ -198,8 +181,8 @@ if (fermatPanel && (inlineLookup || fermatOpen)) {
     try{
       const parsed=await requestLookupViaWorker(payload,{signal:controller.signal});
       if(pending!==controller)return;
-      if(parsed.status==='ambiguous'){setStatus(inlineLookup ? 'Thông tin chưa khớp với một thí sinh duy nhất. Hãy kiểm tra họ tên và ngày sinh.' : 'Có nhiều thông tin thí sinh hoặc thông tin không khớp. Hãy tra cứu bằng họ tên và ngày sinh hoặc mở Fermat.');return;}
-      if(parsed.status!=='ok'){setStatus(inlineLookup ? 'Chưa đọc được kết quả. Hãy kiểm tra kỳ thi đã chọn và thử lại sau.' : 'Chưa nhận được kết quả theo định dạng Fermat đã xác nhận. Hãy kiểm tra trực tiếp trên Fermat.');return;}
+      if(parsed.status==='ambiguous'){setStatus('Thông tin chưa khớp với một thí sinh duy nhất. Hãy kiểm tra họ tên và ngày sinh.');return;}
+      if(parsed.status!=='ok'){setStatus('Chưa đọc được kết quả. Hãy kiểm tra kỳ thi đã chọn và thử lại sau.');return;}
       const title=document.createElement('h3');title.textContent='Kết quả từ Fermat';
       const cards=document.createElement('div');cards.className='fermat-results';
       for(const [index,record] of parsed.records.entries()){
@@ -217,13 +200,11 @@ if (fermatPanel && (inlineLookup || fermatOpen)) {
     }catch(error){
       if(pending!==controller)return;
       const message=error instanceof Error ? error.message : '';
-      if (inlineLookup) {
-        setStatus(message.startsWith('Quá nhiều yêu cầu.') ? 'Quá nhiều yêu cầu. Hãy đợi một lúc rồi thử lại.' : 'Tạm thời chưa tra cứu được kết quả. Hãy thử lại sau.');
-        return;
-      }
-      setStatus(message.startsWith('Tra cứu nội bộ chưa khả dụng.') || message.startsWith('Quá nhiều yêu cầu.') || message.startsWith('Lỗi tra cứu: ') ? message : 'Không đọc được phản hồi từ Fermat. Hãy tra cứu trực tiếp trên Fermat.');
+      setStatus(message.startsWith('Quá nhiều yêu cầu.') ? 'Quá nhiều yêu cầu. Hãy đợi một lúc rồi thử lại.' : 'Tạm thời chưa tra cứu được kết quả. Hãy thử lại sau.');
     }finally{clearTimeout(timer);if(pending===controller){pending=null;busy=false;ready();}}
   });
+  // Only load the public catalog on entry. A lookup still requires an explicit submission.
+  syncMode(); void load();
 }
 
 // Native details navigation works without JS; enhancements close menus predictably.
